@@ -15,7 +15,7 @@ RADAR_VERSION = "radar-0.1"
 NS = 1_000_000_000
 TAKER_BPS = 25.0                 # tier-1 taker [OBS, Alpaca docs]; per side
 LIMITS = {"min_bars": 255, "max_quote_age_s": 15, "max_bar_age_s": 150, "max_spread_bps": 50.0,
-          "min_top_liquidity_usd": 2000.0, "max_cost_burden": 1.0}   # burden = round-trip cost / 30-min realised vol [PROP]
+          "min_top_liquidity_usd": 2000.0, "max_cost_burden": 1.0, "min_coverage": 0.5}   # burden = round-trip cost / 30-min realised vol [PROP]
 WEIGHTS = {"rs_universe": 1.0, "momentum": 1.0, "acceleration": 0.5, "log_relvol": 0.5, "cost_burden": -1.0}
 
 
@@ -60,16 +60,43 @@ def _agg5(bars):
     return closes      # the final (possibly incomplete) bucket is excluded
 
 
+def clean_observations(bars, quote, cutoff_ns):
+    """I1-G08: the scanner enforces the information cutoff itself. A 1-minute bar is admissible only if COMPLETED by
+    the cutoff (t + 60 s <= cutoff); a quote only if t <= cutoff. Later observations are REJECTED (counted), never used.
+    Invalid observations (non-finite or non-positive prices, h < max(o,c), l > min(o,c), negative volume, duplicate or
+    unordered timestamps) make the symbol's data INVALID. Returns (bars, quote, rejected_future, invalid_reason)."""
+    kept, future = [], 0
+    for b in bars:
+        if b[0] + 60 * NS > cutoff_ns:
+            future += 1; continue
+        kept.append(b)
+    for i, (t, o, h, l, c, v) in enumerate(kept):
+        vals = (o, h, l, c, v)
+        if any(not isinstance(x, (int, float)) or math.isnan(x) or math.isinf(x) for x in vals):
+            return kept, None, future, "invalid observation: non-finite value"
+        if min(o, h, l, c) <= 0 or v < 0:
+            return kept, None, future, "invalid observation: non-positive price or negative volume"
+        if h < max(o, c) or l > min(o, c):
+            return kept, None, future, "invalid observation: high/low inconsistent with open/close"
+        if i and t <= kept[i - 1][0]:
+            return kept, None, future, "invalid observation: duplicate or unordered timestamp"
+    q = quote if (quote is not None and quote.get("t_ns", cutoff_ns + 1) <= cutoff_ns) else None
+    if quote is not None and q is None:
+        future += 1
+    return kept, q, future, None
+
+
 def metrics(bars, quote, now_ns):
-    """Per-symbol metrics, or (None, reason)."""
+    """Per-symbol metrics on CLEAN observations, or (None, reason)."""
     if len(bars) < LIMITS["min_bars"]:
         return None, "incomplete: fewer than %d one-minute bars" % LIMITS["min_bars"]
-    ts = [b[0] for b in bars]
+    ts = [b[0] for b in bars[-LIMITS["min_bars"]:]]
     if any(ts[i + 1] - ts[i] != 60 * NS for i in range(len(ts) - 1)):
         return None, "incomplete: gap in one-minute grid"
+    bars = bars[-LIMITS["min_bars"]:]
     if now_ns - (ts[-1] + 60 * NS) > LIMITS["max_bar_age_s"] * NS:
         return None, "stale bars"
-    if quote is None or now_ns - quote["t_ns"] > LIMITS["max_quote_age_s"] * NS or quote["t_ns"] > now_ns:
+    if quote is None or now_ns - quote["t_ns"] > LIMITS["max_quote_age_s"] * NS:
         return None, "stale or missing quote"
     if not (0 < quote["bid"] < quote["ask"]):
         return None, "invalid quote"
@@ -92,7 +119,7 @@ def metrics(bars, quote, now_ns):
          "cost_burden": cost_bps / rv30_bps,
          "top_liquidity_usd": min(quote["bid"] * quote["bid_size"], quote["ask"] * quote["ask_size"]),
          "quote_age_s": (now_ns - quote["t_ns"]) / NS, "bar_age_s": (now_ns - ts[-1] - 60 * NS) / NS,
-         "close": c[-1], "prior60_high": max(h[-61:-1])}
+         "close": c[-1], "prior60_high": max(h[-61:-1]), "last_bar_t_ns": str(ts[-1])}
     if len(c5) >= 51:
         s20, s50 = _sma(c5, 20), _sma(c5, 50)
         s20p, s50p = sum(c5[-21:-1]) / 20, sum(c5[-51:-1]) / 50
@@ -116,17 +143,42 @@ def _z(vals):
     return [0.0 if sd == 0 else (x - mu) / sd for x in vals]
 
 
-def scan(assets, bars_by_symbol, quotes, now_ns, shortlist=5):
-    elig, excluded = discover_universe(assets)
-    excluded = {s: list(w) for s, w in excluded.items()}
-    ok = {}
+def _r(m):
+    return {k: (round(v, 6) if isinstance(v, float) else v) for k, v in m.items()}
+
+
+def scan(assets, bars_by_symbol, quotes, now_ns, shortlist=5, info_cutoff_ns=None):
+    """Returns the COMPLETE population (I1-G10): every listed asset with a status
+    INELIGIBLE | NO_VALID_DATA | EXCLUDED | RANKED, its reasons and any computed metrics. `shortlist` is display only.
+    result: OPPORTUNITIES | NO_QUALIFYING_OPPORTUNITY (coverage adequate, nothing qualifies) |
+            INSUFFICIENT_COVERAGE (BTC reference missing, or valid coverage below LIMITS['min_coverage'])."""
+    cutoff = now_ns if info_cutoff_ns is None else info_cutoff_ns
+    if cutoff > now_ns:
+        raise ValueError("information cutoff cannot be after the observation time")
+    elig, inelig = discover_universe(assets)
+    pop = {s: {"symbol": s, "status": "INELIGIBLE", "reasons": w} for s, w in inelig.items()}
+    ok, rejected_total = {}, 0
     for s in elig:
-        m, why = metrics(bars_by_symbol.get(s, []), quotes.get(s), now_ns)
-        if why: excluded[s] = [why]
-        else: ok[s] = m
-    if "BTC/USD" not in ok:
-        return {"version": RADAR_VERSION, "now_ns": str(now_ns), "result": "NO_OPPORTUNITY",
-                "reason": "BTC/USD reference unavailable", "excluded": excluded, "shortlist": [], "universe": elig}
+        bars, q, fut, bad = clean_observations(bars_by_symbol.get(s, []), quotes.get(s), cutoff)
+        rejected_total += fut
+        entry = {"symbol": s, "rejected_future_observations": fut}
+        if bad:
+            pop[s] = dict(entry, status="NO_VALID_DATA", reasons=[bad]); continue
+        m, why = metrics(bars, q, cutoff)
+        if why:
+            pop[s] = dict(entry, status="NO_VALID_DATA", reasons=[why]); continue
+        ok[s] = m; pop[s] = dict(entry, status="VALID")
+    coverage = len(ok) / len(elig) if elig else 0.0
+    base = {"version": RADAR_VERSION, "now_ns": str(now_ns), "information_cutoff_ns": str(cutoff), "universe": elig,
+            "coverage": {"eligible": len(elig), "valid": len(ok), "fraction": round(coverage, 4),
+                         "rejected_future_observations": rejected_total, "min_coverage": LIMITS["min_coverage"]},
+            "weights": WEIGHTS, "limits": LIMITS, "note": "ranking is descriptive and exploratory; no profitability is asserted"}
+    if "BTC/USD" not in ok or coverage < LIMITS["min_coverage"]:
+        why = "BTC/USD reference unavailable" if "BTC/USD" not in ok else "valid coverage below minimum"
+        for s, m in ok.items():
+            pop[s].update(status="EXCLUDED", reasons=["scan not rankable: " + why], metrics=_r(m))
+        return dict(base, result="INSUFFICIENT_COVERAGE", reason=why, shortlist=[], ranked=[],
+                    population=[pop[k] for k in sorted(pop)])
     btc15 = ok["BTC/USD"]["r15"]; med15 = statistics.median(m["r15"] for m in ok.values())
     for s, m in ok.items():
         m["rs_btc"] = m["r15"] - btc15; m["rs_universe"] = m["r15"] - med15
@@ -142,13 +194,14 @@ def scan(assets, bars_by_symbol, quotes, now_ns, shortlist=5):
         if m["cost_burden"] > LIMITS["max_cost_burden"]: hard.append("cost burden %.2f above %.2f" % (m["cost_burden"], LIMITS["max_cost_burden"]))
         st = setups(m, s == "BTC/USD")
         if not st: hard.append("no setup")
-        if hard:
-            excluded[s] = hard; continue
         comps = {k: round(WEIGHTS[k] * z[k][s], 4) for k in WEIGHTS}
-        ranked.append({"symbol": s, "score": round(sum(comps.values()), 4), "components": comps, "setups": st,
-                       "metrics": {k: (round(v, 6) if isinstance(v, float) else v) for k, v in m.items()}})
+        rec = {"symbol": s, "score": round(sum(comps.values()), 4), "components": comps, "setups": st, "metrics": _r(m)}
+        if hard:
+            pop[s].update(status="EXCLUDED", reasons=hard, **{k: rec[k] for k in ("score", "components", "setups", "metrics")})
+        else:
+            ranked.append(rec)
     ranked.sort(key=lambda r: (-r["score"], r["symbol"]))
-    top = ranked[:shortlist]
-    return {"version": RADAR_VERSION, "now_ns": str(now_ns), "result": "OPPORTUNITIES" if top else "NO_OPPORTUNITY",
-            "universe": elig, "eligible_with_valid_data": syms, "shortlist": top, "excluded": excluded,
-            "weights": WEIGHTS, "limits": LIMITS, "note": "ranking is descriptive; no profitability is asserted"}
+    for i, r in enumerate(ranked, 1):
+        pop[r["symbol"]].update(status="RANKED", rank=i, reasons=[], **{k: r[k] for k in ("score", "components", "setups", "metrics")})
+    return dict(base, result="OPPORTUNITIES" if ranked else "NO_QUALIFYING_OPPORTUNITY",
+                ranked=ranked, shortlist=ranked[:shortlist], population=[pop[k] for k in sorted(pop)])

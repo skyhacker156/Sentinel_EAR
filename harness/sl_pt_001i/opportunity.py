@@ -73,3 +73,49 @@ class ReplayFeed:
     def quote(self, symbol):
         qs = [q for q in self._quotes.get(symbol, []) if q["t_ns"] <= self.cursor_ns]
         return qs[-1] if qs else None
+
+
+def population_record(scan_result, data_class, info_cutoff_ns, limitations=()):
+    """I1-G10 / dispatch I-2 §6: the COMPLETE scan population (ranked, excluded, no-valid-data, ineligible) as one
+    record. Thresholds are exploratory; this record must not be used both to tune them and to claim effectiveness."""
+    if data_class not in DATA_CLASSES:
+        raise ValueError(data_class)
+    members = []
+    for m in scan_result["population"]:
+        ref = (m.get("metrics") or {}).get("close")
+        members.append({"symbol": m["symbol"], "status": m["status"], "rank": m.get("rank"), "reasons": m["reasons"],
+                        "score": m.get("score"), "setups": m.get("setups", []), "reference_close": ref,
+                        "roundtrip_cost_bps": (m.get("metrics") or {}).get("cost_bps_roundtrip"),
+                        "outcomes": {str(h): {"status": "PENDING" if ref else "NOT_APPLICABLE"} for h in HORIZONS_MIN}})
+    core = {"observed_ns": scan_result["now_ns"], "information_cutoff_ns": str(info_cutoff_ns), "data_class": data_class,
+            "ranking_method": scan_result["version"], "result": scan_result["result"], "coverage": scan_result["coverage"],
+            "members": members}
+    return dict(core, record_id=hashlib.sha256(_canon(core)).hexdigest(), horizons_min=list(HORIZONS_MIN),
+                horizon_status=HORIZON_STATUS, threshold_status="EXPLORATORY",
+                independence_note="members share one observation instant and market; correlated, not independent",
+                evidence_limitations=list(limitations), verification_status="UNVERIFIED")
+
+
+def observe_outcomes(pop_record, feed, observed_ns):
+    """Append forward observations for EVERY member with a reference price (rejected ones included), using only bars
+    completed by the feed cursor. Results are HYPOTHETICAL gross and cost-adjusted returns; never executed P&L.
+    Returns a NEW record (the original is not edited) linked by parent_record_id."""
+    out = json.loads(json.dumps(pop_record))
+    for m in out["members"]:
+        if m["reference_close"] is None:
+            continue
+        bars = feed.bars(m["symbol"])
+        for h in HORIZONS_MIN:
+            t_h = observed_ns + h * 60 * NS
+            done = [b for b in bars if b[0] + 60 * NS <= t_h]
+            if feed.cursor_ns < t_h or not done or t_h - (done[-1][0] + 60 * NS) >= 60 * NS:   # matured, no stale gap
+                m["outcomes"][str(h)] = {"status": "PENDING"}; continue
+            gross = done[-1][4] / m["reference_close"] - 1.0
+            cost = (m["roundtrip_cost_bps"] or 0.0) / 1e4
+            m["outcomes"][str(h)] = {"status": "OBSERVED", "gross_return": round(gross, 6),
+                                     "net_of_estimated_cost": round(gross - cost, 6), "kind": "HYPOTHETICAL"}
+    out["parent_record_id"] = pop_record["record_id"]
+    out["observation_cursor_ns"] = str(feed.cursor_ns)
+    out.pop("record_id")
+    out["record_id"] = hashlib.sha256(_canon(out)).hexdigest()
+    return out

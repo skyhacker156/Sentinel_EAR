@@ -24,8 +24,7 @@
     30
   ],
   "evidence_limitations": [
-    "synthetic fixture; not market data",
-    "horizons not frozen"
+    "synthetic fixture"
   ],
   "execution_outcome": {
     "status": "NOT_EXECUTED"
@@ -34,38 +33,39 @@
   "horizon_status": "PROPOSED - NOT FROZEN",
   "independence_note": "same-scan and overlapping-window records are correlated; not independent trials",
   "indicators": {
-    "acceleration": 0.007197,
-    "bar_age_s": 5.0,
-    "close": 8.161413,
+    "acceleration": 0.002075,
+    "bar_age_s": 10.0,
+    "close": 33.712659,
     "cost_bps_roundtrip": 52.0,
-    "cost_burden": 0.528786,
-    "log_relvol": 0.032195,
-    "momentum": 0.00612,
-    "prior60_high": 8.164442,
-    "quote_age_s": 2.0,
-    "r1": 0.002512,
-    "r15": 0.005206,
-    "r5": 0.00612,
-    "relvol": 1.032719,
-    "rs_btc": 0.004911,
-    "rs_universe": 0.002233,
-    "rv15_bps": 69.53582,
-    "rv30_bps": 98.3385,
-    "sma20_5m": 8.063041,
-    "sma50_5m": 7.90716,
+    "cost_burden": 0.596576,
+    "last_bar_t_ns": "1796016140000000000",
+    "log_relvol": 0.030658,
+    "momentum": 0.008584,
+    "prior60_high": 33.703157,
+    "quote_age_s": 5.0,
+    "r1": 0.00071,
+    "r15": 0.020281,
+    "r5": 0.008584,
+    "relvol": 1.031133,
+    "rs_btc": 0.02059,
+    "rs_universe": 0.017366,
+    "rv15_bps": 61.63427,
+    "rv30_bps": 87.16402,
+    "sma20_5m": 32.862983,
+    "sma50_5m": 31.903372,
     "sma_cross_up": false,
     "spread_bps": 2.0,
     "top_liquidity_usd": 999900.0
   },
-  "information_cutoff_ns": "1796018000000000000",
-  "instrument": "UNI/USD",
+  "information_cutoff_ns": "1796016210000000000",
+  "instrument": "AVAX/USD",
   "model": {
     "corpus_version": null,
     "identity": null
   },
-  "observation_group": "d19a846a44cf12fd",
-  "observed_ns": "1796018005000000000",
-  "opportunity_id": "d911093977cc03b41176102e9e97d06f00b71c79936bfac7e48fcc7bf1f4eed9",
+  "observation_group": "b549eb0fc484e5ba",
+  "observed_ns": "1796016210000000000",
+  "opportunity_id": "6affc7475e37d146b8b1c3d7ac4df0c6ef1b645a1aa7e64c37e6aa09e872affe",
   "outcomes": {
     "15": {
       "hypothetical_return": null,
@@ -81,14 +81,14 @@
     }
   },
   "rank_components": {
-    "acceleration": 0.7,
-    "cost_burden": 0.744,
-    "log_relvol": 0.3144,
-    "momentum": 1.4267,
-    "rs_universe": 0.3693
+    "acceleration": 0.5533,
+    "cost_burden": 0.5632,
+    "log_relvol": 0.3434,
+    "momentum": 2.367,
+    "rs_universe": 2.4978
   },
   "rank_position": 1,
-  "rank_score": 3.5544,
+  "rank_score": 6.3247,
   "ranking_method": "radar-0.1",
   "result_kind": "HYPOTHETICAL",
   "setups": [

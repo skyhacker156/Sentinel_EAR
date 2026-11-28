@@ -1,0 +1,102 @@
+"""Attended trading terminal (minimal text console). Offline: stub broker and fixtures (Strike I-2).
+
+Fast path only: render() is pure and deterministic; no model call exists anywhere in it. SITF is shown as an
+observer status line and never gates order updates or reconciliation. Execution universe is BTC/USD only; the radar
+shortlist is displayed as observation without execution authority.
+"""
+from fractions import Fraction
+import collections, datetime as dt, textwrap
+
+from .lifecycle import NS, S, propose_entry
+from .operational import run_mode_a
+
+W = 96
+
+
+def _ts(ns):
+    return dt.datetime.fromtimestamp(ns // NS, dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%SZ")
+
+
+def _line(t=""):
+    return t                                   # wrapped (never truncated) in _finish
+
+
+def _finish(lines):
+    out = []
+    for t in lines:
+        out += textwrap.wrap(t, W, subsequent_indent=" " * 11, drop_whitespace=False) or [""] if len(t) > W else [t]
+    return "\n".join(out)
+
+
+def order_cost_estimate(p, quote, taker_bps=25):
+    """Estimated cost of one order: taker fee on notional plus half-spread, in USD (estimate, not booked)."""
+    notional = p.q * p.L
+    fee = notional * Fraction(taker_bps, 10000)
+    half_spread = p.q * (quote.ask - quote.bid) / 2
+    return notional, fee, half_spread
+
+
+def render(engine, scan, proposal=None, mode="OPERATIONAL_TEST", sitf_status="observer not connected (no authority)"):
+    led, pol, now = engine.ledger, engine.policy, engine.clock()
+    out = ["=" * W, _line(f" SENTINEL INTRADAY TERMINAL  |  {mode}  |  PAPER (STUB, OFFLINE)"),
+           _line(f" {_ts(now)}  |  order authority: {engine.authority}"), "=" * W]
+    cov = scan["coverage"]
+    out.append(_line(f"[UNIVERSE] eligible {cov['eligible']}  valid {cov['valid']} ({cov['fraction']:.0%})  "
+                     f"future obs rejected {cov['rejected_future_observations']}  result: {scan['result']}"))
+    if scan["result"] == "INSUFFICIENT_COVERAGE":
+        out.append(_line(f"           coverage problem: {scan.get('reason')}  (not the same as 'no opportunity')"))
+    out.append(_line("[OPPORTUNITIES]  top 5 shown; full population retained"))
+    out.append(_line("  #  symbol        setup              score   cost bps  burden  spread bps"))
+    for i, c in enumerate(scan["shortlist"], 1):
+        m = c["metrics"]
+        out.append(_line(f"  {i}  {c['symbol']:<12}  {'+'.join(c['setups']):<17}  {c['score']:>6.2f}   "
+                         f"{m['cost_bps_roundtrip']:>7.1f}   {m['cost_burden']:>5.2f}   {m['spread_bps']:>8.1f}"))
+    if not scan["shortlist"]:
+        out.append(_line("  (none)"))
+    reasons = collections.Counter()
+    for m in scan["population"]:
+        if m["status"] != "RANKED":
+            reasons[(m["status"], m["reasons"][0].split(" above")[0].split(":")[0] if m["reasons"] else "")] += 1
+    out.append(_line(f"[POPULATION] {len(scan['population'])} listed: " +
+                     ", ".join(f"{st} {n}" for st, n in sorted(collections.Counter(m['status'] for m in scan['population']).items()))))
+    for (st, why), n in sorted(reasons.items()):
+        out.append(_line(f"    {st:<14} {n:>3}  {why}"))
+    top = scan["shortlist"][0]["symbol"] if scan["shortlist"] else "none"
+    out.append(_line(f"[SELECTED] execution instrument: BTC/USD  |  radar top observation: {top} (no execution authority)"))
+    pos = led.position_state(pol.min_order_size)
+    out.append(_line(f"[POSITION] {pos}  held {S(led.held_btc)} BTC  cash ${S(led.cash)}  reserved ${S(led.reserved_usd)}"
+                     f" / {S(led.reserved_btc)} BTC"))
+    out.append(_line(f"           open reservations {len(led.open_reservations())}  AMBIGUOUS {len(engine.ambiguous)}"
+                     f"  halted: {led.halted or 'no'}"))
+    if proposal is not None:
+        p = proposal; q = p.quote
+        notional, fee, hs = order_cost_estimate(p, q)
+        left = (p.created_ns + pol.approval_window_s * NS - now) // NS
+        out.append(_line(f"[PROPOSAL] {p.side} {S(p.q)} BTC/USD @ limit {S(p.L)}  IOC  reason {p.reason}"))
+        out.append(_line(f"           notional ${float(notional):.2f}  est. taker fee ${float(fee):.4f}  half-spread ${float(hs):.4f}"
+                         + (f"  reservation ${S(p.R)}" if p.side == "BUY" else "")))
+        out.append(_line(f"           quote bid {S(q.bid)} ask {S(q.ask)}  approval window {left}s  id {p.proposal_id[:12]}"))
+        out.append(_line(f"[CONTROLS] type '{p.approval_token}' to approve; anything else declines"))
+    st = engine.journal.of_type("CLOSURE")
+    if st:
+        c = st[-1]["body"]
+        out.append(_line(f"[CLOSURE] operational: {c['operationally_closed']} ({c['position_state']})  "
+                         f"accounting final: {c['accounting_final']} ({c['accounting_pending']})"))
+    else:
+        out.append(_line("[CLOSURE] operational: open cycle  accounting final: no"))
+    out.append(_line(f"[SITF] {sitf_status}"))
+    out.append("=" * W)
+    return _finish(out)
+
+
+def run_terminal_mode_a(engine, market, scan, read_input, write, hold_s=120):
+    """Attended Mode A: each proposal is rendered and the Founder's typed input approves or declines it."""
+    def approve(p):
+        write(render(engine, scan, p))
+        typed = read_input(f"approve {p.side}? > ")
+        write(f"> {typed}")
+        return typed
+    write(render(engine, scan))
+    result = run_mode_a(engine, market, approve, hold_s=hold_s)
+    write(render(engine, scan))
+    return result

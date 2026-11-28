@@ -31,6 +31,7 @@ class Ledger:
         self.seen_fills = set()
         self.halted = None
         self.events = []
+        self.dust_ack = None     # exact BTC amount the Founder acknowledged as non-tradable dust (I1-G03)
         self._check()
 
     # ---- views
@@ -44,6 +45,17 @@ class Ledger:
 
     def open_reservations(self):
         return [a for a, r in self.res.items() if not r["released"]]
+
+    def position_state(self, min_order_size):
+        """I1-G03: FLAT iff held == 0 exactly. 0 < held < venue minimum is DUST (not flat, not sellable);
+        held >= minimum is EXPOSED (unresolved exposure)."""
+        if self.held_btc == 0:
+            return "FLAT"
+        return "DUST" if self.held_btc < Fraction(min_order_size) else "EXPOSED"
+
+    def entry_permitted_position(self, min_order_size):
+        st = self.position_state(min_order_size)
+        return st == "FLAT" or (st == "DUST" and self.dust_ack == self.held_btc)
 
     # ---- internals
     def _guard(self):
@@ -128,13 +140,39 @@ class Ledger:
         self._check()
         return True
 
-    def observe_cumulative(self, auth_id, venue_filled_qty):
-        """Venue-reported cumulative filled quantity must equal the ledger's Q_f (monotone; U55/U59)."""
+    def require_cumulative(self, auth_id, venue_filled_qty):
+        """I1-G02 / U55 / U59: the venue's cumulative filled quantity must EQUAL the locally reconstructed Q_f.
+        Lower (decrease) or higher (unreconstructed fills) both halt; no release, no further orders."""
         r = self.res[auth_id]
         v = Fraction(venue_filled_qty)
         if v < r["Q_f"]:
             self._halt(f"{auth_id}: venue cumulative fill decreased ({v} < {r['Q_f']})")
-        return v == r["Q_f"]
+        if v > r["Q_f"]:
+            self._halt(f"{auth_id}: venue cumulative fill {v} exceeds reconstructed fills {r['Q_f']}")
+        return True
+
+    def acknowledge_dust(self, amount, evidence):
+        self._guard()
+        a = Fraction(amount)
+        if not (0 < a == self.held_btc) or not evidence:
+            raise ValueError("dust acknowledgement must equal the exact held amount and cite evidence")
+        self.dust_ack = a
+        self.events.append(("DUST_ACK", a, evidence))
+
+    def resync(self, cash, held_btc, evidence):
+        """I1-G05: authoritative restore from broker state. Allowed only with no unreleased reservation."""
+        self._guard()
+        if self.open_reservations():
+            raise ValueError("cannot resync with an unreleased reservation")
+        if not evidence:
+            raise ValueError("resync requires broker evidence")
+        prev = (self.cash, self.held_btc)
+        self.cash, self.held_btc = Fraction(cash), Fraction(held_btc)
+        if self.dust_ack is not None and self.dust_ack != self.held_btc:
+            self.dust_ack = None
+        self.events.append(("RESYNC", prev, (self.cash, self.held_btc), evidence))
+        self._check()
+        return prev
 
     # ---- release on confirmed terminal state
     def release(self, auth_id, terminal_evidence):

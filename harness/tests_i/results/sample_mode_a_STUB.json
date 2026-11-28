@@ -4,21 +4,26 @@
     "accounting_final": "no",
     "accounting_pending": "fee posting (end of day) and L-2 fee check",
     "ambiguous": [],
-    "flat": "yes",
+    "dust_btc": "0",
     "operationally_closed": "yes",
-    "reconciliation_failures": []
+    "position_state": "FLAT",
+    "reconciliation_failures": [],
+    "unresolved_exposure": "no"
   },
   "elapsed_s": 120.0,
   "entered": true,
+  "exit_attempts": 1,
   "journal_types": [
+    "ENGINE_START",
+    "AUTHORITY_ACTIVE",
     "PROPOSAL",
-    "APPROVAL",
+    "AUTHORIZATION",
     "SEND_INTENT",
     "ORDER_ACK",
     "FILL",
     "TERMINAL",
     "PROPOSAL",
-    "APPROVAL",
+    "AUTHORIZATION",
     "SEND_INTENT",
     "ORDER_ACK",
     "FILL",
@@ -40,6 +45,5 @@
     ]
   ],
   "mode": "OPERATIONAL_TEST",
-  "unresolved_exposure": "no",
-  "within_15_min": true
+  "within_target_15_min": true
 }

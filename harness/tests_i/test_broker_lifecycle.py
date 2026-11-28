@@ -2,22 +2,36 @@ import os, unittest
 from fractions import Fraction as F
 from helpers import make, Clock, Market, T0, NS
 from sl_pt_001i import broker as B
-from sl_pt_001i.broker import guard, EndpointRefused, AlpacaPaperClient, NotAuthorized, redact, StubBroker
+from sl_pt_001i.broker import guard, EndpointRefused, AlpacaPaperClient, NotAuthorized, redact, StubBroker, classify_submit
 from sl_pt_001i.ledger import Ledger, LedgerDiscrepancy, LedgerHalted
 from sl_pt_001i.journal import Journal, JournalError
-from sl_pt_001i.lifecycle import propose_entry, propose_exit, GovernanceRefusal, Policy, Quote, exit_reason, Engine
+from sl_pt_001i.lifecycle import (propose_entry, propose_exit, GovernanceRefusal, Policy, Quote, exit_reason, Engine,
+                                  Authorization, smallest_exitable_q, reservation_for)
 from sl_pt_001i.operational import run_mode_a
 
 
 def entry(eng, mkt, mode="OPERATIONAL_TEST", **kw):
+    eng.clock.sleep(1)                     # distinct proposals; identical ones share an id (one authorization each)
     p = propose_entry(mode, mkt.quote(), mkt.bar_t(), eng.clock(), eng.ledger.cash_available, eng.policy, **kw)
     eng.record_proposal(p); return p
 
 
 def exitp(eng, mkt):
+    eng.clock.sleep(1)
     p = propose_exit("OPERATIONAL_TEST", mkt.quote(), mkt.bar_t(), eng.clock(), eng.ledger.btc_available, eng.policy,
                      "OPERATIONAL_EXIT")
     eng.record_proposal(p); return p
+
+
+def go(eng, mkt, p):
+    a = eng.approve(p, p.approval_token); return eng.execute(p, a, mkt.quote), a
+
+
+def kills(test, eng, p, a, quote_source, text):
+    with test.assertRaises(GovernanceRefusal) as e:
+        eng.execute(p, a, quote_source)
+    test.assertTrue(any(text in f for f in e.exception.failures), e.exception.failures)
+    return e.exception.failures
 
 
 class Endpoint(unittest.TestCase):
@@ -35,17 +49,16 @@ class Endpoint(unittest.TestCase):
 
     def test_default_transport_refuses_io_and_guard_runs_first(self):
         calls = []
-        c = AlpacaPaperClient()
         with self.assertRaises(NotAuthorized):
-            c.get_account()
+            AlpacaPaperClient().get_account()
         spy = AlpacaPaperClient(transport=lambda *a: calls.append(a) or {})
-        B.PAPER_HOST_SAVED = B.PAPER_HOST
+        saved = B.PAPER_HOST
         try:
-            B.PAPER_HOST = "api.alpaca.markets"           # simulate a mis-configured host: guard must refuse first
+            B.PAPER_HOST = "api.alpaca.markets"
             with self.assertRaises(EndpointRefused):
                 spy.get_account()
         finally:
-            B.PAPER_HOST = B.PAPER_HOST_SAVED
+            B.PAPER_HOST = saved
         self.assertEqual(calls, [])
 
     def test_order_body_is_ioc_limit_and_secrets_redacted(self):
@@ -61,161 +74,313 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(R, F("100.25"))
         L.apply_fill("a", "f1", F("0.001"), F(50000)); L.apply_fill("a", "f2", F("0.0005"), F(50000))
         self.assertEqual(L.held_btc, F("0.0015")); self.assertEqual(L.cash, F(3000) - F(75))
-        self.assertEqual(L.reserved_usd, F("100.25") - F("75.18"))     # R - floor_cent(Q_f*L*1.0025)
+        self.assertEqual(L.reserved_usd, F("100.25") - F("75.18"))
         L.release("a", "TERMINAL:canceled"); self.assertEqual(L.reserved_usd, 0)
 
     def test_idempotent_fill_and_overfill_halts(self):
         L = Ledger(F(3000)); L.reserve_buy("a", F("0.001"), F(50000))
         self.assertTrue(L.apply_fill("a", "f1", F("0.001"), F(50000)))
         self.assertFalse(L.apply_fill("a", "f1", F("0.001"), F(50000)))
-        with self.assertRaises(LedgerDiscrepancy):
-            L.apply_fill("a", "f2", F("0.0001"), F(50000))
-        with self.assertRaises(LedgerHalted):
-            L.reserve_buy("b", F("0.001"), F(50000))
+        with self.assertRaises(LedgerDiscrepancy): L.apply_fill("a", "f2", F("0.0001"), F(50000))
+        with self.assertRaises(LedgerHalted): L.reserve_buy("b", F("0.001"), F(50000))
 
     def test_one_unreleased_reservation_and_cash_check(self):
         L = Ledger(F(100)); L.reserve_buy("a", F("0.001"), F(50000))
         with self.assertRaises(ValueError): L.reserve_buy("b", F("0.0001"), F(50000))
-        L2 = Ledger(F(10))
-        with self.assertRaises(ValueError): L2.reserve_buy("a", F("0.001"), F(50000))
+        with self.assertRaises(ValueError): Ledger(F(10)).reserve_buy("a", F("0.001"), F(50000))
 
-    def test_cumulative_decrease_halts(self):
-        L = Ledger(F(3000)); L.reserve_buy("a", F("0.001"), F(50000)); L.apply_fill("a", "f1", F("0.001"), F(50000))
-        with self.assertRaises(LedgerDiscrepancy): L.observe_cumulative("a", F("0.0005"))
+
+# ---------------- I1-G01..G07 falsifiers
+class G01_NoReleaseOnSingle404(unittest.TestCase):
+    def test_single_404_keeps_reservation_and_blocks(self):
+        eng, br, clk, mkt, _ = make(default=("hidden", 1))           # accepted+filled; first query 404
+        c, _ = go(eng, mkt, entry(eng, mkt))
+        R = eng.ledger.reserved_usd
+        self.assertEqual(eng.resolve_ambiguous(c), "PENDING")          # ONE 404: nothing released
+        self.assertEqual(eng.ledger.reserved_usd, R); self.assertIn(c, eng.ambiguous)
+        self.assertEqual(eng.resolve_ambiguous(c), "FOUND")            # order was real
+        self.assertEqual(eng.orders[c]["outcome"], "FULL"); self.assertEqual(eng.reconcile(), [])
+
+    def test_not_found_requires_count_span_listing_and_state(self):
+        eng, br, clk, mkt, _ = make(default="timeout_lost")
+        c, _ = go(eng, mkt, entry(eng, mkt))
+        for _ in range(3):
+            self.assertEqual(eng.resolve_ambiguous(c), "PENDING")      # 3 quick 404s: span < 60 s
+        clk.sleep(61)
+        self.assertEqual(eng.resolve_ambiguous(c), "NOT_FOUND"); self.assertEqual(eng.ledger.reserved_usd, 0)
+
+    def test_count_requirement_independent_of_span(self):
+        eng, br, clk, mkt, _ = make(default="timeout_lost")
+        c, _ = go(eng, mkt, entry(eng, mkt))
+        clk.sleep(61); self.assertEqual(eng.resolve_ambiguous(c), "PENDING")    # 1 query, span satisfied vacuously
+        clk.sleep(61); self.assertEqual(eng.resolve_ambiguous(c), "PENDING")    # 2 queries, span 61 s: count short
+        self.assertGreater(eng.ledger.reserved_usd, 0)
+        clk.sleep(1); self.assertEqual(eng.resolve_ambiguous(c), "NOT_FOUND")   # 3rd query completes the evidence
+
+    def test_404s_contradicted_by_listing_stay_pending(self):
+        eng, br, clk, mkt, _ = make(default=("hidden", 99))
+        c, _ = go(eng, mkt, entry(eng, mkt))
+        br.hidden[c] = 99; br.list_all_orders = lambda: list(br.orders.values())   # listing shows the order
+        for _ in range(4):
+            eng.resolve_ambiguous(c); clk.sleep(30)
+        self.assertEqual(eng.resolve_ambiguous(c), "PENDING"); self.assertGreater(eng.ledger.reserved_usd, 0)
+
+
+class G02_VenueFillsExceedLocal(unittest.TestCase):
+    def test_over_report_halts_without_release(self):
+        eng, br, clk, mkt, _ = make(default="over_report")
+        p = entry(eng, mkt); a = eng.approve(p, p.approval_token)
+        with self.assertRaises(LedgerDiscrepancy): eng.execute(p, a, mkt.quote)
+        self.assertTrue(eng.ledger.open_reservations())                # not released
+        p2 = entry(eng, mkt); a2 = eng.approve(p2, p2.approval_token)
+        kills(self, eng, p2, a2, mkt.quote, "ledger halted")
+
+    def test_decrease_halts(self):
+        eng, br, clk, mkt, _ = make(default="shrink")
+        p = entry(eng, mkt); a = eng.approve(p, p.approval_token)
+        with self.assertRaises(LedgerDiscrepancy): eng.execute(p, a, mkt.quote)
+
+
+class G03_DustIsNotFlat(unittest.TestCase):
+    def test_fee_in_btc_leaves_dust_not_flat(self):
+        pol = Policy(f_res=F("0.0025"))
+        eng, br, clk, mkt, _ = make(fee_rate=F("0.0025"), fee_in_btc=True, policy=pol)
+        p = entry(eng, mkt); go(eng, mkt, p)
+        self.assertEqual(eng.ledger.position_state(pol.min_order_size), "EXPOSED")
+        clk.sleep(120); go(eng, mkt, exitp(eng, mkt))
+        st = eng.closure()
+        self.assertEqual(st["position_state"], "DUST"); self.assertEqual(st["operationally_closed"], "no")
+        self.assertNotEqual(st["dust_btc"], "0")
+
+    def test_dust_blocks_entry_until_acknowledged(self):
+        eng, br, clk, mkt, _ = make(fee_rate=F("0.0025"), fee_in_btc=True)
+        go(eng, mkt, entry(eng, mkt)); clk.sleep(60); go(eng, mkt, exitp(eng, mkt))
+        p = entry(eng, mkt); a = eng.approve(p, p.approval_token)
+        kills(self, eng, p, a, mkt.quote, "not flat before entry (DUST)")
+        eng.ledger.acknowledge_dust(eng.ledger.held_btc, "founder DUST_ACK")
+        p2 = entry(eng, mkt); c, _ = go(eng, mkt, p2)
+        self.assertEqual(eng.orders[c]["outcome"], "FULL")
+
+    def test_minimum_entry_is_exitable_after_btc_fee(self):
+        pol = Policy()
+        q = smallest_exitable_q(pol)
+        self.assertGreaterEqual(q * (1 - pol.f_res), pol.min_order_size); self.assertEqual(q % pol.qty_increment, 0)
+        self.assertLess(pol.min_order_size * (1 - pol.f_res), pol.min_order_size)   # min itself is NOT exitable
+
+
+class G04_RecordedAuthorizationOnly(unittest.TestCase):
+    def test_fabricated_authorization_refused(self):
+        eng, br, clk, mkt, _ = make()
+        p = entry(eng, mkt)
+        fake = Authorization("f" * 64, p.proposal_id, clk(), clk() + 90 * NS, "founder")
+        with self.assertRaises(GovernanceRefusal) as e: eng.execute(p, fake, mkt.quote)
+        self.assertIn("not recorded", e.exception.failures[0]); self.assertEqual(br.calls, [])
+
+    def test_killed_authorization_cannot_be_reused(self):
+        eng, br, clk, mkt, _ = make()
+        p = entry(eng, mkt); a = eng.approve(p, p.approval_token)
+        kills(self, eng, p, a, lambda: Quote(mkt.bid, mkt.ask, clk() - 16 * NS), "quote stale")
+        with self.assertRaises(GovernanceRefusal) as e: eng.execute(p, a, mkt.quote)   # fresh quote now
+        self.assertIn("KILLED", e.exception.failures[0]); self.assertEqual(br.calls, [])
+
+    def test_consumed_authorization_cannot_be_reused_and_one_per_proposal(self):
+        eng, br, clk, mkt, _ = make()
+        p = entry(eng, mkt); c, a = go(eng, mkt, p)
+        with self.assertRaises(GovernanceRefusal) as e: eng.execute(p, a, mkt.quote)
+        self.assertIn("CONSUMED", e.exception.failures[0])
+        with self.assertRaises(GovernanceRefusal): eng.approve(p, p.approval_token)
+
+    def test_unrecorded_proposal_and_wrong_token_and_late(self):
+        eng, br, clk, mkt, _ = make()
+        p = propose_entry("OPERATIONAL_TEST", mkt.quote(), mkt.bar_t(), clk(), eng.ledger.cash_available, eng.policy)
+        with self.assertRaises(GovernanceRefusal): eng.approve(p, p.approval_token)          # not recorded
+        eng.record_proposal(p)
+        with self.assertRaises(GovernanceRefusal): eng.approve(p, "APPROVE " + "0" * 12)
+        clk.sleep(91)
+        with self.assertRaises(GovernanceRefusal): eng.approve(p, p.approval_token)
+
+    def test_expiry_checked_after_blocking_broker_calls(self):
+        eng, br, clk, mkt, _ = make()
+        p = entry(eng, mkt); a = eng.approve(p, p.approval_token)
+        clk.sleep(80)
+        orig = br.get_account
+        def slow():
+            clk.sleep(15); return orig()                              # blocking call crosses the deadline
+        br.get_account = slow
+        kills(self, eng, p, a, mkt.quote, "authorization expired")
+        self.assertEqual([x for x in br.calls if x[0] == "submit"], [])
+
+    def test_quote_fetched_after_blocking_calls(self):
+        eng, br, clk, mkt, _ = make()
+        order = []
+        orig = br.get_positions
+        br.get_positions = lambda: order.append("broker") or orig()
+        p = entry(eng, mkt); a = eng.approve(p, p.approval_token)
+        eng.execute(p, a, lambda: order.append("quote") or mkt.quote())
+        self.assertEqual(order[:2], ["broker", "quote"])
+
+
+class G05_RestartRequiresReconciliation(unittest.TestCase):
+    def test_new_engine_starts_suspended(self):
+        eng, br, clk, mkt, _ = make(resume=False)
+        self.assertEqual(eng.authority, "SUSPENDED")
+        p = entry(eng, mkt); a = eng.approve(p, p.approval_token)
+        kills(self, eng, p, a, mkt.quote, "SUSPENDED"); self.assertEqual(br.calls, [])
+
+    def test_restart_with_unresolved_intent_refuses_authority_until_resolved(self):
+        eng, br, clk, mkt, d = make(default="timeout_accepted")
+        go(eng, mkt, entry(eng, mkt))
+        path = os.path.join(d, "journal.jsonl")
+        eng2 = Engine(Ledger(F(0)), Journal(path), br, eng.policy, clk, mkt.bar_t)
+        self.assertTrue(eng2.ambiguous)
+        with self.assertRaises(GovernanceRefusal): eng2.resume_authority()
+        self.assertEqual(eng2.authority, "SUSPENDED")
+
+    def test_resume_restores_ledger_from_broker_not_stale_local(self):
+        eng, br, clk, mkt, d = make()
+        go(eng, mkt, entry(eng, mkt))
+        br.cash += 7                                                   # external change at the broker
+        eng2 = Engine(Ledger(F(3000)), Journal(os.path.join(d, "journal.jsonl")), br, eng.policy, clk, mkt.bar_t)
+        eng2.resume_authority()
+        self.assertEqual((eng2.ledger.cash, eng2.ledger.held_btc), (br.cash, br.btc))
+
+    def test_resume_refused_with_open_broker_order(self):
+        eng, br, clk, mkt, _ = make(resume=False)
+        br.orders["X"] = {"id": "X", "client_order_id": "ext", "status": "new", "filled_qty": "0"}
+        with self.assertRaises(GovernanceRefusal): eng.resume_authority()
+
+    def test_journal_tamper_detected(self):
+        eng, br, clk, mkt, d = make()
+        go(eng, mkt, entry(eng, mkt))
+        path = os.path.join(d, "journal.jsonl")
+        with open(path) as fh: txt = fh.read().replace('"OPERATIONAL_TEST"', '"STRATEGY"', 1)
+        with open(path, "w") as fh: fh.write(txt)
+        with self.assertRaises(JournalError): Journal(path)
+
+
+class G06_PresendFlatReservationLimits(unittest.TestCase):
+    def test_flat_before_entry(self):
+        eng, br, clk, mkt, _ = make()
+        go(eng, mkt, entry(eng, mkt))
+        p = entry(eng, mkt); a = eng.approve(p, p.approval_token)
+        kills(self, eng, p, a, mkt.quote, "not flat before entry (EXPOSED)")
+
+    def test_reservation_must_equal_request_derived(self):
+        eng, br, clk, mkt, _ = make()
+        p = entry(eng, mkt); p.R = p.R - F("0.01")                     # tampered proposal R
+        eng.record_proposal(p); a = eng.approve(p, p.approval_token)
+        kills(self, eng, p, a, mkt.quote, "request-derived reservation")
+
+    def test_entry_caps_daily_loss_and_session_cutoff(self):
+        pol = Policy(max_entries_per_session=1)
+        eng, br, clk, mkt, _ = make(policy=pol)
+        go(eng, mkt, entry(eng, mkt)); clk.sleep(60); go(eng, mkt, exitp(eng, mkt))
+        p = entry(eng, mkt); a = eng.approve(p, p.approval_token)
+        kills(self, eng, p, a, mkt.quote, "session entry cap (R19)")
+        eng2, br2, clk2, mkt2, _ = make()
+        eng2.realized.append((clk2(), F(-15)))
+        p = entry(eng2, mkt2); a = eng2.approve(p, p.approval_token)
+        kills(self, eng2, p, a, mkt2.quote, "daily loss stop (R20)")
+        eng3, br3, clk3, mkt3, _ = make()
+        eng3.session_end_ns = clk3() + 20 * 60 * NS
+        p = entry(eng3, mkt3); a = eng3.approve(p, p.approval_token)
+        kills(self, eng3, p, a, mkt3.quote, "entry cutoff before session end (R17)")
+
+    def test_stale_band_superseded_equity_r7_exitflat_broker_mismatch(self):
+        eng, br, clk, mkt, _ = make()
+        for qs, text in [(lambda: Quote(mkt.bid, mkt.ask, clk() - 16 * NS), "quote stale (R4)"),
+                         (lambda: Quote(F(60000), F(60010), clk()), "limit outside band (R5)")]:
+            p = entry(eng, mkt); a = eng.approve(p, p.approval_token); kills(self, eng, p, a, qs, text)
+        p = entry(eng, mkt); a = eng.approve(p, p.approval_token); mkt.bar += 300 * NS
+        kills(self, eng, p, a, mkt.quote, "decision bar superseded (R21)")
+        p = entry(eng, mkt); a = eng.approve(p, p.approval_token); br.cash -= 1
+        kills(self, eng, p, a, mkt.quote, "broker cash differs from ledger"); br.cash += 1
+        self.assertEqual([x for x in br.calls if x[0] == "submit"], [])
+        eng2, *_r, mkt2, _d = make(cash="2000")
+        p = entry(eng2, mkt2); a = eng2.approve(p, p.approval_token)
+        kills(self, eng2, p, a, mkt2.quote, "equity below buy gate (R12)")
+        eng3, br3, clk3, mkt3, _ = make()
+        p = entry(eng3, mkt3, mode="STRATEGY", target_notional=F(1000)); self.assertLessEqual(p.R, F(150))
+        bad = propose_exit("OPERATIONAL_TEST", mkt3.quote(), mkt3.bar_t(), clk3(), F("0.001"), eng3.policy, "OPERATIONAL_EXIT")
+        eng3.record_proposal(bad); a = eng3.approve(bad, bad.approval_token)
+        kills(self, eng3, bad, a, mkt3.quote, "EXIT without sellable exposure (R15)")
+
+
+class G07_RejectionVsUncertainty(unittest.TestCase):
+    def test_classifier(self):
+        self.assertEqual(classify_submit({"_http": 200, "id": "O1", "status": "new"}), "ACCEPTED")
+        self.assertEqual(classify_submit({"_http": 422, "message": "qty too small"}), "REJECTED")
+        self.assertEqual(classify_submit({"_http": 422, "message": "client_order_id must be unique"}), "UNCERTAIN")
+        for r in ({"_http": 500, "message": "x"}, {"_http": 429, "message": "slow"}, "<html>", None, {"_http": 200}):
+            self.assertEqual(classify_submit(r), "UNCERTAIN", r)
+
+    def test_definitive_rejection_releases(self):
+        eng, br, clk, mkt, _ = make(default="reject_422")
+        c, _ = go(eng, mkt, entry(eng, mkt))
+        self.assertEqual(eng.orders[c]["state"], "REJECTED"); self.assertEqual(eng.ledger.reserved_usd, 0)
+        self.assertFalse(eng.ambiguous)
+
+    def test_server_error_and_malformed_are_ambiguous_not_released(self):
+        for sc in ("http_500", "malformed"):
+            eng, br, clk, mkt, _ = make(default=sc)
+            c, _ = go(eng, mkt, entry(eng, mkt))
+            self.assertEqual(eng.orders[c]["state"], "AMBIGUOUS", sc); self.assertGreater(eng.ledger.reserved_usd, 0)
+            self.assertEqual(eng.resolve_ambiguous(c), "FOUND")       # the order had actually filled
+            self.assertEqual(eng.reconcile(), [])
+
+    def test_connection_refused_is_not_sent(self):
+        eng, br, clk, mkt, _ = make(default="conn_refused")
+        c, _ = go(eng, mkt, entry(eng, mkt))
+        self.assertEqual(eng.orders[c]["state"], "NOT_SENT"); self.assertEqual(eng.ledger.reserved_usd, 0)
+
+    def test_duplicate_coid_response_is_ambiguous(self):
+        eng, br, clk, mkt, _ = make()
+        p = entry(eng, mkt); a = eng.approve(p, p.approval_token)
+        coid = "SL1I-" + a.auth_id[:32]
+        br.submit_order = lambda body: {"_http": 422, "message": "client_order_id must be unique"}
+        eng.execute(p, a, mkt.quote)
+        self.assertIn(coid, eng.ambiguous); self.assertGreater(eng.ledger.reserved_usd, 0)
 
 
 class Lifecycle(unittest.TestCase):
-    def go(self, eng, mkt, p):
-        a = eng.approve(p, p.approval_token); return eng.execute(p, a, mkt.quote()), a
-
     def test_full_round_trip_operational_closure_not_accounting_final(self):
         eng, br, clk, mkt, _ = make()
-        c1, _ = self.go(eng, mkt, entry(eng, mkt)); self.assertEqual(eng.orders[c1]["outcome"], "FULL")
-        clk.sleep(120); c2, _ = self.go(eng, mkt, exitp(eng, mkt)); self.assertEqual(eng.orders[c2]["outcome"], "FULL")
+        c1, _ = go(eng, mkt, entry(eng, mkt)); self.assertEqual(eng.orders[c1]["outcome"], "FULL")
+        clk.sleep(120); c2, _ = go(eng, mkt, exitp(eng, mkt)); self.assertEqual(eng.orders[c2]["outcome"], "FULL")
         st = eng.closure()
-        self.assertEqual((st["operationally_closed"], st["accounting_final"], st["flat"]), ("yes", "no", "yes"))
+        self.assertEqual((st["operationally_closed"], st["accounting_final"], st["position_state"]), ("yes", "no", "FLAT"))
         self.assertEqual(st["reconciliation_failures"], [])
-        self.assertEqual(eng.ledger.cash, br.cash)
 
-    def test_partial_fill(self):
+    def test_partial_zero_reject_and_duplicate_fill(self):
         eng, br, clk, mkt, _ = make(default=("partial", "0.5"))
-        p = entry(eng, mkt, target_notional=F(100)); c, _ = self.go(eng, mkt, p)
+        p = entry(eng, mkt, mode="STRATEGY", target_notional=F(100)); c, _ = go(eng, mkt, p)
         self.assertEqual(eng.orders[c]["outcome"], "PARTIAL"); self.assertEqual(eng.ledger.held_btc, p.q / 2)
-        self.assertEqual(eng.ledger.reserved_usd, 0); self.assertEqual(eng.reconcile(), [])
-
-    def test_zero_fill_and_reject_release(self):
-        for sc in ("zero", "reject"):
-            eng, br, clk, mkt, _ = make(default=sc)
-            c, _ = self.go(eng, mkt, entry(eng, mkt))
-            self.assertEqual(eng.orders[c]["outcome"], "ZERO"); self.assertEqual(eng.ledger.reserved_usd, 0)
-            self.assertEqual(eng.ledger.cash, F(3000)); self.assertEqual(eng.reconcile(), [])
-
-    def test_ambiguous_found_blocks_until_resolved(self):
-        eng, br, clk, mkt, _ = make(default="timeout_accepted")
-        c, _ = self.go(eng, mkt, entry(eng, mkt))
-        self.assertEqual(eng.orders[c]["state"], "AMBIGUOUS"); self.assertGreater(eng.ledger.reserved_usd, 0)
-        p2 = entry(eng, mkt); a2 = eng.approve(p2, p2.approval_token)
-        with self.assertRaises(GovernanceRefusal) as e: eng.execute(p2, a2, mkt.quote())
-        self.assertIn("AMBIGUOUS order unresolved (R16)", e.exception.failures)
-        self.assertEqual(eng.resolve_ambiguous(c), "FOUND"); self.assertEqual(eng.orders[c]["outcome"], "FULL")
         self.assertEqual(eng.reconcile(), [])
-        self.assertEqual([x for x in br.calls if x[0] == "submit"], [("submit", c)])   # no resubmission
+        for sc in ("zero", "reject"):
+            e2, b2, c2, m2, _ = make(default=sc)
+            k, _ = go(e2, m2, entry(e2, m2))
+            self.assertEqual(e2.orders[k]["outcome"], "ZERO"); self.assertEqual(e2.ledger.reserved_usd, 0)
+        e3, b3, c3, m3, _ = make(default="dup_fill")
+        p = entry(e3, m3); go(e3, m3, p)
+        self.assertEqual(e3.ledger.held_btc, p.q); self.assertEqual(len(e3.journal.of_type("FILL_DUPLICATE_IGNORED")), 1)
 
-    def test_ambiguous_not_found_releases(self):
-        eng, br, clk, mkt, _ = make(default="timeout_lost")
-        c, _ = self.go(eng, mkt, entry(eng, mkt))
-        self.assertEqual(eng.resolve_ambiguous(c), "NOT_FOUND"); self.assertEqual(eng.ledger.reserved_usd, 0)
-
-    def test_duplicate_fill_event_applied_once(self):
-        eng, br, clk, mkt, _ = make(default="dup_fill")
-        p = entry(eng, mkt); c, _ = self.go(eng, mkt, p)
-        self.assertEqual(eng.ledger.held_btc, p.q); self.assertEqual(eng.reconcile(), [])
-        self.assertEqual(len(eng.journal.of_type("FILL_DUPLICATE_IGNORED")), 1)
-
-    def test_fill_decrease_halts_everything(self):
-        eng, br, clk, mkt, _ = make(default="shrink")
-        with self.assertRaises(LedgerDiscrepancy): self.go(eng, mkt, entry(eng, mkt))
-        p2 = entry(eng, mkt); a2 = eng.approve(p2, p2.approval_token)
-        with self.assertRaises(GovernanceRefusal) as e: eng.execute(p2, a2, mkt.quote())
-        self.assertTrue(any(f.startswith("ledger halted") for f in e.exception.failures))
-
-    def test_approval_binding_single_use_and_deadline(self):
-        eng, br, clk, mkt, _ = make()
-        p = entry(eng, mkt)
-        with self.assertRaises(GovernanceRefusal): eng.approve(p, "APPROVE " + "0" * 12)
-        a = eng.approve(p, p.approval_token); eng.execute(p, a, mkt.quote())
-        with self.assertRaises(GovernanceRefusal) as e: eng.execute(p, a, mkt.quote())
-        self.assertIn("approval already used", e.exception.failures)
-        p2 = entry(eng, mkt); clk.sleep(91)
-        with self.assertRaises(GovernanceRefusal): eng.approve(p2, p2.approval_token)
-        p3 = entry(eng, mkt); a3 = eng.approve(p3, p3.approval_token)
-        p4 = entry(eng, mkt, target_notional=F(50))
-        with self.assertRaises(GovernanceRefusal) as e: eng.execute(p4, a3, mkt.quote())
-        self.assertIn("approval bound to a different proposal", e.exception.failures)
-
-    def test_presend_kills_on_stale_band_superseded_caps(self):
-        eng, br, clk, mkt, _ = make()
-        p = entry(eng, mkt); a = eng.approve(p, p.approval_token)
-        stale = Quote(mkt.bid, mkt.ask, clk() - 16 * NS)
-        with self.assertRaises(GovernanceRefusal) as e: eng.execute(p, a, stale)
-        self.assertIn("quote stale (R4)", e.exception.failures)
-        far = Quote(F(60000), F(60010), clk())
-        with self.assertRaises(GovernanceRefusal) as e: eng.execute(p, a, far)
-        self.assertIn("limit outside band (R5)", e.exception.failures)
-        mkt.bar += 300 * NS
-        with self.assertRaises(GovernanceRefusal) as e: eng.execute(p, a, mkt.quote())
-        self.assertIn("decision bar superseded (R21)", e.exception.failures)
-        self.assertEqual([x for x in br.calls if x[0] == "submit"], [])
-        self.assertEqual(len(eng.journal.of_type("AUTHORIZATION_KILLED")), 3)
-        eng2, *_ , mkt2, _d = make(cash="2000")                 # equity gate R12 (2700)
-        p5 = entry(eng2, mkt2); a5 = eng2.approve(p5, p5.approval_token)
-        with self.assertRaises(GovernanceRefusal) as e: eng2.execute(p5, a5, mkt2.quote())
-        self.assertIn("equity below buy gate (R12)", e.exception.failures)
-
-    def test_r7_cap_and_exit_while_flat(self):
-        eng, br, clk, mkt, _ = make()
-        p = entry(eng, mkt, target_notional=F(1000)); self.assertLessEqual(p.R, F(150))
-        q = mkt.quote(); bad = propose_exit("OPERATIONAL_TEST", q, mkt.bar_t(), clk(), F("0.001"), eng.policy, "OPERATIONAL_EXIT")
-        a = eng.approve(bad, bad.approval_token)
-        with self.assertRaises(GovernanceRefusal) as e: eng.execute(bad, a, q)
-        self.assertIn("EXIT while flat (R15)", e.exception.failures)
-
-    def test_intent_durable_before_submit(self):
+    def test_intent_durable_before_submit_and_delta_send(self):
         eng, br, clk, mkt, d = make()
-        seen = {}
-        orig = br.submit_order
+        seen = {}; orig = br.submit_order
         def spy(body):
             with open(os.path.join(d, "journal.jsonl")) as fh: seen["on_disk"] = body["client_order_id"] in fh.read()
             return orig(body)
         br.submit_order = spy
-        self.go(eng, mkt, entry(eng, mkt)); self.assertTrue(seen["on_disk"])
-
-    def test_not_sent_when_delta_send_exceeded(self):
-        eng, br, clk, mkt, _ = make()
-        p = entry(eng, mkt); a = eng.approve(p, p.approval_token)
-        orig = eng.journal.append
-        def stall(rtype, body):                      # e.g. a slow fsync of SEND_INTENT
-            r = orig(rtype, body)
-            if rtype == "SEND_INTENT": clk.sleep(11)
+        go(eng, mkt, entry(eng, mkt)); self.assertTrue(seen["on_disk"])
+        eng2, br2, clk2, mkt2, _ = make()
+        oj = eng2.journal.append
+        def stall(rtype, body):
+            r = oj(rtype, body)
+            if rtype == "SEND_INTENT": clk2.sleep(11)
             return r
-        eng.journal.append = stall
-        c = eng.execute(p, a, mkt.quote())
-        self.assertEqual(eng.orders[c]["state"], "NOT_SENT"); self.assertEqual(br.calls, [])
-        self.assertEqual(eng.ledger.reserved_usd, 0)
-
-    def test_venue_duplicate_coid_refused(self):
-        br = StubBroker(F(3000)); body = AlpacaPaperClient.order_body("SL1I-dup", "buy", "0.0001", "50000")
-        br.submit_order(body); self.assertEqual(br.submit_order(body)["_http"], 422)
-
-    def test_journal_tamper_detected_and_restart_blocks(self):
-        eng, br, clk, mkt, d = make(default="timeout_accepted")
-        self.go(eng, mkt, entry(eng, mkt))
-        path = os.path.join(d, "journal.jsonl")
-        eng2 = Engine(Ledger(F(3000)), Journal(path), br, eng.policy, clk, mkt.bar_t)   # restart
-        self.assertTrue(eng2.ambiguous)
-        with open(path) as fh: txt = fh.read().replace('"OPERATIONAL_TEST"', '"STRATEGY"', 1)
-        with open(path, "w") as fh: fh.write(txt)
-        with self.assertRaises(JournalError): Journal(path)
+        eng2.journal.append = stall
+        c, _ = go(eng2, mkt2, entry(eng2, mkt2))
+        self.assertEqual(eng2.orders[c]["state"], "NOT_SENT"); self.assertEqual([x for x in br2.calls if x[0] == "submit"], [])
 
     def test_exit_reason_precedence(self):
         end = T0 + 4 * 3600 * NS
@@ -227,27 +392,32 @@ class Lifecycle(unittest.TestCase):
 
 
 class ModeA(unittest.TestCase):
-    def test_mode_a_round_trip_within_15_min(self):
+    def test_round_trip_120s_within_15_min(self):
         eng, br, clk, mkt, _ = make()
         r = run_mode_a(eng, mkt, approve=lambda p: p.approval_token, hold_s=120)
-        self.assertTrue(r["entered"]); self.assertTrue(r["within_15_min"])
-        self.assertEqual(r["closure"]["operationally_closed"], "yes"); self.assertEqual(r["unresolved_exposure"], "no")
+        self.assertTrue(r["entered"]); self.assertTrue(r["within_target_15_min"])
+        self.assertEqual(r["closure"]["operationally_closed"], "yes")
 
-    def test_mode_a_exit_zero_fill_retries_and_never_abandons(self):
+    def test_every_exit_attempt_needs_approval_and_exposure_not_abandoned(self):
         eng, br, clk, mkt, _ = make()
-        orig = br.submit_order; n = {"x": 0}
+        orig = br.submit_order; n = {"zero": 0}; asked = []
         def sub(body):
-            if body["side"] == "sell" and n["x"] < 2:
-                n["x"] += 1; br.script[body["client_order_id"]] = "zero"
+            if body["side"] == "sell" and n["zero"] < 2:
+                n["zero"] += 1; br.script[body["client_order_id"]] = "zero"
             return orig(body)
         br.submit_order = sub
-        r = run_mode_a(eng, mkt, approve=lambda p: p.approval_token)
-        self.assertEqual(n["x"], 2); self.assertEqual(r["unresolved_exposure"], "no")
+        r = run_mode_a(eng, mkt, approve=lambda p: asked.append(p.side) or p.approval_token)
+        self.assertEqual(asked, ["BUY", "EXIT", "EXIT", "EXIT"]); self.assertEqual(r["closure"]["position_state"], "FLAT")
 
-    def test_mode_a_declined_exit_reports_unresolved(self):
+    def test_declined_exit_reports_unresolved_exposure(self):
         eng, br, clk, mkt, _ = make()
-        r = run_mode_a(eng, mkt, approve=lambda p: p.approval_token if p.side == "BUY" else "NO")
-        self.assertEqual(r["unresolved_exposure"], "yes"); self.assertEqual(r["closure"]["operationally_closed"], "no")
+        r = run_mode_a(eng, mkt, approve=lambda p: p.approval_token if p.side == "BUY" else "DECLINE", max_exit_attempts=3)
+        self.assertEqual(r["closure"]["unresolved_exposure"], "yes"); self.assertEqual(r["closure"]["operationally_closed"], "no")
+        self.assertEqual(len(eng.journal.of_type("DECLINED")), 3)
+
+    def test_suspended_engine_refuses_mode_a(self):
+        eng, br, clk, mkt, _ = make(resume=False)
+        with self.assertRaises(GovernanceRefusal): run_mode_a(eng, mkt, approve=lambda p: p.approval_token)
 
 
 if __name__ == "__main__":

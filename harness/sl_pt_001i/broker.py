@@ -36,6 +36,26 @@ class TransportUncertain(IOError):
     """The request may or may not have reached the venue (timeout / connection reset after send began)."""
 
 
+class TransportNotSent(IOError):
+    """Definitively not sent: failure before any request byte left the process (DNS, connection refused, TLS)."""
+
+
+def classify_submit(resp):
+    """I1-G07. Classify a submit response:
+    ACCEPTED       HTTP 200 with an order id and a status.
+    REJECTED       HTTP 400/403/422 with an explicit venue message (definitive; the order does not exist),
+                   EXCEPT a duplicate client_order_id, which means an order with this COID DOES exist -> UNCERTAIN.
+    UNCERTAIN      HTTP 5xx, 429, any other status, or a malformed/unparseable response: acceptance unknown."""
+    if not isinstance(resp, dict) or "_http" not in resp:
+        return "UNCERTAIN"
+    h = resp["_http"]
+    if h == 200 and resp.get("id") and resp.get("status"):
+        return "ACCEPTED"
+    if h in (400, 403, 422) and isinstance(resp.get("message"), str):
+        return "UNCERTAIN" if "client_order_id" in resp["message"] else "REJECTED"
+    return "UNCERTAIN"
+
+
 def _path_key(method, path):
     if path.startswith("/v2/orders:by_client_order_id"):
         return (method, "/v2/orders:by_client_order_id")
@@ -96,6 +116,9 @@ class AlpacaPaperClient:
     def list_open_orders(self):
         return self._call("GET", "/v2/orders?status=open")
 
+    def list_all_orders(self):
+        return self._call("GET", "/v2/orders?status=all&limit=500&direction=desc")
+
     def get_account(self):
         return self._call("GET", "/v2/account")
 
@@ -110,25 +133,34 @@ class StubBroker:
     """Offline venue with scripted outcomes per order. Same method names as AlpacaPaperClient.
 
     scenario per submitted order (set via script[coid] or default): 'full', ('partial', fraction), 'zero',
-    'reject', 'timeout_accepted' (order recorded, client sees TransportUncertain), 'timeout_lost' (not recorded,
-    client sees TransportUncertain), 'dup_fill' (one fill event reported twice), 'shrink' (cumulative fill
-    later reported lower). Fills execute at the limit price. fee_rate applies to fills (paper fees UNVERIFIED: 0).
+    'reject' (accepted then venue status rejected), 'reject_422' (definitive refusal, no order), 'http_500' and
+    'malformed' (order accepted and filled, response uncertain), 'conn_refused' (TransportNotSent, nothing sent),
+    'timeout_accepted' (order recorded, client sees TransportUncertain), 'timeout_lost' (not recorded),
+    ('hidden', n) (accepted+filled, client sees TransportUncertain, first n COID queries return 404),
+    'dup_fill' (one fill event reported twice), 'shrink' (cumulative later reported lower), 'over_report'
+    (venue cumulative filled_qty exceeds the fills it reports). Fills execute at the limit price.
+    fee_rate applies to fills (paper fees UNVERIFIED: 0); fee_in_btc=True charges BUY fees in BTC (Alpaca docs).
     """
 
-    def __init__(self, cash, btc=Fraction(0), fee_rate=Fraction(0), default="full"):
+    def __init__(self, cash, btc=Fraction(0), fee_rate=Fraction(0), default="full", fee_in_btc=False):
         self.cash, self.btc, self.fee_rate, self.default = Fraction(cash), Fraction(btc), Fraction(fee_rate), default
-        self.orders, self.fills, self.script, self.calls, self._n = {}, [], {}, [], 0
+        self.fee_in_btc = fee_in_btc
+        self.orders, self.fills, self.script, self.calls, self._n, self.hidden = {}, [], {}, [], 0, {}
 
     def _fill(self, o, qf):
         self._n += 1
         p = Fraction(o["limit_price"])
         fee = qf * p * self.fee_rate
-        if o["side"] == "buy":
+        fee_btc = Fraction(0)
+        if o["side"] == "buy" and self.fee_in_btc:
+            fee_btc = qf * self.fee_rate; fee = Fraction(0)
+            self.cash -= qf * p; self.btc += qf - fee_btc
+        elif o["side"] == "buy":
             self.cash -= qf * p + fee; self.btc += qf
         else:
             self.cash += qf * p - fee; self.btc -= qf
         f = {"id": f"F{self._n}", "order_id": o["id"], "client_order_id": o["client_order_id"], "qty": str(qf),
-             "price": str(p), "side": o["side"], "fee_usd": str(fee)}
+             "price": str(p), "side": o["side"], "fee_usd": str(fee), "fee_btc": str(fee_btc)}
         self.fills.append(f)
         o["filled_qty"] = str(Fraction(o["filled_qty"]) + qf)
         return f
@@ -141,14 +173,23 @@ class StubBroker:
         sc = self.script.get(coid, self.default)
         if sc == "timeout_lost":
             raise TransportUncertain("timeout; order never reached venue")
+        if sc == "conn_refused":
+            raise TransportNotSent("connection refused before send")
+        if sc == "reject_422":
+            return {"_http": 422, "message": "qty must be >= min_order_size"}
         oid = f"O{len(self.orders) + 1}"
         o = dict(body, id=oid, status="new", filled_qty="0")
         self.orders[oid] = o
         q = Fraction(body["qty"])
         if sc == "reject":
             o["status"] = "rejected"; return dict(o, _http=200)
-        if sc in ("full", "timeout_accepted", "dup_fill", "shrink"):
+        if isinstance(sc, tuple) and sc[0] == "hidden":
+            self.hidden[coid] = sc[1]
+        if sc in ("full", "timeout_accepted", "dup_fill", "shrink", "http_500", "malformed", "over_report") or \
+                (isinstance(sc, tuple) and sc[0] == "hidden"):
             self._fill(o, q); o["status"] = "filled"
+            if sc == "over_report":
+                o["_over"] = True
             if sc == "dup_fill":
                 self.fills.append(dict(self.fills[-1]))
             if sc == "shrink":
@@ -157,22 +198,34 @@ class StubBroker:
             self._fill(o, q * Fraction(sc[1])); o["status"] = "canceled"   # IOC remainder canceled [UNV on paper]
         elif sc == "zero":
             o["status"] = "canceled"
-        if sc == "timeout_accepted":
+        if sc == "timeout_accepted" or (isinstance(sc, tuple) and sc[0] == "hidden"):
             raise TransportUncertain("timeout after send; venue accepted")
+        if sc == "http_500":
+            return {"_http": 500, "message": "internal error"}
+        if sc == "malformed":
+            return "<html>bad gateway</html>"
         return dict(o, _http=200)
 
     def get_order_by_coid(self, coid):
         self.calls.append(("query", coid))
+        if self.hidden.get(coid, 0) > 0:
+            self.hidden[coid] -= 1
+            return {"_http": 404, "message": "order not found"}
         for o in self.orders.values():
             if o["client_order_id"] == coid:
                 out = dict(o, _http=200)
                 if o.get("_shrink"):
                     out["filled_qty"] = str(Fraction(o["filled_qty"]) / 2)
+                if o.get("_over"):
+                    out["filled_qty"] = str(Fraction(o["filled_qty"]) * 2)
                 return out
         return {"_http": 404, "message": "order not found"}
 
     def list_open_orders(self):
         return [o for o in self.orders.values() if o["status"] not in TERMINAL]
+
+    def list_all_orders(self):
+        return [o for o in self.orders.values() if self.hidden.get(o["client_order_id"], 0) == 0]
 
     def get_account(self):
         return {"cash": str(self.cash), "trading_blocked": False, "crypto_status": "ACTIVE", "multiplier": "1",

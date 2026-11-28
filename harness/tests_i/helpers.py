@@ -25,11 +25,13 @@ class Market:
     def sleep(self, s): self.clock.sleep(s)
 
 
-def make(cash="3000", default="full", policy=None):
+def make(cash="3000", default="full", policy=None, resume=True, **broker_kw):
     d = tempfile.mkdtemp()
     clk = Clock(); mkt = Market(clk)
-    broker = StubBroker(F(cash), default=default)
-    eng = Engine(Ledger(F(cash)), Journal(os.path.join(d, "journal.jsonl")), broker, policy or Policy(), clk, mkt.bar_t)
+    broker = StubBroker(F(cash), default=default, **broker_kw)
+    eng = Engine(Ledger(F(0)), Journal(os.path.join(d, "journal.jsonl")), broker, policy or Policy(), clk, mkt.bar_t)
+    if resume:
+        eng.resume_authority()          # authoritative reconciliation: ledger restored from broker
     return eng, broker, clk, mkt, d
 
 

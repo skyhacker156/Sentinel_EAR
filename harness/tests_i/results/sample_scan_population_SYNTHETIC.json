@@ -1,0 +1,382 @@
+{
+  "coverage": {
+    "eligible": 11,
+    "fraction": 0.8182,
+    "min_coverage": 0.5,
+    "rejected_future_observations": 0,
+    "valid": 9
+  },
+  "data_class": "SYNTHETIC_TEST",
+  "evidence_limitations": [
+    "synthetic fixture; not market data",
+    "horizons not frozen",
+    "thresholds exploratory"
+  ],
+  "horizon_status": "PROPOSED - NOT FROZEN",
+  "horizons_min": [
+    5,
+    15,
+    30
+  ],
+  "independence_note": "members share one observation instant and market; correlated, not independent",
+  "information_cutoff_ns": "1796016210000000000",
+  "members": [
+    {
+      "outcomes": {
+        "15": {
+          "status": "NOT_APPLICABLE"
+        },
+        "30": {
+          "status": "NOT_APPLICABLE"
+        },
+        "5": {
+          "status": "NOT_APPLICABLE"
+        }
+      },
+      "rank": null,
+      "reasons": [
+        "not crypto",
+        "not USD-quoted"
+      ],
+      "reference_close": null,
+      "roundtrip_cost_bps": null,
+      "score": null,
+      "setups": [],
+      "status": "INELIGIBLE",
+      "symbol": "AAPL"
+    },
+    {
+      "outcomes": {
+        "15": {
+          "status": "PENDING"
+        },
+        "30": {
+          "status": "PENDING"
+        },
+        "5": {
+          "status": "PENDING"
+        }
+      },
+      "rank": 1,
+      "reasons": [],
+      "reference_close": 33.712659,
+      "roundtrip_cost_bps": 52.0,
+      "score": 6.3247,
+      "setups": [
+        "MOMENTUM"
+      ],
+      "status": "RANKED",
+      "symbol": "AVAX/USD"
+    },
+    {
+      "outcomes": {
+        "15": {
+          "status": "PENDING"
+        },
+        "30": {
+          "status": "PENDING"
+        },
+        "5": {
+          "status": "PENDING"
+        }
+      },
+      "rank": null,
+      "reasons": [
+        "cost burden 1.47 above 1.00",
+        "no setup"
+      ],
+      "reference_close": 50140.143915,
+      "roundtrip_cost_bps": 52.0,
+      "score": -2.0827,
+      "setups": [],
+      "status": "EXCLUDED",
+      "symbol": "BTC/USD"
+    },
+    {
+      "outcomes": {
+        "15": {
+          "status": "NOT_APPLICABLE"
+        },
+        "30": {
+          "status": "NOT_APPLICABLE"
+        },
+        "5": {
+          "status": "NOT_APPLICABLE"
+        }
+      },
+      "rank": null,
+      "reasons": [
+        "not USD-quoted"
+      ],
+      "reference_close": null,
+      "roundtrip_cost_bps": null,
+      "score": null,
+      "setups": [],
+      "status": "INELIGIBLE",
+      "symbol": "BTC/USDT"
+    },
+    {
+      "outcomes": {
+        "15": {
+          "status": "PENDING"
+        },
+        "30": {
+          "status": "PENDING"
+        },
+        "5": {
+          "status": "PENDING"
+        }
+      },
+      "rank": null,
+      "reasons": [
+        "no setup"
+      ],
+      "reference_close": 0.182397,
+      "roundtrip_cost_bps": 52.0,
+      "score": -0.8352,
+      "setups": [],
+      "status": "EXCLUDED",
+      "symbol": "DOGE/USD"
+    },
+    {
+      "outcomes": {
+        "15": {
+          "status": "PENDING"
+        },
+        "30": {
+          "status": "PENDING"
+        },
+        "5": {
+          "status": "PENDING"
+        }
+      },
+      "rank": null,
+      "reasons": [
+        "cost burden 1.16 above 1.00",
+        "no setup"
+      ],
+      "reference_close": 3192.324276,
+      "roundtrip_cost_bps": 52.0,
+      "score": -0.5066,
+      "setups": [],
+      "status": "EXCLUDED",
+      "symbol": "ETH/USD"
+    },
+    {
+      "outcomes": {
+        "15": {
+          "status": "NOT_APPLICABLE"
+        },
+        "30": {
+          "status": "NOT_APPLICABLE"
+        },
+        "5": {
+          "status": "NOT_APPLICABLE"
+        }
+      },
+      "rank": null,
+      "reasons": [
+        "incomplete: gap in one-minute grid"
+      ],
+      "reference_close": null,
+      "roundtrip_cost_bps": null,
+      "score": null,
+      "setups": [],
+      "status": "NO_VALID_DATA",
+      "symbol": "GAPPY/USD"
+    },
+    {
+      "outcomes": {
+        "15": {
+          "status": "PENDING"
+        },
+        "30": {
+          "status": "PENDING"
+        },
+        "5": {
+          "status": "PENDING"
+        }
+      },
+      "rank": null,
+      "reasons": [
+        "no setup"
+      ],
+      "reference_close": 16.056204,
+      "roundtrip_cost_bps": 52.0,
+      "score": 2.6234,
+      "setups": [],
+      "status": "EXCLUDED",
+      "symbol": "LINK/USD"
+    },
+    {
+      "outcomes": {
+        "15": {
+          "status": "NOT_APPLICABLE"
+        },
+        "30": {
+          "status": "NOT_APPLICABLE"
+        },
+        "5": {
+          "status": "NOT_APPLICABLE"
+        }
+      },
+      "rank": null,
+      "reasons": [
+        "not tradable"
+      ],
+      "reference_close": null,
+      "roundtrip_cost_bps": null,
+      "score": null,
+      "setups": [],
+      "status": "INELIGIBLE",
+      "symbol": "NOTRADE/USD"
+    },
+    {
+      "outcomes": {
+        "15": {
+          "status": "NOT_APPLICABLE"
+        },
+        "30": {
+          "status": "NOT_APPLICABLE"
+        },
+        "5": {
+          "status": "NOT_APPLICABLE"
+        }
+      },
+      "rank": null,
+      "reasons": [
+        "not active"
+      ],
+      "reference_close": null,
+      "roundtrip_cost_bps": null,
+      "score": null,
+      "setups": [],
+      "status": "INELIGIBLE",
+      "symbol": "OLD/USD"
+    },
+    {
+      "outcomes": {
+        "15": {
+          "status": "PENDING"
+        },
+        "30": {
+          "status": "PENDING"
+        },
+        "5": {
+          "status": "PENDING"
+        }
+      },
+      "rank": 2,
+      "reasons": [],
+      "reference_close": 176.16548,
+      "roundtrip_cost_bps": 52.0,
+      "score": 0.5522,
+      "setups": [
+        "MOMENTUM"
+      ],
+      "status": "RANKED",
+      "symbol": "SOL/USD"
+    },
+    {
+      "outcomes": {
+        "15": {
+          "status": "NOT_APPLICABLE"
+        },
+        "30": {
+          "status": "NOT_APPLICABLE"
+        },
+        "5": {
+          "status": "NOT_APPLICABLE"
+        }
+      },
+      "rank": null,
+      "reasons": [
+        "stale or missing quote"
+      ],
+      "reference_close": null,
+      "roundtrip_cost_bps": null,
+      "score": null,
+      "setups": [],
+      "status": "NO_VALID_DATA",
+      "symbol": "STALE/USD"
+    },
+    {
+      "outcomes": {
+        "15": {
+          "status": "PENDING"
+        },
+        "30": {
+          "status": "PENDING"
+        },
+        "5": {
+          "status": "PENDING"
+        }
+      },
+      "rank": null,
+      "reasons": [
+        "top-of-book liquidity below $2000",
+        "no setup"
+      ],
+      "reference_close": 3.973985,
+      "roundtrip_cost_bps": 52.0,
+      "score": -1.7057,
+      "setups": [],
+      "status": "EXCLUDED",
+      "symbol": "THIN/USD"
+    },
+    {
+      "outcomes": {
+        "15": {
+          "status": "PENDING"
+        },
+        "30": {
+          "status": "PENDING"
+        },
+        "5": {
+          "status": "PENDING"
+        }
+      },
+      "rank": null,
+      "reasons": [
+        "no setup"
+      ],
+      "reference_close": 8.045807,
+      "roundtrip_cost_bps": 52.0,
+      "score": -0.6652,
+      "setups": [],
+      "status": "EXCLUDED",
+      "symbol": "UNI/USD"
+    },
+    {
+      "outcomes": {
+        "15": {
+          "status": "PENDING"
+        },
+        "30": {
+          "status": "PENDING"
+        },
+        "5": {
+          "status": "PENDING"
+        }
+      },
+      "rank": null,
+      "reasons": [
+        "spread above 50 bps",
+        "cost burden 1.79 above 1.00",
+        "no setup"
+      ],
+      "reference_close": 2.938115,
+      "roundtrip_cost_bps": 150.0,
+      "score": -3.705,
+      "setups": [],
+      "status": "EXCLUDED",
+      "symbol": "WIDE/USD"
+    }
+  ],
+  "observed_ns": "1796016210000000000",
+  "ranking_method": "radar-0.1",
+  "record_id": "a7b37661379c664b5e20214015a9cdf64af04b489a50fef75c3c206f89aa4f47",
+  "result": "OPPORTUNITIES",
+  "threshold_status": "EXPLORATORY",
+  "verification_status": "UNVERIFIED"
+}

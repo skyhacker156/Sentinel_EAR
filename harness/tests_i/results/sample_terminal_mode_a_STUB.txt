@@ -1,0 +1,123 @@
+================================================================================================
+ SENTINEL INTRADAY TERMINAL  |  OPERATIONAL_TEST  |  PAPER (STUB, OFFLINE)
+ 2026-11-30 00:53:30Z  |  order authority: ACTIVE
+================================================================================================
+[UNIVERSE] eligible 11  valid 9 (82%)  future obs rejected 0  result: OPPORTUNITIES
+[OPPORTUNITIES]  top 5 shown; full population retained
+  #  symbol        setup              score   cost bps  burden  spread bps
+  1  UNI/USD       MOMENTUM             3.55      52.0    0.53        2.0
+  2  AVAX/USD      PULLBACK            -2.08      52.0    0.54        2.0
+[POPULATION] 15 listed: EXCLUDED 7, INELIGIBLE 4, NO_VALID_DATA 2, RANKED 2
+    EXCLUDED         1  cost burden 1.21
+    EXCLUDED         1  cost burden 1.65
+    EXCLUDED         3  no setup
+    EXCLUDED         1  spread
+    EXCLUDED         1  top-of-book liquidity below $2000
+    INELIGIBLE       1  not USD-quoted
+    INELIGIBLE       1  not active
+    INELIGIBLE       1  not crypto
+    INELIGIBLE       1  not tradable
+    NO_VALID_DATA    1  incomplete
+    NO_VALID_DATA    1  stale or missing quote
+[SELECTED] execution instrument: BTC/USD  |  radar top observation: UNI/USD (no execution 
+           authority)
+[POSITION] FLAT  held 0 BTC  cash $3000  reserved $0 / 0 BTC
+           open reservations 0  AMBIGUOUS 0  halted: no
+[CLOSURE] operational: open cycle  accounting final: no
+[SITF] observer not connected (no authority)
+================================================================================================
+================================================================================================
+ SENTINEL INTRADAY TERMINAL  |  OPERATIONAL_TEST  |  PAPER (STUB, OFFLINE)
+ 2026-11-30 00:53:30Z  |  order authority: ACTIVE
+================================================================================================
+[UNIVERSE] eligible 11  valid 9 (82%)  future obs rejected 0  result: OPPORTUNITIES
+[OPPORTUNITIES]  top 5 shown; full population retained
+  #  symbol        setup              score   cost bps  burden  spread bps
+  1  UNI/USD       MOMENTUM             3.55      52.0    0.53        2.0
+  2  AVAX/USD      PULLBACK            -2.08      52.0    0.54        2.0
+[POPULATION] 15 listed: EXCLUDED 7, INELIGIBLE 4, NO_VALID_DATA 2, RANKED 2
+    EXCLUDED         1  cost burden 1.21
+    EXCLUDED         1  cost burden 1.65
+    EXCLUDED         3  no setup
+    EXCLUDED         1  spread
+    EXCLUDED         1  top-of-book liquidity below $2000
+    INELIGIBLE       1  not USD-quoted
+    INELIGIBLE       1  not active
+    INELIGIBLE       1  not crypto
+    INELIGIBLE       1  not tradable
+    NO_VALID_DATA    1  incomplete
+    NO_VALID_DATA    1  stale or missing quote
+[SELECTED] execution instrument: BTC/USD  |  radar top observation: UNI/USD (no execution 
+           authority)
+[POSITION] FLAT  held 0 BTC  cash $3000  reserved $0 / 0 BTC
+           open reservations 0  AMBIGUOUS 0  halted: no
+[PROPOSAL] BUY 0.0002 BTC/USD @ limit 50010  IOC  reason E0_ENTRY
+           notional $10.00  est. taker fee $0.0250  half-spread $0.0010  reservation $10.03
+           quote bid 50000 ask 50010  approval window 90s  id a9db5c2e909a
+[CONTROLS] type 'APPROVE a9db5c2e909a' to approve; anything else declines
+[CLOSURE] operational: open cycle  accounting final: no
+[SITF] observer not connected (no authority)
+================================================================================================
+> APPROVE a9db5c2e909a
+================================================================================================
+ SENTINEL INTRADAY TERMINAL  |  OPERATIONAL_TEST  |  PAPER (STUB, OFFLINE)
+ 2026-11-30 00:55:30Z  |  order authority: ACTIVE
+================================================================================================
+[UNIVERSE] eligible 11  valid 9 (82%)  future obs rejected 0  result: OPPORTUNITIES
+[OPPORTUNITIES]  top 5 shown; full population retained
+  #  symbol        setup              score   cost bps  burden  spread bps
+  1  UNI/USD       MOMENTUM             3.55      52.0    0.53        2.0
+  2  AVAX/USD      PULLBACK            -2.08      52.0    0.54        2.0
+[POPULATION] 15 listed: EXCLUDED 7, INELIGIBLE 4, NO_VALID_DATA 2, RANKED 2
+    EXCLUDED         1  cost burden 1.21
+    EXCLUDED         1  cost burden 1.65
+    EXCLUDED         3  no setup
+    EXCLUDED         1  spread
+    EXCLUDED         1  top-of-book liquidity below $2000
+    INELIGIBLE       1  not USD-quoted
+    INELIGIBLE       1  not active
+    INELIGIBLE       1  not crypto
+    INELIGIBLE       1  not tradable
+    NO_VALID_DATA    1  incomplete
+    NO_VALID_DATA    1  stale or missing quote
+[SELECTED] execution instrument: BTC/USD  |  radar top observation: UNI/USD (no execution 
+           authority)
+[POSITION] EXPOSED  held 0.0002 BTC  cash $2989.998  reserved $0 / 0 BTC
+           open reservations 0  AMBIGUOUS 0  halted: no
+[PROPOSAL] EXIT 0.0002 BTC/USD @ limit 50000  IOC  reason OPERATIONAL_EXIT
+           notional $10.00  est. taker fee $0.0250  half-spread $0.0010
+           quote bid 50000 ask 50010  approval window 90s  id 101f4c0616d2
+[CONTROLS] type 'APPROVE 101f4c0616d2' to approve; anything else declines
+[CLOSURE] operational: open cycle  accounting final: no
+[SITF] observer not connected (no authority)
+================================================================================================
+> APPROVE 101f4c0616d2
+================================================================================================
+ SENTINEL INTRADAY TERMINAL  |  OPERATIONAL_TEST  |  PAPER (STUB, OFFLINE)
+ 2026-11-30 00:55:30Z  |  order authority: ACTIVE
+================================================================================================
+[UNIVERSE] eligible 11  valid 9 (82%)  future obs rejected 0  result: OPPORTUNITIES
+[OPPORTUNITIES]  top 5 shown; full population retained
+  #  symbol        setup              score   cost bps  burden  spread bps
+  1  UNI/USD       MOMENTUM             3.55      52.0    0.53        2.0
+  2  AVAX/USD      PULLBACK            -2.08      52.0    0.54        2.0
+[POPULATION] 15 listed: EXCLUDED 7, INELIGIBLE 4, NO_VALID_DATA 2, RANKED 2
+    EXCLUDED         1  cost burden 1.21
+    EXCLUDED         1  cost burden 1.65
+    EXCLUDED         3  no setup
+    EXCLUDED         1  spread
+    EXCLUDED         1  top-of-book liquidity below $2000
+    INELIGIBLE       1  not USD-quoted
+    INELIGIBLE       1  not active
+    INELIGIBLE       1  not crypto
+    INELIGIBLE       1  not tradable
+    NO_VALID_DATA    1  incomplete
+    NO_VALID_DATA    1  stale or missing quote
+[SELECTED] execution instrument: BTC/USD  |  radar top observation: UNI/USD (no execution 
+           authority)
+[POSITION] FLAT  held 0 BTC  cash $2999.998  reserved $0 / 0 BTC
+           open reservations 0  AMBIGUOUS 0  halted: no
+[CLOSURE] operational: yes (FLAT)  accounting final: no (fee posting (end of day) and L-2 fee 
+           check)
+[SITF] observer not connected (no authority)
+================================================================================================

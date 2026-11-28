@@ -1,0 +1,14 @@
+# Strike I-2 mutation check: each defect re-injected into a scratch copy; targeted falsifier tests must FAIL
+# Python 3.13.18, 2026-11-28T22:20:46Z
+DETECTED  G01 two 404s release       FAILED (failures=1)
+DETECTED  G01 single 404 releases    FAILED (failures=1)
+DETECTED  G01 span ignored           FAILED (failures=1)
+DETECTED  G02 over-report allowed    FAILED (failures=1)
+DETECTED  G03 dust treated flat      FAILED (failures=2)
+DETECTED  G04 registry skipped       FAILED (failures=1)
+DETECTED  G04 killed reusable        FAILED (failures=1)
+DETECTED  G05 starts ACTIVE          FAILED (failures=2)
+DETECTED  G06 no flat check          FAILED (failures=1)
+DETECTED  G07 5xx as rejection       FAILED (failures=2)
+DETECTED  G08 cutoff ignored         FAILED (failures=1)
+DETECTED  V1/V2 correction off       FAILED (failures=1)
