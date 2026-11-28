@@ -1,0 +1,43 @@
+test_default_transport_refuses_io_and_guard_runs_first (test_broker_lifecycle.Endpoint.test_default_transport_refuses_io_and_guard_runs_first) ... ok
+test_live_and_others_refused (test_broker_lifecycle.Endpoint.test_live_and_others_refused) ... ok
+test_order_body_is_ioc_limit_and_secrets_redacted (test_broker_lifecycle.Endpoint.test_order_body_is_ioc_limit_and_secrets_redacted) ... ok
+test_paper_allowed (test_broker_lifecycle.Endpoint.test_paper_allowed) ... ok
+test_cumulative_decrease_halts (test_broker_lifecycle.LedgerTests.test_cumulative_decrease_halts) ... ok
+test_idempotent_fill_and_overfill_halts (test_broker_lifecycle.LedgerTests.test_idempotent_fill_and_overfill_halts) ... ok
+test_one_unreleased_reservation_and_cash_check (test_broker_lifecycle.LedgerTests.test_one_unreleased_reservation_and_cash_check) ... ok
+test_reservation_cumulative_and_release (test_broker_lifecycle.LedgerTests.test_reservation_cumulative_and_release) ... ok
+test_ambiguous_found_blocks_until_resolved (test_broker_lifecycle.Lifecycle.test_ambiguous_found_blocks_until_resolved) ... ok
+test_ambiguous_not_found_releases (test_broker_lifecycle.Lifecycle.test_ambiguous_not_found_releases) ... ok
+test_approval_binding_single_use_and_deadline (test_broker_lifecycle.Lifecycle.test_approval_binding_single_use_and_deadline) ... ok
+test_duplicate_fill_event_applied_once (test_broker_lifecycle.Lifecycle.test_duplicate_fill_event_applied_once) ... ok
+test_exit_reason_precedence (test_broker_lifecycle.Lifecycle.test_exit_reason_precedence) ... ok
+test_fill_decrease_halts_everything (test_broker_lifecycle.Lifecycle.test_fill_decrease_halts_everything) ... ok
+test_full_round_trip_operational_closure_not_accounting_final (test_broker_lifecycle.Lifecycle.test_full_round_trip_operational_closure_not_accounting_final) ... ok
+test_intent_durable_before_submit (test_broker_lifecycle.Lifecycle.test_intent_durable_before_submit) ... ok
+test_journal_tamper_detected_and_restart_blocks (test_broker_lifecycle.Lifecycle.test_journal_tamper_detected_and_restart_blocks) ... ok
+test_not_sent_when_delta_send_exceeded (test_broker_lifecycle.Lifecycle.test_not_sent_when_delta_send_exceeded) ... ok
+test_partial_fill (test_broker_lifecycle.Lifecycle.test_partial_fill) ... ok
+test_presend_kills_on_stale_band_superseded_caps (test_broker_lifecycle.Lifecycle.test_presend_kills_on_stale_band_superseded_caps) ... ok
+test_r7_cap_and_exit_while_flat (test_broker_lifecycle.Lifecycle.test_r7_cap_and_exit_while_flat) ... ok
+test_venue_duplicate_coid_refused (test_broker_lifecycle.Lifecycle.test_venue_duplicate_coid_refused) ... ok
+test_zero_fill_and_reject_release (test_broker_lifecycle.Lifecycle.test_zero_fill_and_reject_release) ... ok
+test_mode_a_declined_exit_reports_unresolved (test_broker_lifecycle.ModeA.test_mode_a_declined_exit_reports_unresolved) ... ok
+test_mode_a_exit_zero_fill_retries_and_never_abandons (test_broker_lifecycle.ModeA.test_mode_a_exit_zero_fill_retries_and_never_abandons) ... ok
+test_mode_a_round_trip_within_15_min (test_broker_lifecycle.ModeA.test_mode_a_round_trip_within_15_min) ... ok
+test_batched_not_per_symbol (test_radar.Radar.test_batched_not_per_symbol) ... ok
+test_deterministic (test_radar.Radar.test_deterministic) ... ok
+test_discovery_is_data_driven (test_radar.Radar.test_discovery_is_data_driven) ... ok
+test_no_opportunity_valid (test_radar.Radar.test_no_opportunity_valid) ... ok
+test_scan_exclusions_and_shortlist (test_radar.Radar.test_scan_exclusions_and_shortlist) ... ok
+test_record_fields_and_classes (test_replay_record.Record.test_record_fields_and_classes) ... ok
+test_no_future_bars (test_replay_record.Replay.test_no_future_bars) ... ok
+test_replay_runs_scanner_minutes_of_history_fast (test_replay_record.Replay.test_replay_runs_scanner_minutes_of_history_fast) ... ok
+test_corrected_v2_evaluated_when_v1_fails (test_v1v2.V1V2.test_corrected_v2_evaluated_when_v1_fails) ... ok
+test_defect_reproduced_in_frozen_function (test_v1v2.V1V2.test_defect_reproduced_in_frozen_function) ... ok
+test_no_response_unchanged (test_v1v2.V1V2.test_no_response_unchanged) ... ok
+test_v1_pass_path_unchanged (test_v1v2.V1V2.test_v1_pass_path_unchanged) ... ok
+
+----------------------------------------------------------------------
+Ran 38 tests in 0.217s
+
+OK

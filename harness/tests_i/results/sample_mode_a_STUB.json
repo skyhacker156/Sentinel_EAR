@@ -1,0 +1,45 @@
+{
+  "claim": "operational verification only; no predictive or economic claim",
+  "closure": {
+    "accounting_final": "no",
+    "accounting_pending": "fee posting (end of day) and L-2 fee check",
+    "ambiguous": [],
+    "flat": "yes",
+    "operationally_closed": "yes",
+    "reconciliation_failures": []
+  },
+  "elapsed_s": 120.0,
+  "entered": true,
+  "journal_types": [
+    "PROPOSAL",
+    "APPROVAL",
+    "SEND_INTENT",
+    "ORDER_ACK",
+    "FILL",
+    "TERMINAL",
+    "PROPOSAL",
+    "APPROVAL",
+    "SEND_INTENT",
+    "ORDER_ACK",
+    "FILL",
+    "TERMINAL",
+    "RECONCILE",
+    "CLOSURE"
+  ],
+  "journal_verified": true,
+  "log": [
+    [
+      "BUY",
+      "TERMINAL",
+      "FULL"
+    ],
+    [
+      "EXIT",
+      "TERMINAL",
+      "FULL"
+    ]
+  ],
+  "mode": "OPERATIONAL_TEST",
+  "unresolved_exposure": "no",
+  "within_15_min": true
+}

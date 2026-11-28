@@ -1,0 +1,168 @@
+{
+  "eligible_with_valid_data": [
+    "AVAX/USD",
+    "BTC/USD",
+    "DOGE/USD",
+    "ETH/USD",
+    "LINK/USD",
+    "SOL/USD",
+    "THIN/USD",
+    "UNI/USD",
+    "WIDE/USD"
+  ],
+  "excluded": {
+    "AAPL": [
+      "not crypto",
+      "not USD-quoted"
+    ],
+    "BTC/USD": [
+      "cost burden 1.65 above 1.00",
+      "no setup"
+    ],
+    "BTC/USDT": [
+      "not USD-quoted"
+    ],
+    "DOGE/USD": [
+      "no setup"
+    ],
+    "ETH/USD": [
+      "cost burden 1.21 above 1.00"
+    ],
+    "GAPPY/USD": [
+      "incomplete: gap in one-minute grid"
+    ],
+    "LINK/USD": [
+      "no setup"
+    ],
+    "NOTRADE/USD": [
+      "not tradable"
+    ],
+    "OLD/USD": [
+      "not active"
+    ],
+    "SOL/USD": [
+      "no setup"
+    ],
+    "STALE/USD": [
+      "stale or missing quote"
+    ],
+    "THIN/USD": [
+      "top-of-book liquidity below $2000"
+    ],
+    "WIDE/USD": [
+      "spread above 50 bps",
+      "cost burden 1.76 above 1.00",
+      "no setup"
+    ]
+  },
+  "limits": {
+    "max_bar_age_s": 150,
+    "max_cost_burden": 1.0,
+    "max_quote_age_s": 15,
+    "max_spread_bps": 50.0,
+    "min_bars": 255,
+    "min_top_liquidity_usd": 2000.0
+  },
+  "note": "ranking is descriptive; no profitability is asserted",
+  "now_ns": "1796018005000000000",
+  "result": "OPPORTUNITIES",
+  "shortlist": [
+    {
+      "components": {
+        "acceleration": 0.7,
+        "cost_burden": 0.744,
+        "log_relvol": 0.3144,
+        "momentum": 1.4267,
+        "rs_universe": 0.3693
+      },
+      "metrics": {
+        "acceleration": 0.007197,
+        "bar_age_s": 5.0,
+        "close": 8.161413,
+        "cost_bps_roundtrip": 52.0,
+        "cost_burden": 0.528786,
+        "log_relvol": 0.032195,
+        "momentum": 0.00612,
+        "prior60_high": 8.164442,
+        "quote_age_s": 2.0,
+        "r1": 0.002512,
+        "r15": 0.005206,
+        "r5": 0.00612,
+        "relvol": 1.032719,
+        "rs_btc": 0.004911,
+        "rs_universe": 0.002233,
+        "rv15_bps": 69.53582,
+        "rv30_bps": 98.3385,
+        "sma20_5m": 8.063041,
+        "sma50_5m": 7.90716,
+        "sma_cross_up": false,
+        "spread_bps": 2.0,
+        "top_liquidity_usd": 999900.0
+      },
+      "score": 3.5544,
+      "setups": [
+        "MOMENTUM"
+      ],
+      "symbol": "UNI/USD"
+    },
+    {
+      "components": {
+        "acceleration": -0.7214,
+        "cost_burden": 0.7264,
+        "log_relvol": -0.117,
+        "momentum": -1.4246,
+        "rs_universe": -0.5448
+      },
+      "metrics": {
+        "acceleration": -0.009085,
+        "bar_age_s": 5.0,
+        "close": 33.952943,
+        "cost_bps_roundtrip": 52.0,
+        "cost_burden": 0.537253,
+        "log_relvol": -0.003723,
+        "momentum": -0.00528,
+        "prior60_high": 34.242255,
+        "quote_age_s": 2.0,
+        "r1": -0.002196,
+        "r15": -0.00039,
+        "r5": -0.00528,
+        "relvol": 0.996284,
+        "rs_btc": -0.000685,
+        "rs_universe": -0.003364,
+        "rv15_bps": 68.439932,
+        "rv30_bps": 96.788681,
+        "sma20_5m": 33.34655,
+        "sma50_5m": 32.316378,
+        "sma_cross_up": false,
+        "spread_bps": 2.0,
+        "top_liquidity_usd": 999900.0
+      },
+      "score": -2.0814,
+      "setups": [
+        "PULLBACK"
+      ],
+      "symbol": "AVAX/USD"
+    }
+  ],
+  "universe": [
+    "AVAX/USD",
+    "BTC/USD",
+    "DOGE/USD",
+    "ETH/USD",
+    "GAPPY/USD",
+    "LINK/USD",
+    "SOL/USD",
+    "STALE/USD",
+    "THIN/USD",
+    "UNI/USD",
+    "WIDE/USD"
+  ],
+  "version": "radar-0.1",
+  "weights": {
+    "acceleration": 0.5,
+    "cost_burden": -1.0,
+    "log_relvol": 0.5,
+    "momentum": 1.0,
+    "rs_universe": 1.0
+  }
+}
