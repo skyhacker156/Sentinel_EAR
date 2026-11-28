@@ -1,0 +1,23 @@
+SL-PT-001 M1 Disposition Record
+Date: 2026-11-28
+Status: FOUNDER-STATED DISPOSITION, transcribed by Claude for Founder confirmation (Strike I-2 dispatch section 2)
+
+Disposition: M1 FAILED. The campaign is retained as failed. It is not reinterpreted, re-scored or qualified by any later work.
+
+Scope: run-stage-a-1 (manifest 76a3a740e8a783eaf3296caeb2ed007a230c53a51479b129fd0e1892316af871) and run-stage-a-2
+(manifest 4253a2c960e17f364d4bc6bdb9b5f7dc16cd735771276eeece4f2f14117f6d6f); audit scope audit-scopes/stage-a/scope.json
+(commit bf1f45c, population 71, seq 2-80); seed revealed at 28d1cea (matches commitment fb781b1a...5139).
+
+Identified nonconformance (Founder confirmation D1, Strike I-2):
+  experiments/sl-pt-001/chain/events.jsonl seq 16 (run-stage-a-1, cycle BTC/USD 1795748700000000000) records
+  V1 = FAIL with V2 = NOT_EVALUATED (DATA_INVALID). R4.2i section 4.7 makes only V3-V11 dependent on V1/V2; TER-1
+  requires V1 and V2 to be evaluated. Root cause: harness/sl_pt_001/validate.py check_bars_response initialises V2 to
+  NOT_EVALUATED and returns early on V1 failure.
+Not stated here: the full auditor output and any other failed criteria. The auditor v2.3 source and its run output are
+Founder-held and not in this repository; this record does not claim the seq 16 finding is the only one.
+
+Preservation: no file under harness/sl_pt_001/, harness/tests/, experiments/sl-pt-001/chain/, runs/, audit-scopes/ is
+modified by any later strike. The correction lives only in the superseding package (harness/sl_pt_001i/v1v2.py).
+
+Sequencing: this record precedes any adoption of the superseding intraday operational mission.
+Boundary: authorizes nothing.
