@@ -78,7 +78,7 @@ def render_snapshot(scan, now_ns, source, mode="READ_ONLY_SCAN"):
 
 def render(engine, scan, proposal=None, mode="OPERATIONAL_TEST", sitf_status="observer not connected (no authority)"):
     led, pol, now = engine.ledger, engine.policy, engine.clock()
-    out = ["=" * W, _line(f" SENTINEL INTRADAY TERMINAL  |  {mode}  |  PAPER (STUB, OFFLINE)"),
+    out = ["=" * W, _line(f" SENTINEL INTRADAY TERMINAL  |  {mode}  |  {getattr(engine, 'venue_label', 'PAPER (STUB, OFFLINE)')}"),
            _line(f" {_ts(now)}  |  order authority: {engine.authority}"), "=" * W]
     out += _scan_lines(scan)
     pos = engine.exposure_state()

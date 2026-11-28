@@ -76,6 +76,36 @@ test_round_trip_completed (test_i3_corrections.I2G06_Milestone.test_round_trip_c
 test_zero_fill_is_no_entry (test_i3_corrections.I2G06_Milestone.test_zero_fill_is_no_entry) ... ok
 test_recognised_codes_only (test_i3_corrections.I2G07_Rejection.test_recognised_codes_only) ... ok
 test_unknown_403_stays_ambiguous_and_reserved (test_i3_corrections.I2G07_Rejection.test_unknown_403_stays_ambiguous_and_reserved) ... ok
+test_evidence_holds_reservation (test_i4_execution.AbsenceNeverReleasesAlone.test_evidence_holds_reservation) ... ok
+test_release_reverifies (test_i4_execution.AbsenceNeverReleasesAlone.test_release_reverifies) ... ok
+test_release_without_finding_refused (test_i4_execution.AbsenceNeverReleasesAlone.test_release_without_finding_refused) ... ok
+test_by_coid_instrument_identity (test_i4_execution.ClosureReview.test_by_coid_instrument_identity) ... ok
+test_found_but_unsettled_restores_as_ambiguous (test_i4_execution.ClosureReview.test_found_but_unsettled_restores_as_ambiguous) ... ok
+test_broker_read_failure_kills_without_submit (test_i4_execution.EngineOverFakeAlpaca.test_broker_read_failure_kills_without_submit) ... ok
+test_fill_lag_is_verified_not_halted (test_i4_execution.EngineOverFakeAlpaca.test_fill_lag_is_verified_not_halted) ... ok
+test_l3_baseline_tolerates_prior_history_only (test_i4_execution.EngineOverFakeAlpaca.test_l3_baseline_tolerates_prior_history_only) ... ok
+test_lost_response_contained_then_found (test_i4_execution.EngineOverFakeAlpaca.test_lost_response_contained_then_found) ... ok
+test_over_report_halts_after_verification_window (test_i4_execution.EngineOverFakeAlpaca.test_over_report_halts_after_verification_window) ... ok
+test_recognised_rejection_releases_unknown_403_contains (test_i4_execution.EngineOverFakeAlpaca.test_recognised_rejection_releases_unknown_403_contains) ... ok
+test_round_trip_with_real_response_shapes (test_i4_execution.EngineOverFakeAlpaca.test_round_trip_with_real_response_shapes) ... ok
+test_engine_kills_on_invalid_decision_bar (test_i4_execution.LiveMarketChecks.test_engine_kills_on_invalid_decision_bar) ... ok
+test_engine_kills_on_invalid_fresh_quote (test_i4_execution.LiveMarketChecks.test_engine_kills_on_invalid_fresh_quote) ... ok
+test_extra_symbol_fails_v1_quote (test_i4_execution.LiveMarketChecks.test_extra_symbol_fails_v1_quote) ... ok
+test_non_null_token_fails_v2 (test_i4_execution.LiveMarketChecks.test_non_null_token_fails_v2) ... ok
+test_q_failure_refuses (test_i4_execution.LiveMarketChecks.test_q_failure_refuses) ... ok
+test_valid_quote_and_decision_bar (test_i4_execution.LiveMarketChecks.test_valid_quote_and_decision_bar) ... ok
+test_marketable_at_touch_and_on_grid (test_i4_execution.MarketableLimits.test_marketable_at_touch_and_on_grid) ... ok
+test_off_grid_touch_still_fills_at_venue (test_i4_execution.MarketableLimits.test_off_grid_touch_still_fills_at_venue) ... ok
+test_gates (test_i4_execution.SmokeAndGates.test_gates) ... ok
+test_readonly_broker_cannot_send (test_i4_execution.SmokeAndGates.test_readonly_broker_cannot_send) ... ok
+test_smoke_declines_and_never_builds_order_client (test_i4_execution.SmokeAndGates.test_smoke_declines_and_never_builds_order_client) ... ok
+test_order_capable_construction_is_only_in_mode_a_run_branch (test_i4_execution.StructuralSeparation.test_order_capable_construction_is_only_in_mode_a_run_branch) ... ok
+test_order_transport_cannot_cancel_or_reach_live (test_i4_execution.StructuralSeparation.test_order_transport_cannot_cancel_or_reach_live) ... ok
+test_read_only_modules_never_import_order_transport (test_i4_execution.StructuralSeparation.test_read_only_modules_never_import_order_transport) ... ok
+test_adapt_shapes (test_i4_execution.TransportAndAdaptation.test_adapt_shapes) ... ok
+test_failure_mapping (test_i4_execution.TransportAndAdaptation.test_failure_mapping) ... ok
+test_fill_attribution_by_order_id_only (test_i4_execution.TransportAndAdaptation.test_fill_attribution_by_order_id_only) ... ok
+test_reads_fail_closed_and_credentials_redacted (test_i4_execution.TransportAndAdaptation.test_reads_fail_closed_and_credentials_redacted) ... ok
 test_admissible_before_deadline (test_longitudinal.Admissibility.test_admissible_before_deadline) ... ok
 test_common_cutoff_package_and_deadline_recorded (test_longitudinal.Admissibility.test_common_cutoff_package_and_deadline_recorded) ... ok
 test_comparison_outcomes_start_at_deadline (test_longitudinal.Admissibility.test_comparison_outcomes_start_at_deadline) ... ok
@@ -140,6 +170,6 @@ test_no_response_unchanged (test_v1v2.V1V2.test_no_response_unchanged) ... ok
 test_v1_pass_path_unchanged (test_v1v2.V1V2.test_v1_pass_path_unchanged) ... ok
 
 ----------------------------------------------------------------------
-Ran 140 tests in 1.438s
+Ran 170 tests in 1.669s
 
 OK

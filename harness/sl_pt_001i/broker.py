@@ -32,6 +32,11 @@ class NotAuthorized(PermissionError):
     pass
 
 
+class BrokerReadError(IOError):
+    """A broker READ (account, positions, orders, fills) did not return a complete, well-formed answer. Reads never
+    change venue state; the caller treats the state as unknown (refuse / kill), never as empty."""
+
+
 class TransportUncertain(IOError):
     """The request may or may not have reached the venue (timeout / connection reset after send began)."""
 
@@ -179,6 +184,7 @@ class StubBroker:
         self.other_positions = []            # e.g. [{"symbol": "ETHUSD", "asset_class": "crypto", "qty": "1"}]
         self.padding_orders = []             # unrelated historical orders (truncation tests)
         self.orders, self.fills, self.script, self.calls, self._n, self.hidden = {}, [], {}, [], 0, {}
+        self.touch = None                    # optional (bid, ask): IOC fills only if marketable at the touch
 
     def _fill(self, o, qf):
         self._n += 1
@@ -212,6 +218,10 @@ class StubBroker:
             return {"_http": 422, "code": 42210000, "message": "qty must be >= min_order_size"}
         if sc == "unknown_403":
             return {"_http": 403, "message": "request blocked"}            # no recognised code -> UNCERTAIN
+        if self.touch is not None and sc == "full":
+            bid, ask = map(Fraction, self.touch); L = Fraction(body["limit_price"])
+            if (body["side"] == "buy" and L < ask) or (body["side"] == "sell" and L > bid):
+                sc = "zero"                                            # IOC not marketable: nothing fills
         oid = f"O{len(self.orders) + 1}"
         o = dict(body, id=oid, status="new", filled_qty="0")
         self.orders[oid] = o

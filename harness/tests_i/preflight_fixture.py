@@ -55,6 +55,7 @@ def build(now=NOW, minutes=300, batch=50, scenario="ok"):
     fx[P + "/v2/assets/" + urlq("BTC/USD", safe="")] = ok(assets[0])
     fx[P + "/v2/positions"] = ok([])
     fx[P + "/v2/orders?status=open&limit=500"] = ok([])
+    fx[P + "/v2/orders?status=open"] = ok([])                          # engine's open-order read
     fx[P + "/v2/orders?status=all&limit=500&direction=desc"] = ok([])
     fx[P + "/v2/orders:by_client_order_id?client_order_id=" + urlq(PROBE, safe="")] = {"status": 404, "json": {"code": 40410000, "message": "order not found"}}
     fx[P + "/v2/account/activities/FILL?page_size=100"] = ok([])
@@ -78,6 +79,9 @@ def build(now=NOW, minutes=300, batch=50, scenario="ok"):
     fx[D + DATA + "/latest/quotes?symbols=" + urlq("BTC/USD", safe="")] = ok({"quotes": {"BTC/USD": quote("BTC/USD", b15[-1]["c"])}})
     u = AQ.plan(["BTC/USD"], end - 15 * 60 * NS, end, batch=1)[0]["url"]
     fx[target(u)] = ok({"bars": {"BTC/USD": b15}, "next_page_token": None})
+    # smoke test / live-market decision bar: the last 10 minutes
+    u = AQ.plan(["BTC/USD"], end - 10 * 60 * NS, end, batch=1)[0]["url"]
+    fx[target(u)] = ok({"bars": {"BTC/USD": b15[-10:]}, "next_page_token": None})
     # scan-mode batches
     elig = sorted(a["symbol"] for a in assets if a["status"] == "active" and a["symbol"].endswith("/USD"))
     start = end - minutes * 60 * NS
@@ -102,7 +106,7 @@ def build(now=NOW, minutes=300, batch=50, scenario="ok"):
         chunk = elig[i:i + batch]
         u = AQ.plan(chunk, o_start, o_end, batch=len(chunk))[0]["url"]
         fx[target(u)] = ok({"bars": {s: bars_for(s, o_start, o_end, last[s]) for s in chunk}, "next_page_token": None})
-    return {"now_ns": str(now), "outcomes_now_ns": str(now + 38 * 60 * NS), "probe_coid": PROBE, "note": "SYNTHETIC offline fixture; Alpaca-shaped bodies", "fixtures": fx}
+    return {"now_ns": str(now), "outcomes_now_ns": str(now + 38 * 60 * NS), "smoke_now_ns": str(now), "probe_coid": PROBE, "note": "SYNTHETIC offline fixture; Alpaca-shaped bodies", "fixtures": fx}
 
 
 if __name__ == "__main__":

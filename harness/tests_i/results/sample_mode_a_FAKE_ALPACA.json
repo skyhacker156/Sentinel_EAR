@@ -1,0 +1,185 @@
+{
+  "claim": "operational verification only; no predictive or economic claim",
+  "closure": {
+    "accounting_final": "no",
+    "accounting_pending": "fee posting (end of day) and L-2 fee check",
+    "ambiguous": [],
+    "dust_btc": "0",
+    "exposure_state": "FLAT",
+    "operationally_closed": "yes",
+    "position_state": "FLAT",
+    "reconciliation_failures": [],
+    "residual_below_increment": "0",
+    "sellable_btc": "0",
+    "unresolved_exposure": "no"
+  },
+  "elapsed_s": 125.0,
+  "entered": true,
+  "entry_attempts": 1,
+  "exit_attempts": 1,
+  "filled_buy_btc": "1/5000",
+  "filled_exit_btc": "1/5000",
+  "journal_types": [
+    "ENGINE_START",
+    "AUTHORITY_ACTIVE",
+    "SESSION_OPEN",
+    "PROPOSAL",
+    "AUTHORIZATION",
+    "SEND_INTENT",
+    "ORDER_ACK",
+    "FILLS_PENDING",
+    "FILL",
+    "TERMINAL",
+    "PROPOSAL",
+    "AUTHORIZATION",
+    "SEND_INTENT",
+    "ORDER_ACK",
+    "FILL",
+    "TERMINAL",
+    "ROUND_CLOSED",
+    "RECONCILE",
+    "CLOSURE"
+  ],
+  "log": [
+    [
+      "FILL_VERIFY",
+      "9fb2f488",
+      "FULL"
+    ],
+    [
+      "BUY",
+      "TERMINAL",
+      "FULL"
+    ],
+    [
+      "EXIT",
+      "TERMINAL",
+      "FULL"
+    ]
+  ],
+  "milestone": "ROUND_TRIP_COMPLETED",
+  "mode": "OPERATIONAL_TEST",
+  "venue_orders": [
+    {
+      "asset_class": "crypto",
+      "client_order_id": "SL1I-c2a4b7e00a62b4c04081d29f9fb2f488",
+      "created_at": "2026-11-28T23:00:00Z",
+      "filled_avg_price": "90010.56",
+      "filled_qty": "0.0002",
+      "id": "ord-0001",
+      "limit_price": "90010.56",
+      "qty": "0.0002",
+      "side": "buy",
+      "status": "filled",
+      "symbol": "BTC/USD",
+      "time_in_force": "ioc",
+      "type": "limit"
+    },
+    {
+      "asset_class": "crypto",
+      "client_order_id": "SL1I-14423daaf4f2de7f2add09d247154871",
+      "created_at": "2026-11-28T23:00:00Z",
+      "filled_avg_price": "90000.1",
+      "filled_qty": "0.0002",
+      "id": "ord-0002",
+      "limit_price": "90000.1",
+      "qty": "0.0002",
+      "side": "sell",
+      "status": "filled",
+      "symbol": "BTC/USD",
+      "time_in_force": "ioc",
+      "type": "limit"
+    }
+  ],
+  "venue_requests": [
+    {
+      "method": "GET",
+      "target": "/v2/orders?status=open"
+    },
+    {
+      "method": "GET",
+      "target": "/v2/positions"
+    },
+    {
+      "method": "GET",
+      "target": "/v2/account"
+    },
+    {
+      "method": "GET",
+      "target": "/v2/orders?status=all&limit=500&direction=desc"
+    },
+    {
+      "method": "GET",
+      "target": "/v2/positions"
+    },
+    {
+      "method": "GET",
+      "target": "/v2/orders?status=open"
+    },
+    {
+      "method": "GET",
+      "target": "/v2/account"
+    },
+    {
+      "method": "POST",
+      "target": "/v2/orders"
+    },
+    {
+      "method": "GET",
+      "target": "/v2/orders:by_client_order_id?client_order_id=SL1I-c2a4b7e00a62b4c04081d29f9fb2f488"
+    },
+    {
+      "method": "GET",
+      "target": "/v2/account/activities/FILL?direction=desc&page_size=100"
+    },
+    {
+      "method": "GET",
+      "target": "/v2/orders:by_client_order_id?client_order_id=SL1I-c2a4b7e00a62b4c04081d29f9fb2f488"
+    },
+    {
+      "method": "GET",
+      "target": "/v2/account/activities/FILL?direction=desc&page_size=100"
+    },
+    {
+      "method": "GET",
+      "target": "/v2/positions"
+    },
+    {
+      "method": "GET",
+      "target": "/v2/orders?status=open"
+    },
+    {
+      "method": "GET",
+      "target": "/v2/account"
+    },
+    {
+      "method": "POST",
+      "target": "/v2/orders"
+    },
+    {
+      "method": "GET",
+      "target": "/v2/orders:by_client_order_id?client_order_id=SL1I-14423daaf4f2de7f2add09d247154871"
+    },
+    {
+      "method": "GET",
+      "target": "/v2/account/activities/FILL?direction=desc&page_size=100"
+    },
+    {
+      "method": "GET",
+      "target": "/v2/positions"
+    },
+    {
+      "method": "GET",
+      "target": "/v2/orders?status=open"
+    },
+    {
+      "method": "GET",
+      "target": "/v2/account"
+    },
+    {
+      "method": "GET",
+      "target": "/v2/orders?status=all&limit=500&direction=desc"
+    }
+  ],
+  "within_target_15_min": true
+}

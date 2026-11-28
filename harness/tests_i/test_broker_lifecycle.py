@@ -107,7 +107,10 @@ class G01_NoReleaseOnSingle404(unittest.TestCase):
         for _ in range(3):
             self.assertEqual(eng.resolve_ambiguous(c), "PENDING")      # 3 quick 404s: span < 60 s
         clk.sleep(61)
-        self.assertEqual(eng.resolve_ambiguous(c), "NOT_FOUND"); self.assertEqual(eng.ledger.reserved_usd, 0)
+        self.assertEqual(eng.resolve_ambiguous(c), "ABSENCE_EVIDENCED")
+        self.assertGreater(eng.ledger.reserved_usd, 0); self.assertIn(c, eng.ambiguous)       # absence alone: held
+        self.assertEqual(eng.release_absent(c, "founder: absence reviewed"), "NOT_FOUND")
+        self.assertEqual(eng.ledger.reserved_usd, 0)
 
     def test_count_requirement_independent_of_span(self):
         eng, br, clk, mkt, _ = make(default="timeout_lost")
@@ -115,7 +118,7 @@ class G01_NoReleaseOnSingle404(unittest.TestCase):
         clk.sleep(61); self.assertEqual(eng.resolve_ambiguous(c), "PENDING")    # 1 query, span satisfied vacuously
         clk.sleep(61); self.assertEqual(eng.resolve_ambiguous(c), "PENDING")    # 2 queries, span 61 s: count short
         self.assertGreater(eng.ledger.reserved_usd, 0)
-        clk.sleep(1); self.assertEqual(eng.resolve_ambiguous(c), "NOT_FOUND")   # 3rd query completes the evidence
+        clk.sleep(1); self.assertEqual(eng.resolve_ambiguous(c), "ABSENCE_EVIDENCED")   # 3rd query completes evidence
 
     def test_404s_contradicted_by_listing_stay_pending(self):
         eng, br, clk, mkt, _ = make(default=("hidden", 99))
@@ -130,7 +133,10 @@ class G02_VenueFillsExceedLocal(unittest.TestCase):
     def test_over_report_halts_without_release(self):
         eng, br, clk, mkt, _ = make(default="over_report")
         p = entry(eng, mkt); a = eng.approve(p, p.approval_token)
-        with self.assertRaises(LedgerDiscrepancy): eng.execute(p, a, mkt.quote)
+        c = eng.execute(p, a, mkt.quote)
+        self.assertEqual(eng.orders[c]["state"], "SETTLING")            # I-4: re-read fills first (activity lag)
+        with self.assertRaises(LedgerDiscrepancy):
+            for _ in range(eng.policy.fill_verify_attempts): eng.settle(c)
         self.assertTrue(eng.ledger.open_reservations())                # not released
         p2 = entry(eng, mkt); a2 = eng.approve(p2, p2.approval_token)
         kills(self, eng, p2, a2, mkt.quote, "ledger halted")
@@ -292,7 +298,7 @@ class G06_PresendFlatReservationLimits(unittest.TestCase):
                          (lambda: Quote(F(60000), F(60010), clk()), "limit outside band (R5)")]:
             p = entry(eng, mkt); a = eng.approve(p, p.approval_token); kills(self, eng, p, a, qs, text)
         p = entry(eng, mkt); a = eng.approve(p, p.approval_token); mkt.bar += 300 * NS
-        kills(self, eng, p, a, mkt.quote, "decision bar superseded (R21)")
+        kills(self, eng, p, a, mkt.quote, "decision bar superseded")
         p = entry(eng, mkt); a = eng.approve(p, p.approval_token); br.cash -= 1
         kills(self, eng, p, a, mkt.quote, "broker cash differs from ledger"); br.cash += 1
         self.assertEqual([x for x in br.calls if x[0] == "submit"], [])

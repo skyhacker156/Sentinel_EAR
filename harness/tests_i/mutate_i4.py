@@ -1,4 +1,4 @@
-"""Strike I-3 + supplement + I-4 mutation check on a scratch copy of harness/."""
+"""Strike I-3 .. I-4 part 2 mutation check on a scratch copy of harness/."""
 import os, shutil, subprocess, sys, tempfile, datetime
 SRC = sys.argv[1]
 M = [
@@ -33,9 +33,21 @@ M = [
  ("S5 tamper undetected", "sl_pt_001i/longitudinal.py", '        if _digest(body) != a["assessment_digest"]:\n', '        if False:\n'),
  ("S5 commit time self-reported", "sl_pt_001i/longitudinal.py", 'spec["assessor"], time.time_ns(),', 'spec["assessor"], int(spec.get("committed_ns", time.time_ns())),'),
  ("S3 rejected members not followed", "sl_pt_001i/preflight.py", 'syms = sorted(m["symbol"] for m in pop["members"] if m["reference_close"] is not None)', 'syms = sorted(m["symbol"] for m in pop["members"] if m["status"] == "RANKED")'),
+ ("P2 absence auto-releases", "sl_pt_001i/lifecycle.py", '        return "ABSENCE_EVIDENCED"\n', '        self.ambiguous.pop(coid); self.ledger.release(coid, "x"); return "NOT_FOUND"\n'),
+ ("P2 release without re-verify", "sl_pt_001i/lifecycle.py", '        if not ok:\n            self.journal.append("RELEASE_ABSENT_REFUSED"', '        if False:\n            self.journal.append("RELEASE_ABSENT_REFUSED"'),
+ ("P2 fill verification skipped", "sl_pt_001i/lifecycle.py", '(fills is None or seen < venue) and', 'False and'),
+ ("P2 restart closes FOUND", "sl_pt_001i/lifecycle.py", '(r["type"] == "AMBIGUOUS_RESOLVED" and str(r["body"].get("finding", "")).startswith("NOT_FOUND"))', '(r["type"] == "AMBIGUOUS_RESOLVED")'),
+ ("P2 non-marketable limits", "sl_pt_001i/lifecycle.py", 'return ceil_to(quote.ask, inc) if side == "BUY" else floor_to(quote.bid, inc)', 'return floor_to(quote.ask, inc) if side == "BUY" else ceil_to(quote.bid, inc)'),
+ ("P2 order transport can cancel", "sl_pt_001i/order_transport.py", 'ORDER_METHODS = frozenset({"GET", "POST"})', 'ORDER_METHODS = frozenset({"GET", "POST", "DELETE"})'),
+ ("P2 fills misattributed", "sl_pt_001i/order_transport.py", '"client_order_id": self.order_ids.get(a.get("order_id")),', '"client_order_id": next(iter(self.order_ids.values()), None),'),
+ ("P2 Q1-Q5 not enforced", "sl_pt_001i/live_market.py", 'if qr["V1_quote"] != "PASS" or any(v != "PASS" for v in q.values()):', 'if False:'),
+ ("P2 V2 not enforced", "sl_pt_001i/live_market.py", 'if out["V1"] != "PASS" or out["V2"] != "PASS":', 'if out["V1"] != "PASS":'),
+ ("P2 broker read failure swallowed", "sl_pt_001i/lifecycle.py", '        except BrokerReadError as e:\n            return [f"broker read failed: {e}"]', '        except BrokerReadError as e:\n            return []'),
+ ("P2 policy digest not required", "sl_pt_001i/mode_a.py", '    if not typed_digest or typed_digest != pp.get("digest"):', '    if False:'),
+ ("P2 instrument identity on by-COID", "sl_pt_001i/order_transport.py", ' or r.get("symbol") not in BTC_SYMBOLS:', ':'),
  ("A scan uses incomplete batch", "sl_pt_001i/preflight.py", 'usable = pag == "COMPLETE" and st in', 'usable = st in'),
 ]
-out = [f"# Strike I-3 + supplement + I-4 mutation check: each defect injected into a scratch copy; the I-3 suite must FAIL",
+out = [f"# Strike I-3 .. I-4 part 2 mutation check: each defect injected into a scratch copy; the I-3 suite must FAIL",
        f"# Python {sys.version.split()[0]}, {datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}"]
 bad = 0
 for name, f, a, b in M:
@@ -46,10 +58,10 @@ for name, f, a, b in M:
         out.append(f"BADPATCH  {name}  (pattern count {s.count(a)})"); bad += 1; continue
     open(p, "w").write(s.replace(a, b))
     r = subprocess.run([sys.executable, "-B", "-m", "unittest", "-q"], cwd=os.path.join(h, "tests_i"),
-                       capture_output=True, text=True, timeout=600)
+                       capture_output=True, text=True, timeout=300, stdin=subprocess.DEVNULL)
     last = [l for l in r.stderr.strip().split("\n") if l.startswith(("OK", "FAILED"))][-1:]
     det = r.returncode != 0
     bad += not det
     out.append(f"{'DETECTED' if det else 'MISSED  '}  {name:<38} {last[0] if last else r.returncode}")
     shutil.rmtree(d)
-print("\n".join(out)); sys.exit(1 if bad else 0)
+print("\n".join(out), flush=True); sys.exit(1 if bad else 0)

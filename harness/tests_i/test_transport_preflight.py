@@ -308,6 +308,7 @@ class ResumeFromRecordedPreflight(unittest.TestCase):
                 q = d["positions"]["btc_qty"]
                 return [{"symbol": "BTCUSD", "asset_class": "crypto", "qty": q}] if F(q) else []
             def list_open_orders(self): return list(d["open_orders"])
+            def list_all_orders(self, after_iso=None, limit=500): return []
         pol = freeze_policy_from_account(d["account"]["cash"], d["account"]["equity"], d["asset"])
         self.assertEqual(pol.digest(), rep["proposed_policy"]["digest"])
         eng = Engine(Ledger(F(0)), Journal(os.path.join(tempfile.mkdtemp(), "j.jsonl")), Recorded(), pol,

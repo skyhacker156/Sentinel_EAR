@@ -46,7 +46,8 @@ class I2G01_AmbiguousResolution(unittest.TestCase):
         q = [x["body"] for x in eng.journal.of_type("AMBIGUOUS_QUERY") if x["body"].get("result") == "inconclusive"]
         self.assertTrue(q and q[-1]["truncated"] == "yes")
         br.padding_orders = []
-        self.assertEqual(eng.resolve_ambiguous(c), "NOT_FOUND"); self.assertEqual(eng.ledger.reserved_usd, 0)
+        self.assertEqual(eng.resolve_ambiguous(c), "ABSENCE_EVIDENCED"); self.assertNotEqual(eng.ledger.reserved_usd, 0)
+        self.assertEqual(eng.release_absent(c, "founder ack"), "NOT_FOUND"); self.assertEqual(eng.ledger.reserved_usd, 0)
 
 
 # ---------------------------------------------------------------- I2-G02 durable state across restart
@@ -79,7 +80,9 @@ class I2G02_DurableState(unittest.TestCase):
 
     def test_ledger_halt_is_durable(self):
         eng, br, clk, mkt, _ = make(default="over_report")
-        with self.assertRaises(LedgerDiscrepancy): go(eng, mkt, entry(eng, mkt))
+        c, _ = go(eng, mkt, entry(eng, mkt))
+        with self.assertRaises(LedgerDiscrepancy):
+            for _ in range(eng.policy.fill_verify_attempts): eng.settle(c)
         self.assertTrue(eng.journal.of_type("LEDGER_HALT"))
         e2 = restart(eng, resume=False)
         self.assertTrue(e2.ledger.halted)

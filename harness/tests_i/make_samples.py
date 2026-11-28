@@ -88,3 +88,34 @@ dump("sample_longitudinal_record_LATE_B_FIXTURE.json", late)
 dump("sample_outcome_report_FIXTURE.json", dict(outrep, source="OFFLINE_FIXTURE"))
 dump("sample_longitudinal_tally_FIXTURE.json", LG.descriptive_tally(lrec, outrep["comparison_outcome_record"]))
 print("longitudinal sample:", lrec["longitudinal_id"][:12], "late B:", late["comparators"]["B"]["admissibility"])
+
+# Strike I-4 Part 2: attended Mode A over the offline FAKE Alpaca HTTP venue (real response shapes, synthetic values)
+import tempfile as _tf
+from fake_alpaca import FakeAlpaca
+from helpers import Clock
+from sl_pt_001i import order_transport as OT
+from sl_pt_001i.lifecycle import Engine as _Engine, Quote as _Quote, freeze_policy_from_account as _freeze
+from sl_pt_001i.ledger import Ledger as _Ledger
+from sl_pt_001i.journal import Journal as _Journal
+from sl_pt_001i.terminal import run_terminal_mode_a as _run
+v = FakeAlpaca(bid="90000.105", ask="90010.553", fill_lag=1)
+br_, _t = OT.paper_broker({"APCA-API-KEY-ID": "FAKE", "APCA-API-SECRET-KEY": "FAKE"}, connection_factory=v.factory)
+clk_ = Clock()
+class _M:
+    def quote(self): return _Quote(v.bid, v.ask, clk_() - 2 * NS)
+    def bar_t(self): return T0
+    def sleep(self, s): clk_.sleep(s)
+pol_ = _freeze("500", "500", {"min_order_size": "0.0001", "min_trade_increment": "0.0001", "price_increment": "0.01"})
+e_ = _Engine(_Ledger(0), _Journal(os.path.join(_tf.mkdtemp(), "j.jsonl")), br_, pol_, clk_, _M().bar_t)
+e_.venue_label = "FAKE ALPACA (offline HTTP shapes)"; e_.resume_authority(); e_.open_session(None)
+lines_ = []
+def _read(prompt):
+    return "APPROVE " + e_.journal.of_type("PROPOSAL")[-1]["body"]["proposal_id"][:12]
+res_ = _run(e_, _M(), {"coverage": {"eligible": 1, "valid": 1, "fraction": 1.0, "rejected_future_observations": 0},
+                       "result": "NOT_RUN", "shortlist": [], "population": []}, _read, lines_.append)
+res_["journal_types"] = [x["type"] for x in e_.journal.records]; res_["venue_orders"] = v.orders
+res_["venue_requests"] = [{"method": r["method"], "target": r["target"]} for r in v.requests]
+dump("sample_mode_a_FAKE_ALPACA.json", res_)
+with open(os.path.join(out, "sample_terminal_mode_a_FAKE_ALPACA.txt"), "w", newline="\n") as f:
+    f.write("\n".join(lines_) + "\n")
+print("fake alpaca mode A:", res_["milestone"], res_["closure"]["exposure_state"])

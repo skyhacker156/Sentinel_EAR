@@ -84,6 +84,9 @@ class Response:
     headers: dict = field(default_factory=dict)
     error: str = ""
     elapsed_ms: float = None               # wall time of the request (acquisition latency)
+    reason: str = ""                       # HTTP reason phrase (for the frozen V1 header artifact)
+    header_fields: list = field(default_factory=list, repr=False)   # all response headers, received order
+    raw: bytes = field(default=None, repr=False)                     # body bytes (never recorded)
 
     def record(self):
         """Redaction-safe record (no credentials ever enter a Response)."""
@@ -153,7 +156,11 @@ class ReadOnlyTransport:
             except (UnicodeDecodeError, ValueError):
                 body, parsed = None, False
             cls = classify(r.status, complete, raw, parsed)
-            return Response(url, cls, r.status, body if complete else None, hashlib.sha256(raw).hexdigest(), len(raw), kept)
+            out = Response(url, cls, r.status, body if complete else None, hashlib.sha256(raw).hexdigest(), len(raw), kept)
+            out.reason = getattr(r, "reason", "") or ""
+            out.header_fields = list(r.getheaders()) if hasattr(r, "getheaders") else []
+            out.raw = raw if complete else None
+            return out
         finally:
             try:
                 conn.close()
@@ -202,6 +209,11 @@ class _FixtureResponse:
 
     def read(self, n=-1):
         return self._raw if n < 0 else self._raw[:n]
+
+    reason = "OK"
+
+    def getheaders(self):
+        return list(self._headers.items())
 
     def getheader(self, name, default=None):
         for k, v in self._headers.items():

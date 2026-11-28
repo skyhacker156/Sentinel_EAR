@@ -18,7 +18,7 @@ from fractions import Fraction
 
 from sl_pt_001.evidence import jcs_bytes, sha256_hex
 from sl_pt_001.exact import round_limit, floor_to, ceil_to, ceil_cent, to_decimal_string
-from .broker import TransportUncertain, TransportNotSent, TERMINAL, classify_submit, btc_position
+from .broker import TransportUncertain, TransportNotSent, TERMINAL, classify_submit, btc_position, BrokerReadError
 from .ledger import LedgerDiscrepancy
 import dataclasses, datetime as _dt
 
@@ -49,6 +49,7 @@ class Policy:
     entry_cutoff_s: int = 1800                           # R17: no entries in the last 30 min of a session
     not_found_queries: int = 3                           # I1-G01
     not_found_span_s: int = 60                           # I1-G01
+    fill_verify_attempts: int = 6                        # I-4: settle re-reads fills until they equal venue filled_qty
     min_order_size: Fraction = Fraction("0.0001")        # UNVERIFIED
     qty_increment: Fraction = Fraction("0.0001")         # UNVERIFIED
     price_increment: Fraction = Fraction("0.01")         # UNVERIFIED
@@ -124,6 +125,16 @@ def reservation_for(q, L, policy):
     return ceil_cent(Fraction(q) * Fraction(L) * (1 + policy.f_res))
 
 
+def marketable_limit(quote, side, price_increment):
+    """Strike I-4 defect fix (execution-blocking): an IOC limit must be MARKETABLE at the quoted touch to fill.
+    The frozen Stage A round_limit rounds BUY down / EXIT up (conservative for its design), which puts the limit
+    BELOW the ask (BUY) or ABOVE the bid (EXIT) whenever the touch is off the price grid, so the IOC would never fill.
+    Here: BUY = ceil(ask), EXIT = floor(bid), on the price increment. The R5 band and the request-derived reservation
+    (computed from this L) still bound the order."""
+    inc = Fraction(price_increment)
+    return ceil_to(quote.ask, inc) if side == "BUY" else floor_to(quote.bid, inc)
+
+
 def smallest_exitable_q(policy):
     """BUY fees are charged in BTC (Alpaca docs): held = q(1 - f). The smallest entry whose post-fee holding is
     still >= the venue minimum, on the quantity increment."""
@@ -133,7 +144,7 @@ def smallest_exitable_q(policy):
 def propose_entry(mode, quote, bar_t_ns, now_ns, cash_available, policy, target_notional=None, reason="E0_ENTRY"):
     if mode not in MODES:
         raise ValueError(mode)
-    L = round_limit(quote.ask, "BUY", policy.price_increment)
+    L = marketable_limit(quote, "BUY", policy.price_increment)
     if mode == "OPERATIONAL_TEST" and target_notional is None:
         q = smallest_exitable_q(policy)
     else:
@@ -146,7 +157,7 @@ def propose_entry(mode, quote, bar_t_ns, now_ns, cash_available, policy, target_
 def propose_exit(mode, quote, bar_t_ns, now_ns, btc_available, policy, reason):
     if reason not in EXIT_REASONS:
         raise ValueError(reason)
-    L = round_limit(quote.bid, "EXIT", policy.price_increment)
+    L = marketable_limit(quote, "EXIT", policy.price_increment)
     q = floor_to(Fraction(btc_available), policy.qty_increment)
     return Proposal(mode, "EXIT", q, L, Fraction(0), reason, bar_t_ns, quote, now_ns, policy.digest())
 
@@ -196,6 +207,8 @@ class Engine:
         self.authority = "SUSPENDED"
         self.entries, self.session_entries, self.realized = [], 0, []
         self._round_open_cash, self.foreign_positions = None, []
+        self.l3_baseline, self.absence = [], {}
+        self.settle_tries = {}
         self._restore()
         journal.append("ENGINE_START", {"authority": "SUSPENDED", "recovered_ambiguous": sorted(self.ambiguous),
                                         "journal_records": len(journal.records), "policy_digest": policy.digest()})
@@ -203,7 +216,9 @@ class Engine:
     # ---------------- durable state (I2-G02)
     def _restore(self):
         J = self.journal.records
-        closed = {r["body"]["coid"] for r in J if r["type"] in ("TERMINAL", "NOT_SENT", "REJECTED", "AMBIGUOUS_RESOLVED")}
+        closed = {r["body"]["coid"] for r in J if r["type"] in ("TERMINAL", "NOT_SENT", "REJECTED") or
+                  (r["type"] == "AMBIGUOUS_RESOLVED" and str(r["body"].get("finding", "")).startswith("NOT_FOUND"))}
+        # I-4 closure review: FOUND (or SETTLING) without TERMINAL is NOT closed: it restores as AMBIGUOUS
         not_sent = {r["body"]["coid"] for r in J if r["type"] == "NOT_SENT"}
         session_mark = max([i for i, r in enumerate(J) if r["type"] == "SESSION_OPEN"], default=-1)
         for i, r in enumerate(J):
@@ -252,10 +267,12 @@ class Engine:
         f = []
         try:
             pos = self._broker_btc()
+            opn = self.broker.list_open_orders()
+            acct = self.broker.get_account()
         except ValueError as e:
             return [f"broker position identity: {e}"]
-        opn = self.broker.list_open_orders()
-        acct = self.broker.get_account()
+        except BrokerReadError as e:
+            return [f"broker read failed: {e}"]
         if opn: f.append("broker has open orders (R11/R16)")
         if Fraction(acct["cash"]) != self.ledger.cash: f.append("broker cash differs from ledger")
         if pos != self.ledger.held_btc: f.append("broker BTC/USD position differs from ledger")
@@ -267,21 +284,29 @@ class Engine:
         if self.ledger.halted: f.append("ledger halted: " + self.ledger.halted)
         if self.ambiguous: f.append("unresolved AMBIGUOUS orders: " + ",".join(sorted(self.ambiguous)))
         if self.ledger.open_reservations(): f.append("unreleased reservation")
-        opn = self.broker.list_open_orders()
-        if opn: f.append(f"broker has {len(opn)} open order(s)")
         try:
+            opn = self.broker.list_open_orders()
+            if opn: f.append(f"broker has {len(opn)} open order(s)")
             pos = self._broker_btc()
+            acct = self.broker.get_account()
+            hist = self.broker.list_all_orders()
         except ValueError as e:
             f.append(f"broker position identity: {e}"); pos = None
+        except BrokerReadError as e:
+            f.append(f"broker read failed: {e}"); pos = None
+        if not f and (not isinstance(hist, list) or len(hist) >= getattr(self.broker, "LISTING_LIMIT", 500)):
+            f.append("order history listing unavailable or truncated (L-3 baseline)")
         if f:
             self.journal.append("AUTHORITY_REFUSED", {"failures": f}); raise GovernanceRefusal(f)
-        acct = self.broker.get_account()
+        intents = {r["body"]["coid"] for r in self.journal.of_type("SEND_INTENT")}
+        self.l3_baseline = sorted(str(o.get("id")) for o in hist if o.get("client_order_id") not in intents)
         prev = self.ledger.resync(acct["cash"], pos, "broker account + BTC/USD position")
         if self._pending_dust_ack is not None and self._pending_dust_ack == self.ledger.held_btc:
             self.ledger.dust_ack = self._pending_dust_ack
         self.authority = "ACTIVE"
         self.journal.append("AUTHORITY_ACTIVE", {"ledger_before": [S(prev[0]), S(prev[1])], "broker": [S(acct["cash"]), S(pos)],
                                                  "foreign_positions": self.foreign_positions,
+                                                 "l3_baseline_order_ids": self.l3_baseline,
                                                  "entries_restored": len(self.entries), "session_entries": self.session_entries})
 
     def suspend(self, why):
@@ -341,7 +366,11 @@ class Engine:
         f = []
         if now > a.deadline_ns: f.append("authorization expired")
         if p.policy_digest != pol.digest() or a.policy_digest != pol.digest(): f.append("active policy differs from authorized policy")
-        if self.latest_bar_t() != p.bar_t_ns: f.append("decision bar superseded (R21)")
+        try:
+            lb = self.latest_bar_t()
+        except Exception as e:                                          # V1/V2 failure or data unavailable
+            lb = None; f.append(f"decision bar unavailable ({type(e).__name__}: {e})")
+        if lb is None or lb != p.bar_t_ns: f.append("decision bar superseded or unavailable (R21)")
         if not (0 < quote.bid < quote.ask): f.append("quote invalid")
         if quote.t_ns > now or now - quote.t_ns > pol.freshness_s * NS: f.append("quote stale (R4)")
         if quote.bid > 0 and abs(p.L - quote.mid) > pol.band * quote.mid: f.append("limit outside band (R5)")
@@ -383,7 +412,10 @@ class Engine:
         if pre:
             self._kill(a, p, pre)
         f = self._broker_state_failures()
-        quote = quote_source()
+        try:
+            quote = quote_source()
+        except Exception as e:                                          # Q1-Q5 failure or data unavailable
+            self._kill(a, p, f + [f"fresh quote unavailable ({type(e).__name__}: {e})"])
         now = self.clock()
         f += self._rule_failures(p, a, quote, now)
         if f:
@@ -445,17 +477,17 @@ class Engine:
         self.journal.append("AMBIGUOUS", {"coid": coid, "why": why})
         return coid
 
-    # ---------------- AMBIGUOUS resolution (I1-G01 / I2-G01)
+    # ---------------- AMBIGUOUS resolution (I1-G01 / I2-G01 / I-4)
     def resolve_ambiguous(self, coid):
-        """FOUND -> settle. NOT_FOUND (release) only when ALL hold: >= not_found_queries CONSECUTIVE 404s (any other
-        response resets the count) spanning >= not_found_span_s; the COID absent from an order listing that is
-        COMPLETE (fewer rows than the listing limit, i.e. not truncated) for the window since the intent; and broker
-        cash/position unchanged against the ledger. Otherwise PENDING: the order stays AMBIGUOUS and reserved."""
+        """FOUND -> settle. Absence NEVER releases by itself (Strike I-4 §3): when ALL of >= not_found_queries
+        CONSECUTIVE 404s spanning >= not_found_span_s, absence from a COMPLETE (untruncated) listing since the intent,
+        and unchanged broker cash/position hold, the result is ABSENCE_EVIDENCED: the order stays AMBIGUOUS and its
+        reservation stays held until the Founder records release_absent(). Otherwise PENDING."""
         o = self.broker.get_order_by_coid(coid)
         if not isinstance(o, dict):
             o = {"_http": None}
         if o.get("_http") == 200:
-            self.nf.pop(coid, None)
+            self.nf.pop(coid, None); self.absence.pop(coid, None)
             self.journal.append("AMBIGUOUS_RESOLVED", {"coid": coid, "finding": "FOUND", "status": o.get("status", "")})
             self.ambiguous.pop(coid)
             self.settle(coid)
@@ -469,23 +501,49 @@ class Engine:
         self.journal.append("AMBIGUOUS_QUERY", {"coid": coid, "result": "404", "consecutive": len(hits)})
         if len(hits) < self.policy.not_found_queries or hits[-1] - hits[0] < self.policy.not_found_span_s * NS:
             return "PENDING"
+        ok, detail = self._absence_evidence(coid, now)
+        if not ok:
+            self.journal.append("AMBIGUOUS_QUERY", dict(detail, coid=coid, result="inconclusive"))
+            return "PENDING"
+        self.absence[coid] = {"t_ns": str(now), "queries": len(hits), "listing_rows": detail["listing_rows"]}
+        self.journal.append("ABSENCE_EVIDENCED", {"coid": coid, "queries": len(hits), "listing_rows": detail["listing_rows"],
+                                                  "reservation": "HELD", "release": "requires Founder release_absent()"})
+        return "ABSENCE_EVIDENCED"
+
+    def _absence_evidence(self, coid, now):
         t0 = self.orders.get(coid, {}).get("t_intent", now) - 120 * NS
         after = _dt.datetime.fromtimestamp(t0 // NS, _dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         limit = getattr(self.broker, "LISTING_LIMIT", 500)
         rows = self.broker.list_all_orders(after_iso=after, limit=limit)
         if not isinstance(rows, list):
-            self.journal.append("AMBIGUOUS_QUERY", {"coid": coid, "result": "listing unavailable"}); return "PENDING"
+            return False, {"listing": "unavailable", "listing_rows": 0}
         truncated = len(rows) >= limit
         listed = any(isinstance(x, dict) and x.get("client_order_id") == coid for x in rows)
         state_ok = not self._broker_state_failures()
-        if truncated or listed or not state_ok:
-            self.journal.append("AMBIGUOUS_QUERY", {"coid": coid, "result": "inconclusive", "truncated": "yes" if truncated else "no",
-                                                    "listed": "yes" if listed else "no", "state_ok": "yes" if state_ok else "no"})
-            return "PENDING"
-        self.journal.append("AMBIGUOUS_RESOLVED", {"coid": coid, "finding": "NOT_FOUND_CONFIRMED", "queries": len(hits),
-                                                   "listing_rows": len(rows), "residual": "remote acceptance race not bounded locally"})
-        self.ambiguous.pop(coid); self.orders[coid]["state"] = "NOT_FOUND"; self.nf.pop(coid, None)
-        self.ledger.release(coid, "NOT_FOUND_CONFIRMED")
+        ok = not truncated and not listed and state_ok
+        return ok, {"truncated": "yes" if truncated else "no", "listed": "yes" if listed else "no",
+                    "state_ok": "yes" if state_ok else "no", "listing_rows": len(rows)}
+
+    def release_absent(self, coid, founder_ack):
+        """Founder-recorded release of an AMBIGUOUS reservation after ABSENCE_EVIDENCED. Re-verifies at the moment of
+        release (fresh 404, complete listing without the COID, unchanged broker state); any doubt keeps it held."""
+        if coid not in self.ambiguous or coid not in self.absence:
+            raise GovernanceRefusal(["no ABSENCE_EVIDENCED finding for this order"])
+        if not founder_ack or not str(founder_ack).strip():
+            raise GovernanceRefusal(["release_absent requires a recorded Founder acknowledgement"])
+        o = self.broker.get_order_by_coid(coid)
+        if isinstance(o, dict) and o.get("_http") == 200:
+            return self.resolve_ambiguous(coid)                             # it exists after all: settle it
+        now = self.clock()
+        ok, detail = self._absence_evidence(coid, now) if isinstance(o, dict) and o.get("_http") == 404 else (False, {})
+        if not ok:
+            self.journal.append("RELEASE_ABSENT_REFUSED", dict(detail, coid=coid, http=str((o or {}).get("_http"))))
+            raise GovernanceRefusal(["absence not re-verified at release; reservation stays held"])
+        self.journal.append("AMBIGUOUS_RESOLVED", {"coid": coid, "finding": "NOT_FOUND_RELEASED_BY_FOUNDER",
+                                                   "founder_ack": str(founder_ack), "evidence": self.absence[coid],
+                                                   "residual": "remote acceptance race not bounded locally"})
+        self.ambiguous.pop(coid); self.absence.pop(coid); self.orders[coid]["state"] = "NOT_FOUND"; self.nf.pop(coid, None)
+        self.ledger.release(coid, "NOT_FOUND_RELEASED_BY_FOUNDER")
         return "NOT_FOUND"
 
     # ---------------- settlement (I1-G02)
@@ -494,13 +552,24 @@ class Engine:
         if o.get("status") not in TERMINAL:
             self.orders[coid]["state"] = "OPEN"; return "OPEN"
         try:
-            for fl in self.broker.get_fills():
-                if fl["client_order_id"] == coid:
+            try:
+                fills = self.broker.get_fills()
+            except BrokerReadError as e:
+                fills = None; self.journal.append("FILLS_READ_FAILED", {"coid": coid, "why": str(e)})
+            for fl in fills or []:
+                if fl.get("client_order_id") == coid:
                     applied = self.ledger.apply_fill(coid, fl["id"], fl["qty"], fl["price"],
                                                      fee_usd=fl.get("fee_usd", "0"), fee_btc=fl.get("fee_btc", "0"))
                     self.journal.append("FILL" if applied else "FILL_DUPLICATE_IGNORED",
                                         {"coid": coid, "fill_id": fl["id"], "qty": fl["qty"], "price": fl["price"]})
-            self.ledger.require_cumulative(coid, o["filled_qty"])
+            seen = self.ledger.res[coid]["Q_f"]; venue = Fraction(o["filled_qty"])
+            if (fills is None or seen < venue) and self.settle_tries.get(coid, 0) + 1 < self.policy.fill_verify_attempts:
+                n = self.settle_tries[coid] = self.settle_tries.get(coid, 0) + 1
+                self.orders[coid]["state"] = "SETTLING"
+                self.journal.append("FILLS_PENDING", {"coid": coid, "venue_filled_qty": S(venue), "reconstructed": S(seen),
+                                                      "attempt": n, "reservation": "HELD"})
+                return "FILLS_PENDING"
+            self.ledger.require_cumulative(coid, o["filled_qty"])      # positive verification: exact or halt
         except LedgerDiscrepancy as e:
             self.journal.append("LEDGER_HALT", {"coid": coid, "why": str(e)})       # durable across restart
             raise
@@ -530,7 +599,8 @@ class Engine:
         if isinstance(rows, list) and len(rows) >= getattr(self.broker, "LISTING_LIMIT", 500):
             f.append("L-3 order listing truncated: unmediated-order check incomplete")
         for o in rows if isinstance(rows, list) else []:
-            if o.get("client_order_id") not in intents and not str(o.get("client_order_id", "")).startswith("HIST-"):
+            if o.get("client_order_id") not in intents and str(o.get("id")) not in self.l3_baseline \
+                    and not str(o.get("client_order_id", "")).startswith("HIST-"):
                 f.append(f"L-3 unmediated broker order {o.get('id')}")
         self.journal.append("RECONCILE", {"ok": "yes" if not f else "no", "failures": f,
                                           "foreign_positions": self.foreign_positions,

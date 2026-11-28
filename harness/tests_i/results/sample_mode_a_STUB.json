@@ -15,6 +15,7 @@
   },
   "elapsed_s": 120.0,
   "entered": true,
+  "entry_attempts": 1,
   "exit_attempts": 1,
   "filled_buy_btc": "1/5000",
   "filled_exit_btc": "1/5000",

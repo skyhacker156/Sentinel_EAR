@@ -11,7 +11,8 @@ from fractions import Fraction
 from .lifecycle import propose_entry, propose_exit, GovernanceRefusal, NS
 
 
-def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_attempts=10, query_wait_s=30):
+def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_attempts=10, query_wait_s=30,
+               fill_wait_s=5, max_entry_attempts=3):
     """approve(proposal) -> typed text ('APPROVE <id12>' approves; anything else declines)."""
     if engine.authority != "ACTIVE":
         raise GovernanceRefusal(["order authority SUSPENDED: run resume_authority() (authoritative reconciliation)"])
@@ -20,12 +21,18 @@ def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_atte
     mos, inc = pol.min_order_size, pol.qty_increment
 
     def resolve_all():
+        """AMBIGUOUS orders are queried by COID; absence evidence is reported, never acted on (reservation held until
+        the Founder records release_absent). SETTLING orders are re-read until fills equal the venue's filled_qty."""
         for c in list(engine.ambiguous):
             for _ in range(pol.not_found_queries + 2):
                 r = engine.resolve_ambiguous(c); log.append(("AMBIGUOUS_QUERY", c[-8:], r))
                 if r != "PENDING":
                     break
                 market.sleep(query_wait_s)
+        for c, st in list(engine.orders.items()):
+            while st.get("state") == "SETTLING":
+                market.sleep(fill_wait_s)
+                r = engine.settle(c); log.append(("FILL_VERIFY", c[-8:], r))
 
     def attempt(p):
         engine.record_proposal(p)
@@ -42,17 +49,29 @@ def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_atte
         filled[p.side] += Fraction(st.get("filled") or 0)
         return st
 
-    entered = False
-    if clk() - start < timeout_s * NS:
-        st = attempt(propose_entry("OPERATIONAL_TEST", market.quote(), market.bar_t(), clk(), led.cash_available, pol))
+    entered, entry_tries = False, 0
+    while not entered and entry_tries < max_entry_attempts and clk() - start < timeout_s * NS \
+            and engine.exposure_state() == "FLAT":
+        entry_tries += 1
+        try:
+            p = propose_entry("OPERATIONAL_TEST", market.quote(), market.bar_t(), clk(), led.cash_available, pol)
+        except Exception as e:                                        # market data invalid: no proposal, no order
+            log.append(("BUY", "NO_PROPOSAL", f"{type(e).__name__}: {e}")); market.sleep(10); continue
+        st = attempt(p)
         entered = filled["BUY"] > 0
+        if st is None and log and log[-1][1] == "DECLINED":
+            break                                                     # a Founder decline ends the entry phase
     if entered:
         market.sleep(hold_s)
     tries = 0
     while engine.exposure_state() == "SELLABLE" and tries < max_exit_attempts and not engine.ambiguous:
         tries += 1
-        attempt(propose_exit("OPERATIONAL_TEST", market.quote(), market.bar_t(), clk(), led.btc_available, pol,
-                             "OPERATIONAL_EXIT"))
+        try:
+            px = propose_exit("OPERATIONAL_TEST", market.quote(), market.bar_t(), clk(), led.btc_available, pol,
+                              "OPERATIONAL_EXIT")
+        except Exception as e:                                        # data invalid: retry, exposure not abandoned
+            log.append(("EXIT", "NO_PROPOSAL", f"{type(e).__name__}: {e}")); market.sleep(30); continue
+        attempt(px)
         if engine.exposure_state() == "SELLABLE":
             market.sleep(30)
     status = engine.closure()
@@ -68,5 +87,5 @@ def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_atte
         disp = "ROUND_TRIP_INCOMPLETE"
     return {"mode": "OPERATIONAL_TEST", "milestone": disp, "entered": entered,
             "filled_buy_btc": str(filled["BUY"]), "filled_exit_btc": str(filled["EXIT"]), "log": log, "closure": status, "elapsed_s": elapsed,
-            "within_target_15_min": elapsed <= timeout_s, "exit_attempts": tries,
+            "within_target_15_min": elapsed <= timeout_s, "exit_attempts": tries, "entry_attempts": entry_tries,
             "claim": "operational verification only; no predictive or economic claim"}
