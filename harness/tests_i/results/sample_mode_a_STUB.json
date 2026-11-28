@@ -5,14 +5,19 @@
     "accounting_pending": "fee posting (end of day) and L-2 fee check",
     "ambiguous": [],
     "dust_btc": "0",
+    "exposure_state": "FLAT",
     "operationally_closed": "yes",
     "position_state": "FLAT",
     "reconciliation_failures": [],
+    "residual_below_increment": "0",
+    "sellable_btc": "0",
     "unresolved_exposure": "no"
   },
   "elapsed_s": 120.0,
   "entered": true,
   "exit_attempts": 1,
+  "filled_buy_btc": "1/5000",
+  "filled_exit_btc": "1/5000",
   "journal_types": [
     "ENGINE_START",
     "AUTHORITY_ACTIVE",
@@ -28,6 +33,7 @@
     "ORDER_ACK",
     "FILL",
     "TERMINAL",
+    "ROUND_CLOSED",
     "RECONCILE",
     "CLOSURE"
   ],
@@ -44,6 +50,7 @@
       "FULL"
     ]
   ],
+  "milestone": "ROUND_TRIP_COMPLETED",
   "mode": "OPERATIONAL_TEST",
   "within_target_15_min": true
 }

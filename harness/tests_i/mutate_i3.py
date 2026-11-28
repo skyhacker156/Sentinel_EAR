@@ -1,0 +1,46 @@
+"""Strike I-3 mutation check on a scratch copy of harness/."""
+import os, shutil, subprocess, sys, tempfile, datetime
+SRC = sys.argv[1]
+M = [
+ ("I2-G01 404 count not reset", "sl_pt_001i/lifecycle.py", "            self.nf.pop(coid, None)                                         # consecutive count resets\n", ""),
+ ("I2-G01 truncation ignored", "sl_pt_001i/lifecycle.py", "        truncated = len(rows) >= limit\n", "        truncated = False\n"),
+ ("I2-G02 session count not restored", "sl_pt_001i/lifecycle.py", "                        self.session_entries += 1\n", "                        pass\n"),
+ ("I2-G02 halt not journaled", "sl_pt_001i/lifecycle.py", '            self.journal.append("LEDGER_HALT", {"coid": coid, "why": str(e)})       # durable across restart\n', ""),
+ ("I2-G02 auth state not restored", "sl_pt_001i/lifecycle.py", '                self.auth_state[b["auth_id"]] = "CONSUMED"\n', ""),
+ ("I2-G03 recorded body not compared", "sl_pt_001i/lifecycle.py", "recs[0] == a.body() and ", ""),
+ ("I2-G03 policy identity skipped", "sl_pt_001i/lifecycle.py", 'if p.policy_digest != pol.digest() or a.policy_digest != pol.digest(): f.append', 'if False: f.append'),
+ ("I2-G04 closure on DUST", "sl_pt_001i/lifecycle.py", '(not rec and st == "FLAT")', '(not rec and st in ("FLAT", "DUST"))'),
+ ("I2-G04 increment ignored", "sl_pt_001i/ledger.py", 'return "SELLABLE" if floor_to(self.held_btc, Fraction(qty_increment)) >= Fraction(min_order_size)', 'return "SELLABLE" if self.held_btc >= Fraction(min_order_size)'),
+ ("I2-G05 duplicate BTC rows aggregated", "sl_pt_001i/broker.py", "    if n > 1:\n", "    if False:\n"),
+ ("I2-G06 completed without exit", "sl_pt_001i/operational.py", 'elif filled["EXIT"] > 0 and end', 'elif end'),
+ ("I2-G07 code not required", "sl_pt_001i/broker.py", "and (h, code) in RECOGNISED_REJECTIONS", "and h in (403, 422) or h in (403, 422)"),
+ ("C missing token = complete", "sl_pt_001i/acquisition.py", 'status = "INCOMPLETE_TOKEN_MISSING"; break', 'status = "COMPLETE"; break'),
+ ("C conflicts ignored", "sl_pt_001i/acquisition.py", '"INVALID" if (off or bad or conf.get(s)) else', '"INVALID" if (off or bad) else'),
+ ("C invalid values ignored", "sl_pt_001i/acquisition.py", "        bad = sum(1 for b in bars if not _bar_valid(b))\n", "        bad = 0\n"),
+ ("A creds to every host", "sl_pt_001i/transport.py", "        if host == PAPER_HOST:\n            hdrs.update(self._cred)", "        if True:\n            hdrs.update(self._cred)"),
+ ("A redirect accepted as OK", "sl_pt_001i/transport.py", '        return "REDIRECT_REFUSED"', '        return "OK"'),
+ ("A short body accepted", "sl_pt_001i/transport.py", "                    complete = False\n            except http.client.IncompleteRead", "                    pass\n            except http.client.IncompleteRead"),
+ ("A live host admitted", "sl_pt_001i/transport.py", '        raise EndpointRefused("LIVE host refused: paper only")', '        return PAPER_HOST'),
+ ("A probe 404 not required", "sl_pt_001i/preflight.py", 'chk("never-used COID returns NOT_FOUND", r.cls == "NOT_FOUND",', 'chk("never-used COID returns NOT_FOUND", True,'),
+ ("A out-in-repo allowed", "sl_pt_001i/preflight.py", '    if nr == root or nr.startswith(root + os.sep):\n', '    if False:\n'),
+ ("A multiplier not checked", "sl_pt_001i/preflight.py", 'acct.get("multiplier") in ("1", 1) and ', ''),
+ ("A scan uses incomplete batch", "sl_pt_001i/preflight.py", 'usable = pag == "COMPLETE" and st in', 'usable = st in'),
+]
+out = [f"# Strike I-3 mutation check: each defect injected into a scratch copy; the I-3 suite must FAIL",
+       f"# Python {sys.version.split()[0]}, {datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}"]
+bad = 0
+for name, f, a, b in M:
+    d = tempfile.mkdtemp(); h = os.path.join(d, "harness")
+    shutil.copytree(SRC, h, ignore=shutil.ignore_patterns("__pycache__", "results", "*.pyc"))
+    p = os.path.join(h, f); s = open(p).read()
+    if s.count(a) != 1:
+        out.append(f"BADPATCH  {name}  (pattern count {s.count(a)})"); bad += 1; continue
+    open(p, "w").write(s.replace(a, b))
+    r = subprocess.run([sys.executable, "-B", "-m", "unittest", "-q"], cwd=os.path.join(h, "tests_i"),
+                       capture_output=True, text=True, timeout=600)
+    last = [l for l in r.stderr.strip().split("\n") if l.startswith(("OK", "FAILED"))][-1:]
+    det = r.returncode != 0
+    bad += not det
+    out.append(f"{'DETECTED' if det else 'MISSED  '}  {name:<38} {last[0] if last else r.returncode}")
+    shutil.rmtree(d)
+print("\n".join(out)); sys.exit(1 if bad else 0)

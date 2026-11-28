@@ -34,7 +34,7 @@ class Terminal(unittest.TestCase):
             return "APPROVE " + p[:12] if n["i"] == 1 else "no"
         out = []
         r = run_terminal_mode_a(eng, mkt, scan(*universe(), NOW), read, out.append)
-        self.assertEqual(r["closure"]["unresolved_exposure"], "yes"); self.assertIn("[POSITION] EXPOSED", out[-1])
+        self.assertEqual(r["closure"]["unresolved_exposure"], "yes"); self.assertIn("[POSITION] SELLABLE", out[-1])
 
     def test_insufficient_coverage_is_labelled(self):
         eng, *_ = make()

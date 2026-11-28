@@ -40,20 +40,48 @@ class TransportNotSent(IOError):
     """Definitively not sent: failure before any request byte left the process (DNS, connection refused, TLS)."""
 
 
+# I2-G06: only RECOGNISED venue rejections are definitive. Alpaca error bodies carry a numeric "code" and a "message".
+# Codes below are DOCUMENTED Alpaca codes [UNV on paper; cannot be exercised by a GET-only pre-flight]:
+#   40310000 forbidden (e.g. insufficient balance / buying power), 42210000 unprocessable (invalid order parameters).
+RECOGNISED_REJECTIONS = {(403, 40310000), (422, 42210000)}
+
+
 def classify_submit(resp):
-    """I1-G07. Classify a submit response:
-    ACCEPTED       HTTP 200 with an order id and a status.
-    REJECTED       HTTP 400/403/422 with an explicit venue message (definitive; the order does not exist),
-                   EXCEPT a duplicate client_order_id, which means an order with this COID DOES exist -> UNCERTAIN.
-    UNCERTAIN      HTTP 5xx, 429, any other status, or a malformed/unparseable response: acceptance unknown."""
+    """I1-G07 / I2-G06. ACCEPTED: HTTP 200 with an order id and status. REJECTED (definitive, the order does not
+    exist): a RECOGNISED (http, code) pair whose message is not about client_order_id. Everything else, including
+    unrecognised 4xx, a duplicate client_order_id (an order with this COID exists), 429, 5xx and malformed or
+    unparseable bodies, is UNCERTAIN (AMBIGUOUS)."""
     if not isinstance(resp, dict) or "_http" not in resp:
         return "UNCERTAIN"
     h = resp["_http"]
     if h == 200 and resp.get("id") and resp.get("status"):
         return "ACCEPTED"
-    if h in (400, 403, 422) and isinstance(resp.get("message"), str):
-        return "UNCERTAIN" if "client_order_id" in resp["message"] else "REJECTED"
+    msg, code = resp.get("message"), resp.get("code")
+    if isinstance(msg, str) and "client_order_id" in msg:
+        return "UNCERTAIN"
+    if isinstance(code, int) and not isinstance(code, bool) and (h, code) in RECOGNISED_REJECTIONS and isinstance(msg, str):
+        return "REJECTED"
     return "UNCERTAIN"
+
+
+BTC_POSITION_SYMBOLS = {"BTCUSD", "BTC/USD"}
+
+
+def btc_position(positions):
+    """I2-G05: the BTC/USD position only, by instrument identity. Returns (qty, foreign_symbols). Raises on a
+    duplicated BTC position or a BTC row that is not crypto. Other instruments are reported, never aggregated."""
+    qty, n, foreign = Fraction(0), 0, []
+    for x in positions or []:
+        sym = x.get("symbol")
+        if sym in BTC_POSITION_SYMBOLS:
+            if x.get("asset_class", "crypto") != "crypto":
+                raise ValueError(f"BTC position with asset_class {x.get('asset_class')!r}")
+            n += 1; qty = Fraction(x["qty"])
+        else:
+            foreign.append(sym)
+    if n > 1:
+        raise ValueError("more than one BTC/USD position row")
+    return qty, sorted(foreign)
 
 
 def _path_key(method, path):
@@ -116,8 +144,11 @@ class AlpacaPaperClient:
     def list_open_orders(self):
         return self._call("GET", "/v2/orders?status=open")
 
-    def list_all_orders(self):
-        return self._call("GET", "/v2/orders?status=all&limit=500&direction=desc")
+    LISTING_LIMIT = 500
+
+    def list_all_orders(self, after_iso=None, limit=LISTING_LIMIT):
+        q = f"/v2/orders?status=all&limit={limit}&direction=desc" + (f"&after={after_iso}" if after_iso else "")
+        return self._call("GET", q)
 
     def get_account(self):
         return self._call("GET", "/v2/account")
@@ -145,6 +176,8 @@ class StubBroker:
     def __init__(self, cash, btc=Fraction(0), fee_rate=Fraction(0), default="full", fee_in_btc=False):
         self.cash, self.btc, self.fee_rate, self.default = Fraction(cash), Fraction(btc), Fraction(fee_rate), default
         self.fee_in_btc = fee_in_btc
+        self.other_positions = []            # e.g. [{"symbol": "ETHUSD", "asset_class": "crypto", "qty": "1"}]
+        self.padding_orders = []             # unrelated historical orders (truncation tests)
         self.orders, self.fills, self.script, self.calls, self._n, self.hidden = {}, [], {}, [], 0, {}
 
     def _fill(self, o, qf):
@@ -176,7 +209,9 @@ class StubBroker:
         if sc == "conn_refused":
             raise TransportNotSent("connection refused before send")
         if sc == "reject_422":
-            return {"_http": 422, "message": "qty must be >= min_order_size"}
+            return {"_http": 422, "code": 42210000, "message": "qty must be >= min_order_size"}
+        if sc == "unknown_403":
+            return {"_http": 403, "message": "request blocked"}            # no recognised code -> UNCERTAIN
         oid = f"O{len(self.orders) + 1}"
         o = dict(body, id=oid, status="new", filled_qty="0")
         self.orders[oid] = o
@@ -224,15 +259,20 @@ class StubBroker:
     def list_open_orders(self):
         return [o for o in self.orders.values() if o["status"] not in TERMINAL]
 
-    def list_all_orders(self):
-        return [o for o in self.orders.values() if self.hidden.get(o["client_order_id"], 0) == 0]
+    LISTING_LIMIT = 500
+
+    def list_all_orders(self, after_iso=None, limit=LISTING_LIMIT):
+        rows = [o for o in self.orders.values() if self.hidden.get(o["client_order_id"], 0) == 0]
+        rows = list(self.padding_orders) + rows
+        return rows[-limit:] if len(rows) > limit else rows
 
     def get_account(self):
         return {"cash": str(self.cash), "trading_blocked": False, "crypto_status": "ACTIVE", "multiplier": "1",
                 "shorting_enabled": False}
 
     def get_positions(self):
-        return [{"symbol": "BTCUSD", "qty": str(self.btc)}] if self.btc else []
+        rows = [{"symbol": "BTCUSD", "asset_class": "crypto", "qty": str(self.btc)}] if self.btc else []
+        return rows + list(self.other_positions)
 
     def get_fills(self):
         return list(self.fills)

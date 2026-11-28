@@ -1,0 +1,384 @@
+{
+  "checks": [
+    {
+      "check": "account",
+      "detail": "ok",
+      "required": "yes",
+      "result": "PASS"
+    },
+    {
+      "check": "account multiplier 1 and shorting off",
+      "detail": {
+        "multiplier": "1",
+        "shorting_enabled": false
+      },
+      "required": "yes",
+      "result": "PASS"
+    },
+    {
+      "check": "asset BTC/USD metadata",
+      "detail": "ok",
+      "required": "yes",
+      "result": "PASS"
+    },
+    {
+      "check": "positions identity",
+      "detail": {
+        "btc_qty": "0",
+        "other_instruments": []
+      },
+      "required": "yes",
+      "result": "PASS"
+    },
+    {
+      "check": "no open orders",
+      "detail": "0 open",
+      "required": "yes",
+      "result": "PASS"
+    },
+    {
+      "check": "order history listing",
+      "detail": {
+        "rows": 0,
+        "truncated": "no"
+      },
+      "required": "yes",
+      "result": "PASS"
+    },
+    {
+      "check": "never-used COID returns NOT_FOUND",
+      "detail": {
+        "class": "NOT_FOUND",
+        "http": 404,
+        "message": "order not found"
+      },
+      "required": "yes",
+      "result": "PASS"
+    },
+    {
+      "check": "FILL activities readable",
+      "detail": "0 rows (page 1)",
+      "required": "yes",
+      "result": "PASS"
+    },
+    {
+      "check": "keyless BTC/USD latest quote",
+      "detail": {
+        "age_s": 2.0,
+        "ask": 90190.798502,
+        "bid": 90172.762146,
+        "class": "OK"
+      },
+      "required": "yes",
+      "result": "PASS"
+    },
+    {
+      "check": "quote age <= 15 s",
+      "detail": {
+        "age_s": 2.0
+      },
+      "required": "no",
+      "result": "PASS"
+    },
+    {
+      "check": "keyless BTC/USD 1-min bars, pagination explicit",
+      "detail": {
+        "coverage": {
+          "conflicting_duplicates": 0,
+          "duplicates": 0,
+          "expected": 15,
+          "first_gaps": [],
+          "invalid_values": 0,
+          "missing": 0,
+          "out_of_interval_or_off_grid": 0,
+          "received": 15,
+          "status": "COMPLETE"
+        },
+        "pagination": "COMPLETE"
+      },
+      "required": "yes",
+      "result": "PASS"
+    },
+    {
+      "check": "Mode A size fits proposed R7/R8",
+      "detail": {
+        "R7": "25",
+        "R8": "50",
+        "reservation": "18.09"
+      },
+      "required": "yes",
+      "result": "PASS"
+    }
+  ],
+  "data": {
+    "account": {
+      "account_blocked": false,
+      "account_id_sha256_16": "6d2e0e1aa6a4a0d0",
+      "account_number_sha256_16": "82e2568c0ba4cd6b",
+      "buying_power": "500",
+      "cash": "500",
+      "crypto_status": "ACTIVE",
+      "crypto_tier": 1,
+      "currency": "USD",
+      "equity": "500",
+      "multiplier": "1",
+      "non_marginable_buying_power": "500",
+      "pattern_day_trader": false,
+      "shorting_enabled": false,
+      "status": "ACTIVE",
+      "trading_blocked": false,
+      "transfers_blocked": false
+    },
+    "asset": {
+      "class": "crypto",
+      "exchange": "CRXL",
+      "fractionable": true,
+      "min_order_size": "0.0001",
+      "min_trade_increment": "0.0001",
+      "price_increment": "0.01",
+      "status": "active",
+      "symbol": "BTC/USD",
+      "tradable": true
+    },
+    "open_orders": [],
+    "order_history_rows": 0,
+    "positions": {
+      "btc_qty": "0",
+      "other_instruments": []
+    },
+    "probe_coid": "SL1I-PREFLIGHT-0000000000000000"
+  },
+  "failed": [],
+  "kind": "PREFLIGHT_CHECK",
+  "observed_utc": "2026-11-30T05:53:40Z",
+  "post_or_delete_capability": "none (GET-only transport)",
+  "proposed_policy": {
+    "digest": "74ae5b2f45dd972dd4f7a386605bedeb121aab67e61dd7bd997883a5fe5e7060",
+    "fields": {
+      "approval_window_s": 90,
+      "band": "0.01",
+      "daily_loss_stop": "15",
+      "delta_send_s": 10,
+      "entry_cutoff_s": 1800,
+      "equity_buy_gate": "450",
+      "f_res": "0.0025",
+      "freshness_s": 15,
+      "frozen_from": "verified account equity 500 and asset metadata",
+      "max_btc_notional": "50",
+      "max_buy_reservation": "25",
+      "max_entries_per_day": 6,
+      "max_entries_per_session": 3,
+      "min_order_size": "0.0001",
+      "not_found_queries": 3,
+      "not_found_span_s": 60,
+      "price_increment": "0.01",
+      "qty_increment": "0.0001",
+      "reference_capital": "3000",
+      "symbol": "BTC/USD"
+    },
+    "mode_a_q_btc": "0.0002",
+    "mode_a_reservation_usd_at_ask": "18.09",
+    "status": "PROPOSED - requires Founder adoption before any order"
+  },
+  "requests": [
+    {
+      "headers": {
+        "APCA-API-KEY-ID": "<redacted>",
+        "APCA-API-SECRET-KEY": "<redacted>",
+        "Accept": "application/json",
+        "User-Agent": "sentinel-sl_pt_001i-preflight/1"
+      },
+      "method": "GET",
+      "url": "https://paper-api.alpaca.markets/v2/account"
+    },
+    {
+      "headers": {
+        "APCA-API-KEY-ID": "<redacted>",
+        "APCA-API-SECRET-KEY": "<redacted>",
+        "Accept": "application/json",
+        "User-Agent": "sentinel-sl_pt_001i-preflight/1"
+      },
+      "method": "GET",
+      "url": "https://paper-api.alpaca.markets/v2/assets/BTC%2FUSD"
+    },
+    {
+      "headers": {
+        "APCA-API-KEY-ID": "<redacted>",
+        "APCA-API-SECRET-KEY": "<redacted>",
+        "Accept": "application/json",
+        "User-Agent": "sentinel-sl_pt_001i-preflight/1"
+      },
+      "method": "GET",
+      "url": "https://paper-api.alpaca.markets/v2/positions"
+    },
+    {
+      "headers": {
+        "APCA-API-KEY-ID": "<redacted>",
+        "APCA-API-SECRET-KEY": "<redacted>",
+        "Accept": "application/json",
+        "User-Agent": "sentinel-sl_pt_001i-preflight/1"
+      },
+      "method": "GET",
+      "url": "https://paper-api.alpaca.markets/v2/orders?status=open&limit=500"
+    },
+    {
+      "headers": {
+        "APCA-API-KEY-ID": "<redacted>",
+        "APCA-API-SECRET-KEY": "<redacted>",
+        "Accept": "application/json",
+        "User-Agent": "sentinel-sl_pt_001i-preflight/1"
+      },
+      "method": "GET",
+      "url": "https://paper-api.alpaca.markets/v2/orders?status=all&limit=500&direction=desc"
+    },
+    {
+      "headers": {
+        "APCA-API-KEY-ID": "<redacted>",
+        "APCA-API-SECRET-KEY": "<redacted>",
+        "Accept": "application/json",
+        "User-Agent": "sentinel-sl_pt_001i-preflight/1"
+      },
+      "method": "GET",
+      "url": "https://paper-api.alpaca.markets/v2/orders:by_client_order_id?client_order_id=SL1I-PREFLIGHT-0000000000000000"
+    },
+    {
+      "headers": {
+        "APCA-API-KEY-ID": "<redacted>",
+        "APCA-API-SECRET-KEY": "<redacted>",
+        "Accept": "application/json",
+        "User-Agent": "sentinel-sl_pt_001i-preflight/1"
+      },
+      "method": "GET",
+      "url": "https://paper-api.alpaca.markets/v2/account/activities/FILL?page_size=100"
+    },
+    {
+      "headers": {
+        "Accept": "application/json",
+        "User-Agent": "sentinel-sl_pt_001i-preflight/1"
+      },
+      "method": "GET",
+      "url": "https://data.alpaca.markets/v1beta3/crypto/us/latest/quotes?symbols=BTC%2FUSD"
+    },
+    {
+      "headers": {
+        "Accept": "application/json",
+        "User-Agent": "sentinel-sl_pt_001i-preflight/1"
+      },
+      "method": "GET",
+      "url": "https://data.alpaca.markets/v1beta3/crypto/us/bars?symbols=BTC%2FUSD&timeframe=1Min&start=2026-11-30T05:38:00Z&end=2026-11-30T05:53:00Z&limit=10000"
+    }
+  ],
+  "responses": [
+    {
+      "bytes": 409,
+      "class": "OK",
+      "error": "",
+      "headers": {
+        "content-length": "409",
+        "content-type": "application/json"
+      },
+      "http": 200,
+      "sha256": "4abd7a8c134c8dbff6fc01dad9dcdad31a0dd57ff013ea76201ad6619cb2dd4e",
+      "url": "https://paper-api.alpaca.markets/v2/account"
+    },
+    {
+      "bytes": 208,
+      "class": "OK",
+      "error": "",
+      "headers": {
+        "content-length": "208",
+        "content-type": "application/json"
+      },
+      "http": 200,
+      "sha256": "407b15166bd36a99c396d8e0387ad2806ee6ab6f1844545e1ec4b820c3bfec95",
+      "url": "https://paper-api.alpaca.markets/v2/assets/BTC%2FUSD"
+    },
+    {
+      "bytes": 2,
+      "class": "OK",
+      "error": "",
+      "headers": {
+        "content-length": "2",
+        "content-type": "application/json"
+      },
+      "http": 200,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "url": "https://paper-api.alpaca.markets/v2/positions"
+    },
+    {
+      "bytes": 2,
+      "class": "OK",
+      "error": "",
+      "headers": {
+        "content-length": "2",
+        "content-type": "application/json"
+      },
+      "http": 200,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "url": "https://paper-api.alpaca.markets/v2/orders?status=open&limit=500"
+    },
+    {
+      "bytes": 2,
+      "class": "OK",
+      "error": "",
+      "headers": {
+        "content-length": "2",
+        "content-type": "application/json"
+      },
+      "http": 200,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "url": "https://paper-api.alpaca.markets/v2/orders?status=all&limit=500&direction=desc"
+    },
+    {
+      "bytes": 48,
+      "class": "NOT_FOUND",
+      "error": "",
+      "headers": {
+        "content-length": "48",
+        "content-type": "application/json"
+      },
+      "http": 404,
+      "sha256": "ffce4c25fb8aadc55c58953e8403599e7b5c5baff0f607a75f6f6c61fdae4a41",
+      "url": "https://paper-api.alpaca.markets/v2/orders:by_client_order_id?client_order_id=SL1I-PREFLIGHT-0000000000000000"
+    },
+    {
+      "bytes": 2,
+      "class": "OK",
+      "error": "",
+      "headers": {
+        "content-length": "2",
+        "content-type": "application/json"
+      },
+      "http": 200,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "url": "https://paper-api.alpaca.markets/v2/account/activities/FILL?page_size=100"
+    },
+    {
+      "bytes": 146,
+      "class": "OK",
+      "error": "",
+      "headers": {
+        "content-length": "146",
+        "content-type": "application/json"
+      },
+      "http": 200,
+      "sha256": "471fb9a38db3e2ddcc20c000027334b27c868dbe7ef6c3b0af495f00d932c60e",
+      "url": "https://data.alpaca.markets/v1beta3/crypto/us/latest/quotes?symbols=BTC%2FUSD"
+    },
+    {
+      "bytes": 2803,
+      "class": "OK",
+      "error": "",
+      "headers": {
+        "content-length": "2803",
+        "content-type": "application/json"
+      },
+      "http": 200,
+      "sha256": "7c707ac9fd04e757ec7fec64bd95c814764eb623398b889f6224f86fdd55c91a",
+      "url": "https://data.alpaca.markets/v1beta3/crypto/us/bars?symbols=BTC%2FUSD&timeframe=1Min&start=2026-11-30T05:38:00Z&end=2026-11-30T05:53:00Z&limit=10000"
+    }
+  ],
+  "source": "OFFLINE_FIXTURE",
+  "verdict": "PREFLIGHT_PASS",
+  "version": "sl_pt_001i-preflight-1"
+}

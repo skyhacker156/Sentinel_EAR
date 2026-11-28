@@ -36,10 +36,8 @@ def order_cost_estimate(p, quote, taker_bps=25):
     return notional, fee, half_spread
 
 
-def render(engine, scan, proposal=None, mode="OPERATIONAL_TEST", sitf_status="observer not connected (no authority)"):
-    led, pol, now = engine.ledger, engine.policy, engine.clock()
-    out = ["=" * W, _line(f" SENTINEL INTRADAY TERMINAL  |  {mode}  |  PAPER (STUB, OFFLINE)"),
-           _line(f" {_ts(now)}  |  order authority: {engine.authority}"), "=" * W]
+def _scan_lines(scan):
+    out = []
     cov = scan["coverage"]
     out.append(_line(f"[UNIVERSE] eligible {cov['eligible']}  valid {cov['valid']} ({cov['fraction']:.0%})  "
                      f"future obs rejected {cov['rejected_future_observations']}  result: {scan['result']}"))
@@ -63,7 +61,26 @@ def render(engine, scan, proposal=None, mode="OPERATIONAL_TEST", sitf_status="ob
         out.append(_line(f"    {st:<14} {n:>3}  {why}"))
     top = scan["shortlist"][0]["symbol"] if scan["shortlist"] else "none"
     out.append(_line(f"[SELECTED] execution instrument: BTC/USD  |  radar top observation: {top} (no execution authority)"))
-    pos = led.position_state(pol.min_order_size)
+    return out
+
+
+def render_snapshot(scan, now_ns, source, mode="READ_ONLY_SCAN"):
+    """Strike I-3: one complete render from an acquired snapshot, with NO engine and NO order authority."""
+    out = ["=" * W, _line(f" SENTINEL INTRADAY TERMINAL  |  {mode}  |  {source}"),
+           _line(f" {_ts(now_ns)}  |  order authority: NONE (read-only; no order client)"), "=" * W]
+    out += _scan_lines(scan)
+    out.append(_line("[POSITION] not evaluated by the scanner (see pre-flight report)"))
+    out.append(_line("[SITF] observer not connected (no authority)"))
+    out.append("=" * W)
+    return _finish(out)
+
+
+def render(engine, scan, proposal=None, mode="OPERATIONAL_TEST", sitf_status="observer not connected (no authority)"):
+    led, pol, now = engine.ledger, engine.policy, engine.clock()
+    out = ["=" * W, _line(f" SENTINEL INTRADAY TERMINAL  |  {mode}  |  PAPER (STUB, OFFLINE)"),
+           _line(f" {_ts(now)}  |  order authority: {engine.authority}"), "=" * W]
+    out += _scan_lines(scan)
+    pos = engine.exposure_state()
     out.append(_line(f"[POSITION] {pos}  held {S(led.held_btc)} BTC  cash ${S(led.cash)}  reserved ${S(led.reserved_usd)}"
                      f" / {S(led.reserved_btc)} BTC"))
     out.append(_line(f"           open reservations {len(led.open_reservations())}  AMBIGUOUS {len(engine.ambiguous)}"

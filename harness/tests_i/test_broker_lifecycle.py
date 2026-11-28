@@ -120,7 +120,7 @@ class G01_NoReleaseOnSingle404(unittest.TestCase):
     def test_404s_contradicted_by_listing_stay_pending(self):
         eng, br, clk, mkt, _ = make(default=("hidden", 99))
         c, _ = go(eng, mkt, entry(eng, mkt))
-        br.hidden[c] = 99; br.list_all_orders = lambda: list(br.orders.values())   # listing shows the order
+        br.hidden[c] = 99; br.list_all_orders = lambda **k: list(br.orders.values())   # listing shows the order
         for _ in range(4):
             eng.resolve_ambiguous(c); clk.sleep(30)
         self.assertEqual(eng.resolve_ambiguous(c), "PENDING"); self.assertGreater(eng.ledger.reserved_usd, 0)
@@ -146,7 +146,7 @@ class G03_DustIsNotFlat(unittest.TestCase):
         pol = Policy(f_res=F("0.0025"))
         eng, br, clk, mkt, _ = make(fee_rate=F("0.0025"), fee_in_btc=True, policy=pol)
         p = entry(eng, mkt); go(eng, mkt, p)
-        self.assertEqual(eng.ledger.position_state(pol.min_order_size), "EXPOSED")
+        self.assertEqual(eng.ledger.position_state(pol.min_order_size, pol.qty_increment), "SELLABLE")
         clk.sleep(120); go(eng, mkt, exitp(eng, mkt))
         st = eng.closure()
         self.assertEqual(st["position_state"], "DUST"); self.assertEqual(st["operationally_closed"], "no")
@@ -172,7 +172,7 @@ class G04_RecordedAuthorizationOnly(unittest.TestCase):
     def test_fabricated_authorization_refused(self):
         eng, br, clk, mkt, _ = make()
         p = entry(eng, mkt)
-        fake = Authorization("f" * 64, p.proposal_id, clk(), clk() + 90 * NS, "founder")
+        fake = Authorization("f" * 64, p.proposal_id, clk(), clk() + 90 * NS, "founder", eng.policy.digest())
         with self.assertRaises(GovernanceRefusal) as e: eng.execute(p, fake, mkt.quote)
         self.assertIn("not recorded", e.exception.failures[0]); self.assertEqual(br.calls, [])
 
@@ -263,7 +263,7 @@ class G06_PresendFlatReservationLimits(unittest.TestCase):
         eng, br, clk, mkt, _ = make()
         go(eng, mkt, entry(eng, mkt))
         p = entry(eng, mkt); a = eng.approve(p, p.approval_token)
-        kills(self, eng, p, a, mkt.quote, "not flat before entry (EXPOSED)")
+        kills(self, eng, p, a, mkt.quote, "not flat before entry (SELLABLE)")
 
     def test_reservation_must_equal_request_derived(self):
         eng, br, clk, mkt, _ = make()
@@ -309,8 +309,9 @@ class G06_PresendFlatReservationLimits(unittest.TestCase):
 class G07_RejectionVsUncertainty(unittest.TestCase):
     def test_classifier(self):
         self.assertEqual(classify_submit({"_http": 200, "id": "O1", "status": "new"}), "ACCEPTED")
-        self.assertEqual(classify_submit({"_http": 422, "message": "qty too small"}), "REJECTED")
-        self.assertEqual(classify_submit({"_http": 422, "message": "client_order_id must be unique"}), "UNCERTAIN")
+        self.assertEqual(classify_submit({"_http": 422, "code": 42210000, "message": "qty too small"}), "REJECTED")
+        self.assertEqual(classify_submit({"_http": 422, "message": "qty too small"}), "UNCERTAIN")   # no recognised code
+        self.assertEqual(classify_submit({"_http": 422, "code": 42210000, "message": "client_order_id must be unique"}), "UNCERTAIN")
         for r in ({"_http": 500, "message": "x"}, {"_http": 429, "message": "slow"}, "<html>", None, {"_http": 200}):
             self.assertEqual(classify_submit(r), "UNCERTAIN", r)
 

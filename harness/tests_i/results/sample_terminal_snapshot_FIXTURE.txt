@@ -1,0 +1,19 @@
+================================================================================================
+ SENTINEL INTRADAY TERMINAL  |  READ_ONLY_SCAN  |  OFFLINE_FIXTURE
+ 2026-11-30 05:53:40Z  |  order authority: NONE (read-only; no order client)
+================================================================================================
+[UNIVERSE] eligible 8  valid 8 (100%)  future obs rejected 0  result: OPPORTUNITIES
+[OPPORTUNITIES]  top 5 shown; full population retained
+  #  symbol        setup              score   cost bps  burden  spread bps
+  1  AVAX/USD      MOMENTUM             3.24      52.0    0.58        2.0
+  2  SOL/USD       MOMENTUM             3.03      52.0    0.65        2.0
+[POPULATION] 10 listed: EXCLUDED 6, INELIGIBLE 2, RANKED 2
+    EXCLUDED         1  cost burden 5.07
+    EXCLUDED         5  no setup
+    INELIGIBLE       1  not USD-quoted
+    INELIGIBLE       1  not active
+[SELECTED] execution instrument: BTC/USD  |  radar top observation: AVAX/USD (no execution 
+           authority)
+[POSITION] not evaluated by the scanner (see pre-flight report)
+[SITF] observer not connected (no authority)
+================================================================================================

@@ -39,3 +39,20 @@ res["journal_types"] = [x["type"] for x in eng.journal.records]; res["journal_ve
 dump("sample_mode_a_STUB.json", res)
 print("scan:", r["result"], "ranked", len(r["ranked"]), "population", len(r["population"]))
 print("mode A:", res["closure"]["operationally_closed"], res["elapsed_s"], "s;", res["journal_types"])
+
+# Strike I-3: offline pre-flight report and read-only scan (fixture), as the Founder's first genuine output would look
+import preflight_fixture as PF
+from sl_pt_001i import preflight as PRE
+from sl_pt_001i.transport import ReadOnlyTransport, fixture_factory
+from sl_pt_001i.terminal import render_snapshot
+fx = PF.build()
+t = ReadOnlyTransport({"APCA-API-KEY-ID": "OFFLINE-DUMMY-KEY", "APCA-API-SECRET-KEY": "OFFLINE-DUMMY-SECRET"},
+                      connection_factory=fixture_factory(fx["fixtures"], []))
+dump("sample_preflight_report_FIXTURE.json", dict(PRE.run_check(t, int(fx["now_ns"]), fx["probe_coid"]), source="OFFLINE_FIXTURE"))
+t = ReadOnlyTransport({"APCA-API-KEY-ID": "OFFLINE-DUMMY-KEY", "APCA-API-SECRET-KEY": "OFFLINE-DUMMY-SECRET"},
+                      connection_factory=fixture_factory(fx["fixtures"], []))
+rep, sc = PRE.run_scan(t, int(fx["now_ns"]))
+dump("sample_scan_report_FIXTURE.json", dict(rep, source="OFFLINE_FIXTURE"))
+with open(os.path.join(out, "sample_terminal_snapshot_FIXTURE.txt"), "w", newline="\n") as f:
+    f.write(render_snapshot(sc, int(fx["now_ns"]), "OFFLINE_FIXTURE") + "\n")
+print("preflight fixture:", "written")

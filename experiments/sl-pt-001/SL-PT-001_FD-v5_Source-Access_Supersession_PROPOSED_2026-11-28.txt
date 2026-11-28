@@ -1,0 +1,23 @@
+SL-PT-001 FD v5 Source-Access Restriction: Proposed Limited Supersession
+Date: 2026-11-28
+Status: PROPOSED. Not in force until the Founder adopts it. Drafted by Claude under Strike I-3 dispatch section 7.
+
+Restriction as recorded (experiments/sl-pt-001/SL-PT-001_Founder_Decision_Record_v5_2026-11-26.txt, line 9):
+  "GPT is not to be shown harness code. Claude is not to be shown auditor source again."
+
+Fact on the record: GPT reviewed sl_pt_001i source in Strikes I-1 and I-2 (its I1-G and I2-G findings cite that
+code). The restriction and the practice disagree. This record states the disagreement; it does not settle it.
+
+Proposed supersession, if the Founder adopts it:
+  1. Scope: harness/sl_pt_001i/ and harness/tests_i/ ONLY (the superseding intraday package), from Strike I-1 on.
+     GPT may be shown this source. It is not source-blind to sl_pt_001i and is not represented as such.
+  2. Unchanged: GPT is still not shown harness/sl_pt_001/ or harness/tests/ (the frozen Stage A harness), the Stage A
+     chain, runs/ or audit-scopes/ evidence. Claude is still not shown auditor source.
+  3. Effect on independence claims: GPT review of sl_pt_001i is a code review by a reviewer who has read the code.
+     It is not an independent black-box audit of sl_pt_001i. No sl_pt_001i result is claimed as source-blind.
+  4. No retroactive effect on the M1 campaign: the M1 FAILED disposition and the Stage A evidence stand as recorded.
+
+Alternative the Founder may choose instead: restate the restriction for sl_pt_001i. In that case the I1-G and I2-G
+reviews are recorded as made outside the restriction, and future sl_pt_001i review needs a different arrangement.
+
+Boundary: authorizes nothing. Changes no frozen file.

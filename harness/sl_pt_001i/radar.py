@@ -9,7 +9,6 @@ Inputs (per snapshot): assets (Alpaca /v2/assets?asset_class=crypto shape), comp
 A valid result may be NO_OPPORTUNITY.
 """
 import math, statistics
-from urllib.parse import quote as urlq
 
 RADAR_VERSION = "radar-0.1"
 NS = 1_000_000_000
@@ -31,14 +30,7 @@ def discover_universe(assets):
     return sorted(elig), excl
 
 
-def batched_requests(symbols, batch=100, minutes=300, end_iso="<end>"):
-    """Batched multi-symbol requests (no per-symbol polling). Paths per Alpaca v1beta3 crypto data [UNV limits]."""
-    out = []
-    for i in range(0, len(symbols), batch):
-        chunk = ",".join(urlq(s, safe="") for s in symbols[i:i + batch])
-        out.append(f"https://data.alpaca.markets/v1beta3/crypto/us/bars?symbols={chunk}&timeframe=1Min&limit=10000&end={end_iso}")
-        out.append(f"https://data.alpaca.markets/v1beta3/crypto/us/latest/quotes?symbols={chunk}")
-    return out
+# batched_requests() retired in Strike I-3: it ignored the acquisition interval. Use acquisition.plan().
 
 
 def _ret(c, k):

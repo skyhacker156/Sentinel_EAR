@@ -1,6 +1,7 @@
 import unittest, json, math
 from helpers import synth_bars, T0, NS
-from sl_pt_001i.radar import scan, discover_universe, batched_requests, LIMITS, clean_observations
+from sl_pt_001i.radar import scan, discover_universe, LIMITS, clean_observations
+from sl_pt_001i.acquisition import plan
 from sl_pt_001i import acquisition as AQ
 
 NOW = T0 + 300 * 60 * NS + 5 * NS
@@ -76,10 +77,9 @@ class Radar(unittest.TestCase):
         r3 = scan(only, calm, quotes, NOW)
         self.assertEqual(r3["result"], "NO_QUALIFYING_OPPORTUNITY"); self.assertEqual(r3["coverage"]["valid"], 3)
 
-    def test_batched_not_per_symbol(self):
-        syms = ["S%d/USD" % i for i in range(250)]
-        reqs = batched_requests(syms, batch=100)
-        self.assertEqual(len(reqs), 6); self.assertIn("S0%2FUSD,S1%2FUSD", reqs[0])
+    def test_interval_insensitive_helper_retired(self):
+        import sl_pt_001i.radar as R
+        self.assertFalse(hasattr(R, "batched_requests"))
 
 
 class CutoffG08(unittest.TestCase):
@@ -125,13 +125,15 @@ class AcquisitionG11(unittest.TestCase):
         self.assertEqual(AQ.fetch_paginated(loop, "u", max_pages=3)["pagination"], "INCOMPLETE_PAGE_CAP")
 
     def test_per_symbol_completeness(self):
-        bar = lambda t: {"t_ns": t}
+        bar = lambda t: {"t_ns": t, "o": 1, "h": 1, "l": 1, "c": 1, "v": 1}
         data = {"A/USD": [bar(T0 + k * 60 * NS) for k in range(10)],
                 "B/USD": [bar(T0 + k * 60 * NS) for k in range(10) if k != 4] + [bar(T0 + 2 * 60 * NS), bar(T0 + 99 * 60 * NS)]}
         rep = AQ.completeness(data, ["A/USD", "B/USD", "C/USD"], T0, T0 + 600 * NS)
         self.assertEqual(rep["A/USD"]["status"], "COMPLETE")
         self.assertEqual((rep["B/USD"]["status"], rep["B/USD"]["missing"], rep["B/USD"]["duplicates"],
-                          rep["B/USD"]["out_of_interval_or_off_grid"]), ("PARTIAL", 1, 1, 1))
+                          rep["B/USD"]["out_of_interval_or_off_grid"]), ("INVALID", 1, 1, 1))   # I-3: an off-grid/out-of-interval bar makes the symbol INVALID, not PARTIAL
+        gap = {"A/USD": [bar(T0 + k * 60 * NS) for k in range(10) if k != 4]}
+        self.assertEqual(AQ.completeness(gap, ["A/USD"], T0, T0 + 600 * NS)["A/USD"]["status"], "PARTIAL")
         self.assertEqual(rep["C/USD"]["status"], "EMPTY")
 
 

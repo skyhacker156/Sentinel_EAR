@@ -46,15 +46,24 @@ class Ledger:
     def open_reservations(self):
         return [a for a, r in self.res.items() if not r["released"]]
 
-    def position_state(self, min_order_size):
-        """I1-G03: FLAT iff held == 0 exactly. 0 < held < venue minimum is DUST (not flat, not sellable);
-        held >= minimum is EXPOSED (unresolved exposure)."""
+    def sellable_qty(self, min_order_size, qty_increment):
+        """Largest venue-sellable quantity: available BTC floored to the quantity increment, if >= the minimum."""
+        q = floor_to(self.btc_available, Fraction(qty_increment))
+        return q if q >= Fraction(min_order_size) else Fraction(0)
+
+    def position_state(self, min_order_size, qty_increment):
+        """I2-G04: FLAT iff held == 0 exactly; SELLABLE iff floor(held, increment) >= minimum (any remainder below the
+        increment is residual dust inside a sellable position); DUST iff 0 < held and nothing is sellable (below the
+        minimum or below one increment). UNRESOLVED exposure (orders, reservations, halt) is assessed by the engine."""
         if self.held_btc == 0:
             return "FLAT"
-        return "DUST" if self.held_btc < Fraction(min_order_size) else "EXPOSED"
+        return "SELLABLE" if floor_to(self.held_btc, Fraction(qty_increment)) >= Fraction(min_order_size) else "DUST"
 
-    def entry_permitted_position(self, min_order_size):
-        st = self.position_state(min_order_size)
+    def residual_below_increment(self, qty_increment):
+        return self.held_btc - floor_to(self.held_btc, Fraction(qty_increment))
+
+    def entry_permitted_position(self, min_order_size, qty_increment):
+        st = self.position_state(min_order_size, qty_increment)
         return st == "FLAT" or (st == "DUST" and self.dust_ack == self.held_btc)
 
     # ---- internals

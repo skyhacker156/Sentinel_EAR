@@ -18,7 +18,9 @@ from fractions import Fraction
 
 from sl_pt_001.evidence import jcs_bytes, sha256_hex
 from sl_pt_001.exact import round_limit, floor_to, ceil_to, ceil_cent, to_decimal_string
-from .broker import TransportUncertain, TransportNotSent, TERMINAL, classify_submit
+from .broker import TransportUncertain, TransportNotSent, TERMINAL, classify_submit, btc_position
+from .ledger import LedgerDiscrepancy
+import dataclasses, datetime as _dt
 
 NS = 1_000_000_000
 DAY_NS = 86_400 * NS
@@ -52,10 +54,31 @@ class Policy:
     price_increment: Fraction = Fraction("0.01")         # UNVERIFIED
     f_res: Fraction = Fraction("0.0025")
     symbol: str = "BTC/USD"
+    frozen_from: str = "DEFAULT (not frozen from a verified account)"
 
     def digest(self):
         return sha256_hex(jcs_bytes({k: (S(v) if isinstance(v, Fraction) else str(v))
                                      for k, v in self.__dict__.items()}))
+
+
+def freeze_policy_from_account(account_cash, account_equity, asset, research_capital=Fraction(3000), **overrides):
+    """Strike I-3 §5 [PROP]: research reference capital stays $3,000 for research; EXECUTION limits are derived from
+    the VERIFIED paper account and frozen before any order:
+      R7 = min($150, 5% of equity); R8 = min($300, 10% of equity); R12 gate = 90% of equity at freeze;
+      R20 daily stop = 3% of equity; increments and minimum from the verified asset metadata."""
+    eq = Fraction(account_equity)
+    if eq <= 0 or Fraction(account_cash) < 0:
+        raise ValueError("verified account equity must be positive")
+    for k in ("min_order_size", "min_trade_increment", "price_increment"):
+        if Fraction(asset[k]) <= 0:
+            raise ValueError(f"asset {k} must be positive")
+    kw = dict(reference_capital=Fraction(research_capital), max_buy_reservation=min(Fraction(150), eq * Fraction(5, 100)),
+              max_btc_notional=min(Fraction(300), eq * Fraction(10, 100)), equity_buy_gate=eq * Fraction(9, 10),
+              daily_loss_stop=eq * Fraction(3, 100), min_order_size=Fraction(asset["min_order_size"]),
+              qty_increment=Fraction(asset["min_trade_increment"]), price_increment=Fraction(asset["price_increment"]),
+              frozen_from=f"verified account equity {S(eq)} and asset metadata")
+    kw.update(overrides)
+    return Policy(**kw)
 
 
 @dataclass(frozen=True)
@@ -136,15 +159,23 @@ def exit_reason(now_ns, entry_ns, avg_entry, bid, session_end_ns, signal, max_ho
     return None
 
 
-@dataclass
+@dataclass(frozen=True)
 class Authorization:
-    """Created only by Engine.approve and held in Engine.auths (I1-G04). States: ACTIVE, KILLED, CONSUMED."""
+    """Immutable authorization record (I2-G03). Created only by Engine.approve; its state lives in Engine.auth_state
+    and only moves ACTIVE -> KILLED or ACTIVE -> CONSUMED (terminal, single use)."""
     auth_id: str
     proposal_id: str
     approved_ns: int
     deadline_ns: int
     approver: str
-    state: str = "ACTIVE"
+    policy_digest: str
+
+    def body(self):
+        return {"proposal_id": self.proposal_id, "auth_id": self.auth_id, "approved_ns": str(self.approved_ns),
+                "deadline_ns": str(self.deadline_ns), "approver": self.approver, "policy_digest": self.policy_digest}
+
+
+TERMINAL_AUTH = ("KILLED", "CONSUMED")
 
 
 class GovernanceRefusal(Exception):
@@ -153,57 +184,125 @@ class GovernanceRefusal(Exception):
 
 
 class Engine:
+    """Single-writer lifecycle engine. Starts SUSPENDED; authority only after resume_authority() (I1-G05).
+    Durable state reconstructed from the journal on construction (I2-G02): authorization states, entry counters
+    (day and session), realised round-trip results, the open round's starting cash, dust acknowledgement, halts and
+    every unresolved intent (AMBIGUOUS)."""
+
     def __init__(self, ledger, journal, broker, policy, clock, latest_bar_t, session_end_ns=None):
         self.ledger, self.journal, self.broker, self.policy = ledger, journal, broker, policy
         self.clock, self.latest_bar_t, self.session_end_ns = clock, latest_bar_t, session_end_ns
-        self.auths, self.ambiguous, self.orders, self.nf = {}, {}, {}, {}
+        self.auths, self.auth_state, self.ambiguous, self.orders, self.nf = {}, {}, {}, {}, {}
         self.authority = "SUSPENDED"
-        self.entries = []                       # (t_ns) of BUY sends, for R19
-        self.session_entries = 0
-        self.realized = []                      # (t_ns, pnl) per completed round trip, for R20
-        self._round_open_cash = None
-        closed = {r["body"]["coid"] for t in ("TERMINAL", "NOT_SENT", "REJECTED", "AMBIGUOUS_RESOLVED")
-                  for r in journal.of_type(t)}
-        for r in journal.of_type("SEND_INTENT"):              # restart: unresolved intent -> AMBIGUOUS
-            c = r["body"]["coid"]
-            self.orders[c] = {"state": "INTENT_RECOVERED", "body": r["body"]["request"]}
-            if c not in closed:
-                self.ambiguous[c] = r["body"]["request"]
+        self.entries, self.session_entries, self.realized = [], 0, []
+        self._round_open_cash, self.foreign_positions = None, []
+        self._restore()
         journal.append("ENGINE_START", {"authority": "SUSPENDED", "recovered_ambiguous": sorted(self.ambiguous),
-                                        "journal_records": len(journal.records)})
+                                        "journal_records": len(journal.records), "policy_digest": policy.digest()})
+
+    # ---------------- durable state (I2-G02)
+    def _restore(self):
+        J = self.journal.records
+        closed = {r["body"]["coid"] for r in J if r["type"] in ("TERMINAL", "NOT_SENT", "REJECTED", "AMBIGUOUS_RESOLVED")}
+        not_sent = {r["body"]["coid"] for r in J if r["type"] == "NOT_SENT"}
+        session_mark = max([i for i, r in enumerate(J) if r["type"] == "SESSION_OPEN"], default=-1)
+        for i, r in enumerate(J):
+            t, b = r["type"], r["body"]
+            if t == "AUTHORIZATION":
+                a = Authorization(b["auth_id"], b["proposal_id"], int(b["approved_ns"]), int(b["deadline_ns"]),
+                                  b["approver"], b["policy_digest"])
+                self.auths[a.auth_id] = a; self.auth_state[a.auth_id] = "ACTIVE"
+            elif t == "AUTHORIZATION_KILLED":
+                self.auth_state[b["auth_id"]] = "KILLED"
+            elif t == "SEND_INTENT":
+                self.auth_state[b["auth_id"]] = "CONSUMED"
+                c = b["coid"]
+                self.orders[c] = {"state": "INTENT_RECOVERED", "body": b["request"]}
+                if c not in closed:
+                    self.ambiguous[c] = b["request"]
+                if b["request"]["side"] == "buy" and c not in not_sent:
+                    self.entries.append(int(b["t_intent_ns"]))
+                    if i > session_mark:
+                        self.session_entries += 1
+                    self._round_open_cash = Fraction(b["round_open_cash"])
+            elif t == "ROUND_CLOSED":
+                self.realized.append((int(b["t_ns"]), Fraction(b["pnl"]))); self._round_open_cash = None
+            elif t == "SESSION_OPEN":
+                self.session_end_ns = int(b["end_ns"]) if b.get("end_ns") else None
+            elif t == "LEDGER_HALT":
+                self.ledger.halted = b["why"]
+        acks = [r["body"] for r in J if r["type"] == "DUST_ACK"]
+        self._pending_dust_ack = Fraction(acks[-1]["amount"]) if acks else None
+
+    def open_session(self, end_ns=None):
+        self.session_entries = 0; self.session_end_ns = end_ns
+        self.journal.append("SESSION_OPEN", {"end_ns": str(end_ns) if end_ns else ""})
+
+    def acknowledge_dust(self, evidence):
+        self.ledger.acknowledge_dust(self.ledger.held_btc, evidence)
+        self.journal.append("DUST_ACK", {"amount": S(self.ledger.held_btc), "evidence": evidence})
+
+    # ---------------- broker state (I2-G05)
+    def _broker_btc(self):
+        qty, foreign = btc_position(self.broker.get_positions())
+        self.foreign_positions = foreign
+        return qty
+
+    def _broker_state_failures(self):
+        f = []
+        try:
+            pos = self._broker_btc()
+        except ValueError as e:
+            return [f"broker position identity: {e}"]
+        opn = self.broker.list_open_orders()
+        acct = self.broker.get_account()
+        if opn: f.append("broker has open orders (R11/R16)")
+        if Fraction(acct["cash"]) != self.ledger.cash: f.append("broker cash differs from ledger")
+        if pos != self.ledger.held_btc: f.append("broker BTC/USD position differs from ledger")
+        return f
 
     # ---------------- authority (I1-G05)
     def resume_authority(self):
-        """Authoritative reconciliation: no AMBIGUOUS, no open broker order, ledger restored from broker values."""
         f = []
         if self.ledger.halted: f.append("ledger halted: " + self.ledger.halted)
         if self.ambiguous: f.append("unresolved AMBIGUOUS orders: " + ",".join(sorted(self.ambiguous)))
         if self.ledger.open_reservations(): f.append("unreleased reservation")
         opn = self.broker.list_open_orders()
         if opn: f.append(f"broker has {len(opn)} open order(s)")
+        try:
+            pos = self._broker_btc()
+        except ValueError as e:
+            f.append(f"broker position identity: {e}"); pos = None
         if f:
             self.journal.append("AUTHORITY_REFUSED", {"failures": f}); raise GovernanceRefusal(f)
         acct = self.broker.get_account()
-        pos = sum((Fraction(x["qty"]) for x in self.broker.get_positions()), Fraction(0))
-        prev = self.ledger.resync(acct["cash"], pos, "broker account+positions")
+        prev = self.ledger.resync(acct["cash"], pos, "broker account + BTC/USD position")
+        if self._pending_dust_ack is not None and self._pending_dust_ack == self.ledger.held_btc:
+            self.ledger.dust_ack = self._pending_dust_ack
         self.authority = "ACTIVE"
-        self.journal.append("AUTHORITY_ACTIVE", {"ledger_before": [S(prev[0]), S(prev[1])],
-                                                 "broker": [S(acct["cash"]), S(pos)]})
+        self.journal.append("AUTHORITY_ACTIVE", {"ledger_before": [S(prev[0]), S(prev[1])], "broker": [S(acct["cash"]), S(pos)],
+                                                 "foreign_positions": self.foreign_positions,
+                                                 "entries_restored": len(self.entries), "session_entries": self.session_entries})
 
     def suspend(self, why):
-        self.authority = "SUSPENDED"
-        self.journal.append("AUTHORITY_SUSPENDED", {"why": why})
+        self.authority = "SUSPENDED"; self.journal.append("AUTHORITY_SUSPENDED", {"why": why})
 
-    # ---------------- proposal and approval (I1-G04)
+    def exposure_state(self):
+        if self.ambiguous or self.ledger.open_reservations() or self.ledger.halted:
+            return "UNRESOLVED"
+        return self.ledger.position_state(self.policy.min_order_size, self.policy.qty_increment)
+
+    # ---------------- proposals and authorizations (I1-G04 / I2-G03)
     def record_proposal(self, p):
         self.journal.append("PROPOSAL", dict(p.body(), proposal_id=p.proposal_id))
         return p.proposal_id
 
     def approve(self, p, typed, approver="founder"):
         now = self.clock()
-        recorded = {r["body"]["proposal_id"] for r in self.journal.of_type("PROPOSAL")}
-        if p.proposal_id not in recorded:
+        if p.proposal_id not in {r["body"]["proposal_id"] for r in self.journal.of_type("PROPOSAL")}:
             raise GovernanceRefusal(["proposal not recorded"])
+        if p.policy_digest != self.policy.digest():
+            raise GovernanceRefusal(["proposal built under a different policy"])
         if typed.strip() != p.approval_token:
             self.journal.append("APPROVAL_REFUSED", {"proposal_id": p.proposal_id, "why": "token mismatch"})
             raise GovernanceRefusal(["approval token does not match proposal"])
@@ -214,35 +313,34 @@ class Engine:
         if any(a.proposal_id == p.proposal_id for a in self.auths.values()):
             raise GovernanceRefusal(["proposal already has an authorization"])
         auth_id = sha256_hex(jcs_bytes({"p": p.proposal_id, "t": str(now), "who": approver}))
-        a = Authorization(auth_id, p.proposal_id, now, deadline, approver)
-        self.auths[auth_id] = a
-        self.journal.append("AUTHORIZATION", {"proposal_id": p.proposal_id, "auth_id": auth_id, "approved_ns": str(now),
-                                              "deadline_ns": str(deadline), "approver": approver})
+        a = Authorization(auth_id, p.proposal_id, now, deadline, approver, self.policy.digest())
+        self.journal.append("AUTHORIZATION", a.body())
+        self.auths[auth_id] = a; self.auth_state[auth_id] = "ACTIVE"
         return a
 
     def decline(self, p, approver="founder"):
         self.journal.append("DECLINED", {"proposal_id": p.proposal_id, "approver": approver})
 
+    def _transition(self, auth_id, new):
+        cur = self.auth_state.get(auth_id)
+        if cur != "ACTIVE" or new not in TERMINAL_AUTH:
+            raise GovernanceRefusal([f"illegal authorization transition {cur} -> {new}"])
+        self.auth_state[auth_id] = new
+
     def _kill(self, a, p, failures):
-        a.state = "KILLED"
+        self._transition(a.auth_id, "KILLED")
         self.journal.append("AUTHORIZATION_KILLED", {"auth_id": a.auth_id, "proposal_id": p.proposal_id, "failures": failures})
         raise GovernanceRefusal(failures)
 
-    # ---------------- pre-send (I1-G06 + blocking-call ordering)
-    def _broker_state_failures(self):
-        f = []
-        opn = self.broker.list_open_orders()
-        acct = self.broker.get_account()
-        pos = sum((Fraction(x["qty"]) for x in self.broker.get_positions()), Fraction(0))
-        if opn: f.append("broker has open orders (R11/R16)")
-        if Fraction(acct["cash"]) != self.ledger.cash: f.append("broker cash differs from ledger")
-        if pos != self.ledger.held_btc: f.append("broker position differs from ledger")
-        return f
+    def _recorded(self, a):
+        recs = [r["body"] for r in self.journal.of_type("AUTHORIZATION") if r["body"].get("auth_id") == getattr(a, "auth_id", None)]
+        return len(recs) == 1 and isinstance(a, Authorization) and recs[0] == a.body() and self.auths.get(a.auth_id) == a
 
     def _rule_failures(self, p, a, quote, now):
         pol, led = self.policy, self.ledger
         f = []
         if now > a.deadline_ns: f.append("authorization expired")
+        if p.policy_digest != pol.digest() or a.policy_digest != pol.digest(): f.append("active policy differs from authorized policy")
         if self.latest_bar_t() != p.bar_t_ns: f.append("decision bar superseded (R21)")
         if not (0 < quote.bid < quote.ask): f.append("quote invalid")
         if quote.t_ns > now or now - quote.t_ns > pol.freshness_s * NS: f.append("quote stale (R4)")
@@ -251,32 +349,30 @@ class Engine:
         if p.q % pol.qty_increment != 0: f.append("q off increment (R10)")
         if p.L % pol.price_increment != 0: f.append("L off increment (R10)")
         if p.side == "BUY":
-            if not led.entry_permitted_position(pol.min_order_size):
-                f.append(f"not flat before entry ({led.position_state(pol.min_order_size)})")
+            if not led.entry_permitted_position(pol.min_order_size, pol.qty_increment):
+                f.append(f"not flat before entry ({led.position_state(pol.min_order_size, pol.qty_increment)})")
             if p.R != reservation_for(p.q, p.L, pol): f.append("R does not equal the request-derived reservation")
             if p.R > led.cash_available: f.append("R exceeds cash_available (R6)")
             if p.R > pol.max_buy_reservation: f.append("R exceeds per-BUY cap (R7)")
             if led.held_btc * quote.bid + p.q * p.L > pol.max_btc_notional: f.append("BTC notional cap (R8)")
             if led.cash + led.held_btc * quote.bid < pol.equity_buy_gate: f.append("equity below buy gate (R12)")
-            day = [t for t in self.entries if t > now - DAY_NS]
-            if len(day) >= pol.max_entries_per_day: f.append("daily entry cap (R19)")
+            if len([t for t in self.entries if t > now - DAY_NS]) >= pol.max_entries_per_day: f.append("daily entry cap (R19)")
             if self.session_entries >= pol.max_entries_per_session: f.append("session entry cap (R19)")
             if sum((x for t, x in self.realized if t > now - DAY_NS), Fraction(0)) <= -pol.daily_loss_stop:
                 f.append("daily loss stop (R20)")
             if self.session_end_ns is not None and now >= self.session_end_ns - pol.entry_cutoff_s * NS:
                 f.append("entry cutoff before session end (R17)")
         else:
-            if p.q > led.btc_available: f.append("q_exit exceeds btc_available (R9)")
-            if led.position_state(pol.min_order_size) != "EXPOSED": f.append("EXIT without sellable exposure (R15)")
+            if p.q > led.sellable_qty(pol.min_order_size, pol.qty_increment): f.append("q_exit exceeds sellable quantity (R9)")
+            if led.position_state(pol.min_order_size, pol.qty_increment) != "SELLABLE": f.append("EXIT without sellable exposure (R15)")
         return f
 
+    # ---------------- send
     def execute(self, p, a, quote_source):
-        """quote_source: callable returning a freshly fetched Quote (called AFTER the blocking broker reads)."""
-        reg = self.auths.get(getattr(a, "auth_id", None))
-        if reg is None or reg is not a:
-            raise GovernanceRefusal(["authorization not recorded by this engine (I1-G04)"])
-        if a.state != "ACTIVE":
-            raise GovernanceRefusal([f"authorization {a.state} (single use)"])
+        if not self._recorded(a):
+            raise GovernanceRefusal(["authorization not recorded by this engine or altered (I1-G04/I2-G03)"])
+        if self.auth_state[a.auth_id] != "ACTIVE":
+            raise GovernanceRefusal([f"authorization {self.auth_state[a.auth_id]} (single use)"])
         if a.proposal_id != p.proposal_id:
             self._kill(a, p, ["authorization bound to a different proposal"])
         pre = []
@@ -286,9 +382,9 @@ class Engine:
         if self.ledger.open_reservations(): pre.append("unreleased reservation (R11)")
         if pre:
             self._kill(a, p, pre)
-        f = self._broker_state_failures()                   # blocking broker reads first ...
-        quote = quote_source()                              # ... then a fresh quote ...
-        now = self.clock()                                  # ... then the clock, after both
+        f = self._broker_state_failures()
+        quote = quote_source()
+        now = self.clock()
         f += self._rule_failures(p, a, quote, now)
         if f:
             self._kill(a, p, f)
@@ -297,19 +393,19 @@ class Engine:
         body = {"symbol": "BTC/USD", "qty": S(p.q), "side": side, "type": "limit", "time_in_force": "ioc",
                 "limit_price": S(p.L), "client_order_id": coid}
         if p.side == "BUY":
-            R_body = reservation_for(Fraction(body["qty"]), Fraction(body["limit_price"]), self.policy)
-            if R_body != p.R:
+            if reservation_for(Fraction(body["qty"]), Fraction(body["limit_price"]), self.policy) != p.R:
                 self._kill(a, p, ["request-derived reservation differs from proposal R"])
             self.ledger.reserve_buy(coid, Fraction(body["qty"]), Fraction(body["limit_price"]))
         else:
             self.ledger.reserve_exit(coid, Fraction(body["qty"]))
         t_intent = self.clock()
+        round_cash = self.ledger.cash if p.side == "BUY" else (self._round_open_cash or self.ledger.cash)
         self.journal.append("SEND_INTENT", {"coid": coid, "proposal_id": p.proposal_id, "auth_id": a.auth_id,
                                             "request_sha256": sha256_hex(jcs_bytes(body)), "request": body,
-                                            "t_intent_ns": str(t_intent)})
-        a.state = "CONSUMED"
-        self.orders[coid] = {"state": "SENDING", "proposal": p, "body": body}
-        now2 = self.clock()                                 # final gate, immediately before submit
+                                            "t_intent_ns": str(t_intent), "round_open_cash": S(round_cash)})
+        self._transition(a.auth_id, "CONSUMED")
+        self.orders[coid] = {"state": "SENDING", "proposal": p, "body": body, "t_intent": t_intent}
+        now2 = self.clock()
         late = []
         if now2 > a.deadline_ns: late.append("authorization expired before send")
         if now2 - quote.t_ns > self.policy.freshness_s * NS: late.append("quote stale before send")
@@ -317,18 +413,19 @@ class Engine:
         if late:
             return self._not_sent(coid, late)
         if p.side == "BUY":
-            self.entries.append(now2); self.session_entries += 1
-            self._round_open_cash = self.ledger.cash
+            self.entries.append(t_intent); self.session_entries += 1; self._round_open_cash = round_cash
         try:
             resp = self.broker.submit_order(body)
         except TransportNotSent as e:
+            if p.side == "BUY":
+                self.entries.pop(); self.session_entries -= 1; self._round_open_cash = None
             return self._not_sent(coid, ["transport failure before send: " + str(e)])
         except TransportUncertain as e:
             return self._ambiguous(coid, "transport uncertain: " + str(e))
         kind = classify_submit(resp)
         if kind == "REJECTED":
             self.orders[coid]["state"] = "REJECTED"
-            self.journal.append("REJECTED", {"coid": coid, "http": resp["_http"], "message": resp["message"]})
+            self.journal.append("REJECTED", {"coid": coid, "http": resp["_http"], "code": resp["code"], "message": resp["message"]})
             self.ledger.release(coid, "DEFINITIVE_REJECTION")
             return coid
         if kind == "UNCERTAIN":
@@ -348,12 +445,15 @@ class Engine:
         self.journal.append("AMBIGUOUS", {"coid": coid, "why": why})
         return coid
 
-    # ---------------- AMBIGUOUS resolution (I1-G01)
+    # ---------------- AMBIGUOUS resolution (I1-G01 / I2-G01)
     def resolve_ambiguous(self, coid):
-        """Query by the original COID only. FOUND -> settle. A NOT_FOUND conclusion needs ALL of:
-        >= not_found_queries consecutive 404s spanning >= not_found_span_s, the COID absent from the full order
-        listing, and broker cash/position unchanged against the ledger. Until then: PENDING (reserved, blocking)."""
+        """FOUND -> settle. NOT_FOUND (release) only when ALL hold: >= not_found_queries CONSECUTIVE 404s (any other
+        response resets the count) spanning >= not_found_span_s; the COID absent from an order listing that is
+        COMPLETE (fewer rows than the listing limit, i.e. not truncated) for the window since the intent; and broker
+        cash/position unchanged against the ledger. Otherwise PENDING: the order stays AMBIGUOUS and reserved."""
         o = self.broker.get_order_by_coid(coid)
+        if not isinstance(o, dict):
+            o = {"_http": None}
         if o.get("_http") == 200:
             self.nf.pop(coid, None)
             self.journal.append("AMBIGUOUS_RESOLVED", {"coid": coid, "finding": "FOUND", "status": o.get("status", "")})
@@ -361,23 +461,30 @@ class Engine:
             self.settle(coid)
             return "FOUND"
         if o.get("_http") != 404:
+            self.nf.pop(coid, None)                                         # consecutive count resets
             self.journal.append("AMBIGUOUS_QUERY", {"coid": coid, "result": "uncertain", "http": str(o.get("_http"))})
             return "PENDING"
         now = self.clock()
         hits = self.nf.setdefault(coid, []); hits.append(now)
-        self.journal.append("AMBIGUOUS_QUERY", {"coid": coid, "result": "404", "count": len(hits)})
-        enough = len(hits) >= self.policy.not_found_queries and hits[-1] - hits[0] >= self.policy.not_found_span_s * NS
-        if not enough:
+        self.journal.append("AMBIGUOUS_QUERY", {"coid": coid, "result": "404", "consecutive": len(hits)})
+        if len(hits) < self.policy.not_found_queries or hits[-1] - hits[0] < self.policy.not_found_span_s * NS:
             return "PENDING"
-        listed = any(x.get("client_order_id") == coid for x in self.broker.list_all_orders())
+        t0 = self.orders.get(coid, {}).get("t_intent", now) - 120 * NS
+        after = _dt.datetime.fromtimestamp(t0 // NS, _dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        limit = getattr(self.broker, "LISTING_LIMIT", 500)
+        rows = self.broker.list_all_orders(after_iso=after, limit=limit)
+        if not isinstance(rows, list):
+            self.journal.append("AMBIGUOUS_QUERY", {"coid": coid, "result": "listing unavailable"}); return "PENDING"
+        truncated = len(rows) >= limit
+        listed = any(isinstance(x, dict) and x.get("client_order_id") == coid for x in rows)
         state_ok = not self._broker_state_failures()
-        if listed or not state_ok:
-            self.journal.append("AMBIGUOUS_QUERY", {"coid": coid, "result": "contradiction",
+        if truncated or listed or not state_ok:
+            self.journal.append("AMBIGUOUS_QUERY", {"coid": coid, "result": "inconclusive", "truncated": "yes" if truncated else "no",
                                                     "listed": "yes" if listed else "no", "state_ok": "yes" if state_ok else "no"})
             return "PENDING"
         self.journal.append("AMBIGUOUS_RESOLVED", {"coid": coid, "finding": "NOT_FOUND_CONFIRMED", "queries": len(hits),
-                                                   "residual": "remote acceptance race not bounded locally"})
-        self.ambiguous.pop(coid); self.orders[coid]["state"] = "NOT_FOUND"
+                                                   "listing_rows": len(rows), "residual": "remote acceptance race not bounded locally"})
+        self.ambiguous.pop(coid); self.orders[coid]["state"] = "NOT_FOUND"; self.nf.pop(coid, None)
         self.ledger.release(coid, "NOT_FOUND_CONFIRMED")
         return "NOT_FOUND"
 
@@ -386,46 +493,61 @@ class Engine:
         o = self.broker.get_order_by_coid(coid)
         if o.get("status") not in TERMINAL:
             self.orders[coid]["state"] = "OPEN"; return "OPEN"
-        for fl in self.broker.get_fills():
-            if fl["client_order_id"] == coid:
-                applied = self.ledger.apply_fill(coid, fl["id"], fl["qty"], fl["price"],
-                                                 fee_usd=fl.get("fee_usd", "0"), fee_btc=fl.get("fee_btc", "0"))
-                self.journal.append("FILL" if applied else "FILL_DUPLICATE_IGNORED",
-                                    {"coid": coid, "fill_id": fl["id"], "qty": fl["qty"], "price": fl["price"]})
-        self.ledger.require_cumulative(coid, o["filled_qty"])          # halts on any mismatch; no release
+        try:
+            for fl in self.broker.get_fills():
+                if fl["client_order_id"] == coid:
+                    applied = self.ledger.apply_fill(coid, fl["id"], fl["qty"], fl["price"],
+                                                     fee_usd=fl.get("fee_usd", "0"), fee_btc=fl.get("fee_btc", "0"))
+                    self.journal.append("FILL" if applied else "FILL_DUPLICATE_IGNORED",
+                                        {"coid": coid, "fill_id": fl["id"], "qty": fl["qty"], "price": fl["price"]})
+            self.ledger.require_cumulative(coid, o["filled_qty"])
+        except LedgerDiscrepancy as e:
+            self.journal.append("LEDGER_HALT", {"coid": coid, "why": str(e)})       # durable across restart
+            raise
         self.ledger.release(coid, "TERMINAL:" + o["status"])
-        filled = Fraction(o["filled_qty"]); q = self.ledger.res[coid]["q"]
-        outcome = "FULL" if filled == q else ("PARTIAL" if filled > 0 else "ZERO")
-        self.orders[coid].update(state="TERMINAL", status=o["status"], outcome=outcome, filled=filled)
-        self.journal.append("TERMINAL", {"coid": coid, "status": o["status"], "outcome": outcome, "filled_qty": S(filled)})
-        if self.ledger.res[coid]["side"] == "EXIT" and self.ledger.position_state(self.policy.min_order_size) != "EXPOSED" \
-                and self._round_open_cash is not None:
-            self.realized.append((self.clock(), self.ledger.cash - self._round_open_cash)); self._round_open_cash = None
+        filled = Fraction(o["filled_qty"]); r = self.ledger.res[coid]
+        outcome = "FULL" if filled == r["q"] else ("PARTIAL" if filled > 0 else "ZERO")
+        self.orders[coid].update(state="TERMINAL", status=o["status"], outcome=outcome, filled=filled, side=r["side"])
+        self.journal.append("TERMINAL", {"coid": coid, "side": r["side"], "status": o["status"], "outcome": outcome,
+                                         "filled_qty": S(filled)})
+        if r["side"] == "EXIT" and filled > 0 and self._round_open_cash is not None and \
+                self.ledger.position_state(self.policy.min_order_size, self.policy.qty_increment) != "SELLABLE":
+            pnl = self.ledger.cash - self._round_open_cash
+            self.realized.append((self.clock(), pnl)); self._round_open_cash = None
+            self.journal.append("ROUND_CLOSED", {"t_ns": str(self.clock()), "pnl": S(pnl),
+                                                 "residual_btc": S(self.ledger.held_btc)})
         return outcome
 
     # ---------------- reconciliation and closure
     def reconcile(self):
         f = []
         intents = {r["body"]["coid"]: r["body"]["request"] for r in self.journal.of_type("SEND_INTENT")}
-        for coid, st in self.orders.items():                                   # L-1
+        for coid, st in self.orders.items():
             if "body" in st and intents.get(coid) != st["body"]:
                 f.append(f"L-1 {coid}: request differs from intent")
-        f += ["L-2 " + x for x in self._broker_state_failures()]               # L-2
-        for o in self.broker.list_all_orders():                                # L-3
-            if o.get("client_order_id") not in intents:
+        f += ["L-2 " + x for x in self._broker_state_failures()]
+        rows = self.broker.list_all_orders()
+        if isinstance(rows, list) and len(rows) >= getattr(self.broker, "LISTING_LIMIT", 500):
+            f.append("L-3 order listing truncated: unmediated-order check incomplete")
+        for o in rows if isinstance(rows, list) else []:
+            if o.get("client_order_id") not in intents and not str(o.get("client_order_id", "")).startswith("HIST-"):
                 f.append(f"L-3 unmediated broker order {o.get('id')}")
         self.journal.append("RECONCILE", {"ok": "yes" if not f else "no", "failures": f,
+                                          "foreign_positions": self.foreign_positions,
                                           "ledger": {k: (S(v) if isinstance(v, Fraction) else str(v))
                                                      for k, v in self.ledger.snapshot().items()}})
         return f
 
     def closure(self):
         rec = self.reconcile()
-        pos = self.ledger.position_state(self.policy.min_order_size)
-        clean = not rec and not self.ambiguous and not self.ledger.open_reservations() and not self.ledger.halted
-        status = {"position_state": pos, "operationally_closed": "yes" if (clean and pos == "FLAT") else "no",
-                  "dust_btc": S(self.ledger.held_btc) if pos == "DUST" else "0",
-                  "unresolved_exposure": "yes" if pos == "EXPOSED" else "no",
+        st = self.exposure_state()
+        pol = self.policy
+        status = {"exposure_state": st, "position_state": self.ledger.position_state(pol.min_order_size, pol.qty_increment),
+                  "operationally_closed": "yes" if (not rec and st == "FLAT") else "no",
+                  "dust_btc": S(self.ledger.held_btc) if st == "DUST" else "0",
+                  "residual_below_increment": S(self.ledger.residual_below_increment(pol.qty_increment)),
+                  "sellable_btc": S(self.ledger.sellable_qty(pol.min_order_size, pol.qty_increment)),
+                  "unresolved_exposure": "yes" if st in ("SELLABLE", "UNRESOLVED") else "no",
                   "reconciliation_failures": rec, "ambiguous": sorted(self.ambiguous),
                   "accounting_final": "no", "accounting_pending": "fee posting (end of day) and L-2 fee check"}
         self.journal.append("CLOSURE", status)
