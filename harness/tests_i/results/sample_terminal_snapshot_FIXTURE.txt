@@ -4,9 +4,9 @@
 ================================================================================================
 [UNIVERSE] eligible 8  valid 8 (100%)  future obs rejected 0  result: OPPORTUNITIES
 [OPPORTUNITIES]  top 5 shown; full population retained
-  #  symbol        setup              score   cost bps  burden  spread bps
-  1  AVAX/USD      MOMENTUM             3.24      52.0    0.58        2.0
-  2  SOL/USD       MOMENTUM             3.03      52.0    0.65        2.0
+ # symbol     setup          score  r15%  RSbtc%  relvol  rv30bp  liq$k  costbp  burden
+ 1 AVAX/USD   MOMENTUM        3.24  1.26    0.52    0.92    90.2   1000    52.0    0.58
+ 2 SOL/USD    MOMENTUM        3.03  1.35    0.60    0.98    80.6   1000    52.0    0.65
 [POPULATION] 10 listed: EXCLUDED 6, INELIGIBLE 2, RANKED 2
     EXCLUDED         1  cost burden 5.07
     EXCLUDED         5  no setup

@@ -223,7 +223,9 @@ class CLI(unittest.TestCase):
         self.assertIn("PREFLIGHT_PASS", out.getvalue())
         for sums in glob.glob(os.path.join(d, "*", "SHA256SUMS.txt")):
             import hashlib
-            for line in open(sums).read().split("\n"):
+            with open(sums) as fh:
+                lines = fh.read().split("\n")
+            for line in lines:
                 if line:
                     h, name = line.split("  ")
                     with open(os.path.join(os.path.dirname(sums), name), "rb") as f:

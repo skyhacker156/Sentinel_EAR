@@ -1,0 +1,140 @@
+{
+  "kind": "DESCRIPTIVE_ONLY",
+  "longitudinal_id": "46fe58ce7bfdc0c9ae17233a8c7c838473668309bdd1cad1a5e03a1b5730ba7e",
+  "outcome_record_id": "066e8eb878b202beed12940285a4211ddc309b781bb43f258dfa508b64c6598f",
+  "superiority_claim": "NONE",
+  "tally": {
+    "A": {
+      "15": {
+        "AVOID": {
+          "mean_net": -0.006337,
+          "n": 6
+        },
+        "FAVOR": {
+          "mean_net": 0.003155,
+          "n": 2
+        },
+        "NEUTRAL": {
+          "mean_net": null,
+          "n": 0
+        }
+      },
+      "30": {
+        "AVOID": {
+          "mean_net": -0.00594,
+          "n": 6
+        },
+        "FAVOR": {
+          "mean_net": 0.006044,
+          "n": 2
+        },
+        "NEUTRAL": {
+          "mean_net": null,
+          "n": 0
+        }
+      },
+      "5": {
+        "AVOID": {
+          "mean_net": -0.005218,
+          "n": 6
+        },
+        "FAVOR": {
+          "mean_net": 0.00189,
+          "n": 2
+        },
+        "NEUTRAL": {
+          "mean_net": null,
+          "n": 0
+        }
+      }
+    },
+    "B": {
+      "15": {
+        "AVOID": {
+          "mean_net": null,
+          "n": 0
+        },
+        "FAVOR": {
+          "mean_net": 0.003237,
+          "n": 2
+        },
+        "NEUTRAL": {
+          "mean_net": -0.006365,
+          "n": 6
+        }
+      },
+      "30": {
+        "AVOID": {
+          "mean_net": null,
+          "n": 0
+        },
+        "FAVOR": {
+          "mean_net": 0.008589,
+          "n": 2
+        },
+        "NEUTRAL": {
+          "mean_net": -0.006788,
+          "n": 6
+        }
+      },
+      "5": {
+        "AVOID": {
+          "mean_net": null,
+          "n": 0
+        },
+        "FAVOR": {
+          "mean_net": 0.001707,
+          "n": 2
+        },
+        "NEUTRAL": {
+          "mean_net": -0.005157,
+          "n": 6
+        }
+      }
+    },
+    "C": {
+      "15": {
+        "AVOID": {
+          "mean_net": -0.00623,
+          "n": 1
+        },
+        "FAVOR": {
+          "mean_net": -0.003927,
+          "n": 1
+        },
+        "NEUTRAL": {
+          "mean_net": -0.003593,
+          "n": 6
+        }
+      },
+      "30": {
+        "AVOID": {
+          "mean_net": -0.006108,
+          "n": 1
+        },
+        "FAVOR": {
+          "mean_net": 0.000802,
+          "n": 1
+        },
+        "NEUTRAL": {
+          "mean_net": -0.003041,
+          "n": 6
+        }
+      },
+      "5": {
+        "AVOID": {
+          "mean_net": -0.005511,
+          "n": 1
+        },
+        "FAVOR": {
+          "mean_net": -0.004386,
+          "n": 1
+        },
+        "NEUTRAL": {
+          "mean_net": -0.002939,
+          "n": 6
+        }
+      }
+    }
+  }
+}

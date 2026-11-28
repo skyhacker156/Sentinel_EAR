@@ -35,6 +35,88 @@
     "2026-11-30T05:53:00Z"
   ],
   "kind": "READ_ONLY_SCAN",
+  "longitudinal_record": {
+    "comparators": {
+      "A": {
+        "assessment_digest": "6342cb91f32d0c3846aaf3ddd0392ee715b521aafc58c6bc11bb50f13dfb7840",
+        "assessor": "radar-0.1",
+        "committed_ns": "1796018020000000000",
+        "comparator": "A",
+        "history_refs": [],
+        "horizon_eligibility": {
+          "15": "PROSPECTIVE",
+          "30": "PROSPECTIVE",
+          "5": "PROSPECTIVE"
+        },
+        "informed_by": [],
+        "kind": "CONVENTIONAL_MARKET_ANALYSIS",
+        "stances": {
+          "AVAX/USD": {
+            "rationale": "radar rank 1; setups MOMENTUM",
+            "stance": "FAVOR"
+          },
+          "BTC/USD": {
+            "rationale": "no setup",
+            "stance": "AVOID"
+          },
+          "DOGE/USD": {
+            "rationale": "no setup",
+            "stance": "AVOID"
+          },
+          "ETH/USD": {
+            "rationale": "no setup",
+            "stance": "AVOID"
+          },
+          "LINK/USD": {
+            "rationale": "no setup",
+            "stance": "AVOID"
+          },
+          "SOL/USD": {
+            "rationale": "radar rank 2; setups MOMENTUM",
+            "stance": "FAVOR"
+          },
+          "UNI/USD": {
+            "rationale": "no setup",
+            "stance": "AVOID"
+          },
+          "USDT/USD": {
+            "rationale": "cost burden 5.07 above 1.00; no setup",
+            "stance": "AVOID"
+          }
+        }
+      }
+    },
+    "data_class": "PROSPECTIVE_REALTIME",
+    "evaluation": {
+      "requires": "Founder-frozen horizons, metric and minimum prospective sample",
+      "status": "NOT_EVALUATED",
+      "superiority_claim": "NONE"
+    },
+    "horizon_status": "PROPOSED - NOT FROZEN",
+    "horizons_min": [
+      5,
+      15,
+      30
+    ],
+    "independence_note": "members of one scan share an instant and a market: correlated, not independent",
+    "information_cutoff_ns": "1796018020000000000",
+    "longitudinal_id": "9f0adca232817319f57a2de968af6655e00dd50fef035ef8d58a12ddb7ad03a2",
+    "members": [
+      "AVAX/USD",
+      "BTC/USD",
+      "DOGE/USD",
+      "ETH/BTC",
+      "ETH/USD",
+      "LINK/USD",
+      "OLD/USD",
+      "SOL/USD",
+      "UNI/USD",
+      "USDT/USD"
+    ],
+    "observed_ns": "1796018020000000000",
+    "population_record_id": "1f3bf6be7ebf7533334b30e60635076b2ff953912f840329977d7c00ac3fd072",
+    "proposed_metric": "per comparator and horizon: mean net-of-estimated-cost hypothetical return of FAVOR members minus the mean over all assessed members (PROPOSED, NOT FROZEN)"
+  },
   "observed_utc": "2026-11-30T05:53:40Z",
   "population_record": {
     "coverage": {

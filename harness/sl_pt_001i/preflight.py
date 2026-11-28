@@ -22,13 +22,15 @@ from .broker import PAPER_HOST, btc_position
 from .lifecycle import freeze_policy_from_account, smallest_exitable_q, reservation_for, NS, S
 from . import acquisition as AQ
 from . import radar as RD
-from .opportunity import population_record
+from .opportunity import population_record, observe_outcomes, ReplayFeed
+from .longitudinal import longitudinal_record, conventional_assessment
 
 PAPER = "https://" + PAPER_HOST
 DATA = "https://" + DATA_HOST + "/v1beta3/crypto/us"
 ENV_KEY, ENV_SECRET = "APCA_API_KEY_ID", "APCA_API_SECRET_KEY"
 REPO_ROOT = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 VERSION = "sl_pt_001i-preflight-1"
+from .opportunity import HORIZONS_MIN as HORIZONS
 
 
 def _h(x):
@@ -227,9 +229,34 @@ def run_scan(t, now_ns, minutes=300, batch=50):
     sc = RD.scan(assets, bars_by, quotes, now_ns)            # cutoff = observation instant; bars end at floor(now)
     pop = population_record(sc, "PROSPECTIVE_REALTIME", now_ns,
                             limitations=["single observation instant", "thresholds exploratory", "paper data feed"])
+    lrec = longitudinal_record(pop, [conventional_assessment(pop)])        # comparator A only; B/C attach later
     return {"version": VERSION, "kind": "READ_ONLY_SCAN", "observed_utc": _iso(now_ns), "interval": [_iso(start), _iso(end)],
             "acquisition": acq, "assets_listed": len(assets), "eligible": len(elig), "scan": sc,
-            "population_record": pop, "requests": len(t.log), "responses": list(t.responses)}, sc
+            "population_record": pop, "longitudinal_record": lrec, "requests": len(t.log), "responses": list(t.responses)}, sc
+
+
+def run_outcomes(t, now_ns, scan_report, batch=50):
+    """Forward outcomes at 5/15/30 min for EVERY member with a reference price (rejected members included), from bars
+    fetched after the fact. Only bars completed by now are used; immature horizons stay PENDING."""
+    pop = scan_report["population_record"]
+    obs = int(pop["observed_ns"]); start = obs // (60 * NS) * 60 * NS
+    end = min(now_ns // (60 * NS) * 60 * NS, start + (max(HORIZONS) + 1) * 60 * NS)
+    if end <= start:
+        return {"kind": "OUTCOME_OBSERVATION", "result": "NOT_MATURED", "parent_record_id": pop["record_id"]}
+    syms = sorted(m["symbol"] for m in pop["members"] if m["reference_close"] is not None)
+    bars, acq = {}, []
+    for i in range(0, len(syms), batch):
+        chunk = syms[i:i + batch]
+        res, pag = _fetch_bars(t, chunk, start, end)
+        comp = AQ.completeness(res["bars"], chunk, start, end, conflicts=res["conflicts"])
+        for s in chunk:
+            if pag == "COMPLETE" and comp[s]["status"] in ("COMPLETE", "PARTIAL"):
+                bars[s] = [(b["t_ns"], b["o"], b["h"], b["l"], b["c"], b["v"]) for b in res["bars"].get(s, [])]
+        acq.append({"symbols": chunk, "pagination": pag, "completeness": {s: comp[s]["status"] for s in chunk}})
+    feed = ReplayFeed(bars); feed.advance(now_ns)
+    return {"version": VERSION, "kind": "OUTCOME_OBSERVATION", "observed_utc": _iso(now_ns),
+            "parent_record_id": pop["record_id"], "interval": [_iso(start), _iso(end)], "acquisition": acq,
+            "outcome_record": observe_outcomes(pop, feed, obs), "responses": list(t.responses)}
 
 
 # ------------------------------------------------------------------ artifacts / CLI
@@ -262,7 +289,8 @@ def build_transport(args):
         seen = []
         t = ReadOnlyTransport({"APCA-API-KEY-ID": "OFFLINE-DUMMY-KEY", "APCA-API-SECRET-KEY": "OFFLINE-DUMMY-SECRET"},
                               connection_factory=fixture_factory(fx["fixtures"], seen))
-        return t, int(fx["now_ns"]), "OFFLINE_FIXTURE", fx.get("probe_coid")
+        now = int(fx["outcomes_now_ns"]) if args.command == "outcomes" else int(fx["now_ns"])
+        return t, now, "OFFLINE_FIXTURE", fx.get("probe_coid")
     key, sec = os.environ.get(ENV_KEY), os.environ.get(ENV_SECRET)
     if not key or not sec:
         raise SystemExit(f"refused: set {ENV_KEY} and {ENV_SECRET} in this shell (values are never printed)")
@@ -271,7 +299,8 @@ def build_transport(args):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="sl_pt_001i.preflight", description="read-only paper pre-flight (GET only)")
-    ap.add_argument("command", choices=("check", "scan"))
+    ap.add_argument("command", choices=("check", "scan", "outcomes"))
+    ap.add_argument("--scan-report", help="outcomes: the scan_report.json whose population is followed up")
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--offline-fixture", metavar="FIXTURE.json")
     g.add_argument("--live-read-only", action="store_true", help="real GET requests (requires Founder authorization)")
@@ -286,6 +315,18 @@ def main(argv=None):
         print(f"{rep['verdict']}  source={source}  folder={d}")
         for c in rep["checks"]:
             print(f"  {c['result']:<4} {c['check']}")
+    elif args.command == "outcomes":
+        if not args.scan_report:
+            raise SystemExit("refused: outcomes needs --scan-report")
+        with open(args.scan_report, encoding="utf-8") as f:
+            rep = run_outcomes(t, now_ns, json.load(f))
+        rep["source"] = source
+        sums = write_artifacts(d, {"outcome_report.json": rep})
+        rec = rep.get("outcome_record")
+        print(f"{rep.get('result', 'OBSERVED')}  source={source}  folder={d}")
+        if rec:
+            n = {h: sum(1 for m in rec["members"] if m["outcomes"][str(h)]["status"] == "OBSERVED") for h in HORIZONS}
+            print("  observed members by horizon (min): " + ", ".join(f"{h}: {k}" for h, k in n.items()))
     else:
         rep, sc = run_scan(t, now_ns)
         rep["source"] = source

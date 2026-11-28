@@ -76,6 +76,15 @@ test_round_trip_completed (test_i3_corrections.I2G06_Milestone.test_round_trip_c
 test_zero_fill_is_no_entry (test_i3_corrections.I2G06_Milestone.test_zero_fill_is_no_entry) ... ok
 test_recognised_codes_only (test_i3_corrections.I2G07_Rejection.test_recognised_codes_only) ... ok
 test_unknown_403_stays_ambiguous_and_reserved (test_i3_corrections.I2G07_Rejection.test_unknown_403_stays_ambiguous_and_reserved) ... ok
+test_attach_commits_at_run_time_and_tally (test_longitudinal.CLI.test_attach_commits_at_run_time_and_tally) ... ok
+test_A_is_mechanical_from_population (test_longitudinal.Comparators.test_A_is_mechanical_from_population) ... ok
+test_horizon_eligibility_by_commit_time (test_longitudinal.Comparators.test_horizon_eligibility_by_commit_time) ... ok
+test_scan_report_carries_A_only_record (test_longitudinal.Comparators.test_scan_report_carries_A_only_record) ... ok
+test_shared_outcomes_and_descriptive_tally (test_longitudinal.Comparators.test_shared_outcomes_and_descriptive_tally) ... ok
+test_validation (test_longitudinal.Comparators.test_validation) ... ok
+test_not_matured (test_longitudinal.Outcomes.test_not_matured) ... ok
+test_partial_maturity_stays_pending (test_longitudinal.Outcomes.test_partial_maturity_stays_pending) ... ok
+test_rejected_members_are_followed_up (test_longitudinal.Outcomes.test_rejected_members_are_followed_up) ... ok
 test_pagination_merges_dedups_and_caps (test_radar.AcquisitionG11.test_pagination_merges_dedups_and_caps) ... ok
 test_per_symbol_completeness (test_radar.AcquisitionG11.test_per_symbol_completeness) ... ok
 test_plan_has_explicit_interval_and_batches (test_radar.AcquisitionG11.test_plan_has_explicit_interval_and_batches) ... ok
@@ -99,13 +108,7 @@ test_render_shows_required_panels (test_terminal.Terminal.test_render_shows_requ
 test_fixture_file_is_current (test_transport_preflight.CLI.test_fixture_file_is_current) ... ok
 test_live_without_keys_refused_before_io (test_transport_preflight.CLI.test_live_without_keys_refused_before_io) ... ok
 test_mode_required (test_transport_preflight.CLI.test_mode_required) ... ok
-test_offline_cli_writes_hashed_artifacts (test_transport_preflight.CLI.test_offline_cli_writes_hashed_artifacts) ... /home/claude/ear/Sentinel_EAR/harness/tests_i/test_transport_preflight.py:226: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpxqw216vh/check_2026-11-30T055340Z_e4ab17/SHA256SUMS.txt' mode='r' encoding='utf-8'>
-  for line in open(sums).read().split("\n"):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/home/claude/ear/Sentinel_EAR/harness/tests_i/test_transport_preflight.py:226: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpxqw216vh/scan_2026-11-30T055340Z_570fdf/SHA256SUMS.txt' mode='r' encoding='utf-8'>
-  for line in open(sums).read().split("\n"):
-ResourceWarning: Enable tracemalloc to get the object allocation traceback
-ok
+test_offline_cli_writes_hashed_artifacts (test_transport_preflight.CLI.test_offline_cli_writes_hashed_artifacts) ... ok
 test_out_inside_repo_refused (test_transport_preflight.CLI.test_out_inside_repo_refused) ... ok
 test_http_classes (test_transport_preflight.Classification.test_http_classes) ... ok
 test_malformed_and_incomplete (test_transport_preflight.Classification.test_malformed_and_incomplete) ... ok
@@ -132,6 +135,6 @@ test_no_response_unchanged (test_v1v2.V1V2.test_no_response_unchanged) ... ok
 test_v1_pass_path_unchanged (test_v1v2.V1V2.test_v1_pass_path_unchanged) ... ok
 
 ----------------------------------------------------------------------
-Ran 126 tests in 0.966s
+Ran 135 tests in 1.336s
 
 OK

@@ -1,0 +1,386 @@
+{
+  "acquisition": [
+    {
+      "completeness": {
+        "AVAX/USD": "COMPLETE",
+        "BTC/USD": "COMPLETE",
+        "DOGE/USD": "COMPLETE",
+        "ETH/USD": "COMPLETE",
+        "LINK/USD": "COMPLETE",
+        "SOL/USD": "COMPLETE",
+        "UNI/USD": "COMPLETE",
+        "USDT/USD": "COMPLETE"
+      },
+      "pagination": "COMPLETE",
+      "symbols": [
+        "AVAX/USD",
+        "BTC/USD",
+        "DOGE/USD",
+        "ETH/USD",
+        "LINK/USD",
+        "SOL/USD",
+        "UNI/USD",
+        "USDT/USD"
+      ]
+    }
+  ],
+  "interval": [
+    "2026-11-30T05:53:00Z",
+    "2026-11-30T06:24:00Z"
+  ],
+  "kind": "OUTCOME_OBSERVATION",
+  "observed_utc": "2026-11-30T06:25:40Z",
+  "outcome_record": {
+    "coverage": {
+      "eligible": 8,
+      "fraction": 1.0,
+      "min_coverage": 0.5,
+      "rejected_future_observations": 0,
+      "valid": 8
+    },
+    "data_class": "PROSPECTIVE_REALTIME",
+    "evidence_limitations": [
+      "single observation instant",
+      "thresholds exploratory",
+      "paper data feed"
+    ],
+    "horizon_status": "PROPOSED - NOT FROZEN",
+    "horizons_min": [
+      5,
+      15,
+      30
+    ],
+    "independence_note": "members share one observation instant and market; correlated, not independent",
+    "information_cutoff_ns": "1796018020000000000",
+    "members": [
+      {
+        "outcomes": {
+          "15": {
+            "gross_return": 0.001273,
+            "kind": "HYPOTHETICAL",
+            "net_of_estimated_cost": -0.003927,
+            "status": "OBSERVED"
+          },
+          "30": {
+            "gross_return": 0.006003,
+            "kind": "HYPOTHETICAL",
+            "net_of_estimated_cost": 0.000802,
+            "status": "OBSERVED"
+          },
+          "5": {
+            "gross_return": 0.000814,
+            "kind": "HYPOTHETICAL",
+            "net_of_estimated_cost": -0.004386,
+            "status": "OBSERVED"
+          }
+        },
+        "rank": 1,
+        "reasons": [],
+        "reference_close": 34.879886,
+        "roundtrip_cost_bps": 52.000007,
+        "score": 3.2434,
+        "setups": [
+          "MOMENTUM"
+        ],
+        "status": "RANKED",
+        "symbol": "AVAX/USD"
+      },
+      {
+        "outcomes": {
+          "15": {
+            "gross_return": 0.00202,
+            "kind": "HYPOTHETICAL",
+            "net_of_estimated_cost": -0.00318,
+            "status": "OBSERVED"
+          },
+          "30": {
+            "gross_return": 0.006066,
+            "kind": "HYPOTHETICAL",
+            "net_of_estimated_cost": 0.000866,
+            "status": "OBSERVED"
+          },
+          "5": {
+            "gross_return": -0.002934,
+            "kind": "HYPOTHETICAL",
+            "net_of_estimated_cost": -0.008134,
+            "status": "OBSERVED"
+          }
+        },
+        "rank": null,
+        "reasons": [
+          "no setup"
+        ],
+        "reference_close": 90400.361393,
+        "roundtrip_cost_bps": 52.0,
+        "score": -0.8601,
+        "setups": [],
+        "status": "EXCLUDED",
+        "symbol": "BTC/USD"
+      },
+      {
+        "outcomes": {
+          "15": {
+            "gross_return": -0.008056,
+            "kind": "HYPOTHETICAL",
+            "net_of_estimated_cost": -0.013258,
+            "status": "OBSERVED"
+          },
+          "30": {
+            "gross_return": -0.023881,
+            "kind": "HYPOTHETICAL",
+            "net_of_estimated_cost": -0.029083,
+            "status": "OBSERVED"
+          },
+          "5": {
+            "gross_return": 0.003518,
+            "kind": "HYPOTHETICAL",
+            "net_of_estimated_cost": -0.001683,
+            "status": "OBSERVED"
+          }
+        },
+        "rank": null,
+        "reasons": [
+          "no setup"
+        ],
+        "reference_close": 0.168632,
+        "roundtrip_cost_bps": 52.016225,
+        "score": 0.8414,
+        "setups": [],
+        "status": "EXCLUDED",
+        "symbol": "DOGE/USD"
+      },
+      {
+        "outcomes": {
+          "15": {
+            "status": "NOT_APPLICABLE"
+          },
+          "30": {
+            "status": "NOT_APPLICABLE"
+          },
+          "5": {
+            "status": "NOT_APPLICABLE"
+          }
+        },
+        "rank": null,
+        "reasons": [
+          "not USD-quoted"
+        ],
+        "reference_close": null,
+        "roundtrip_cost_bps": null,
+        "score": null,
+        "setups": [],
+        "status": "INELIGIBLE",
+        "symbol": "ETH/BTC"
+      },
+      {
+        "outcomes": {
+          "15": {
+            "gross_return": 0.001439,
+            "kind": "HYPOTHETICAL",
+            "net_of_estimated_cost": -0.003761,
+            "status": "OBSERVED"
+          },
+          "30": {
+            "gross_return": 0.011092,
+            "kind": "HYPOTHETICAL",
+            "net_of_estimated_cost": 0.005892,
+            "status": "OBSERVED"
+          },
+          "5": {
+            "gross_return": 0.000448,
+            "kind": "HYPOTHETICAL",
+            "net_of_estimated_cost": -0.004752,
+            "status": "OBSERVED"
+          }
+        },
+        "rank": null,
+        "reasons": [
+          "no setup"
+        ],
+        "reference_close": 3207.618929,
+        "roundtrip_cost_bps": 52.000001,
+        "score": 1.0627,
+        "setups": [],
+        "status": "EXCLUDED",
+        "symbol": "ETH/USD"
+      },
+      {
+        "outcomes": {
+          "15": {
+            "gross_return": 0.001984,
+            "kind": "HYPOTHETICAL",
+            "net_of_estimated_cost": -0.003216,
+            "status": "OBSERVED"
+          },
+          "30": {
+            "gross_return": 0.003478,
+            "kind": "HYPOTHETICAL",
+            "net_of_estimated_cost": -0.001722,
+            "status": "OBSERVED"
+          },
+          "5": {
+            "gross_return": 0.004274,
+            "kind": "HYPOTHETICAL",
+            "net_of_estimated_cost": -0.000926,
+            "status": "OBSERVED"
+          }
+        },
+        "rank": null,
+        "reasons": [
+          "no setup"
+        ],
+        "reference_close": 15.047599,
+        "roundtrip_cost_bps": 52.000319,
+        "score": -0.4997,
+        "setups": [],
+        "status": "EXCLUDED",
+        "symbol": "LINK/USD"
+      },
+      {
+        "outcomes": {
+          "15": {
+            "status": "NOT_APPLICABLE"
+          },
+          "30": {
+            "status": "NOT_APPLICABLE"
+          },
+          "5": {
+            "status": "NOT_APPLICABLE"
+          }
+        },
+        "rank": null,
+        "reasons": [
+          "not active"
+        ],
+        "reference_close": null,
+        "roundtrip_cost_bps": null,
+        "score": null,
+        "setups": [],
+        "status": "INELIGIBLE",
+        "symbol": "OLD/USD"
+      },
+      {
+        "outcomes": {
+          "15": {
+            "gross_return": 0.015436,
+            "kind": "HYPOTHETICAL",
+            "net_of_estimated_cost": 0.010236,
+            "status": "OBSERVED"
+          },
+          "30": {
+            "gross_return": 0.016486,
+            "kind": "HYPOTHETICAL",
+            "net_of_estimated_cost": 0.011286,
+            "status": "OBSERVED"
+          },
+          "5": {
+            "gross_return": 0.013366,
+            "kind": "HYPOTHETICAL",
+            "net_of_estimated_cost": 0.008166,
+            "status": "OBSERVED"
+          }
+        },
+        "rank": 2,
+        "reasons": [],
+        "reference_close": 176.703086,
+        "roundtrip_cost_bps": 51.999965,
+        "score": 3.0263,
+        "setups": [
+          "MOMENTUM"
+        ],
+        "status": "RANKED",
+        "symbol": "SOL/USD"
+      },
+      {
+        "outcomes": {
+          "15": {
+            "gross_return": -0.003179,
+            "kind": "HYPOTHETICAL",
+            "net_of_estimated_cost": -0.008379,
+            "status": "OBSERVED"
+          },
+          "30": {
+            "gross_return": -0.000282,
+            "kind": "HYPOTHETICAL",
+            "net_of_estimated_cost": -0.005482,
+            "status": "OBSERVED"
+          },
+          "5": {
+            "gross_return": -0.005102,
+            "kind": "HYPOTHETICAL",
+            "net_of_estimated_cost": -0.010302,
+            "status": "OBSERVED"
+          }
+        },
+        "rank": null,
+        "reasons": [
+          "no setup"
+        ],
+        "reference_close": 8.259992,
+        "roundtrip_cost_bps": 52.000002,
+        "score": -1.137,
+        "setups": [],
+        "status": "EXCLUDED",
+        "symbol": "UNI/USD"
+      },
+      {
+        "outcomes": {
+          "15": {
+            "gross_return": -0.001029,
+            "kind": "HYPOTHETICAL",
+            "net_of_estimated_cost": -0.00623,
+            "status": "OBSERVED"
+          },
+          "30": {
+            "gross_return": -0.000907,
+            "kind": "HYPOTHETICAL",
+            "net_of_estimated_cost": -0.006108,
+            "status": "OBSERVED"
+          },
+          "5": {
+            "gross_return": -0.000311,
+            "kind": "HYPOTHETICAL",
+            "net_of_estimated_cost": -0.005511,
+            "status": "OBSERVED"
+          }
+        },
+        "rank": null,
+        "reasons": [
+          "cost burden 5.07 above 1.00",
+          "no setup"
+        ],
+        "reference_close": 1.002672,
+        "roundtrip_cost_bps": 52.004645,
+        "score": -5.6772,
+        "setups": [],
+        "status": "EXCLUDED",
+        "symbol": "USDT/USD"
+      }
+    ],
+    "observation_cursor_ns": "1796019940000000000",
+    "observed_ns": "1796018020000000000",
+    "parent_record_id": "1f3bf6be7ebf7533334b30e60635076b2ff953912f840329977d7c00ac3fd072",
+    "ranking_method": "radar-0.1",
+    "record_id": "066e8eb878b202beed12940285a4211ddc309b781bb43f258dfa508b64c6598f",
+    "result": "OPPORTUNITIES",
+    "threshold_status": "EXPLORATORY",
+    "verification_status": "UNVERIFIED"
+  },
+  "parent_record_id": "1f3bf6be7ebf7533334b30e60635076b2ff953912f840329977d7c00ac3fd072",
+  "responses": [
+    {
+      "bytes": 46859,
+      "class": "OK",
+      "error": "",
+      "headers": {
+        "content-length": "46859",
+        "content-type": "application/json"
+      },
+      "http": 200,
+      "sha256": "391f0ad4215fa0a96dfb3015b8420370cd94a5082f6db0649cff805278929802",
+      "url": "https://data.alpaca.markets/v1beta3/crypto/us/bars?symbols=AVAX%2FUSD,BTC%2FUSD,DOGE%2FUSD,ETH%2FUSD,LINK%2FUSD,SOL%2FUSD,UNI%2FUSD,USDT%2FUSD&timeframe=1Min&start=2026-11-30T05:53:00Z&end=2026-11-30T06:24:00Z&limit=10000"
+    }
+  ],
+  "source": "OFFLINE_FIXTURE",
+  "version": "sl_pt_001i-preflight-1"
+}

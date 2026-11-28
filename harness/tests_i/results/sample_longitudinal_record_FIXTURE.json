@@ -1,0 +1,198 @@
+{
+  "comparators": {
+    "A": {
+      "assessment_digest": "6342cb91f32d0c3846aaf3ddd0392ee715b521aafc58c6bc11bb50f13dfb7840",
+      "assessor": "radar-0.1",
+      "committed_ns": "1796018020000000000",
+      "comparator": "A",
+      "history_refs": [],
+      "horizon_eligibility": {
+        "15": "PROSPECTIVE",
+        "30": "PROSPECTIVE",
+        "5": "PROSPECTIVE"
+      },
+      "informed_by": [],
+      "kind": "CONVENTIONAL_MARKET_ANALYSIS",
+      "stances": {
+        "AVAX/USD": {
+          "rationale": "radar rank 1; setups MOMENTUM",
+          "stance": "FAVOR"
+        },
+        "BTC/USD": {
+          "rationale": "no setup",
+          "stance": "AVOID"
+        },
+        "DOGE/USD": {
+          "rationale": "no setup",
+          "stance": "AVOID"
+        },
+        "ETH/USD": {
+          "rationale": "no setup",
+          "stance": "AVOID"
+        },
+        "LINK/USD": {
+          "rationale": "no setup",
+          "stance": "AVOID"
+        },
+        "SOL/USD": {
+          "rationale": "radar rank 2; setups MOMENTUM",
+          "stance": "FAVOR"
+        },
+        "UNI/USD": {
+          "rationale": "no setup",
+          "stance": "AVOID"
+        },
+        "USDT/USD": {
+          "rationale": "cost burden 5.07 above 1.00; no setup",
+          "stance": "AVOID"
+        }
+      }
+    },
+    "B": {
+      "assessment_digest": "2f437199f3b03cdc9cbead050d84f702641a0e7c954a51199d3417c63ca14cb2",
+      "assessor": "EXAMPLE_PLACEHOLDER (not a genuine AI assessment)",
+      "committed_ns": "1796018080000000000",
+      "comparator": "B",
+      "history_refs": [],
+      "horizon_eligibility": {
+        "15": "PROSPECTIVE",
+        "30": "PROSPECTIVE",
+        "5": "PROSPECTIVE"
+      },
+      "informed_by": [
+        "A"
+      ],
+      "kind": "FRESH_AI_INTERPRETATION",
+      "model": {
+        "identity": "UNSPECIFIED (placeholder)"
+      },
+      "stances": {
+        "AVAX/USD": {
+          "rationale": "placeholder: fresh read of the scan metrics only",
+          "stance": "NEUTRAL"
+        },
+        "BTC/USD": {
+          "rationale": "placeholder: fresh read of the scan metrics only",
+          "stance": "NEUTRAL"
+        },
+        "DOGE/USD": {
+          "rationale": "placeholder: fresh read of the scan metrics only",
+          "stance": "NEUTRAL"
+        },
+        "ETH/USD": {
+          "rationale": "placeholder: fresh read of the scan metrics only",
+          "stance": "FAVOR"
+        },
+        "LINK/USD": {
+          "rationale": "placeholder: fresh read of the scan metrics only",
+          "stance": "NEUTRAL"
+        },
+        "SOL/USD": {
+          "rationale": "placeholder: fresh read of the scan metrics only",
+          "stance": "FAVOR"
+        },
+        "UNI/USD": {
+          "rationale": "placeholder: fresh read of the scan metrics only",
+          "stance": "NEUTRAL"
+        },
+        "USDT/USD": {
+          "rationale": "placeholder: fresh read of the scan metrics only",
+          "stance": "NEUTRAL"
+        }
+      }
+    },
+    "C": {
+      "assessment_digest": "88ac3fa519ed0c057b58a007b03d30afd2c501129b345dec04495016f02382bc",
+      "assessor": "EXAMPLE_PLACEHOLDER (not a genuine AI assessment)",
+      "committed_ns": "1796018140000000000",
+      "comparator": "C",
+      "history_refs": [
+        {
+          "digest": "8bd1cb0",
+          "ref": "Sentinel_EAR:experiments/sl-pt-001/SL-PT-001_Strike_I-2_Return_Claude_2026-11-28.md (52 bps taker round trip vs 30-min volatility)"
+        },
+        {
+          "digest": "2606c92",
+          "ref": "Sentinel_SITF:SL-MI-002 incremental intelligence value memo"
+        }
+      ],
+      "horizon_eligibility": {
+        "15": "PROSPECTIVE",
+        "30": "PROSPECTIVE",
+        "5": "PROSPECTIVE"
+      },
+      "informed_by": [
+        "A",
+        "B"
+      ],
+      "kind": "HISTORY_INFORMED_AI_INTERPRETATION",
+      "model": {
+        "identity": "UNSPECIFIED (placeholder)"
+      },
+      "stances": {
+        "AVAX/USD": {
+          "rationale": "placeholder: cites cost-burden history",
+          "stance": "FAVOR"
+        },
+        "BTC/USD": {
+          "rationale": "placeholder: cites cost-burden history",
+          "stance": "NEUTRAL"
+        },
+        "DOGE/USD": {
+          "rationale": "placeholder: cites cost-burden history",
+          "stance": "NEUTRAL"
+        },
+        "ETH/USD": {
+          "rationale": "placeholder: cites cost-burden history",
+          "stance": "NEUTRAL"
+        },
+        "LINK/USD": {
+          "rationale": "placeholder: cites cost-burden history",
+          "stance": "NEUTRAL"
+        },
+        "SOL/USD": {
+          "rationale": "placeholder: cites cost-burden history",
+          "stance": "NEUTRAL"
+        },
+        "UNI/USD": {
+          "rationale": "placeholder: cites cost-burden history",
+          "stance": "NEUTRAL"
+        },
+        "USDT/USD": {
+          "rationale": "placeholder: cites cost-burden history",
+          "stance": "AVOID"
+        }
+      }
+    }
+  },
+  "data_class": "PROSPECTIVE_REALTIME",
+  "evaluation": {
+    "requires": "Founder-frozen horizons, metric and minimum prospective sample",
+    "status": "NOT_EVALUATED",
+    "superiority_claim": "NONE"
+  },
+  "horizon_status": "PROPOSED - NOT FROZEN",
+  "horizons_min": [
+    5,
+    15,
+    30
+  ],
+  "independence_note": "members of one scan share an instant and a market: correlated, not independent",
+  "information_cutoff_ns": "1796018020000000000",
+  "longitudinal_id": "46fe58ce7bfdc0c9ae17233a8c7c838473668309bdd1cad1a5e03a1b5730ba7e",
+  "members": [
+    "AVAX/USD",
+    "BTC/USD",
+    "DOGE/USD",
+    "ETH/BTC",
+    "ETH/USD",
+    "LINK/USD",
+    "OLD/USD",
+    "SOL/USD",
+    "UNI/USD",
+    "USDT/USD"
+  ],
+  "observed_ns": "1796018020000000000",
+  "population_record_id": "1f3bf6be7ebf7533334b30e60635076b2ff953912f840329977d7c00ac3fd072",
+  "proposed_metric": "per comparator and horizon: mean net-of-estimated-cost hypothetical return of FAVOR members minus the mean over all assessed members (PROPOSED, NOT FROZEN)"
+}

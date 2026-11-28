@@ -4,9 +4,9 @@
 ================================================================================================
 [UNIVERSE] eligible 11  valid 9 (82%)  future obs rejected 0  result: OPPORTUNITIES
 [OPPORTUNITIES]  top 5 shown; full population retained
-  #  symbol        setup              score   cost bps  burden  spread bps
-  1  UNI/USD       MOMENTUM             3.55      52.0    0.53        2.0
-  2  AVAX/USD      PULLBACK            -2.08      52.0    0.54        2.0
+ # symbol     setup          score  r15%  RSbtc%  relvol  rv30bp  liq$k  costbp  burden
+ 1 UNI/USD    MOMENTUM        3.55  0.52    0.49    1.03    98.3   1000    52.0    0.53
+ 2 AVAX/USD   PULLBACK       -2.08 -0.04   -0.07    1.00    96.8   1000    52.0    0.54
 [POPULATION] 15 listed: EXCLUDED 7, INELIGIBLE 4, NO_VALID_DATA 2, RANKED 2
     EXCLUDED         1  cost burden 1.21
     EXCLUDED         1  cost burden 1.65
@@ -32,9 +32,9 @@
 ================================================================================================
 [UNIVERSE] eligible 11  valid 9 (82%)  future obs rejected 0  result: OPPORTUNITIES
 [OPPORTUNITIES]  top 5 shown; full population retained
-  #  symbol        setup              score   cost bps  burden  spread bps
-  1  UNI/USD       MOMENTUM             3.55      52.0    0.53        2.0
-  2  AVAX/USD      PULLBACK            -2.08      52.0    0.54        2.0
+ # symbol     setup          score  r15%  RSbtc%  relvol  rv30bp  liq$k  costbp  burden
+ 1 UNI/USD    MOMENTUM        3.55  0.52    0.49    1.03    98.3   1000    52.0    0.53
+ 2 AVAX/USD   PULLBACK       -2.08 -0.04   -0.07    1.00    96.8   1000    52.0    0.54
 [POPULATION] 15 listed: EXCLUDED 7, INELIGIBLE 4, NO_VALID_DATA 2, RANKED 2
     EXCLUDED         1  cost burden 1.21
     EXCLUDED         1  cost burden 1.65
@@ -65,9 +65,9 @@
 ================================================================================================
 [UNIVERSE] eligible 11  valid 9 (82%)  future obs rejected 0  result: OPPORTUNITIES
 [OPPORTUNITIES]  top 5 shown; full population retained
-  #  symbol        setup              score   cost bps  burden  spread bps
-  1  UNI/USD       MOMENTUM             3.55      52.0    0.53        2.0
-  2  AVAX/USD      PULLBACK            -2.08      52.0    0.54        2.0
+ # symbol     setup          score  r15%  RSbtc%  relvol  rv30bp  liq$k  costbp  burden
+ 1 UNI/USD    MOMENTUM        3.55  0.52    0.49    1.03    98.3   1000    52.0    0.53
+ 2 AVAX/USD   PULLBACK       -2.08 -0.04   -0.07    1.00    96.8   1000    52.0    0.54
 [POPULATION] 15 listed: EXCLUDED 7, INELIGIBLE 4, NO_VALID_DATA 2, RANKED 2
     EXCLUDED         1  cost burden 1.21
     EXCLUDED         1  cost burden 1.65
@@ -98,9 +98,9 @@
 ================================================================================================
 [UNIVERSE] eligible 11  valid 9 (82%)  future obs rejected 0  result: OPPORTUNITIES
 [OPPORTUNITIES]  top 5 shown; full population retained
-  #  symbol        setup              score   cost bps  burden  spread bps
-  1  UNI/USD       MOMENTUM             3.55      52.0    0.53        2.0
-  2  AVAX/USD      PULLBACK            -2.08      52.0    0.54        2.0
+ # symbol     setup          score  r15%  RSbtc%  relvol  rv30bp  liq$k  costbp  burden
+ 1 UNI/USD    MOMENTUM        3.55  0.52    0.49    1.03    98.3   1000    52.0    0.53
+ 2 AVAX/USD   PULLBACK       -2.08 -0.04   -0.07    1.00    96.8   1000    52.0    0.54
 [POPULATION] 15 listed: EXCLUDED 7, INELIGIBLE 4, NO_VALID_DATA 2, RANKED 2
     EXCLUDED         1  cost burden 1.21
     EXCLUDED         1  cost burden 1.65

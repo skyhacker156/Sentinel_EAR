@@ -44,11 +44,12 @@ def _scan_lines(scan):
     if scan["result"] == "INSUFFICIENT_COVERAGE":
         out.append(_line(f"           coverage problem: {scan.get('reason')}  (not the same as 'no opportunity')"))
     out.append(_line("[OPPORTUNITIES]  top 5 shown; full population retained"))
-    out.append(_line("  #  symbol        setup              score   cost bps  burden  spread bps"))
+    out.append(_line(" # symbol     setup          score  r15%  RSbtc%  relvol  rv30bp  liq$k  costbp  burden"))
     for i, c in enumerate(scan["shortlist"], 1):
         m = c["metrics"]
-        out.append(_line(f"  {i}  {c['symbol']:<12}  {'+'.join(c['setups']):<17}  {c['score']:>6.2f}   "
-                         f"{m['cost_bps_roundtrip']:>7.1f}   {m['cost_burden']:>5.2f}   {m['spread_bps']:>8.1f}"))
+        out.append(_line(f" {i} {c['symbol']:<10} {'+'.join(c['setups'])[:13]:<13} {c['score']:>6.2f} {m['r15'] * 100:>5.2f}"
+                         f"  {m['rs_btc'] * 100:>6.2f}  {m['relvol']:>6.2f}  {m['rv30_bps']:>6.1f}  {m['top_liquidity_usd'] / 1000:>5.0f}"
+                         f"  {m['cost_bps_roundtrip']:>6.1f}  {m['cost_burden']:>6.2f}"))
     if not scan["shortlist"]:
         out.append(_line("  (none)"))
     reasons = collections.Counter()

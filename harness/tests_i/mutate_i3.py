@@ -1,4 +1,4 @@
-"""Strike I-3 mutation check on a scratch copy of harness/."""
+"""Strike I-3 (+ maturity supplement) mutation check on a scratch copy of harness/."""
 import os, shutil, subprocess, sys, tempfile, datetime
 SRC = sys.argv[1]
 M = [
@@ -24,9 +24,14 @@ M = [
  ("A probe 404 not required", "sl_pt_001i/preflight.py", 'chk("never-used COID returns NOT_FOUND", r.cls == "NOT_FOUND",', 'chk("never-used COID returns NOT_FOUND", True,'),
  ("A out-in-repo allowed", "sl_pt_001i/preflight.py", '    if nr == root or nr.startswith(root + os.sep):\n', '    if False:\n'),
  ("A multiplier not checked", "sl_pt_001i/preflight.py", 'acct.get("multiplier") in ("1", 1) and ', ''),
+ ("S5 B may cite history", "sl_pt_001i/longitudinal.py", '    if comparator == "B" and history_refs:\n', '    if False:\n'),
+ ("S5 late counted prospective", "sl_pt_001i/longitudinal.py", '("PROSPECTIVE" if t < obs + h * 60 * NS else', '("PROSPECTIVE" if True else'),
+ ("S5 tamper undetected", "sl_pt_001i/longitudinal.py", '        if _digest(body) != a["assessment_digest"]:\n', '        if False:\n'),
+ ("S5 commit time self-reported", "sl_pt_001i/longitudinal.py", 'spec["assessor"], time.time_ns(),', 'spec["assessor"], int(spec.get("committed_ns", time.time_ns())),'),
+ ("S3 rejected members not followed", "sl_pt_001i/preflight.py", 'syms = sorted(m["symbol"] for m in pop["members"] if m["reference_close"] is not None)', 'syms = sorted(m["symbol"] for m in pop["members"] if m["status"] == "RANKED")'),
  ("A scan uses incomplete batch", "sl_pt_001i/preflight.py", 'usable = pag == "COMPLETE" and st in', 'usable = st in'),
 ]
-out = [f"# Strike I-3 mutation check: each defect injected into a scratch copy; the I-3 suite must FAIL",
+out = [f"# Strike I-3 (+ maturity supplement) mutation check: each defect injected into a scratch copy; the I-3 suite must FAIL",
        f"# Python {sys.version.split()[0]}, {datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}"]
 bad = 0
 for name, f, a, b in M:

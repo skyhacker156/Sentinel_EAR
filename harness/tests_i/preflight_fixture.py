@@ -60,9 +60,11 @@ def build(now=NOW, minutes=300, batch=50, scenario="ok"):
     fx[P + "/v2/account/activities/FILL?page_size=100"] = ok([])
     fx[P + "/v2/assets?asset_class=crypto"] = ok(assets)
 
-    def bars_for(s, start, stop):
+    last = {}
+
+    def bars_for(s, start, stop, p0=None):
         n = (stop - start) // (60 * NS)
-        b = synth_bars(n, start, px[s], drift=drift.get(s, 0.0), vol=0.0002 if s == "USDT/USD" else 0.0015,
+        b = synth_bars(n, start, p0 or px[s], drift=drift.get(s, 0.0), vol=0.0002 if s == "USDT/USD" else 0.0015,
                        seed=sum(map(ord, s)))
         return [{"t": iso(t), "o": o, "h": h, "l": l, "c": c, "v": v, "n": 10, "vw": c} for (t, o, h, l, c, v) in b]
 
@@ -83,6 +85,7 @@ def build(now=NOW, minutes=300, batch=50, scenario="ok"):
         chunk = elig[i:i + batch]
         req = AQ.plan(chunk, start, end, batch=len(chunk))
         bars = {s: bars_for(s, start, end) for s in chunk}
+        last.update({s: bars[s][-1]["c"] for s in chunk})
         # two pages: split by symbol halves, explicit null token on the last
         half = len(chunk) // 2
         p1 = {"bars": {s: bars[s] for s in chunk[:half]}, "next_page_token": "PAGE2"}
@@ -92,7 +95,13 @@ def build(now=NOW, minutes=300, batch=50, scenario="ok"):
         fx[target(req[0]["url"])] = ok(p1)
         fx[target(req[0]["url"]) + "&page_token=PAGE2"] = ok(p2)
         fx[target(req[1]["url"])] = ok({"quotes": {s: quote(s, bars[s][-1]["c"]) for s in chunk}})
-    return {"now_ns": str(now), "probe_coid": PROBE, "note": "SYNTHETIC offline fixture; Alpaca-shaped bodies", "fixtures": fx}
+    # outcome follow-up, fetched 32 min after the scan: bars [floor(now), floor(now) + 31 min)
+    o_start = end; o_end = end + 31 * 60 * NS
+    for i in range(0, len(elig), batch):
+        chunk = elig[i:i + batch]
+        u = AQ.plan(chunk, o_start, o_end, batch=len(chunk))[0]["url"]
+        fx[target(u)] = ok({"bars": {s: bars_for(s, o_start, o_end, last[s]) for s in chunk}, "next_page_token": None})
+    return {"now_ns": str(now), "outcomes_now_ns": str(now + 32 * 60 * NS), "probe_coid": PROBE, "note": "SYNTHETIC offline fixture; Alpaca-shaped bodies", "fixtures": fx}
 
 
 if __name__ == "__main__":
