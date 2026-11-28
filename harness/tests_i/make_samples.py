@@ -57,27 +57,34 @@ with open(os.path.join(out, "sample_terminal_snapshot_FIXTURE.txt"), "w", newlin
     f.write(render_snapshot(sc, int(fx["now_ns"]), "OFFLINE_FIXTURE") + "\n")
 print("preflight fixture:", "written")
 
-# Directive §5: representative longitudinal record (A mechanical; B and C are EXAMPLE PLACEHOLDERS, not genuine AI output)
+# Directive §5 / Strike I-4 §5: representative longitudinal record with admissibility controls.
+# A is mechanical; B and C are EXAMPLE PLACEHOLDERS, not genuine AI output. Market data synthetic.
 from sl_pt_001i import longitudinal as LG
 t = ReadOnlyTransport({"APCA-API-KEY-ID": "OFFLINE-DUMMY-KEY", "APCA-API-SECRET-KEY": "OFFLINE-DUMMY-SECRET"},
                       connection_factory=fixture_factory(fx["fixtures"], []))
 outrep = PRE.run_outcomes(t, int(fx["outcomes_now_ns"]), rep)
-pop = rep["population_record"]; obs = int(pop["observed_ns"])
+pop = rep["population_record"]; cut = int(pop["information_cutoff_ns"]); pkg = rep["information_package_digest"]
+dl = int(rep["longitudinal_record"]["decision_deadline_ns"])
 assessed = [m["symbol"] for m in pop["members"] if m["status"] in ("RANKED", "EXCLUDED")]
-B = LG.manual_assessment("B", "EXAMPLE_PLACEHOLDER (not a genuine AI assessment)", obs + 60 * NS,
+EXPO = "PLACEHOLDER: model training data and prior chat context not controlled; web access not recorded"
+refs = [{"ref": "Sentinel_EAR:experiments/sl-pt-001/SL-PT-001_Strike_I-2_Return_Claude_2026-11-28.md "
+                "(52 bps taker round trip vs 30-min volatility)", "digest": "8bd1cb0"},
+        {"ref": "Sentinel_SITF:SL-MI-002 incremental intelligence value memo", "digest": "2606c92"}]
+B = LG.manual_assessment("B", "EXAMPLE_PLACEHOLDER (not a genuine AI assessment)", cut + 120 * NS,
                          {s: {"stance": "FAVOR" if s in ("SOL/USD", "ETH/USD") else "NEUTRAL",
-                              "rationale": "placeholder: fresh read of the scan metrics only"} for s in assessed},
-                         informed_by=["A"], model={"identity": "UNSPECIFIED (placeholder)"})
-C = LG.manual_assessment("C", "EXAMPLE_PLACEHOLDER (not a genuine AI assessment)", obs + 120 * NS,
+                              "rationale": "placeholder: fresh read of the common package"} for s in assessed},
+                         [{"kind": "COMMON_PACKAGE", "digest": pkg}], EXPO, model={"identity": "UNSPECIFIED (placeholder)"})
+C = LG.manual_assessment("C", "EXAMPLE_PLACEHOLDER (not a genuine AI assessment)", cut + 240 * NS,
                          {s: {"stance": "AVOID" if s == "USDT/USD" else ("FAVOR" if s == "AVAX/USD" else "NEUTRAL"),
                               "rationale": "placeholder: cites cost-burden history"} for s in assessed},
-                         informed_by=["A", "B"],
-                         history_refs=[{"ref": "Sentinel_EAR:experiments/sl-pt-001/SL-PT-001_Strike_I-2_Return_Claude_2026-11-28.md "
-                                               "(52 bps taker round trip vs 30-min volatility)", "digest": "8bd1cb0"},
-                                       {"ref": "Sentinel_SITF:SL-MI-002 incremental intelligence value memo", "digest": "2606c92"}],
-                         model={"identity": "UNSPECIFIED (placeholder)"})
-lrec = LG.longitudinal_record(pop, [LG.conventional_assessment(pop), B, C])
+                         [{"kind": "COMMON_PACKAGE", "digest": pkg}] + [{"kind": "SENTINEL_HISTORY", "digest": r["digest"]} for r in refs],
+                         EXPO, history_refs=refs, model={"identity": "UNSPECIFIED (placeholder)"})
+LATE = LG.manual_assessment("B", "EXAMPLE_PLACEHOLDER", cut + 14 * 60 * NS, {"BTC/USD": {"stance": "FAVOR", "rationale": "late"}},
+                            [{"kind": "COMMON_PACKAGE", "digest": pkg}], EXPO)
+lrec = LG.longitudinal_record(pop, [LG.conventional_assessment(pop, pkg), B, C], pkg, dl)
+late = LG.longitudinal_record(pop, [LG.conventional_assessment(pop, pkg), LATE], pkg, dl)
 dump("sample_longitudinal_record_FIXTURE.json", lrec)
+dump("sample_longitudinal_record_LATE_B_FIXTURE.json", late)
 dump("sample_outcome_report_FIXTURE.json", dict(outrep, source="OFFLINE_FIXTURE"))
-dump("sample_longitudinal_tally_FIXTURE.json", LG.descriptive_tally(lrec, outrep["outcome_record"]))
-print("longitudinal sample:", lrec["longitudinal_id"][:12])
+dump("sample_longitudinal_tally_FIXTURE.json", LG.descriptive_tally(lrec, outrep["comparison_outcome_record"]))
+print("longitudinal sample:", lrec["longitudinal_id"][:12], "late B:", late["comparators"]["B"]["admissibility"])

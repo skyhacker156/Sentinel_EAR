@@ -23,7 +23,7 @@ from .lifecycle import freeze_policy_from_account, smallest_exitable_q, reservat
 from . import acquisition as AQ
 from . import radar as RD
 from .opportunity import population_record, observe_outcomes, ReplayFeed
-from .longitudinal import longitudinal_record, conventional_assessment
+from .longitudinal import longitudinal_record, conventional_assessment, information_package, comparison_outcomes
 
 PAPER = "https://" + PAPER_HOST
 DATA = "https://" + DATA_HOST + "/v1beta3/crypto/us"
@@ -203,6 +203,7 @@ def _fetch_bars(t, symbols, start, end):
 
 # ------------------------------------------------------------------ scan (prepared; run only after authorization)
 def run_scan(t, now_ns, minutes=300, batch=50):
+    wall0 = time.monotonic()
     r = t.get(PAPER + "/v2/assets?asset_class=crypto")
     if r.cls != "OK" or not isinstance(r.body, list):
         return {"kind": "READ_ONLY_SCAN", "result": "ACQUISITION_FAILED", "why": f"asset listing {r.cls}"}, None
@@ -229,10 +230,22 @@ def run_scan(t, now_ns, minutes=300, batch=50):
     sc = RD.scan(assets, bars_by, quotes, now_ns)            # cutoff = observation instant; bars end at floor(now)
     pop = population_record(sc, "PROSPECTIVE_REALTIME", now_ns,
                             limitations=["single observation instant", "thresholds exploratory", "paper data feed"])
-    lrec = longitudinal_record(pop, [conventional_assessment(pop)])        # comparator A only; B/C attach later
+    pkg = information_package(pop, sc)
+    lrec = longitudinal_record(pop, [conventional_assessment(pop, pkg["package_digest"])], pkg["package_digest"])
+    ts = {}
+    for s_ in elig:
+        b = bars_by.get(s_) or []
+        q = quotes.get(s_)
+        ts[s_] = {"last_bar_t": _iso(b[-1][0]) if b else None, "quote_t_ns": str(q["t_ns"]) if q else None}
+    lat = [r["elapsed_ms"] for r in t.responses if r.get("elapsed_ms") is not None]
+    timing = {"scan_wall_s": round(time.monotonic() - wall0, 3), "requests": len(lat),
+              "latency_ms": {"min": min(lat), "median": sorted(lat)[len(lat) // 2], "max": max(lat)} if lat else None}
     return {"version": VERSION, "kind": "READ_ONLY_SCAN", "observed_utc": _iso(now_ns), "interval": [_iso(start), _iso(end)],
             "acquisition": acq, "assets_listed": len(assets), "eligible": len(elig), "scan": sc,
-            "population_record": pop, "longitudinal_record": lrec, "requests": len(t.log), "responses": list(t.responses)}, sc
+            "population_record": pop, "information_package_digest": pkg["package_digest"], "longitudinal_record": lrec,
+            "market_data_timestamps": ts, "timing": timing,
+            "b_c_status": "DEFERRED: comparator controls recorded; B/C attach only before the decision deadline",
+            "requests": len(t.log), "responses": list(t.responses)}, sc
 
 
 def run_outcomes(t, now_ns, scan_report, batch=50):
@@ -240,7 +253,9 @@ def run_outcomes(t, now_ns, scan_report, batch=50):
     fetched after the fact. Only bars completed by now are used; immature horizons stay PENDING."""
     pop = scan_report["population_record"]
     obs = int(pop["observed_ns"]); start = obs // (60 * NS) * 60 * NS
-    end = min(now_ns // (60 * NS) * 60 * NS, start + (max(HORIZONS) + 1) * 60 * NS)
+    dl = int(scan_report.get("longitudinal_record", {}).get("decision_deadline_ns", obs))
+    span = (dl - start) // (60 * NS) + max(HORIZONS) + 2                     # through deadline + 30 min (+ margin)
+    end = min(now_ns // (60 * NS) * 60 * NS, start + span * 60 * NS)
     if end <= start:
         return {"kind": "OUTCOME_OBSERVATION", "result": "NOT_MATURED", "parent_record_id": pop["record_id"]}
     syms = sorted(m["symbol"] for m in pop["members"] if m["reference_close"] is not None)
@@ -256,7 +271,16 @@ def run_outcomes(t, now_ns, scan_report, batch=50):
     feed = ReplayFeed(bars); feed.advance(now_ns)
     return {"version": VERSION, "kind": "OUTCOME_OBSERVATION", "observed_utc": _iso(now_ns),
             "parent_record_id": pop["record_id"], "interval": [_iso(start), _iso(end)], "acquisition": acq,
-            "outcome_record": observe_outcomes(pop, feed, obs), "responses": list(t.responses)}
+            "outcome_record": observe_outcomes(pop, feed, obs),
+            "comparison_outcome_record": comparison_outcomes(pop, feed, dl),
+            "outcome_kinds": {"gross_return": "HYPOTHETICAL: close at horizon / reference close - 1",
+                              "net_of_estimated_cost": "HYPOTHETICAL: gross minus spread + 2 x 25 bps taker at the scan",
+                              "executable_assumptions": "IOC taker at the reference price; no slippage, size or latency "
+                                                        "modelled; top-of-book liquidity only at the scan instant",
+                              "data_limitations": "1-minute bars; minutes without trades may be absent; a horizon "
+                                                  "with a stale gap stays PENDING",
+                              "paper_fills": "NONE (no orders in this experiment)"},
+            "responses": list(t.responses)}
 
 
 # ------------------------------------------------------------------ artifacts / CLI
@@ -291,6 +315,8 @@ def build_transport(args):
                               connection_factory=fixture_factory(fx["fixtures"], seen))
         now = int(fx["outcomes_now_ns"]) if args.command == "outcomes" else int(fx["now_ns"])
         return t, now, "OFFLINE_FIXTURE", fx.get("probe_coid")
+    if args.command == "outcomes":                          # keyless: data host only, no credentials loaded
+        return ReadOnlyTransport(), time.time_ns(), "LIVE_READ_ONLY_DATA_KEYLESS", None
     key, sec = os.environ.get(ENV_KEY), os.environ.get(ENV_SECRET)
     if not key or not sec:
         raise SystemExit(f"refused: set {ENV_KEY} and {ENV_SECRET} in this shell (values are never printed)")

@@ -1,0 +1,27 @@
+SL-PT-001 Outcome Horizons and Comparison Decision Window: Proposal for Founder Adoption
+Date: 2026-11-28
+Status: PROPOSED. Takes effect only when the Founder adopts it. Drafted by Claude under Strike I-4 sections 4-5.
+
+1. Outcome horizons: 5, 15 and 30 minutes after the reference instant.
+   - Population outcomes (opportunity.observe_outcomes): reference = the scan's information cutoff; the reference
+     price is each member's last completed 1-minute close at the scan. Ranked AND rejected members are recorded.
+   - Comparison outcomes (longitudinal.comparison_outcomes): reference = the common decision deadline; the
+     reference price is the last 1-minute close completed by the deadline.
+   - Recorded per member and horizon: gross hypothetical return; net of the estimated round-trip cost (scan spread
+     plus 2 x 25 bps tier-1 taker); explicit executable assumptions; data limitations. Paper fills: none, until a
+     later experiment executes orders.
+   - A horizon whose bar is missing or stale stays PENDING; nothing is filled in.
+
+2. Decision window for A/B/C comparisons: the common decision deadline = information cutoff + 300 s.
+   - B and C receive the same hashed information package; each assessment records the information supplied and a
+     disclosure of uncontrolled model exposure.
+   - An assessment committed after the deadline is retained but INADMISSIBLE for the prospective comparison.
+   - The forward evaluation period for every comparator begins at the deadline.
+
+3. Proposed comparison metric (NOT FROZEN): per admissible comparator and horizon, the mean net hypothetical return
+   of FAVOR members minus the mean over all assessed members. No comparator is claimed superior. Evaluation also
+   requires a minimum prospective sample, which is not yet proposed.
+
+4. Not changed: the first genuine scan is retained unmodified. Adopting these horizons does not re-score any record.
+
+Boundary: authorizes nothing (no network access, orders or push).

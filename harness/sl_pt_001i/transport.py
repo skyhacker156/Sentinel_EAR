@@ -14,7 +14,7 @@ Structural properties (each has a direct test in tests_i/test_transport_prefligh
   TRANSPORT_UNCERTAIN; a short or oversized body -> INCOMPLETE_RESPONSE; 401/403 AUTH_FAILED; 404 NOT_FOUND;
   429 RATE_LIMITED; 5xx SERVER_ERROR; other 4xx CLIENT_ERROR; unparseable 2xx body MALFORMED; else OK.
 """
-import hashlib, http.client, json, socket, ssl
+import hashlib, http.client, json, socket, ssl, time
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
@@ -83,11 +83,13 @@ class Response:
     n_bytes: int = 0
     headers: dict = field(default_factory=dict)
     error: str = ""
+    elapsed_ms: float = None               # wall time of the request (acquisition latency)
 
     def record(self):
         """Redaction-safe record (no credentials ever enter a Response)."""
         return {"url": self.url, "class": self.cls, "http": self.status, "sha256": self.sha256, "bytes": self.n_bytes,
-                "headers": self.headers, "error": self.error}
+                "headers": self.headers, "error": self.error,
+                "elapsed_ms": self.elapsed_ms}
 
 
 def _https_connection(host, timeout):
@@ -107,7 +109,9 @@ class ReadOnlyTransport:
         self.responses = []                                        # response records (hash of every body)
 
     def get(self, url, headers=None):
+        t0 = time.monotonic()
         r = self._get(url, headers)
+        r.elapsed_ms = round((time.monotonic() - t0) * 1000, 1)
         self.responses.append(r.record())                          # class, status, body sha256: never credentials
         return r
 

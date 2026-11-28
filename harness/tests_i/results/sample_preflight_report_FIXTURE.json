@@ -272,6 +272,7 @@
     {
       "bytes": 409,
       "class": "OK",
+      "elapsed_ms": 0.1,
       "error": "",
       "headers": {
         "content-length": "409",
@@ -284,6 +285,7 @@
     {
       "bytes": 208,
       "class": "OK",
+      "elapsed_ms": 0.1,
       "error": "",
       "headers": {
         "content-length": "208",
@@ -296,6 +298,7 @@
     {
       "bytes": 2,
       "class": "OK",
+      "elapsed_ms": 0.0,
       "error": "",
       "headers": {
         "content-length": "2",
@@ -308,6 +311,7 @@
     {
       "bytes": 2,
       "class": "OK",
+      "elapsed_ms": 0.0,
       "error": "",
       "headers": {
         "content-length": "2",
@@ -320,6 +324,7 @@
     {
       "bytes": 2,
       "class": "OK",
+      "elapsed_ms": 0.0,
       "error": "",
       "headers": {
         "content-length": "2",
@@ -332,6 +337,7 @@
     {
       "bytes": 48,
       "class": "NOT_FOUND",
+      "elapsed_ms": 0.0,
       "error": "",
       "headers": {
         "content-length": "48",
@@ -344,6 +350,7 @@
     {
       "bytes": 2,
       "class": "OK",
+      "elapsed_ms": 0.0,
       "error": "",
       "headers": {
         "content-length": "2",
@@ -356,6 +363,7 @@
     {
       "bytes": 146,
       "class": "OK",
+      "elapsed_ms": 0.1,
       "error": "",
       "headers": {
         "content-length": "146",
@@ -368,6 +376,7 @@
     {
       "bytes": 2803,
       "class": "OK",
+      "elapsed_ms": 0.1,
       "error": "",
       "headers": {
         "content-length": "2803",

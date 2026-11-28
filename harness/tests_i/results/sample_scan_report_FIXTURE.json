@@ -29,26 +29,32 @@
     }
   ],
   "assets_listed": 10,
+  "b_c_status": "DEFERRED: comparator controls recorded; B/C attach only before the decision deadline",
   "eligible": 8,
+  "information_package_digest": "9b93d385c7ebbd5027143c6b02afa7eedc0a94f91284259fd98e65071129d111",
   "interval": [
     "2026-11-30T00:53:00Z",
     "2026-11-30T05:53:00Z"
   ],
   "kind": "READ_ONLY_SCAN",
   "longitudinal_record": {
+    "common_information_cutoff_ns": "1796018020000000000",
+    "common_information_package_digest": "9b93d385c7ebbd5027143c6b02afa7eedc0a94f91284259fd98e65071129d111",
     "comparators": {
       "A": {
-        "assessment_digest": "6342cb91f32d0c3846aaf3ddd0392ee715b521aafc58c6bc11bb50f13dfb7840",
+        "admissibility": "ADMISSIBLE",
+        "assessment_digest": "b3105b0e100a951d0d703660e60f4166ff679cfdfd0cab5edbfa7dcfeac2c5f8",
         "assessor": "radar-0.1",
         "committed_ns": "1796018020000000000",
         "comparator": "A",
         "history_refs": [],
-        "horizon_eligibility": {
-          "15": "PROSPECTIVE",
-          "30": "PROSPECTIVE",
-          "5": "PROSPECTIVE"
-        },
-        "informed_by": [],
+        "inadmissible_reasons": [],
+        "information_supplied": [
+          {
+            "digest": "9b93d385c7ebbd5027143c6b02afa7eedc0a94f91284259fd98e65071129d111",
+            "kind": "COMMON_PACKAGE"
+          }
+        ],
         "kind": "CONVENTIONAL_MARKET_ANALYSIS",
         "stances": {
           "AVAX/USD": {
@@ -83,15 +89,19 @@
             "rationale": "cost burden 5.07 above 1.00; no setup",
             "stance": "AVOID"
           }
-        }
+        },
+        "uncontrolled_exposure": "none: deterministic function of the common package"
       }
     },
     "data_class": "PROSPECTIVE_REALTIME",
+    "decision_deadline_ns": "1796018320000000000",
+    "decision_window_status": "PROPOSED",
     "evaluation": {
       "requires": "Founder-frozen horizons, metric and minimum prospective sample",
       "status": "NOT_EVALUATED",
       "superiority_claim": "NONE"
     },
+    "evaluation_start_ns": "1796018320000000000",
     "horizon_status": "PROPOSED - NOT FROZEN",
     "horizons_min": [
       5,
@@ -99,8 +109,8 @@
       30
     ],
     "independence_note": "members of one scan share an instant and a market: correlated, not independent",
-    "information_cutoff_ns": "1796018020000000000",
-    "longitudinal_id": "9f0adca232817319f57a2de968af6655e00dd50fef035ef8d58a12ddb7ad03a2",
+    "integrity_note": "hashes establish record integrity, not informational independence",
+    "longitudinal_id": "e18c279f6c8a59170634718c396cfd09a471113ce275bbb0cac30d051f5be913",
     "members": [
       "AVAX/USD",
       "BTC/USD",
@@ -113,9 +123,42 @@
       "UNI/USD",
       "USDT/USD"
     ],
-    "observed_ns": "1796018020000000000",
     "population_record_id": "1f3bf6be7ebf7533334b30e60635076b2ff953912f840329977d7c00ac3fd072",
-    "proposed_metric": "per comparator and horizon: mean net-of-estimated-cost hypothetical return of FAVOR members minus the mean over all assessed members (PROPOSED, NOT FROZEN)"
+    "proposed_metric": "per admissible comparator and horizon, measured from the decision deadline: mean net-of-estimated-cost hypothetical return of FAVOR members minus the mean over all assessed members (PROPOSED)"
+  },
+  "market_data_timestamps": {
+    "AVAX/USD": {
+      "last_bar_t": "2026-11-30T05:52:00Z",
+      "quote_t_ns": "1796018018000000000"
+    },
+    "BTC/USD": {
+      "last_bar_t": "2026-11-30T05:52:00Z",
+      "quote_t_ns": "1796018018000000000"
+    },
+    "DOGE/USD": {
+      "last_bar_t": "2026-11-30T05:52:00Z",
+      "quote_t_ns": "1796018018000000000"
+    },
+    "ETH/USD": {
+      "last_bar_t": "2026-11-30T05:52:00Z",
+      "quote_t_ns": "1796018018000000000"
+    },
+    "LINK/USD": {
+      "last_bar_t": "2026-11-30T05:52:00Z",
+      "quote_t_ns": "1796018018000000000"
+    },
+    "SOL/USD": {
+      "last_bar_t": "2026-11-30T05:52:00Z",
+      "quote_t_ns": "1796018018000000000"
+    },
+    "UNI/USD": {
+      "last_bar_t": "2026-11-30T05:52:00Z",
+      "quote_t_ns": "1796018018000000000"
+    },
+    "USDT/USD": {
+      "last_bar_t": "2026-11-30T05:52:00Z",
+      "quote_t_ns": "1796018018000000000"
+    }
   },
   "observed_utc": "2026-11-30T05:53:40Z",
   "population_record": {
@@ -385,6 +428,7 @@
     {
       "bytes": 2106,
       "class": "OK",
+      "elapsed_ms": 0.1,
       "error": "",
       "headers": {
         "content-length": "2106",
@@ -397,6 +441,7 @@
     {
       "bytes": 226517,
       "class": "OK",
+      "elapsed_ms": 7.2,
       "error": "",
       "headers": {
         "content-length": "226517",
@@ -409,6 +454,7 @@
     {
       "bytes": 226088,
       "class": "OK",
+      "elapsed_ms": 7.8,
       "error": "",
       "headers": {
         "content-length": "226088",
@@ -421,6 +467,7 @@
     {
       "bytes": 1036,
       "class": "OK",
+      "elapsed_ms": 0.1,
       "error": "",
       "headers": {
         "content-length": "1036",
@@ -987,5 +1034,14 @@
     }
   },
   "source": "OFFLINE_FIXTURE",
+  "timing": {
+    "latency_ms": {
+      "max": 7.8,
+      "median": 7.2,
+      "min": 0.1
+    },
+    "requests": 4,
+    "scan_wall_s": 0.033
+  },
   "version": "sl_pt_001i-preflight-1"
 }

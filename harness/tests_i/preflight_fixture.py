@@ -95,13 +95,14 @@ def build(now=NOW, minutes=300, batch=50, scenario="ok"):
         fx[target(req[0]["url"])] = ok(p1)
         fx[target(req[0]["url"]) + "&page_token=PAGE2"] = ok(p2)
         fx[target(req[1]["url"])] = ok({"quotes": {s: quote(s, bars[s][-1]["c"]) for s in chunk}})
-    # outcome follow-up, fetched 32 min after the scan: bars [floor(now), floor(now) + 31 min)
-    o_start = end; o_end = end + 31 * 60 * NS
+    # outcome follow-up, fetched 38 min after the scan (decision deadline + 5 min + 30 min + margin):
+    # bars [floor(now), floor(now) + 37 min)
+    o_start = end; o_end = end + 37 * 60 * NS
     for i in range(0, len(elig), batch):
         chunk = elig[i:i + batch]
         u = AQ.plan(chunk, o_start, o_end, batch=len(chunk))[0]["url"]
         fx[target(u)] = ok({"bars": {s: bars_for(s, o_start, o_end, last[s]) for s in chunk}, "next_page_token": None})
-    return {"now_ns": str(now), "outcomes_now_ns": str(now + 32 * 60 * NS), "probe_coid": PROBE, "note": "SYNTHETIC offline fixture; Alpaca-shaped bodies", "fixtures": fx}
+    return {"now_ns": str(now), "outcomes_now_ns": str(now + 38 * 60 * NS), "probe_coid": PROBE, "note": "SYNTHETIC offline fixture; Alpaca-shaped bodies", "fixtures": fx}
 
 
 if __name__ == "__main__":

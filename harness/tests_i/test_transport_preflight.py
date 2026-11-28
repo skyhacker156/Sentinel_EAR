@@ -138,6 +138,31 @@ class Structural(unittest.TestCase):
         self.assertFalse(any(k.arg == "body" for k in calls[0].keywords))
 
 
+class ReadOnlyEntryPointRuntime(unittest.TestCase):
+    """Strike I-4 §3: no read-only command can reach an order-capable client, at run time as well as in the AST."""
+    def test_no_order_capable_object_used_by_any_command(self):
+        from unittest import mock
+        from sl_pt_001i import broker as BR, longitudinal as LG
+        FIX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "preflight_offline.json")
+        d = tempfile.mkdtemp()
+        boom = mock.Mock(side_effect=AssertionError("order-capable client touched by a read-only command"))
+        with mock.patch.object(BR.AlpacaPaperClient, "__init__", boom), mock.patch.object(BR.StubBroker, "__init__", boom), \
+                NoSocket(), redirect_stdout(io.StringIO()):
+            PRE.main(["check", "--offline-fixture", FIX, "--out", d])
+            PRE.main(["scan", "--offline-fixture", FIX, "--out", d])
+            scan = glob.glob(os.path.join(d, "scan_*", "scan_report.json"))[0]
+            PRE.main(["outcomes", "--scan-report", scan, "--offline-fixture", FIX, "--out", d])
+            LG.main(["package", "--scan-report", scan, "--out", d])
+        boom.assert_not_called()
+
+    def test_longitudinal_module_has_no_network_path(self):
+        with open(os.path.join(PKG, "longitudinal.py"), encoding="utf-8") as f:
+            tr = ast.parse(f.read())
+        mods = {a.name for n in ast.walk(tr) if isinstance(n, ast.Import) for a in n.names} | \
+               {n.module for n in ast.walk(tr) if isinstance(n, ast.ImportFrom) and n.module}
+        self.assertFalse(mods & {"transport", "broker", "http.client", "socket", "urllib.request", "ssl"}, mods)
+
+
 class PreflightOffline(unittest.TestCase):
     def run_check(self, mutate=None, scenario="ok"):
         fx = PF.build(scenario=scenario)
@@ -242,6 +267,16 @@ class CLI(unittest.TestCase):
             with NoSocket(), self.assertRaises(SystemExit) as e:
                 PRE.main(["check", "--live-read-only", "--out", tempfile.mkdtemp()])
             self.assertIn("APCA_API_KEY_ID", str(e.exception.code))
+        finally:
+            os.environ.update(env)
+
+    def test_live_outcomes_loads_no_credentials(self):
+        env = {k: os.environ.pop(k) for k in (PRE.ENV_KEY, PRE.ENV_SECRET) if k in os.environ}
+        try:
+            args = type("A", (), {"offline_fixture": None, "command": "outcomes"})()
+            t, _, source, _ = PRE.build_transport(args)
+            self.assertEqual((t._cred, source), ({}, "LIVE_READ_ONLY_DATA_KEYLESS"))
+            with self.assertRaises(EndpointRefused): t.get("https://api.alpaca.markets/v2/account")
         finally:
             os.environ.update(env)
 
