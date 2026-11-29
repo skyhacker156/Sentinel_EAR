@@ -29,7 +29,6 @@
   "journal_types": [
     "ENGINE_START",
     "ACCOUNT_BOUND",
-    "AUTHORITY_ACTIVE",
     "PROPOSAL",
     "AUTHORIZATION",
     "SEND_INTENT",

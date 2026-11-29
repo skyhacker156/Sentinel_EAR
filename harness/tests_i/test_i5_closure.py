@@ -128,3 +128,51 @@ class G03_DustAndClosure(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Step9_TargetedVerification(unittest.TestCase):
+    def test_concurrent_invocation_refused(self):
+        inv = Invocations()
+        broker, _ = OT.paper_broker(CRED, connection_factory=inv.v.factory)
+        pol = freeze_policy_from_account("500", "500", ASSET)
+        e1 = MA.build_engine(pol, broker, Mkt(inv.clk, inv.v), inv.root, lock=True)
+        with self.assertRaises(MA.StateLocked):
+            MA.build_engine(pol, broker, Mkt(inv.clk, inv.v), inv.root, lock=True)     # second terminal
+        MA.release_lock(e1.lock_path)
+        e2 = MA.build_engine(pol, broker, Mkt(inv.clk, inv.v), inv.root, lock=True)
+        MA.release_lock(e2.lock_path)
+
+    def test_lock_released_when_authority_refused(self):
+        inv = Invocations(submit_fault="lost")
+        eng, mkt = inv.open(); p, a = trade(eng, mkt); eng.execute(p, a, mkt.quote)
+        broker, _ = OT.paper_broker(CRED, connection_factory=inv.v.factory)
+        pol = freeze_policy_from_account("500", "500", ASSET)
+        for _ in range(2):                                                               # refused, not locked out
+            with self.assertRaises(GovernanceRefusal):
+                MA.build_engine(pol, broker, Mkt(inv.clk, inv.v), inv.root, lock=True)
+
+    def test_alternate_journal_directory_cannot_bypass(self):
+        inv = Invocations(); eng, mkt = inv.open()
+        run_mode_a(eng, mkt, lambda p: p.approval_token, query_wait_s=1, fill_wait_s=1)
+        inv.root = tempfile.mkdtemp()                                                    # Founder points elsewhere
+        with self.assertRaises(GovernanceRefusal) as e: inv.open()
+        self.assertTrue(any("absent from this journal" in f for f in e.exception.failures))
+
+    def test_delayed_fee_posting_is_recorded_as_drift(self):
+        inv = Invocations(); eng, mkt = inv.open()
+        run_mode_a(eng, mkt, lambda p: p.approval_token, query_wait_s=1, fill_wait_s=1)
+        inv.v.cash -= F("0.09")                                                          # end-of-day fee posts
+        eng2, _ = inv.open()
+        d = eng2.journal.of_type("STATE_DRIFT_SINCE_LAST_RECONCILE")[-1]["body"]
+        self.assertEqual((d["cash_delta"], d["btc_delta"]), ("-0.09", "0"))
+        self.assertEqual(eng2.ledger.cash, inv.v.cash)                                    # broker authoritative
+        self.assertEqual(eng2.closure()["accounting_final"], "no")
+
+    def test_btc_fee_drift_leaves_dust_that_blocks_entry(self):
+        inv = Invocations(); eng, mkt = inv.open()
+        p, a = trade(eng, mkt); eng.execute(p, a, mkt.quote)
+        eng.clock.sleep(130); px, ax = trade(eng, mkt, "EXIT"); eng.execute(px, ax, mkt.quote); eng.closure()
+        inv.v.btc += F("0.00001")                                                        # residual after posting
+        eng2, mkt2 = inv.open()
+        self.assertEqual(eng2.exposure_state(), "DUST")
+        p, a = trade(eng2, mkt2); kills(self, eng2, p, a, mkt2.quote, "not flat before entry (DUST)")

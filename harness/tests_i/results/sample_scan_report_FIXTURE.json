@@ -441,7 +441,7 @@
     {
       "bytes": 226517,
       "class": "OK",
-      "elapsed_ms": 5.0,
+      "elapsed_ms": 5.4,
       "error": "",
       "headers": {
         "content-length": "226517",
@@ -1036,7 +1036,7 @@
   "source": "OFFLINE_FIXTURE",
   "timing": {
     "latency_ms": {
-      "max": 5.0,
+      "max": 5.4,
       "median": 4.9,
       "min": 0.1
     },

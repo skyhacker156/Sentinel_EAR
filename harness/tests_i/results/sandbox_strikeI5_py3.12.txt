@@ -114,6 +114,11 @@ test_reservation_cannot_be_bypassed_by_restart_while_settling (test_i5_closure.G
 test_exact_flat_round_trip (test_i5_closure.G03_DustAndClosure.test_exact_flat_round_trip) ... ok
 test_residual_dust_is_not_closure_and_blocks_entry (test_i5_closure.G03_DustAndClosure.test_residual_dust_is_not_closure_and_blocks_entry) ... ok
 test_unresolved_and_open_exposure_distinguished (test_i5_closure.G03_DustAndClosure.test_unresolved_and_open_exposure_distinguished) ... ok
+test_alternate_journal_directory_cannot_bypass (test_i5_closure.Step9_TargetedVerification.test_alternate_journal_directory_cannot_bypass) ... ok
+test_btc_fee_drift_leaves_dust_that_blocks_entry (test_i5_closure.Step9_TargetedVerification.test_btc_fee_drift_leaves_dust_that_blocks_entry) ... ok
+test_concurrent_invocation_refused (test_i5_closure.Step9_TargetedVerification.test_concurrent_invocation_refused) ... ok
+test_delayed_fee_posting_is_recorded_as_drift (test_i5_closure.Step9_TargetedVerification.test_delayed_fee_posting_is_recorded_as_drift) ... ok
+test_lock_released_when_authority_refused (test_i5_closure.Step9_TargetedVerification.test_lock_released_when_authority_refused) ... ok
 test_known_values (test_i5_economics.Lens.test_known_values) ... ok
 test_no_shortlist_uses_lowest_burden_for_scale (test_i5_economics.Lens.test_no_shortlist_uses_lowest_burden_for_scale) ... ok
 test_on_fixture_scan_with_actual_limits (test_i5_economics.Lens.test_on_fixture_scan_with_actual_limits) ... ok
@@ -182,6 +187,6 @@ test_no_response_unchanged (test_v1v2.V1V2.test_no_response_unchanged) ... ok
 test_v1_pass_path_unchanged (test_v1v2.V1V2.test_v1_pass_path_unchanged) ... ok
 
 ----------------------------------------------------------------------
-Ran 182 tests in 1.387s
+Ran 187 tests in 1.300s
 
 OK

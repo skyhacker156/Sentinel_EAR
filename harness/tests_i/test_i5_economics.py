@@ -34,7 +34,7 @@ class Lens(unittest.TestCase):
         self.assertEqual([r["symbol"] for r in a["rows"]], [c["symbol"] for c in scan["scan"]["shortlist"]])
         self.assertIn("actual_paper_R7_25", a["sizes_usd"])
         r = a["rows"][0]["required_bid_move_bps"]
-        self.assertLess(r["research_reference_3000"]["1"], r["actual_paper_R7_25"]["1"])      # small size, large move
+        self.assertLess(r["scenario_3000"]["1"], r["actual_paper_R7_25"]["1"])      # small size, large move
         self.assertTrue(any("not expected favourable movement" in c for c in a["caveats"]))
         with redirect_stdout(io.StringIO()):
             EC.main(["--scan-report", os.path.join(RES, "sample_scan_report_FIXTURE.json")])

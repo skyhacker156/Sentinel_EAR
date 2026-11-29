@@ -83,13 +83,44 @@ def state_dir_for(state_root, broker):
     return d
 
 
-def build_engine(pol, broker, market, state_root, new_session=False):
+class StateLocked(SystemExit):
+    pass
+
+
+def acquire_lock(d):
+    """Step 9: ONE invocation at a time per account journal. Exclusive create; a second terminal is refused."""
+    path = os.path.join(d, "state.lock")
+    try:
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        raise StateLocked("refused: another invocation holds this account's journal (state.lock). If you are SURE "
+                          "no other terminal is running Sentinel, delete state.lock and retry.") from None
+    with os.fdopen(fd, "w") as f:
+        f.write(f"pid {os.getpid()} at {time.strftime('%Y-%m-%dT%H:%M:%S')}\n")
+    return path
+
+
+def release_lock(path):
+    try:
+        os.remove(path)
+    except FileNotFoundError:
+        pass
+
+
+def build_engine(pol, broker, market, state_root, new_session=False, lock=False):
     d = state_dir_for(state_root, broker)
+    lock_path = acquire_lock(d) if lock else None
     j = Journal(os.path.join(d, "journal.jsonl"))                     # restores everything this account has done
     eng = Engine(Ledger(Fraction(0)), j, broker, pol, market.clock, market.bar_t)
-    eng.resume_authority()                                             # recovers or refuses (fail-closed)
+    try:
+        eng.resume_authority()                                         # recovers or refuses (fail-closed)
+    except BaseException:
+        if lock_path:
+            release_lock(lock_path)
+        raise
     if new_session or not j.of_type("SESSION_OPEN"):
         eng.open_session(None)                                         # a new session is an explicit, journaled act
+    eng.lock_path = lock_path
     return eng
 
 
@@ -148,7 +179,7 @@ def main(argv=None):
             from .order_transport import paper_broker                   # the ONLY order-capable construction
             broker, _ = paper_broker(cred)
     try:
-        eng = build_engine(pol, broker, market, args.journal_dir, new_session=args.new_session)
+        eng = build_engine(pol, broker, market, args.journal_dir, new_session=args.new_session, lock=True)
     except GovernanceRefusal as e:
         raise SystemExit("refused: order authority not granted: " + "; ".join(e.failures)) from None
     eng.venue_label = ("OFFLINE FIXTURE (stub reads, no orders)" if args.offline_fixture else
@@ -157,11 +188,14 @@ def main(argv=None):
 
     def write(x):
         print(x); lines.append(x)
-    if args.command == "smoke":
-        res = smoke(eng, market, input, write)
-    else:
-        res = run_terminal_mode_a(eng, market, PLACEHOLDER_SCAN, input, write)
-        res["journal_types"] = [r["type"] for r in eng.journal.records]; res["journal_verified"] = eng.journal.verify()
+    try:
+        if args.command == "smoke":
+            res = smoke(eng, market, input, write)
+        else:
+            res = run_terminal_mode_a(eng, market, PLACEHOLDER_SCAN, input, write)
+            res["journal_types"] = [r["type"] for r in eng.journal.records]; res["journal_verified"] = eng.journal.verify()
+    finally:
+        release_lock(eng.lock_path)
     with open(args.preflight_report, "rb") as f:
         res.update(policy_digest=pol.digest(), preflight_report_sha256=PRE.hashlib.sha256(f.read()).hexdigest())
     with open(eng.journal.path, encoding="utf-8") as f:

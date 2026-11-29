@@ -344,7 +344,17 @@ class Engine:
             self.journal.append("ROUND_CLOSED", {"t_ns": str(self.clock()), "pnl": S(pnl), "recovered": "yes",
                                                  "residual_btc": S(self.ledger.held_btc)})
         self.authority = "ACTIVE"
-        self.journal.append("AUTHORITY_ACTIVE", {"ledger_before": [S(prev[0]), S(prev[1])], "broker": [S(acct["cash"]), S(pos)],
+        recs = self.journal.of_type("RECONCILE")
+        if recs:                                                          # Step 9: drift between invocations
+            last = recs[-1]["body"]["ledger"]
+            dc = Fraction(acct["cash"]) - Fraction(last["cash"]); db = pos - Fraction(last["held_btc"])
+            if dc or db:
+                self.journal.append("STATE_DRIFT_SINCE_LAST_RECONCILE", {
+                    "cash_delta": S(dc), "btc_delta": S(db), "broker_authoritative": "yes",
+                    "interpretation": "candidate delayed fee posting or activity outside Sentinel; review before "
+                                      "treating accounting as final", "position_state_now":
+                    self.ledger.position_state(self.policy.min_order_size, self.policy.qty_increment)})
+                self.journal.append("AUTHORITY_ACTIVE", {"ledger_before": [S(prev[0]), S(prev[1])], "broker": [S(acct["cash"]), S(pos)],
                                                  "foreign_positions": self.foreign_positions,
                                                  "l3_baseline_order_ids": self.l3_baseline,
                                                  "entries_restored": len(self.entries), "session_entries": self.session_entries})

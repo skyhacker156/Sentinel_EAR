@@ -15,7 +15,7 @@ from fractions import Fraction
 
 FEE = Fraction(25, 10000)
 TARGETS = (0, 1, 2, 3)                      # break-even, $1, $2, $3 net
-SIZES = {"research_reference_3000": Fraction(3000), "research_draft_R7_cap_150": Fraction(150)}
+SIZES = {f"scenario_{n}": Fraction(n) for n in (25, 50, 100, 150, 300, 500, 1000, 3000)}   # research scenarios only
 
 
 def required_move(spread_bps, notional, target, fee=FEE):

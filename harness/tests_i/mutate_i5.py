@@ -52,6 +52,8 @@ M = [
  ("I4-G03 dust permits entry", "sl_pt_001i/ledger.py", 'return self.position_state(min_order_size, qty_increment) == "FLAT"', 'return self.position_state(min_order_size, qty_increment) in ("FLAT", "DUST")'),
  ("I4-G03 dust reported as completed", "sl_pt_001i/operational.py", 'elif filled["EXIT"] > 0 and end == "FLAT" and not engine.ambiguous:', 'elif filled["EXIT"] > 0 and end in ("FLAT", "DUST") and not engine.ambiguous:'),
  ("I5 economics single fee leg", "sl_pt_001i/economics.py", 'return ratio * (1 + T / N) / (1 - fee) ** 2 - 1', 'return ratio * (1 + T / N) / (1 - fee) - 1'),
+ ("S9 no single-invocation lock", "sl_pt_001i/mode_a.py", '        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)', '        fd = os.open(path, os.O_CREAT | os.O_WRONLY)'),
+ ("S9 drift not recorded", "sl_pt_001i/lifecycle.py", '            if dc or db:\n', '            if False:\n'),
  ("A scan uses incomplete batch", "sl_pt_001i/preflight.py", 'usable = pag == "COMPLETE" and st in', 'usable = st in'),
 ]
 out = [f"# Strike I-3 .. I-5 mutation check: each defect injected into a scratch copy; the I-3 suite must FAIL",

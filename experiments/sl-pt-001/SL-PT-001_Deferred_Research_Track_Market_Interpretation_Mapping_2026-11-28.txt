@@ -1,0 +1,20 @@
+SL-PT-001 Deferred Research Track: SENTINEL MARKET INTERPRETATION MAPPING
+Date: 2026-11-28
+Status: DEFERRED. Recorded at Founder direction (Strike I-5 continuation, section 14). Not to be implemented before
+first market contact.
+
+Question: given identical market observations, different trading methodologies may reach different conclusions.
+Do modeled consensus, divergence and disagreement with Sentinel provide incremental predictive value beyond
+conventional market indicators?
+
+Representative methodologies to model: momentum; acceleration; relative strength; volume confirmation; mean
+reversion; cost-sensitive opportunity selection.
+
+Limits stated in advance:
+- Modeled preferences are NOT measurements of actual trader intentions, population distributions or capital flows.
+- Any evaluation must be prospective, against the same shared outcome records, with the admissibility controls of
+  Strike I-4 section 5 (common information cutoff, package, decision deadline).
+- No superiority is claimed before such an evaluation.
+
+Relation to existing records: it would extend the A/B/C longitudinal records with per-methodology stances over the
+same population. No code is written for it in this strike.
