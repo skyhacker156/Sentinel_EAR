@@ -105,6 +105,10 @@ M = [
  ("I8-G10 partial file left on interrupt", "sl_pt_001i/preflight.py", '        if os.path.exists(tmp):\n            os.remove(tmp)', '        pass'),
  ("I8-G03 concentration from wrong return", "sl_pt_001i/radar.py", '"max_single_share": round(d2[j] / tot, 4)', '"max_single_share": round(d2[order[-1]] / tot, 4)'),
  ("I8 outcome provenance summary mixed up", "sl_pt_001i/preflight.py", '"from_deadline": outcome_status_summary(crec)', '"from_deadline": outcome_status_summary(orec)'),
+ ("I8R decomposes without reproducing", "sl_pt_001i/preflight.py", '    if not reproduced:                                       # the retrieval', '    if False:                                       # the retrieval'),
+ ("I8R window filter removed", "sl_pt_001i/preflight.py", 'if start <= b["t_ns"] < end}', 'if True}'),
+ ("I8R leave-one-out keeps the largest", "sl_pt_001i/preflight.py", 'loo = [x for k, x in enumerate(lr) if k != j]', 'loo = list(lr)'),
+ ("I8R retrospective labelled original", "sl_pt_001i/preflight.py", '"provenance": "RETROSPECTIVE_RETRIEVAL",', '"provenance": "ORIGINAL",'),
 ]
 CMD = [sys.executable, "-B", "-m", "unittest", "-v"]
 FAIL_LINE = re.compile(r"^(ERROR|FAIL): (\S+) \(([^)]+)\)", re.M)

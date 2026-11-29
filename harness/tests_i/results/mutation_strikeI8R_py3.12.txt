@@ -1,0 +1,114 @@
+# Strike I-3 .. I-8 mutation check: each defect injected into a scratch copy; DETECTED only if the clean
+# control passes and at least one named test fails that passed in the control (I8-G11)
+# Python 3.12.3, 2026-11-29T18:43:57Z
+# command: python -B -m unittest -v (cwd = scratch harness/tests_i, stdin = DEVNULL)
+CONTROL   unmodified scratch copy: OK; ran 269; failing 0
+DETECTED  I2-G01 404 count not reset                   FAILED (failures=1)  by: I2G01_AmbiguousResolution.test_non_404_resets_consecutive_count
+DETECTED  I2-G01 truncation ignored                    FAILED (failures=1)  by: I2G01_AmbiguousResolution.test_truncated_listing_is_inconclusive
+DETECTED  I2-G02 session count not restored            FAILED (failures=2)  by: I2G02_DurableState.test_entry_counters_and_realized_survive_restart, G02_CrossInvocation.test_counters_survive_new_invocations
+DETECTED  I2-G02 halt not journaled                    FAILED (failures=1)  by: I2G02_DurableState.test_ledger_halt_is_durable
+DETECTED  I2-G02 auth state not restored               FAILED (failures=1)  by: I2G02_DurableState.test_consumed_authorization_stays_consumed_after_restart
+DETECTED  I2-G03 recorded body not compared            FAILED (failures=1)  by: I2G03_AuthorizationIdentity.test_in_memory_registry_tamper_detected_against_journal
+DETECTED  I2-G03 policy identity skipped               FAILED (failures=1)  by: I2G03_AuthorizationIdentity.test_policy_change_invalidates_proposal_and_authorization
+DETECTED  I2-G04 closure on DUST                       FAILED (failures=3)  by: G03_DustIsNotFlat.test_fee_in_btc_leaves_dust_not_flat, I2G04_PositionStates.test_closure_only_when_flat, G03_DustAndClosure.test_residual_dust_is_not_closure_and_blocks_entry
+DETECTED  I2-G04 increment ignored                     FAILED (failures=1)  by: I2G04_PositionStates.test_states
+DETECTED  I2-G05 duplicate BTC rows aggregated         FAILED (failures=2)  by: I2G05_PositionIdentity.test_duplicate_or_non_crypto_btc_row_refused, PreflightOffline.test_failures_detected
+DETECTED  I2-G06 completed without exit                FAILED (failures=1)  by: I2G06_Milestone.test_flat_without_a_sentinel_exit_is_not_completed
+DETECTED  I2-G07 code not required                     FAILED (failures=2, errors=2)  by: G07_RejectionVsUncertainty.test_classifier, I2G07_Rejection.test_recognised_codes_only, I2G07_Rejection.test_unknown_403_stays_ambiguous_and_reserved (+1)
+DETECTED  C missing token = complete                   FAILED (failures=2)  by: FrontC_Acquisition.test_missing_token_is_not_complete, ScanOffline.test_missing_token_withholds_batch
+DETECTED  C conflicts ignored                          FAILED (failures=1)  by: FrontC_Acquisition.test_conflicting_duplicates_flagged_and_invalidate
+DETECTED  C invalid values ignored                     FAILED (failures=1)  by: FrontC_Acquisition.test_invalid_values_not_complete
+DETECTED  A creds to every host                        FAILED (failures=1)  by: Credentials.test_credentials_only_to_paper_host
+DETECTED  A redirect accepted as OK                    FAILED (failures=1)  by: Classification.test_redirect_not_followed
+DETECTED  A short body accepted                        FAILED (failures=1)  by: Classification.test_malformed_and_incomplete
+DETECTED  A live host admitted                         FAILED (failures=2, errors=1)  by: CLI.test_live_outcomes_loads_no_credentials, Guard.test_guard_precedes_connection, Guard.test_hosts_and_paths
+DETECTED  A probe 404 not required                     FAILED (failures=2)  by: PreflightOffline.test_auth_failure_everywhere_fails_closed, PreflightOffline.test_failures_detected
+DETECTED  A out-in-repo allowed                        FAILED (failures=1)  by: CLI.test_out_inside_repo_refused
+DETECTED  A multiplier not checked                     FAILED (failures=1)  by: PreflightOffline.test_failures_detected
+DETECTED  S5 B may cite history                        FAILED (failures=1)  by: Admissibility.test_structural_validation
+DETECTED  I4 late assessment admissible                FAILED (failures=2)  by: Admissibility.test_fourteen_minute_assessment_is_inadmissible_but_retained, CLI.test_package_attach_at_run_time_and_tally
+DETECTED  I4 common package not required               FAILED (failures=1)  by: Admissibility.test_other_inadmissibility_reasons
+DETECTED  I4 exposure not required                     FAILED (failures=1)  by: Admissibility.test_other_inadmissibility_reasons
+DETECTED  I4 tally on scan-referenced outcomes         FAILED (failures=1)  by: Admissibility.test_comparison_outcomes_start_at_deadline
+DETECTED  I4 reference not reset at deadline           FAILED (failures=1)  by: Admissibility.test_comparison_outcomes_start_at_deadline
+DETECTED  S5 tamper undetected                         FAILED (failures=1)  by: Admissibility.test_structural_validation
+DETECTED  S5 commit time self-reported                 FAILED (failures=1)  by: CLI.test_package_attach_at_run_time_and_tally
+DETECTED  S3 rejected members not followed             FAILED (failures=7)  by: ZeroOutcomeCorrection.test_g01_bar_after_end_is_not_swallowed, ZeroOutcomeCorrection.test_inclusive_end_bar_no_longer_voids_outcomes, ZeroOutcomeCorrection.test_off_grid_bar_inside_interval_is_still_invalid (+4)
+DETECTED  P2 absence auto-releases                     FAILED (failures=3, errors=3)  by: G01_NoReleaseOnSingle404.test_count_requirement_independent_of_span, G01_NoReleaseOnSingle404.test_not_found_requires_count_span_listing_and_state, I2G01_AmbiguousResolution.test_truncated_listing_is_inconclusive (+3)
+DETECTED  P2 fill verification skipped                 FAILED (errors=6)  by: G02_VenueFillsExceedLocal.test_over_report_halts_without_release, I2G02_DurableState.test_ledger_halt_is_durable, ClosureReview.test_found_but_unsettled_restores_as_ambiguous (+3)
+DETECTED  P2 restart closes FOUND                      FAILED (failures=1)  by: ClosureReview.test_found_but_unsettled_restores_as_ambiguous
+DETECTED  P2 non-marketable limits                     FAILED (failures=2)  by: MarketableLimits.test_marketable_at_touch_and_on_grid, MarketableLimits.test_off_grid_touch_still_fills_at_venue
+DETECTED  P2 order transport can cancel                FAILED (failures=1)  by: StructuralSeparation.test_order_transport_cannot_cancel_or_reach_live
+DETECTED  P2 fills misattributed                       FAILED (failures=1, errors=7)  by: EngineOverFakeAlpaca.test_round_trip_with_real_response_shapes, MarketableLimits.test_off_grid_touch_still_fills_at_venue, TransportAndAdaptation.test_fill_attribution_by_order_id_only (+5)
+DETECTED  P2 Q1-Q5 not enforced                        FAILED (failures=1, errors=1)  by: LiveMarketChecks.test_extra_symbol_fails_v1_quote, LiveMarketChecks.test_q_failure_refuses
+DETECTED  P2 V2 not enforced                           FAILED (failures=1)  by: LiveMarketChecks.test_non_null_token_fails_v2
+DETECTED  P2 broker read failure swallowed             FAILED (failures=1)  by: EngineOverFakeAlpaca.test_broker_read_failure_kills_without_submit
+DETECTED  P2 policy digest not required                FAILED (failures=1)  by: SmokeAndGates.test_gates
+DETECTED  P2 instrument identity on by-COID            FAILED (failures=1)  by: ClosureReview.test_by_coid_instrument_identity
+DETECTED  I4-G01 disposition releases                  FAILED (failures=4)  by: G01_NoReleaseOnSingle404.test_not_found_requires_count_span_listing_and_state, I2G01_AmbiguousResolution.test_truncated_listing_is_inconclusive, AbsenceNeverReleases.test_evidence_and_disposition_hold_reservation (+1)
+DETECTED  I4-G02 orphan orders ignored                 FAILED (failures=2)  by: G02_CrossInvocation.test_lost_or_replaced_journal_is_refused, Step9_TargetedVerification.test_alternate_journal_directory_cannot_bypass
+DETECTED  I4-G02 account binding ignored               FAILED (failures=1)  by: G02_CrossInvocation.test_journal_bound_to_one_account
+DETECTED  I4-G02 journal per invocation                FAILED (failures=3, errors=4)  by: G01_UncertainReservation.test_lost_order_stays_reserved_across_disposition_and_invocations, G02_CrossInvocation.test_counters_survive_new_invocations, G02_CrossInvocation.test_journal_bound_to_one_account (+4)
+DETECTED  I4-G02 recovery without positive report      FAILED (errors=4)  by: G05_RestartRequiresReconciliation.test_restart_with_unresolved_intent_refuses_authority_until_resolved, I2G02_DurableState.test_unresolved_intent_restores_as_ambiguous_and_blocks_authority, G01_UncertainReservation.test_lost_order_stays_reserved_across_disposition_and_invocations (+1)
+DETECTED  I4-G03 dust permits entry                    FAILED (failures=4)  by: G03_DustIsNotFlat.test_dust_blocks_entry_until_acknowledged, I2G02_DurableState.test_dust_ack_survives_restart, G03_DustAndClosure.test_residual_dust_is_not_closure_and_blocks_entry (+1)
+DETECTED  I4-G03 dust reported as completed            FAILED (failures=2)  by: I2G06_Milestone.test_dust_after_exit_counts_as_completed, G03_DustAndClosure.test_residual_dust_is_not_closure_and_blocks_entry
+DETECTED  I5 economics single fee leg                  FAILED (failures=2)  by: Lens.test_known_values, Lens.test_required_move_is_exact
+DETECTED  S9 no single-invocation lock                 FAILED (failures=1)  by: Step9_TargetedVerification.test_concurrent_invocation_refused
+DETECTED  S9 drift not recorded                        FAILED (errors=1)  by: Step9_TargetedVerification.test_delayed_fee_posting_is_recorded_as_drift
+DETECTED  F1 scan cutoff at acquisition start          FAILED (failures=5)  by: Ear0011Verification.test_async_batches_and_pages, Ear0011Verification.test_forming_candle_dropped, Reference.test_refresh_used_when_newer (+2)
+DETECTED  F1 skew never flagged                        FAILED (failures=1)  by: FirstScanCutoffDefect.test_clock_skew_evidence
+DETECTED  I6 session does not stop when valid          FAILED (failures=2)  by: Session.test_cli_session_offline_writes_all_attempts, Session.test_stops_at_first_rankable_attempt_and_keeps_failures
+DETECTED  I6 Retry-After ignored                       FAILED (failures=10)  by: Polite.test_never_waits_past_deadline, Polite.test_retry_after_respected_and_bounded, Grid.test_g02_retry_after_120s_spans_slots_without_premature_request (+7)
+DETECTED  I6 waits unbounded by deadline               FAILED (failures=2)  by: PoliteClosure.test_g01_retry_after_beyond_deadline_is_not_truncated, PoliteClosure.test_g02_backoff_never_crosses_deadline
+DETECTED  I6 older BTC refresh used                    FAILED (failures=1)  by: Reference.test_older_refresh_not_used
+DETECTED  I6/I7 boundary (forming / inclusive-end) bar kept FAILED (failures=5, errors=2)  by: Ear0011Verification.test_forming_candle_dropped, ZeroOutcomeCorrection.test_g01_bar_after_end_is_not_swallowed, ZeroOutcomeCorrection.test_g01_check_mode_btc_completeness_with_inclusive_end (+4)
+DETECTED  I6 future quotes not attributed              FAILED (failures=1)  by: Ear0011Verification.test_true_future_and_receipt_times
+DETECTED  A scan uses incomplete batch                 FAILED (failures=1)  by: ScanOffline.test_missing_token_withholds_batch
+DETECTED  I6-G01 truncated wait then early retry       FAILED (failures=1)  by: PoliteClosure.test_g01_retry_after_beyond_max_wait_is_not_truncated
+DETECTED  I6-G01 max_wait not enforced                 FAILED (failures=5)  by: PoliteClosure.test_g01_reserve_reset_beyond_allowance_holds_the_request, PoliteClosure.test_g01_retry_after_beyond_max_wait_is_not_truncated, PoliteClosure.test_g02_cooldown_retained_across_calls (+2)
+DETECTED  I6-G01 reserve/cooldown wait truncated       FAILED (failures=5)  by: Grid.test_g02_retry_after_120s_spans_slots_without_premature_request, PoliteClosure.test_g01_reserve_reset_beyond_allowance_holds_the_request, PoliteClosure.test_g02_cooldown_retained_across_calls (+2)
+DETECTED  I6-G02 no pre-request deadline check         FAILED (failures=3)  by: Grid.test_g03_held_request_recorded_and_not_used, Grid.test_requests_stop_at_slot_deadline, PoliteClosure.test_g02_no_request_after_deadline
+DETECTED  I6-G02 socket timeout unbounded              FAILED (failures=1)  by: PoliteClosure.test_g02_socket_timeout_never_outlives_deadline
+DETECTED  I7 held request blamed on Alpaca             FAILED (failures=1)  by: PoliteClosure.test_attribution_names_the_held_request
+DETECTED  I7-G01 boundary set-aside swallows t > end   FAILED (failures=1)  by: ZeroOutcomeCorrection.test_g01_bar_after_end_is_not_swallowed
+DETECTED  I7 missed slot caught up                     FAILED (failures=2)  by: Grid.test_g04_laptop_sleep_misses_slots_without_burst, Grid.test_missed_slot_is_recorded_and_not_caught_up
+DETECTED  I7 no per-slot deadline                      FAILED (failures=2)  by: Grid.test_g03_held_request_recorded_and_not_used, Grid.test_requests_stop_at_slot_deadline
+DETECTED  I7 change attributed across a gap            FAILED (failures=1)  by: Grid.test_missed_slot_is_recorded_and_not_caught_up
+DETECTED  I7 snapshot error ends session               FAILED (errors=1)  by: Grid.test_snapshot_error_is_contained
+DETECTED  I7 persistence bridges unobserved slot       FAILED (failures=2)  by: Grid.test_invalid_snapshot_does_not_end_the_session, Discontinuity.test_short_suspend_breaks_comparability
+DETECTED  I7-G05 gap-terminated run not censored       FAILED (failures=3)  by: Grid.test_invalid_snapshot_does_not_end_the_session, Discontinuity.test_short_suspend_breaks_comparability, Observability.test_unobserved_instrument_censors_the_run
+DETECTED  I7 rank change on unrankable snapshot        FAILED (failures=1)  by: Grid.test_invalid_snapshot_does_not_end_the_session
+DETECTED  I7-G02 cooldown not honoured                 FAILED (failures=11)  by: Polite.test_reserve_waits_for_reset, Polite.test_retry_after_respected_and_bounded, Grid.test_g02_retry_after_120s_spans_slots_without_premature_request (+8)
+DETECTED  I7-G02 cooldown dropped on give-up           FAILED (failures=9)  by: Polite.test_retry_after_respected_and_bounded, Grid.test_g02_retry_after_120s_spans_slots_without_premature_request, PoliteClosure.test_g01_retry_after_within_allowance_is_honoured_in_full (+6)
+DETECTED  I7-G03 overdue observation accepted          FAILED (failures=1)  by: Grid.test_requests_stop_at_slot_deadline
+DETECTED  I7-G04 deadline anchored to late start       FAILED (failures=1)  by: Grid.test_g04_deadline_anchored_to_scheduled_slot
+DETECTED  I7-G04 absolute monotonic limit ignored      FAILED (failures=1)  by: Grid.test_g04_backward_clock_adjustment_cannot_extend_the_session
+DETECTED  I7-G04 clock discontinuity not recorded      FAILED (failures=1, errors=1)  by: Grid.test_g04_laptop_sleep_misses_slots_without_burst, Discontinuity.test_short_suspend_breaks_comparability
+DETECTED  I7-G05 continuous persistence claimed        FAILED (failures=1)  by: Grid.test_transitions_and_persistence
+DETECTED  I7-G06 contributing failures dropped         FAILED (errors=3)  by: Grid.test_g02_retry_after_120s_spans_slots_without_premature_request, Grid.test_g03_held_request_recorded_and_not_used, Grid.test_g06_termination_separate_from_contributing
+DETECTED  I7-G07 reference from display metrics        FAILED (failures=2)  by: ReferencePrecision.test_reference_never_taken_from_display_metrics, ReferencePrecision.test_sub_cent_reference_is_exact
+DETECTED  I7-G07 legacy precision guard off            FAILED (failures=2)  by: ReferencePrecision.test_legacy_record_small_price_is_not_scored, ReferenceProvenance.test_legacy_scan_reference_still_withheld_and_zero_is_invalid
+DETECTED  I7-G08 file never committed                  FAILED (failures=2, errors=2)  by: Cli.test_g08_interruption_keeps_completed_slots_and_a_consistent_manifest, Cli.test_g10_interrupted_data_file_write, Cli.test_g10_interrupted_manifest_write (+1)
+DETECTED  I7 early failure hides held request          FAILED (failures=1)  by: Grid.test_g02_retry_after_120s_spans_slots_without_premature_request
+DETECTED  I8-G01 unrankable treated as evaluated       FAILED (failures=2)  by: NotEvaluated.test_no_spurious_economic_or_setup_transition_after_unrankable, NotEvaluated.test_unrankable_snapshot_states
+DETECTED  I8-G01 unevaluated gates shown as zero       FAILED (failures=1)  by: NotEvaluated.test_unrankable_snapshot_states
+DETECTED  I8-G02 transition from unevaluated state     FAILED (failures=1)  by: NotEvaluated.test_no_spurious_economic_or_setup_transition_after_unrankable
+DETECTED  I8-G07 unobserved reported as lost           FAILED (failures=1)  by: Observability.test_unobserved_instrument_censors_the_run
+DETECTED  I8-G05 change across a discontinuity         FAILED (failures=1)  by: Discontinuity.test_short_suspend_breaks_comparability
+DETECTED  I8-G05 deadline on wall time                 FAILED (failures=1)  by: RetryAndCooldown.test_wall_jump_neither_expires_cooldown_nor_deadline
+DETECTED  I8-G05 cooldown on wall time                 FAILED (failures=1)  by: RetryAndCooldown.test_wall_jump_neither_expires_cooldown_nor_deadline
+DETECTED  I8-G06 HTTP-date Retry-After ignored         FAILED (failures=2)  by: RetryAndCooldown.test_http_date_beyond_allowance_is_held_across_calls, RetryAndCooldown.test_http_date_within_allowance_is_honoured
+DETECTED  I8-G08 fresh reference labelled legacy       FAILED (failures=2)  by: ReferenceProvenance.test_current_records_carry_raw_provenance, ReferenceProvenance.test_fresh_deadline_reference_is_not_classified_legacy
+DETECTED  I8-G08 zero reference not rejected           FAILED (failures=1)  by: ReferenceProvenance.test_legacy_scan_reference_still_withheld_and_zero_is_invalid
+DETECTED  I8-G09 partial BTC bars pass                 FAILED (failures=1)  by: PreflightReadiness.test_partial_btc_bars_fail_even_with_complete_pagination
+DETECTED  I8-G09 readiness evidence not required       FAILED (failures=1)  by: PreflightReadiness.test_missing_account_id_fails_readiness
+DETECTED  I8-G10 slot counted committed before writing FAILED (failures=2)  by: Cli.test_g10_interrupted_data_file_write, Cli.test_g10_interrupted_manifest_write
+DETECTED  I8-G10 partial file left on interrupt        FAILED (failures=1)  by: Cli.test_g10_interrupted_data_file_write
+DETECTED  I8-G03 concentration from wrong return       FAILED (failures=1)  by: VolConcentration.test_spike_is_measured_and_located
+DETECTED  I8 outcome provenance summary mixed up       FAILED (failures=1)  by: ReferenceProvenance.test_current_records_carry_raw_provenance
+DETECTED  I8R decomposes without reproducing           FAILED (failures=1)  by: RetroVolatility.test_no_decomposition_unless_reproduced
+DETECTED  I8R window filter removed                    FAILED (failures=2)  by: RetroVolatility.test_no_decomposition_unless_reproduced, RetroVolatility.test_reproduces_then_decomposes_a_spike
+DETECTED  I8R leave-one-out keeps the largest          FAILED (failures=1)  by: RetroVolatility.test_reproduces_then_decomposes_a_spike
+DETECTED  I8R retrospective labelled original          FAILED (failures=1)  by: RetroVolatility.test_reproduces_then_decomposes_a_spike
+SUMMARY   107/107 detected against a clean control of 269 tests
+rc=0

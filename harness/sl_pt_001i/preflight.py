@@ -423,6 +423,60 @@ def run_session(inner, clock, sleeper, max_attempts=5, interval_s=60, max_durati
     return summary, reports
 
 
+def retro_volatility(t, scan_report, symbol, now_ns):
+    """Strike I-8R section 3A, DESCRIPTIVE ONLY. Re-fetch (keyless, read-only) the exact bar window a recorded scan
+    used for one symbol, verify that it REPRODUCES the recorded rv30, and only then decompose the trailing 60
+    one-minute returns: each return's share of the variance, the largest one's bar time and age at the scan's
+    information cutoff, top-3 share, and the leave-one-out rv30 / cost burden. This is a RETROSPECTIVE RETRIEVAL,
+    acquired now, distinct from the original evidence; nothing in the original artifacts is changed."""
+    import math, statistics
+    start, end = (parse_rfc3339_ns(x) for x in scan_report["interval"])
+    cutoff = int(((scan_report.get("population_record") or {}).get("information_cutoff_ns"))
+                 or scan_report["timing"]["information_cutoff_ns"])
+    member = next((m for m in (scan_report.get("scan") or {}).get("population", []) if m["symbol"] == symbol), None)
+    rec = (member or {}).get("metrics") or {}
+    base = {"kind": "RETROSPECTIVE_VOLATILITY_DECOMPOSITION", "provenance": "RETROSPECTIVE_RETRIEVAL",
+            "authority": "DESCRIPTIVE - NO AUTHORITY", "symbol": symbol, "retrieved_utc": _iso(now_ns),
+            "scan_interval": scan_report["interval"], "scan_information_cutoff_utc": _iso(cutoff),
+            "recorded": {k: rec.get(k) for k in ("rv15_bps", "rv30_bps", "cost_bps_roundtrip", "cost_burden")}}
+    if not rec.get("rv30_bps"):
+        return dict(base, result="NO_RECORDED_METRICS", why=f"{symbol} had no valid metrics in this scan")
+    res, pag = _fetch_bars(t, [symbol], start, end)
+    comp = AQ.completeness(res["bars"], [symbol], start, end, conflicts=res["conflicts"])[symbol]
+    inwin = {b["t_ns"]: (b["t_ns"], b["c"], b["v"]) for b in res["bars"].get(symbol, []) if start <= b["t_ns"] < end}
+    bars = sorted(inwin.values())[-RD.LIMITS["min_bars"]:]      # exactly the scan's half-open window, one per minute
+    base.update(pagination=pag, completeness=comp["status"], bars_retrieved=len(bars),
+                responses=_class_counts(t.responses))
+    if pag != "COMPLETE" or len(bars) < 61 or any(bars[k + 1][0] - bars[k][0] != 60 * NS for k in range(len(bars) - 61, len(bars) - 1)):
+        return dict(base, result="RETRIEVAL_INCOMPLETE")
+    c = [b[1] for b in bars]
+    idx = list(range(len(c) - 60, len(c)))
+    lr = [math.log(c[i] / c[i - 1]) for i in idx]
+    rv30 = statistics.pstdev(lr) * math.sqrt(30) * 1e4
+    reproduced = abs(rv30 - rec["rv30_bps"]) <= max(1e-3, 1e-6 * rec["rv30_bps"])
+    base.update(recomputed_rv30_bps=round(rv30, 6), reproduced=reproduced)
+    if not reproduced:                                       # the retrieval is not the original basis: no claims
+        return dict(base, result="NOT_REPRODUCED",
+                    why="re-fetched bars do not reproduce the recorded rv30; no decomposition is reported")
+    mu = statistics.fmean(lr); d2 = [(x - mu) ** 2 for x in lr]; tot = sum(d2)
+    order = sorted(range(60), key=lambda j: -d2[j])
+    j = order[0]; i = idx[j]
+    loo = [x for k, x in enumerate(lr) if k != j]
+    rv30_loo = statistics.pstdev(loo) * math.sqrt(30) * 1e4
+    top = [{"bar_t_utc": _iso(bars[idx[k]][0]), "age_at_cutoff_min": round((cutoff - (bars[idx[k]][0] + 60 * NS)) / NS / 60, 1),
+            "return_bps": round(lr[k] * 1e4, 2), "variance_share": round(d2[k] / tot, 4), "bar_volume": bars[idx[k]][2]}
+           for k in order[:5]]
+    return dict(base, result="DECOMPOSED", window_returns=60,
+                max_single_share=round(d2[j] / tot, 4), top3_share=round(sum(d2[k] for k in order[:3]) / tot, 4),
+                largest=top[0], top5=top,
+                leave_one_out={"rv30_bps": round(rv30_loo, 4),
+                               "cost_burden_hypothetical": round(rec["cost_bps_roundtrip"] / rv30_loo, 4) if rv30_loo else None,
+                               "note": "COMPUTED here; not a Sentinel decision; thresholds unchanged"},
+                zero_volume_returns=sum(1 for k in range(60) if bars[idx[k]][2] == 0),
+                estimator_note="rv15 = sd x sqrt(15) and rv30 = sd x sqrt(30) of the SAME 60 one-minute returns: "
+                               "deterministic rescalings, not independent evidence")
+
+
 def outcome_status_summary(record):
     """I8 section 6: reference provenance and every non-observed outcome status, counted over members with a reference."""
     if not record:
@@ -570,9 +624,9 @@ def build_transport(args):
         seen = []
         t = ReadOnlyTransport({"APCA-API-KEY-ID": "OFFLINE-DUMMY-KEY", "APCA-API-SECRET-KEY": "OFFLINE-DUMMY-SECRET"},
                               connection_factory=fixture_factory(fx["fixtures"], seen))
-        now = int(fx["outcomes_now_ns"]) if args.command == "outcomes" else int(fx["now_ns"])
+        now = int(fx["outcomes_now_ns"]) if args.command in ("outcomes", "volatility") else int(fx["now_ns"])
         return t, now, "OFFLINE_FIXTURE", fx.get("probe_coid")
-    if args.command == "outcomes":                          # keyless: data host only, no credentials loaded
+    if args.command in ("outcomes", "volatility"):          # keyless: data host only, no credentials loaded
         return ReadOnlyTransport(), time.time_ns(), "LIVE_READ_ONLY_DATA_KEYLESS", None
     key, sec = os.environ.get(ENV_KEY), os.environ.get(ENV_SECRET)
     if not key or not sec:
@@ -582,7 +636,8 @@ def build_transport(args):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="sl_pt_001i.preflight", description="read-only paper pre-flight (GET only)")
-    ap.add_argument("command", choices=("check", "scan", "outcomes", "session", "observe"))
+    ap.add_argument("command", choices=("check", "scan", "outcomes", "session", "observe", "volatility"))
+    ap.add_argument("--symbol", help="volatility: one USD pair recorded in --scan-report, e.g. TRUMP/USD")
     ap.add_argument("--duration-s", type=int, default=600, help="observe: window (<= 600 s); last slot at T+duration")
     ap.add_argument("--max-attempts", type=int, default=5)
     ap.add_argument("--interval-s", type=int, default=60)
@@ -629,6 +684,23 @@ def main(argv=None):
         if not (60 <= args.duration_s <= 600 and args.interval_s == 60):
             raise SystemExit("refused: observe is a 60-second grid over at most 600 s (at most 11 snapshots)")
         sums = run_observe_cli(t, now_ns, source, d, args)
+    elif args.command == "volatility":
+        if not (args.scan_report and args.symbol):
+            raise SystemExit("refused: volatility needs --scan-report and --symbol")
+        with open(args.scan_report, encoding="utf-8") as f:
+            rep = retro_volatility(t, json.load(f), args.symbol, now_ns)
+        rep["source"] = source
+        sums = write_artifacts(d, {"volatility_report.json": rep})
+        print(f"{rep['result']}  {rep['symbol']}  provenance={rep['provenance']}  source={source}  folder={d}")
+        if rep["result"] == "DECOMPOSED":
+            lg = rep["largest"]
+            print(f"  recorded rv30 {rep['recorded']['rv30_bps']} bp; reproduced {rep['recomputed_rv30_bps']} bp")
+            print(f"  largest return {lg['return_bps']} bp at {lg['bar_t_utc']} ({lg['age_at_cutoff_min']} min before cutoff), "
+                  f"variance share {rep['max_single_share']}, top-3 {rep['top3_share']}, bar volume {lg['bar_volume']}")
+            print(f"  leave-one-out rv30 {rep['leave_one_out']['rv30_bps']} bp; hypothetical cost burden "
+                  f"{rep['leave_one_out']['cost_burden_hypothetical']} (computed, not a Sentinel decision)")
+        elif rep.get("why"):
+            print("  " + rep["why"])
     elif args.command == "outcomes":
         if not args.scan_report:
             raise SystemExit("refused: outcomes needs --scan-report")
