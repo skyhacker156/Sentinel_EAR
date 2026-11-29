@@ -1,0 +1,152 @@
+========================================================================
+ SENTINEL MARKET OBSERVATION  |  READ_ONLY  |  OFFLINE_FIXTURE (scripted synthetic market)
+ Elapsed: 00:00 / 10:00   Observation: 1 / 11   scheduled 2026-11-30T05:53:40Z
+ Result: OPPORTUNITIES   origin: NONE   started +0.0 s late
+ Eligible instruments: 8   Valid instruments: 8   BTC reference: VALID
+ Qualifying opportunities: 2
+ Changes since preceding observation: - (no completed preceding slot)
+ cost burden min 0.577 (AVAX/USD)  median 0.645   failing: spread 0, liquidity 0, cost_burden 1
+ # symbol      setup        score   burden  spread_bp  liq$
+ 1  AVAX/USD    MOMENTUM     3.2434  0.5766  2.0        999900
+ 2  SOL/USD     MOMENTUM     3.0263  0.6453  2.0        999900
+ Order authority: NONE   Next scheduled observation: 60-second grid
+========================================================================
+========================================================================
+ SENTINEL MARKET OBSERVATION  |  READ_ONLY  |  OFFLINE_FIXTURE (scripted synthetic market)
+ Elapsed: 01:00 / 10:00   Observation: 2 / 11   scheduled 2026-11-30T05:54:40Z
+ Result: OPPORTUNITIES   origin: NONE   started +0.0 s late
+ Eligible instruments: 8   Valid instruments: 8   BTC reference: VALID
+ Qualifying opportunities: 1
+ NEW QUALIFICATIONS: 0   PERSISTING QUALIFICATIONS: 1   LOST QUALIFICATIONS: 1
+ data INVALID->VALID 0  VALID->INVALID 0   economic ->ELIGIBLE 0  ->EXCLUDED 1   setup +0 -0
+ cost burden min 0.577 (AVAX/USD)  median 0.682   failing: spread 1, liquidity 0, cost_burden 2
+ # symbol      setup        score   burden  spread_bp  liq$
+ 1  AVAX/USD    MOMENTUM     3.3297  0.5766  2.0        999900
+ Order authority: NONE   Next scheduled observation: 60-second grid
+========================================================================
+========================================================================
+ SENTINEL MARKET OBSERVATION  |  READ_ONLY  |  OFFLINE_FIXTURE (scripted synthetic market)
+ Elapsed: 02:00 / 10:00   Observation: 3 / 11   scheduled 2026-11-30T05:55:40Z
+ Result: OPPORTUNITIES   origin: NONE   started +0.0 s late
+ Eligible instruments: 8   Valid instruments: 7   BTC reference: VALID
+ Qualifying opportunities: 2
+ NEW QUALIFICATIONS: 1   PERSISTING QUALIFICATIONS: 1   LOST QUALIFICATIONS: 0
+ data INVALID->VALID 0  VALID->INVALID 1   economic ->ELIGIBLE 1  ->EXCLUDED 0   setup +0 -0
+ cost burden min 0.577 (AVAX/USD)  median 0.645   failing: spread 0, liquidity 0, cost_burden 1
+ # symbol      setup        score   burden  spread_bp  liq$
+ 1  AVAX/USD    MOMENTUM     3.2324  0.5766  2.0        999900
+ 2  SOL/USD     MOMENTUM     3.0216  0.6453  2.0        999900
+ Order authority: NONE   Next scheduled observation: 60-second grid
+========================================================================
+========================================================================
+ SENTINEL MARKET OBSERVATION  |  READ_ONLY  |  OFFLINE_FIXTURE (scripted synthetic market)
+ Elapsed: 03:00 / 10:00   Observation: 4 / 11   scheduled 2026-11-30T05:56:40Z
+ Result: OPPORTUNITIES   origin: NONE   started +0.0 s late
+ Eligible instruments: 8   Valid instruments: 8   BTC reference: VALID
+ Qualifying opportunities: 2
+ NEW QUALIFICATIONS: 0   PERSISTING QUALIFICATIONS: 2   LOST QUALIFICATIONS: 0
+ data INVALID->VALID 1  VALID->INVALID 0   economic ->ELIGIBLE 0  ->EXCLUDED 0   setup +0 -0
+ cost burden min 0.577 (AVAX/USD)  median 0.645   failing: spread 0, liquidity 0, cost_burden 1
+ # symbol      setup        score   burden  spread_bp  liq$
+ 1  AVAX/USD    MOMENTUM     3.2434  0.5766  2.0        999900
+ 2  SOL/USD     MOMENTUM     3.0263  0.6453  2.0        999900
+ Order authority: NONE   Next scheduled observation: 60-second grid
+========================================================================
+========================================================================
+ SENTINEL MARKET OBSERVATION  |  READ_ONLY  |  OFFLINE_FIXTURE (scripted synthetic market)
+ Elapsed: 04:00 / 10:00   Observation: 5 / 11   scheduled 2026-11-30T05:57:40Z
+ Result: OPPORTUNITIES   origin: NONE   started +0.0 s late
+ Eligible instruments: 8   Valid instruments: 8   BTC reference: VALID
+ Qualifying opportunities: 2
+ NEW QUALIFICATIONS: 0   PERSISTING QUALIFICATIONS: 2   LOST QUALIFICATIONS: 0
+ data INVALID->VALID 0  VALID->INVALID 0   economic ->ELIGIBLE 0  ->EXCLUDED 0   setup +0 -0
+ cost burden min 0.577 (AVAX/USD)  median 0.645   failing: spread 0, liquidity 0, cost_burden 1
+ # symbol      setup        score   burden  spread_bp  liq$
+ 1  AVAX/USD    MOMENTUM     3.2434  0.5766  2.0        999900
+ 2  SOL/USD     MOMENTUM     3.0263  0.6453  2.0        999900
+ Order authority: NONE   Next scheduled observation: 60-second grid
+========================================================================
+========================================================================
+ SENTINEL MARKET OBSERVATION  |  READ_ONLY  |  OFFLINE_FIXTURE (scripted synthetic market)
+ Elapsed: 05:00 / 10:00   Observation: 6 / 11   scheduled 2026-11-30T05:58:40Z
+ Result: OPPORTUNITIES   origin: NONE   started +0.0 s late
+ Eligible instruments: 8   Valid instruments: 8   BTC reference: VALID
+ Qualifying opportunities: 2
+ NEW QUALIFICATIONS: 0   PERSISTING QUALIFICATIONS: 2   LOST QUALIFICATIONS: 0
+ data INVALID->VALID 0  VALID->INVALID 0   economic ->ELIGIBLE 0  ->EXCLUDED 0   setup +0 -0
+ cost burden min 0.577 (AVAX/USD)  median 0.645   failing: spread 0, liquidity 0, cost_burden 1
+ # symbol      setup        score   burden  spread_bp  liq$
+ 1  AVAX/USD    MOMENTUM     3.2434  0.5766  2.0        999900
+ 2  SOL/USD     MOMENTUM     3.0263  0.6453  2.0        999900
+ Order authority: NONE   Next scheduled observation: 60-second grid
+========================================================================
+========================================================================
+ SENTINEL MARKET OBSERVATION  |  READ_ONLY  |  OFFLINE_FIXTURE (scripted synthetic market)
+ Elapsed: 06:00 / 10:00   Observation: 7 / 11   scheduled 2026-11-30T05:59:40Z
+ Result: OPPORTUNITIES   origin: NONE   started +0.0 s late
+ Eligible instruments: 8   Valid instruments: 8   BTC reference: VALID
+ Qualifying opportunities: 2
+ NEW QUALIFICATIONS: 0   PERSISTING QUALIFICATIONS: 2   LOST QUALIFICATIONS: 0
+ data INVALID->VALID 0  VALID->INVALID 0   economic ->ELIGIBLE 0  ->EXCLUDED 0   setup +0 -0
+ cost burden min 0.577 (AVAX/USD)  median 0.645   failing: spread 0, liquidity 0, cost_burden 1
+ # symbol      setup        score   burden  spread_bp  liq$
+ 1  AVAX/USD    MOMENTUM     3.2434  0.5766  2.0        999900
+ 2  SOL/USD     MOMENTUM     3.0263  0.6453  2.0        999900
+ Order authority: NONE   Next scheduled observation: 60-second grid
+========================================================================
+========================================================================
+ SENTINEL MARKET OBSERVATION  |  READ_ONLY  |  OFFLINE_FIXTURE (scripted synthetic market)
+ Elapsed: 07:00 / 10:00   Observation: 8 / 11   scheduled 2026-11-30T06:00:40Z
+ Result: OPPORTUNITIES   origin: NONE   started +0.0 s late
+ Eligible instruments: 8   Valid instruments: 8   BTC reference: VALID
+ Qualifying opportunities: 2
+ NEW QUALIFICATIONS: 0   PERSISTING QUALIFICATIONS: 2   LOST QUALIFICATIONS: 0
+ data INVALID->VALID 0  VALID->INVALID 0   economic ->ELIGIBLE 0  ->EXCLUDED 0   setup +0 -0
+ cost burden min 0.577 (AVAX/USD)  median 0.645   failing: spread 0, liquidity 0, cost_burden 1
+ # symbol      setup        score   burden  spread_bp  liq$
+ 1  AVAX/USD    MOMENTUM     3.2434  0.5766  2.0        999900
+ 2  SOL/USD     MOMENTUM     3.0263  0.6453  2.0        999900
+ Order authority: NONE   Next scheduled observation: 60-second grid
+========================================================================
+========================================================================
+ SENTINEL MARKET OBSERVATION  |  READ_ONLY  |  OFFLINE_FIXTURE (scripted synthetic market)
+ Elapsed: 08:00 / 10:00   Observation: 9 / 11   scheduled 2026-11-30T06:01:40Z
+ Result: OPPORTUNITIES   origin: NONE   started +0.0 s late
+ Eligible instruments: 8   Valid instruments: 8   BTC reference: VALID
+ Qualifying opportunities: 2
+ NEW QUALIFICATIONS: 0   PERSISTING QUALIFICATIONS: 2   LOST QUALIFICATIONS: 0
+ data INVALID->VALID 0  VALID->INVALID 0   economic ->ELIGIBLE 0  ->EXCLUDED 0   setup +0 -0
+ cost burden min 0.577 (AVAX/USD)  median 0.645   failing: spread 0, liquidity 0, cost_burden 1
+ # symbol      setup        score   burden  spread_bp  liq$
+ 1  AVAX/USD    MOMENTUM     3.2434  0.5766  2.0        999900
+ 2  SOL/USD     MOMENTUM     3.0263  0.6453  2.0        999900
+ Order authority: NONE   Next scheduled observation: 60-second grid
+========================================================================
+========================================================================
+ SENTINEL MARKET OBSERVATION  |  READ_ONLY  |  OFFLINE_FIXTURE (scripted synthetic market)
+ Elapsed: 09:00 / 10:00   Observation: 10 / 11   scheduled 2026-11-30T06:02:40Z
+ Result: OPPORTUNITIES   origin: NONE   started +0.0 s late
+ Eligible instruments: 8   Valid instruments: 8   BTC reference: VALID
+ Qualifying opportunities: 2
+ NEW QUALIFICATIONS: 0   PERSISTING QUALIFICATIONS: 2   LOST QUALIFICATIONS: 0
+ data INVALID->VALID 0  VALID->INVALID 0   economic ->ELIGIBLE 0  ->EXCLUDED 0   setup +0 -0
+ cost burden min 0.577 (AVAX/USD)  median 0.645   failing: spread 0, liquidity 0, cost_burden 1
+ # symbol      setup        score   burden  spread_bp  liq$
+ 1  AVAX/USD    MOMENTUM     3.2434  0.5766  2.0        999900
+ 2  SOL/USD     MOMENTUM     3.0263  0.6453  2.0        999900
+ Order authority: NONE   Next scheduled observation: 60-second grid
+========================================================================
+========================================================================
+ SENTINEL MARKET OBSERVATION  |  READ_ONLY  |  OFFLINE_FIXTURE (scripted synthetic market)
+ Elapsed: 10:00 / 10:00   Observation: 11 / 11   scheduled 2026-11-30T06:03:40Z
+ Result: OPPORTUNITIES   origin: NONE   started +0.0 s late
+ Eligible instruments: 8   Valid instruments: 8   BTC reference: VALID
+ Qualifying opportunities: 2
+ NEW QUALIFICATIONS: 0   PERSISTING QUALIFICATIONS: 2   LOST QUALIFICATIONS: 0
+ data INVALID->VALID 0  VALID->INVALID 0   economic ->ELIGIBLE 0  ->EXCLUDED 0   setup +0 -0
+ cost burden min 0.577 (AVAX/USD)  median 0.645   failing: spread 0, liquidity 0, cost_burden 1
+ # symbol      setup        score   burden  spread_bp  liq$
+ 1  AVAX/USD    MOMENTUM     3.2434  0.5766  2.0        999900
+ 2  SOL/USD     MOMENTUM     3.0263  0.6453  2.0        999900
+ Order authority: NONE   Final scheduled observation
+========================================================================

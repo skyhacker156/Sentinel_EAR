@@ -1,0 +1,4846 @@
+{
+  "acquisition_failures": {
+    "origins": {
+      "NONE": 11
+    },
+    "slots": [],
+    "transport_events": []
+  },
+  "completed_observations": 11,
+  "coverage_distribution": {
+    "max": 1.0,
+    "median": 1.0,
+    "min": 0.875,
+    "per_slot": {
+      "0": 1.0,
+      "1": 1.0,
+      "2": 0.875,
+      "3": 1.0,
+      "4": 1.0,
+      "5": 1.0,
+      "6": 1.0,
+      "7": 1.0,
+      "8": 1.0,
+      "9": 1.0,
+      "10": 1.0
+    }
+  },
+  "departures_from_qualifying": [
+    {
+      "kind": "QUALIFICATION_LOST",
+      "reasons_after": [
+        "spread above 50 bps",
+        "cost burden 1.61 above 1.00"
+      ],
+      "slot": 1,
+      "symbol": "SOL/USD"
+    }
+  ],
+  "economic_constraints_per_slot": {
+    "0": {
+      "btc": {
+        "cost_bps": 52.0,
+        "cost_burden": 0.682,
+        "spread_bps": 2.0,
+        "status": "EXCLUDED",
+        "top_liquidity_usd": 999900
+      },
+      "cost_burden": {
+        "lowest": "AVAX/USD",
+        "max": 5.068,
+        "median": 0.645,
+        "min": 0.577
+      },
+      "failing": {
+        "cost_burden": 1,
+        "liquidity": 0,
+        "spread": 0
+      },
+      "valid": 8
+    },
+    "1": {
+      "btc": {
+        "cost_bps": 52.0,
+        "cost_burden": 0.682,
+        "spread_bps": 2.0,
+        "status": "EXCLUDED",
+        "top_liquidity_usd": 999900
+      },
+      "cost_burden": {
+        "lowest": "AVAX/USD",
+        "max": 5.068,
+        "median": 0.682,
+        "min": 0.577
+      },
+      "failing": {
+        "cost_burden": 2,
+        "liquidity": 0,
+        "spread": 1
+      },
+      "valid": 8
+    },
+    "2": {
+      "btc": {
+        "cost_bps": 52.0,
+        "cost_burden": 0.682,
+        "spread_bps": 2.0,
+        "status": "EXCLUDED",
+        "top_liquidity_usd": 999900
+      },
+      "cost_burden": {
+        "lowest": "AVAX/USD",
+        "max": 5.068,
+        "median": 0.645,
+        "min": 0.577
+      },
+      "failing": {
+        "cost_burden": 1,
+        "liquidity": 0,
+        "spread": 0
+      },
+      "valid": 7
+    },
+    "3": {
+      "btc": {
+        "cost_bps": 52.0,
+        "cost_burden": 0.682,
+        "spread_bps": 2.0,
+        "status": "EXCLUDED",
+        "top_liquidity_usd": 999900
+      },
+      "cost_burden": {
+        "lowest": "AVAX/USD",
+        "max": 5.068,
+        "median": 0.645,
+        "min": 0.577
+      },
+      "failing": {
+        "cost_burden": 1,
+        "liquidity": 0,
+        "spread": 0
+      },
+      "valid": 8
+    },
+    "4": {
+      "btc": {
+        "cost_bps": 52.0,
+        "cost_burden": 0.682,
+        "spread_bps": 2.0,
+        "status": "EXCLUDED",
+        "top_liquidity_usd": 999900
+      },
+      "cost_burden": {
+        "lowest": "AVAX/USD",
+        "max": 5.068,
+        "median": 0.645,
+        "min": 0.577
+      },
+      "failing": {
+        "cost_burden": 1,
+        "liquidity": 0,
+        "spread": 0
+      },
+      "valid": 8
+    },
+    "5": {
+      "btc": {
+        "cost_bps": 52.0,
+        "cost_burden": 0.682,
+        "spread_bps": 2.0,
+        "status": "EXCLUDED",
+        "top_liquidity_usd": 999900
+      },
+      "cost_burden": {
+        "lowest": "AVAX/USD",
+        "max": 5.068,
+        "median": 0.645,
+        "min": 0.577
+      },
+      "failing": {
+        "cost_burden": 1,
+        "liquidity": 0,
+        "spread": 0
+      },
+      "valid": 8
+    },
+    "6": {
+      "btc": {
+        "cost_bps": 52.0,
+        "cost_burden": 0.682,
+        "spread_bps": 2.0,
+        "status": "EXCLUDED",
+        "top_liquidity_usd": 999900
+      },
+      "cost_burden": {
+        "lowest": "AVAX/USD",
+        "max": 5.068,
+        "median": 0.645,
+        "min": 0.577
+      },
+      "failing": {
+        "cost_burden": 1,
+        "liquidity": 0,
+        "spread": 0
+      },
+      "valid": 8
+    },
+    "7": {
+      "btc": {
+        "cost_bps": 52.0,
+        "cost_burden": 0.682,
+        "spread_bps": 2.0,
+        "status": "EXCLUDED",
+        "top_liquidity_usd": 999900
+      },
+      "cost_burden": {
+        "lowest": "AVAX/USD",
+        "max": 5.068,
+        "median": 0.645,
+        "min": 0.577
+      },
+      "failing": {
+        "cost_burden": 1,
+        "liquidity": 0,
+        "spread": 0
+      },
+      "valid": 8
+    },
+    "8": {
+      "btc": {
+        "cost_bps": 52.0,
+        "cost_burden": 0.682,
+        "spread_bps": 2.0,
+        "status": "EXCLUDED",
+        "top_liquidity_usd": 999900
+      },
+      "cost_burden": {
+        "lowest": "AVAX/USD",
+        "max": 5.068,
+        "median": 0.645,
+        "min": 0.577
+      },
+      "failing": {
+        "cost_burden": 1,
+        "liquidity": 0,
+        "spread": 0
+      },
+      "valid": 8
+    },
+    "9": {
+      "btc": {
+        "cost_bps": 52.0,
+        "cost_burden": 0.682,
+        "spread_bps": 2.0,
+        "status": "EXCLUDED",
+        "top_liquidity_usd": 999900
+      },
+      "cost_burden": {
+        "lowest": "AVAX/USD",
+        "max": 5.068,
+        "median": 0.645,
+        "min": 0.577
+      },
+      "failing": {
+        "cost_burden": 1,
+        "liquidity": 0,
+        "spread": 0
+      },
+      "valid": 8
+    },
+    "10": {
+      "btc": {
+        "cost_bps": 52.0,
+        "cost_burden": 0.682,
+        "spread_bps": 2.0,
+        "status": "EXCLUDED",
+        "top_liquidity_usd": 999900
+      },
+      "cost_burden": {
+        "lowest": "AVAX/USD",
+        "max": 5.068,
+        "median": 0.645,
+        "min": 0.577
+      },
+      "failing": {
+        "cost_burden": 1,
+        "liquidity": 0,
+        "spread": 0
+      },
+      "valid": 8
+    }
+  },
+  "ended_utc": "2026-11-30T06:03:40Z",
+  "entries_into_qualifying": [
+    {
+      "kind": "QUALIFIED",
+      "reasons_after": [],
+      "slot": 2,
+      "symbol": "SOL/USD"
+    }
+  ],
+  "independence_note": "consecutive observations of the same instrument are serially dependent; they are NOT independent samples, and persistence is resolved only to the observation interval",
+  "interrupted": null,
+  "invalid_snapshots": [],
+  "kind": "OBSERVATION_SESSION",
+  "limits": {
+    "acquisition_allowance_s": 45,
+    "final_acquisition_allowance_s": 45,
+    "hard_end_utc": "2026-11-30T06:04:25Z",
+    "interval_s": 60,
+    "late_tolerance_s": 15,
+    "observation_window_s": 600,
+    "scheduled_slots": 11,
+    "thresholds": {
+      "max_bar_age_s": 150,
+      "max_cost_burden": 1.0,
+      "max_quote_age_s": 15,
+      "max_spread_bps": 50.0,
+      "min_bars": 255,
+      "min_coverage": 0.5,
+      "min_top_liquidity_usd": 2000.0
+    }
+  },
+  "missed_observations": [],
+  "not_reached": 0,
+  "note": "each snapshot is an independent scan with its own cutoff; nothing is merged across snapshots",
+  "observed_persistence": [
+    {
+      "censored_end": true,
+      "censored_start": true,
+      "first_slot": 0,
+      "last_slot": 10,
+      "observations": 11,
+      "persisted_at_least_s": 600,
+      "persisted_less_than_s": null,
+      "symbol": "AVAX/USD"
+    },
+    {
+      "censored_end": false,
+      "censored_start": true,
+      "first_slot": 0,
+      "last_slot": 0,
+      "observations": 1,
+      "persisted_at_least_s": 0,
+      "persisted_less_than_s": null,
+      "symbol": "SOL/USD"
+    },
+    {
+      "censored_end": true,
+      "censored_start": false,
+      "first_slot": 2,
+      "last_slot": 10,
+      "observations": 9,
+      "persisted_at_least_s": 480,
+      "persisted_less_than_s": null,
+      "symbol": "SOL/USD"
+    }
+  ],
+  "order_authority": "NONE",
+  "other_transitions": [
+    {
+      "failures_after": [
+        "spread",
+        "cost_burden"
+      ],
+      "failures_before": [],
+      "kind": "ECONOMIC_ELIGIBLE_TO_EXCLUDED",
+      "slot": 1,
+      "symbol": "SOL/USD"
+    },
+    {
+      "kind": "DATA_VALID_TO_INVALID",
+      "slot": 2,
+      "symbol": "ETH/USD"
+    },
+    {
+      "failures_after": [],
+      "failures_before": [
+        "spread",
+        "cost_burden"
+      ],
+      "kind": "ECONOMIC_EXCLUDED_TO_ELIGIBLE",
+      "slot": 2,
+      "symbol": "SOL/USD"
+    },
+    {
+      "kind": "DATA_INVALID_TO_VALID",
+      "slot": 3,
+      "symbol": "ETH/USD"
+    }
+  ],
+  "population_record_ids": {
+    "0": "1f3bf6be7ebf7533334b30e60635076b2ff953912f840329977d7c00ac3fd072",
+    "1": "698f052228d0e9a5eb9ed1c670b38601b773b31a5c334d9be79b59b1c51362f3",
+    "2": "75b5788cc5ff3c58195113357206281f57aa0a586d93b2ce9635df8c258e163c",
+    "3": "b16e736bd9b6f282b5e30d79cd62ba9de88df68e7e4bb54dc3e19d20c3abbcd7",
+    "4": "e1ff9be197205c1536f95336eeb32739988aef655f959d24b37455ef69adc37d",
+    "5": "3533c1eecf56e5903dde1b0568dd104ecb8d023fc86b36308bbc3b9fa0cf0db0",
+    "6": "d64ff309f6e3f666a2e9173b0dc4b41b1d58d2ad89ef6c9f90a33014bbe3c0df",
+    "7": "d389f86d1b58eaa4db5fbd01f1de2784e55ead85506d57c0e56d54ce76c67fd5",
+    "8": "e806c4ff9925b9601caa34fa71edeaec4cf247a284f3afe2ff290c4519262e5b",
+    "9": "383b8addf44e06af682fef491c677a963575b377ceba6848305ae3d4eadd8580",
+    "10": "a578d1864cb78e9b3944dadebbed63a61ed620e714576aff37e914f61cd05ea3"
+  },
+  "qualifying_per_observation": {
+    "0": 2,
+    "1": 1,
+    "2": 2,
+    "3": 2,
+    "4": 2,
+    "5": 2,
+    "6": 2,
+    "7": 2,
+    "8": 2,
+    "9": 2,
+    "10": 2
+  },
+  "scheduled_observations": 11,
+  "snapshots": [
+    {
+      "btc_reference": {
+        "batched_t_ns": "1796018018000000000",
+        "refresh_class": "OK",
+        "refreshed_t_ns": "1796018018000000000",
+        "used": "refreshed"
+      },
+      "btc_state": "VALID",
+      "coverage": {
+        "eligible": 8,
+        "fraction": 1.0,
+        "min_coverage": 0.5,
+        "rejected_future_observations": 0,
+        "valid": 8
+      },
+      "delay_s": 0.0,
+      "economic_constraints": {
+        "btc": {
+          "cost_bps": 52.0,
+          "cost_burden": 0.682,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "cost_burden": {
+          "lowest": "AVAX/USD",
+          "max": 5.068,
+          "median": 0.645,
+          "min": 0.577
+        },
+        "failing": {
+          "cost_burden": 1,
+          "liquidity": 0,
+          "spread": 0
+        },
+        "valid": 8
+      },
+      "economics": {
+        "actual_limits": "no pre-flight report supplied: actual paper limits not shown",
+        "caveats": [
+          "required move = favourable change of the bid from the scan bid; spread assumed unchanged",
+          "volatility is not expected favourable movement",
+          "a qualified candidate does not establish positive expectancy",
+          "minimum order size and increments ignored for hypothetical sizes",
+          "research reference capital ($3,000) is not the paper account balance or the adopted limits"
+        ],
+        "fee_per_leg": "1/400",
+        "kind": "ECONOMIC_LENS",
+        "rows": [
+          {
+            "cost_bps_roundtrip_scan": 52.000007,
+            "rank": 1,
+            "required_bid_move_bps": {
+              "scenario_100": {
+                "0": 52.2,
+                "1": 152.7,
+                "2": 253.2,
+                "3": 353.8
+              },
+              "scenario_1000": {
+                "0": 52.2,
+                "1": 62.3,
+                "2": 72.3,
+                "3": 82.4
+              },
+              "scenario_150": {
+                "0": 52.2,
+                "1": 119.2,
+                "2": 186.2,
+                "3": 253.2
+              },
+              "scenario_25": {
+                "0": 52.2,
+                "1": 454.3,
+                "2": 856.4,
+                "3": 1258.5
+              },
+              "scenario_300": {
+                "0": 52.2,
+                "1": 85.7,
+                "2": 119.2,
+                "3": 152.7
+              },
+              "scenario_3000": {
+                "0": 52.2,
+                "1": 55.5,
+                "2": 58.9,
+                "3": 62.3
+              },
+              "scenario_50": {
+                "0": 52.2,
+                "1": 253.2,
+                "2": 454.3,
+                "3": 655.3
+              },
+              "scenario_500": {
+                "0": 52.2,
+                "1": 72.3,
+                "2": 92.4,
+                "3": 112.5
+              }
+            },
+            "rv30_bps_for_scale_only": 90.187162,
+            "spread_bps": 2.000007,
+            "status": "RANKED",
+            "symbol": "AVAX/USD"
+          },
+          {
+            "cost_bps_roundtrip_scan": 51.999965,
+            "rank": 2,
+            "required_bid_move_bps": {
+              "scenario_100": {
+                "0": 52.2,
+                "1": 152.7,
+                "2": 253.2,
+                "3": 353.8
+              },
+              "scenario_1000": {
+                "0": 52.2,
+                "1": 62.3,
+                "2": 72.3,
+                "3": 82.4
+              },
+              "scenario_150": {
+                "0": 52.2,
+                "1": 119.2,
+                "2": 186.2,
+                "3": 253.2
+              },
+              "scenario_25": {
+                "0": 52.2,
+                "1": 454.3,
+                "2": 856.4,
+                "3": 1258.5
+              },
+              "scenario_300": {
+                "0": 52.2,
+                "1": 85.7,
+                "2": 119.2,
+                "3": 152.7
+              },
+              "scenario_3000": {
+                "0": 52.2,
+                "1": 55.5,
+                "2": 58.9,
+                "3": 62.3
+              },
+              "scenario_50": {
+                "0": 52.2,
+                "1": 253.2,
+                "2": 454.3,
+                "3": 655.3
+              },
+              "scenario_500": {
+                "0": 52.2,
+                "1": 72.3,
+                "2": 92.4,
+                "3": 112.5
+              }
+            },
+            "rv30_bps_for_scale_only": 80.58449,
+            "spread_bps": 1.999965,
+            "status": "RANKED",
+            "symbol": "SOL/USD"
+          }
+        ],
+        "selection": "requested",
+        "sizes_usd": {
+          "scenario_100": "100",
+          "scenario_1000": "1000",
+          "scenario_150": "150",
+          "scenario_25": "25",
+          "scenario_300": "300",
+          "scenario_3000": "3000",
+          "scenario_50": "50",
+          "scenario_500": "500"
+        },
+        "targets_usd": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "elapsed_s": 0.0,
+      "evidence": {
+        "result": "OPPORTUNITIES"
+      },
+      "information_cutoff_ns": "1796018020000000000",
+      "instruments": {
+        "AVAX/USD": {
+          "cost_burden": 0.5766,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 1,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.2434,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "top_liquidity_usd": 999900
+        },
+        "BTC/USD": {
+          "cost_burden": 0.6816,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -0.8601,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "DOGE/USD": {
+          "cost_burden": 0.6129,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": 0.8414,
+          "setup": null,
+          "spread_bps": 2.02,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999897
+        },
+        "ETH/USD": {
+          "cost_burden": 0.6448,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": 1.0627,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "LINK/USD": {
+          "cost_burden": 0.699,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -0.4997,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "SOL/USD": {
+          "cost_burden": 0.6453,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 2,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.0263,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "top_liquidity_usd": 999900
+        },
+        "UNI/USD": {
+          "cost_burden": 0.6316,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -1.137,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "USDT/USD": {
+          "cost_burden": 5.0675,
+          "data": "VALID",
+          "economic": "EXCLUDED",
+          "economic_failures": [
+            "cost_burden"
+          ],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "cost burden 5.07 above 1.00",
+            "no setup"
+          ],
+          "score": -5.6772,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        }
+      },
+      "origin": "NONE",
+      "persisting": 0,
+      "population_record_id": "1f3bf6be7ebf7533334b30e60635076b2ff953912f840329977d7c00ac3fd072",
+      "qualifying": 2,
+      "quote_age_distribution": {
+        "future": 0,
+        "max_s": 2.0,
+        "median_s": 2.0,
+        "min_s": 2.0,
+        "missing": 0,
+        "n": 8,
+        "over_limit": 0
+      },
+      "rank_comparable": false,
+      "rankable": true,
+      "response_classes": {
+        "OK": 5
+      },
+      "result": "OPPORTUNITIES",
+      "scheduled_ns": "1796018020000000000",
+      "slot": 0,
+      "started_ns": "1796018020000000000",
+      "status": "COMPLETED",
+      "timing": {
+        "acquisition_span_s": 0.0,
+        "acquisition_started_ns": "1796018020000000000",
+        "information_cutoff_ns": "1796018020000000000",
+        "latency_ms": {
+          "max": 5.6,
+          "median": 0.1,
+          "min": 0.0
+        },
+        "requests": 5,
+        "scan_wall_s": 0.026
+      },
+      "top": [
+        {
+          "cost_burden": 0.5766,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 1,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.2434,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "symbol": "AVAX/USD",
+          "top_liquidity_usd": 999900
+        },
+        {
+          "cost_burden": 0.6453,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 2,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.0263,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "symbol": "SOL/USD",
+          "top_liquidity_usd": 999900
+        }
+      ],
+      "transitions": null,
+      "transport_events": []
+    },
+    {
+      "btc_reference": {
+        "batched_t_ns": "1796018078000000000",
+        "refresh_class": "OK",
+        "refreshed_t_ns": "1796018078000000000",
+        "used": "refreshed"
+      },
+      "btc_state": "VALID",
+      "coverage": {
+        "eligible": 8,
+        "fraction": 1.0,
+        "min_coverage": 0.5,
+        "rejected_future_observations": 0,
+        "valid": 8
+      },
+      "delay_s": 0.0,
+      "economic_constraints": {
+        "btc": {
+          "cost_bps": 52.0,
+          "cost_burden": 0.682,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "cost_burden": {
+          "lowest": "AVAX/USD",
+          "max": 5.068,
+          "median": 0.682,
+          "min": 0.577
+        },
+        "failing": {
+          "cost_burden": 2,
+          "liquidity": 0,
+          "spread": 1
+        },
+        "valid": 8
+      },
+      "economics": {
+        "actual_limits": "no pre-flight report supplied: actual paper limits not shown",
+        "caveats": [
+          "required move = favourable change of the bid from the scan bid; spread assumed unchanged",
+          "volatility is not expected favourable movement",
+          "a qualified candidate does not establish positive expectancy",
+          "minimum order size and increments ignored for hypothetical sizes",
+          "research reference capital ($3,000) is not the paper account balance or the adopted limits"
+        ],
+        "fee_per_leg": "1/400",
+        "kind": "ECONOMIC_LENS",
+        "rows": [
+          {
+            "cost_bps_roundtrip_scan": 52.000007,
+            "rank": 1,
+            "required_bid_move_bps": {
+              "scenario_100": {
+                "0": 52.2,
+                "1": 152.7,
+                "2": 253.2,
+                "3": 353.8
+              },
+              "scenario_1000": {
+                "0": 52.2,
+                "1": 62.3,
+                "2": 72.3,
+                "3": 82.4
+              },
+              "scenario_150": {
+                "0": 52.2,
+                "1": 119.2,
+                "2": 186.2,
+                "3": 253.2
+              },
+              "scenario_25": {
+                "0": 52.2,
+                "1": 454.3,
+                "2": 856.4,
+                "3": 1258.5
+              },
+              "scenario_300": {
+                "0": 52.2,
+                "1": 85.7,
+                "2": 119.2,
+                "3": 152.7
+              },
+              "scenario_3000": {
+                "0": 52.2,
+                "1": 55.5,
+                "2": 58.9,
+                "3": 62.3
+              },
+              "scenario_50": {
+                "0": 52.2,
+                "1": 253.2,
+                "2": 454.3,
+                "3": 655.3
+              },
+              "scenario_500": {
+                "0": 52.2,
+                "1": 72.3,
+                "2": 92.4,
+                "3": 112.5
+              }
+            },
+            "rv30_bps_for_scale_only": 90.187162,
+            "spread_bps": 2.000007,
+            "status": "RANKED",
+            "symbol": "AVAX/USD"
+          }
+        ],
+        "selection": "requested",
+        "sizes_usd": {
+          "scenario_100": "100",
+          "scenario_1000": "1000",
+          "scenario_150": "150",
+          "scenario_25": "25",
+          "scenario_300": "300",
+          "scenario_3000": "3000",
+          "scenario_50": "50",
+          "scenario_500": "500"
+        },
+        "targets_usd": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "elapsed_s": 60.0,
+      "evidence": {
+        "result": "OPPORTUNITIES"
+      },
+      "information_cutoff_ns": "1796018080000000000",
+      "instruments": {
+        "AVAX/USD": {
+          "cost_burden": 0.5766,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 1,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.3297,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "top_liquidity_usd": 999900
+        },
+        "BTC/USD": {
+          "cost_burden": 0.6816,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -0.7744,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "DOGE/USD": {
+          "cost_burden": 0.6129,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": 0.9275,
+          "setup": null,
+          "spread_bps": 2.02,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999897
+        },
+        "ETH/USD": {
+          "cost_burden": 0.6448,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": 1.1486,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "LINK/USD": {
+          "cost_burden": 0.699,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -0.414,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "SOL/USD": {
+          "cost_burden": 1.6132,
+          "data": "VALID",
+          "economic": "EXCLUDED",
+          "economic_failures": [
+            "spread",
+            "cost_burden"
+          ],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "spread above 50 bps",
+            "cost burden 1.61 above 1.00"
+          ],
+          "score": 2.4464,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 80.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 996000
+        },
+        "UNI/USD": {
+          "cost_burden": 0.6316,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -1.051,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "USDT/USD": {
+          "cost_burden": 5.0675,
+          "data": "VALID",
+          "economic": "EXCLUDED",
+          "economic_failures": [
+            "cost_burden"
+          ],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "cost burden 5.07 above 1.00",
+            "no setup"
+          ],
+          "score": -5.613,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        }
+      },
+      "origin": "NONE",
+      "persisting": 1,
+      "population_record_id": "698f052228d0e9a5eb9ed1c670b38601b773b31a5c334d9be79b59b1c51362f3",
+      "qualifying": 1,
+      "quote_age_distribution": {
+        "future": 0,
+        "max_s": 2.0,
+        "median_s": 2.0,
+        "min_s": 2.0,
+        "missing": 0,
+        "n": 8,
+        "over_limit": 0
+      },
+      "rank_comparable": true,
+      "rankable": true,
+      "response_classes": {
+        "OK": 5
+      },
+      "result": "OPPORTUNITIES",
+      "scheduled_ns": "1796018080000000000",
+      "slot": 1,
+      "started_ns": "1796018080000000000",
+      "status": "COMPLETED",
+      "timing": {
+        "acquisition_span_s": 0.0,
+        "acquisition_started_ns": "1796018080000000000",
+        "information_cutoff_ns": "1796018080000000000",
+        "latency_ms": {
+          "max": 5.0,
+          "median": 0.1,
+          "min": 0.0
+        },
+        "requests": 5,
+        "scan_wall_s": 0.025
+      },
+      "top": [
+        {
+          "cost_burden": 0.5766,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 1,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.3297,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "symbol": "AVAX/USD",
+          "top_liquidity_usd": 999900
+        }
+      ],
+      "transitions": [
+        {
+          "failures_after": [
+            "spread",
+            "cost_burden"
+          ],
+          "failures_before": [],
+          "kind": "ECONOMIC_ELIGIBLE_TO_EXCLUDED",
+          "symbol": "SOL/USD"
+        },
+        {
+          "kind": "QUALIFICATION_LOST",
+          "reasons_after": [
+            "spread above 50 bps",
+            "cost burden 1.61 above 1.00"
+          ],
+          "symbol": "SOL/USD"
+        }
+      ],
+      "transport_events": []
+    },
+    {
+      "btc_reference": {
+        "batched_t_ns": "1796018138000000000",
+        "refresh_class": "OK",
+        "refreshed_t_ns": "1796018138000000000",
+        "used": "refreshed"
+      },
+      "btc_state": "VALID",
+      "coverage": {
+        "eligible": 8,
+        "fraction": 0.875,
+        "min_coverage": 0.5,
+        "rejected_future_observations": 0,
+        "valid": 7
+      },
+      "delay_s": 0.0,
+      "economic_constraints": {
+        "btc": {
+          "cost_bps": 52.0,
+          "cost_burden": 0.682,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "cost_burden": {
+          "lowest": "AVAX/USD",
+          "max": 5.068,
+          "median": 0.645,
+          "min": 0.577
+        },
+        "failing": {
+          "cost_burden": 1,
+          "liquidity": 0,
+          "spread": 0
+        },
+        "valid": 7
+      },
+      "economics": {
+        "actual_limits": "no pre-flight report supplied: actual paper limits not shown",
+        "caveats": [
+          "required move = favourable change of the bid from the scan bid; spread assumed unchanged",
+          "volatility is not expected favourable movement",
+          "a qualified candidate does not establish positive expectancy",
+          "minimum order size and increments ignored for hypothetical sizes",
+          "research reference capital ($3,000) is not the paper account balance or the adopted limits"
+        ],
+        "fee_per_leg": "1/400",
+        "kind": "ECONOMIC_LENS",
+        "rows": [
+          {
+            "cost_bps_roundtrip_scan": 52.000007,
+            "rank": 1,
+            "required_bid_move_bps": {
+              "scenario_100": {
+                "0": 52.2,
+                "1": 152.7,
+                "2": 253.2,
+                "3": 353.8
+              },
+              "scenario_1000": {
+                "0": 52.2,
+                "1": 62.3,
+                "2": 72.3,
+                "3": 82.4
+              },
+              "scenario_150": {
+                "0": 52.2,
+                "1": 119.2,
+                "2": 186.2,
+                "3": 253.2
+              },
+              "scenario_25": {
+                "0": 52.2,
+                "1": 454.3,
+                "2": 856.4,
+                "3": 1258.5
+              },
+              "scenario_300": {
+                "0": 52.2,
+                "1": 85.7,
+                "2": 119.2,
+                "3": 152.7
+              },
+              "scenario_3000": {
+                "0": 52.2,
+                "1": 55.5,
+                "2": 58.9,
+                "3": 62.3
+              },
+              "scenario_50": {
+                "0": 52.2,
+                "1": 253.2,
+                "2": 454.3,
+                "3": 655.3
+              },
+              "scenario_500": {
+                "0": 52.2,
+                "1": 72.3,
+                "2": 92.4,
+                "3": 112.5
+              }
+            },
+            "rv30_bps_for_scale_only": 90.187162,
+            "spread_bps": 2.000007,
+            "status": "RANKED",
+            "symbol": "AVAX/USD"
+          },
+          {
+            "cost_bps_roundtrip_scan": 51.999965,
+            "rank": 2,
+            "required_bid_move_bps": {
+              "scenario_100": {
+                "0": 52.2,
+                "1": 152.7,
+                "2": 253.2,
+                "3": 353.8
+              },
+              "scenario_1000": {
+                "0": 52.2,
+                "1": 62.3,
+                "2": 72.3,
+                "3": 82.4
+              },
+              "scenario_150": {
+                "0": 52.2,
+                "1": 119.2,
+                "2": 186.2,
+                "3": 253.2
+              },
+              "scenario_25": {
+                "0": 52.2,
+                "1": 454.3,
+                "2": 856.4,
+                "3": 1258.5
+              },
+              "scenario_300": {
+                "0": 52.2,
+                "1": 85.7,
+                "2": 119.2,
+                "3": 152.7
+              },
+              "scenario_3000": {
+                "0": 52.2,
+                "1": 55.5,
+                "2": 58.9,
+                "3": 62.3
+              },
+              "scenario_50": {
+                "0": 52.2,
+                "1": 253.2,
+                "2": 454.3,
+                "3": 655.3
+              },
+              "scenario_500": {
+                "0": 52.2,
+                "1": 72.3,
+                "2": 92.4,
+                "3": 112.5
+              }
+            },
+            "rv30_bps_for_scale_only": 80.58449,
+            "spread_bps": 1.999965,
+            "status": "RANKED",
+            "symbol": "SOL/USD"
+          }
+        ],
+        "selection": "requested",
+        "sizes_usd": {
+          "scenario_100": "100",
+          "scenario_1000": "1000",
+          "scenario_150": "150",
+          "scenario_25": "25",
+          "scenario_300": "300",
+          "scenario_3000": "3000",
+          "scenario_50": "50",
+          "scenario_500": "500"
+        },
+        "targets_usd": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "elapsed_s": 120.0,
+      "evidence": {
+        "result": "OPPORTUNITIES"
+      },
+      "information_cutoff_ns": "1796018140000000000",
+      "instruments": {
+        "AVAX/USD": {
+          "cost_burden": 0.5766,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 1,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.2324,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "top_liquidity_usd": 999900
+        },
+        "BTC/USD": {
+          "cost_burden": 0.6816,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -0.6822,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "DOGE/USD": {
+          "cost_burden": 0.6129,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": 0.9668,
+          "setup": null,
+          "spread_bps": 2.02,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999897
+        },
+        "ETH/USD": {
+          "cost_burden": null,
+          "data": "INVALID",
+          "economic": null,
+          "economic_failures": [],
+          "quote_age_s": null,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "stale or missing quote"
+          ],
+          "score": null,
+          "setup": null,
+          "spread_bps": null,
+          "status": "NO_VALID_DATA",
+          "top_liquidity_usd": null
+        },
+        "LINK/USD": {
+          "cost_burden": 0.699,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -0.3994,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "SOL/USD": {
+          "cost_burden": 0.6453,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 2,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.0216,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "top_liquidity_usd": 999900
+        },
+        "UNI/USD": {
+          "cost_burden": 0.6316,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -0.9117,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "USDT/USD": {
+          "cost_burden": 5.0675,
+          "data": "VALID",
+          "economic": "EXCLUDED",
+          "economic_failures": [
+            "cost_burden"
+          ],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "cost burden 5.07 above 1.00",
+            "no setup"
+          ],
+          "score": -5.2271,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        }
+      },
+      "origin": "NONE",
+      "persisting": 1,
+      "population_record_id": "75b5788cc5ff3c58195113357206281f57aa0a586d93b2ce9635df8c258e163c",
+      "qualifying": 2,
+      "quote_age_distribution": {
+        "future": 0,
+        "max_s": 60.0,
+        "median_s": 2.0,
+        "min_s": 2.0,
+        "missing": 0,
+        "n": 8,
+        "over_limit": 1
+      },
+      "rank_comparable": true,
+      "rankable": true,
+      "response_classes": {
+        "OK": 5
+      },
+      "result": "OPPORTUNITIES",
+      "scheduled_ns": "1796018140000000000",
+      "slot": 2,
+      "started_ns": "1796018140000000000",
+      "status": "COMPLETED",
+      "timing": {
+        "acquisition_span_s": 0.0,
+        "acquisition_started_ns": "1796018140000000000",
+        "information_cutoff_ns": "1796018140000000000",
+        "latency_ms": {
+          "max": 5.1,
+          "median": 0.1,
+          "min": 0.1
+        },
+        "requests": 5,
+        "scan_wall_s": 0.025
+      },
+      "top": [
+        {
+          "cost_burden": 0.5766,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 1,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.2324,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "symbol": "AVAX/USD",
+          "top_liquidity_usd": 999900
+        },
+        {
+          "cost_burden": 0.6453,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 2,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.0216,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "symbol": "SOL/USD",
+          "top_liquidity_usd": 999900
+        }
+      ],
+      "transitions": [
+        {
+          "kind": "DATA_VALID_TO_INVALID",
+          "symbol": "ETH/USD"
+        },
+        {
+          "failures_after": [],
+          "failures_before": [
+            "spread",
+            "cost_burden"
+          ],
+          "kind": "ECONOMIC_EXCLUDED_TO_ELIGIBLE",
+          "symbol": "SOL/USD"
+        },
+        {
+          "kind": "QUALIFIED",
+          "reasons_after": [],
+          "symbol": "SOL/USD"
+        }
+      ],
+      "transport_events": []
+    },
+    {
+      "btc_reference": {
+        "batched_t_ns": "1796018198000000000",
+        "refresh_class": "OK",
+        "refreshed_t_ns": "1796018198000000000",
+        "used": "refreshed"
+      },
+      "btc_state": "VALID",
+      "coverage": {
+        "eligible": 8,
+        "fraction": 1.0,
+        "min_coverage": 0.5,
+        "rejected_future_observations": 0,
+        "valid": 8
+      },
+      "delay_s": 0.0,
+      "economic_constraints": {
+        "btc": {
+          "cost_bps": 52.0,
+          "cost_burden": 0.682,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "cost_burden": {
+          "lowest": "AVAX/USD",
+          "max": 5.068,
+          "median": 0.645,
+          "min": 0.577
+        },
+        "failing": {
+          "cost_burden": 1,
+          "liquidity": 0,
+          "spread": 0
+        },
+        "valid": 8
+      },
+      "economics": {
+        "actual_limits": "no pre-flight report supplied: actual paper limits not shown",
+        "caveats": [
+          "required move = favourable change of the bid from the scan bid; spread assumed unchanged",
+          "volatility is not expected favourable movement",
+          "a qualified candidate does not establish positive expectancy",
+          "minimum order size and increments ignored for hypothetical sizes",
+          "research reference capital ($3,000) is not the paper account balance or the adopted limits"
+        ],
+        "fee_per_leg": "1/400",
+        "kind": "ECONOMIC_LENS",
+        "rows": [
+          {
+            "cost_bps_roundtrip_scan": 52.000007,
+            "rank": 1,
+            "required_bid_move_bps": {
+              "scenario_100": {
+                "0": 52.2,
+                "1": 152.7,
+                "2": 253.2,
+                "3": 353.8
+              },
+              "scenario_1000": {
+                "0": 52.2,
+                "1": 62.3,
+                "2": 72.3,
+                "3": 82.4
+              },
+              "scenario_150": {
+                "0": 52.2,
+                "1": 119.2,
+                "2": 186.2,
+                "3": 253.2
+              },
+              "scenario_25": {
+                "0": 52.2,
+                "1": 454.3,
+                "2": 856.4,
+                "3": 1258.5
+              },
+              "scenario_300": {
+                "0": 52.2,
+                "1": 85.7,
+                "2": 119.2,
+                "3": 152.7
+              },
+              "scenario_3000": {
+                "0": 52.2,
+                "1": 55.5,
+                "2": 58.9,
+                "3": 62.3
+              },
+              "scenario_50": {
+                "0": 52.2,
+                "1": 253.2,
+                "2": 454.3,
+                "3": 655.3
+              },
+              "scenario_500": {
+                "0": 52.2,
+                "1": 72.3,
+                "2": 92.4,
+                "3": 112.5
+              }
+            },
+            "rv30_bps_for_scale_only": 90.187162,
+            "spread_bps": 2.000007,
+            "status": "RANKED",
+            "symbol": "AVAX/USD"
+          },
+          {
+            "cost_bps_roundtrip_scan": 51.999965,
+            "rank": 2,
+            "required_bid_move_bps": {
+              "scenario_100": {
+                "0": 52.2,
+                "1": 152.7,
+                "2": 253.2,
+                "3": 353.8
+              },
+              "scenario_1000": {
+                "0": 52.2,
+                "1": 62.3,
+                "2": 72.3,
+                "3": 82.4
+              },
+              "scenario_150": {
+                "0": 52.2,
+                "1": 119.2,
+                "2": 186.2,
+                "3": 253.2
+              },
+              "scenario_25": {
+                "0": 52.2,
+                "1": 454.3,
+                "2": 856.4,
+                "3": 1258.5
+              },
+              "scenario_300": {
+                "0": 52.2,
+                "1": 85.7,
+                "2": 119.2,
+                "3": 152.7
+              },
+              "scenario_3000": {
+                "0": 52.2,
+                "1": 55.5,
+                "2": 58.9,
+                "3": 62.3
+              },
+              "scenario_50": {
+                "0": 52.2,
+                "1": 253.2,
+                "2": 454.3,
+                "3": 655.3
+              },
+              "scenario_500": {
+                "0": 52.2,
+                "1": 72.3,
+                "2": 92.4,
+                "3": 112.5
+              }
+            },
+            "rv30_bps_for_scale_only": 80.58449,
+            "spread_bps": 1.999965,
+            "status": "RANKED",
+            "symbol": "SOL/USD"
+          }
+        ],
+        "selection": "requested",
+        "sizes_usd": {
+          "scenario_100": "100",
+          "scenario_1000": "1000",
+          "scenario_150": "150",
+          "scenario_25": "25",
+          "scenario_300": "300",
+          "scenario_3000": "3000",
+          "scenario_50": "50",
+          "scenario_500": "500"
+        },
+        "targets_usd": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "elapsed_s": 180.0,
+      "evidence": {
+        "result": "OPPORTUNITIES"
+      },
+      "information_cutoff_ns": "1796018200000000000",
+      "instruments": {
+        "AVAX/USD": {
+          "cost_burden": 0.5766,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 1,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.2434,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "top_liquidity_usd": 999900
+        },
+        "BTC/USD": {
+          "cost_burden": 0.6816,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -0.8601,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "DOGE/USD": {
+          "cost_burden": 0.6129,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": 0.8414,
+          "setup": null,
+          "spread_bps": 2.02,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999897
+        },
+        "ETH/USD": {
+          "cost_burden": 0.6448,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": 1.0627,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "LINK/USD": {
+          "cost_burden": 0.699,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -0.4997,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "SOL/USD": {
+          "cost_burden": 0.6453,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 2,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.0263,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "top_liquidity_usd": 999900
+        },
+        "UNI/USD": {
+          "cost_burden": 0.6316,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -1.137,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "USDT/USD": {
+          "cost_burden": 5.0675,
+          "data": "VALID",
+          "economic": "EXCLUDED",
+          "economic_failures": [
+            "cost_burden"
+          ],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "cost burden 5.07 above 1.00",
+            "no setup"
+          ],
+          "score": -5.6772,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        }
+      },
+      "origin": "NONE",
+      "persisting": 2,
+      "population_record_id": "b16e736bd9b6f282b5e30d79cd62ba9de88df68e7e4bb54dc3e19d20c3abbcd7",
+      "qualifying": 2,
+      "quote_age_distribution": {
+        "future": 0,
+        "max_s": 2.0,
+        "median_s": 2.0,
+        "min_s": 2.0,
+        "missing": 0,
+        "n": 8,
+        "over_limit": 0
+      },
+      "rank_comparable": true,
+      "rankable": true,
+      "response_classes": {
+        "OK": 5
+      },
+      "result": "OPPORTUNITIES",
+      "scheduled_ns": "1796018200000000000",
+      "slot": 3,
+      "started_ns": "1796018200000000000",
+      "status": "COMPLETED",
+      "timing": {
+        "acquisition_span_s": 0.0,
+        "acquisition_started_ns": "1796018200000000000",
+        "information_cutoff_ns": "1796018200000000000",
+        "latency_ms": {
+          "max": 5.0,
+          "median": 0.1,
+          "min": 0.0
+        },
+        "requests": 5,
+        "scan_wall_s": 0.025
+      },
+      "top": [
+        {
+          "cost_burden": 0.5766,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 1,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.2434,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "symbol": "AVAX/USD",
+          "top_liquidity_usd": 999900
+        },
+        {
+          "cost_burden": 0.6453,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 2,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.0263,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "symbol": "SOL/USD",
+          "top_liquidity_usd": 999900
+        }
+      ],
+      "transitions": [
+        {
+          "kind": "DATA_INVALID_TO_VALID",
+          "symbol": "ETH/USD"
+        }
+      ],
+      "transport_events": []
+    },
+    {
+      "btc_reference": {
+        "batched_t_ns": "1796018258000000000",
+        "refresh_class": "OK",
+        "refreshed_t_ns": "1796018258000000000",
+        "used": "refreshed"
+      },
+      "btc_state": "VALID",
+      "coverage": {
+        "eligible": 8,
+        "fraction": 1.0,
+        "min_coverage": 0.5,
+        "rejected_future_observations": 0,
+        "valid": 8
+      },
+      "delay_s": 0.0,
+      "economic_constraints": {
+        "btc": {
+          "cost_bps": 52.0,
+          "cost_burden": 0.682,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "cost_burden": {
+          "lowest": "AVAX/USD",
+          "max": 5.068,
+          "median": 0.645,
+          "min": 0.577
+        },
+        "failing": {
+          "cost_burden": 1,
+          "liquidity": 0,
+          "spread": 0
+        },
+        "valid": 8
+      },
+      "economics": {
+        "actual_limits": "no pre-flight report supplied: actual paper limits not shown",
+        "caveats": [
+          "required move = favourable change of the bid from the scan bid; spread assumed unchanged",
+          "volatility is not expected favourable movement",
+          "a qualified candidate does not establish positive expectancy",
+          "minimum order size and increments ignored for hypothetical sizes",
+          "research reference capital ($3,000) is not the paper account balance or the adopted limits"
+        ],
+        "fee_per_leg": "1/400",
+        "kind": "ECONOMIC_LENS",
+        "rows": [
+          {
+            "cost_bps_roundtrip_scan": 52.000007,
+            "rank": 1,
+            "required_bid_move_bps": {
+              "scenario_100": {
+                "0": 52.2,
+                "1": 152.7,
+                "2": 253.2,
+                "3": 353.8
+              },
+              "scenario_1000": {
+                "0": 52.2,
+                "1": 62.3,
+                "2": 72.3,
+                "3": 82.4
+              },
+              "scenario_150": {
+                "0": 52.2,
+                "1": 119.2,
+                "2": 186.2,
+                "3": 253.2
+              },
+              "scenario_25": {
+                "0": 52.2,
+                "1": 454.3,
+                "2": 856.4,
+                "3": 1258.5
+              },
+              "scenario_300": {
+                "0": 52.2,
+                "1": 85.7,
+                "2": 119.2,
+                "3": 152.7
+              },
+              "scenario_3000": {
+                "0": 52.2,
+                "1": 55.5,
+                "2": 58.9,
+                "3": 62.3
+              },
+              "scenario_50": {
+                "0": 52.2,
+                "1": 253.2,
+                "2": 454.3,
+                "3": 655.3
+              },
+              "scenario_500": {
+                "0": 52.2,
+                "1": 72.3,
+                "2": 92.4,
+                "3": 112.5
+              }
+            },
+            "rv30_bps_for_scale_only": 90.187162,
+            "spread_bps": 2.000007,
+            "status": "RANKED",
+            "symbol": "AVAX/USD"
+          },
+          {
+            "cost_bps_roundtrip_scan": 51.999965,
+            "rank": 2,
+            "required_bid_move_bps": {
+              "scenario_100": {
+                "0": 52.2,
+                "1": 152.7,
+                "2": 253.2,
+                "3": 353.8
+              },
+              "scenario_1000": {
+                "0": 52.2,
+                "1": 62.3,
+                "2": 72.3,
+                "3": 82.4
+              },
+              "scenario_150": {
+                "0": 52.2,
+                "1": 119.2,
+                "2": 186.2,
+                "3": 253.2
+              },
+              "scenario_25": {
+                "0": 52.2,
+                "1": 454.3,
+                "2": 856.4,
+                "3": 1258.5
+              },
+              "scenario_300": {
+                "0": 52.2,
+                "1": 85.7,
+                "2": 119.2,
+                "3": 152.7
+              },
+              "scenario_3000": {
+                "0": 52.2,
+                "1": 55.5,
+                "2": 58.9,
+                "3": 62.3
+              },
+              "scenario_50": {
+                "0": 52.2,
+                "1": 253.2,
+                "2": 454.3,
+                "3": 655.3
+              },
+              "scenario_500": {
+                "0": 52.2,
+                "1": 72.3,
+                "2": 92.4,
+                "3": 112.5
+              }
+            },
+            "rv30_bps_for_scale_only": 80.58449,
+            "spread_bps": 1.999965,
+            "status": "RANKED",
+            "symbol": "SOL/USD"
+          }
+        ],
+        "selection": "requested",
+        "sizes_usd": {
+          "scenario_100": "100",
+          "scenario_1000": "1000",
+          "scenario_150": "150",
+          "scenario_25": "25",
+          "scenario_300": "300",
+          "scenario_3000": "3000",
+          "scenario_50": "50",
+          "scenario_500": "500"
+        },
+        "targets_usd": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "elapsed_s": 240.0,
+      "evidence": {
+        "result": "OPPORTUNITIES"
+      },
+      "information_cutoff_ns": "1796018260000000000",
+      "instruments": {
+        "AVAX/USD": {
+          "cost_burden": 0.5766,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 1,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.2434,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "top_liquidity_usd": 999900
+        },
+        "BTC/USD": {
+          "cost_burden": 0.6816,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -0.8601,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "DOGE/USD": {
+          "cost_burden": 0.6129,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": 0.8414,
+          "setup": null,
+          "spread_bps": 2.02,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999897
+        },
+        "ETH/USD": {
+          "cost_burden": 0.6448,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": 1.0627,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "LINK/USD": {
+          "cost_burden": 0.699,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -0.4997,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "SOL/USD": {
+          "cost_burden": 0.6453,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 2,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.0263,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "top_liquidity_usd": 999900
+        },
+        "UNI/USD": {
+          "cost_burden": 0.6316,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -1.137,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "USDT/USD": {
+          "cost_burden": 5.0675,
+          "data": "VALID",
+          "economic": "EXCLUDED",
+          "economic_failures": [
+            "cost_burden"
+          ],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "cost burden 5.07 above 1.00",
+            "no setup"
+          ],
+          "score": -5.6772,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        }
+      },
+      "origin": "NONE",
+      "persisting": 2,
+      "population_record_id": "e1ff9be197205c1536f95336eeb32739988aef655f959d24b37455ef69adc37d",
+      "qualifying": 2,
+      "quote_age_distribution": {
+        "future": 0,
+        "max_s": 2.0,
+        "median_s": 2.0,
+        "min_s": 2.0,
+        "missing": 0,
+        "n": 8,
+        "over_limit": 0
+      },
+      "rank_comparable": true,
+      "rankable": true,
+      "response_classes": {
+        "OK": 5
+      },
+      "result": "OPPORTUNITIES",
+      "scheduled_ns": "1796018260000000000",
+      "slot": 4,
+      "started_ns": "1796018260000000000",
+      "status": "COMPLETED",
+      "timing": {
+        "acquisition_span_s": 0.0,
+        "acquisition_started_ns": "1796018260000000000",
+        "information_cutoff_ns": "1796018260000000000",
+        "latency_ms": {
+          "max": 5.1,
+          "median": 0.1,
+          "min": 0.1
+        },
+        "requests": 5,
+        "scan_wall_s": 0.025
+      },
+      "top": [
+        {
+          "cost_burden": 0.5766,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 1,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.2434,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "symbol": "AVAX/USD",
+          "top_liquidity_usd": 999900
+        },
+        {
+          "cost_burden": 0.6453,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 2,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.0263,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "symbol": "SOL/USD",
+          "top_liquidity_usd": 999900
+        }
+      ],
+      "transitions": [],
+      "transport_events": []
+    },
+    {
+      "btc_reference": {
+        "batched_t_ns": "1796018318000000000",
+        "refresh_class": "OK",
+        "refreshed_t_ns": "1796018318000000000",
+        "used": "refreshed"
+      },
+      "btc_state": "VALID",
+      "coverage": {
+        "eligible": 8,
+        "fraction": 1.0,
+        "min_coverage": 0.5,
+        "rejected_future_observations": 0,
+        "valid": 8
+      },
+      "delay_s": 0.0,
+      "economic_constraints": {
+        "btc": {
+          "cost_bps": 52.0,
+          "cost_burden": 0.682,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "cost_burden": {
+          "lowest": "AVAX/USD",
+          "max": 5.068,
+          "median": 0.645,
+          "min": 0.577
+        },
+        "failing": {
+          "cost_burden": 1,
+          "liquidity": 0,
+          "spread": 0
+        },
+        "valid": 8
+      },
+      "economics": {
+        "actual_limits": "no pre-flight report supplied: actual paper limits not shown",
+        "caveats": [
+          "required move = favourable change of the bid from the scan bid; spread assumed unchanged",
+          "volatility is not expected favourable movement",
+          "a qualified candidate does not establish positive expectancy",
+          "minimum order size and increments ignored for hypothetical sizes",
+          "research reference capital ($3,000) is not the paper account balance or the adopted limits"
+        ],
+        "fee_per_leg": "1/400",
+        "kind": "ECONOMIC_LENS",
+        "rows": [
+          {
+            "cost_bps_roundtrip_scan": 52.000007,
+            "rank": 1,
+            "required_bid_move_bps": {
+              "scenario_100": {
+                "0": 52.2,
+                "1": 152.7,
+                "2": 253.2,
+                "3": 353.8
+              },
+              "scenario_1000": {
+                "0": 52.2,
+                "1": 62.3,
+                "2": 72.3,
+                "3": 82.4
+              },
+              "scenario_150": {
+                "0": 52.2,
+                "1": 119.2,
+                "2": 186.2,
+                "3": 253.2
+              },
+              "scenario_25": {
+                "0": 52.2,
+                "1": 454.3,
+                "2": 856.4,
+                "3": 1258.5
+              },
+              "scenario_300": {
+                "0": 52.2,
+                "1": 85.7,
+                "2": 119.2,
+                "3": 152.7
+              },
+              "scenario_3000": {
+                "0": 52.2,
+                "1": 55.5,
+                "2": 58.9,
+                "3": 62.3
+              },
+              "scenario_50": {
+                "0": 52.2,
+                "1": 253.2,
+                "2": 454.3,
+                "3": 655.3
+              },
+              "scenario_500": {
+                "0": 52.2,
+                "1": 72.3,
+                "2": 92.4,
+                "3": 112.5
+              }
+            },
+            "rv30_bps_for_scale_only": 90.187162,
+            "spread_bps": 2.000007,
+            "status": "RANKED",
+            "symbol": "AVAX/USD"
+          },
+          {
+            "cost_bps_roundtrip_scan": 51.999965,
+            "rank": 2,
+            "required_bid_move_bps": {
+              "scenario_100": {
+                "0": 52.2,
+                "1": 152.7,
+                "2": 253.2,
+                "3": 353.8
+              },
+              "scenario_1000": {
+                "0": 52.2,
+                "1": 62.3,
+                "2": 72.3,
+                "3": 82.4
+              },
+              "scenario_150": {
+                "0": 52.2,
+                "1": 119.2,
+                "2": 186.2,
+                "3": 253.2
+              },
+              "scenario_25": {
+                "0": 52.2,
+                "1": 454.3,
+                "2": 856.4,
+                "3": 1258.5
+              },
+              "scenario_300": {
+                "0": 52.2,
+                "1": 85.7,
+                "2": 119.2,
+                "3": 152.7
+              },
+              "scenario_3000": {
+                "0": 52.2,
+                "1": 55.5,
+                "2": 58.9,
+                "3": 62.3
+              },
+              "scenario_50": {
+                "0": 52.2,
+                "1": 253.2,
+                "2": 454.3,
+                "3": 655.3
+              },
+              "scenario_500": {
+                "0": 52.2,
+                "1": 72.3,
+                "2": 92.4,
+                "3": 112.5
+              }
+            },
+            "rv30_bps_for_scale_only": 80.58449,
+            "spread_bps": 1.999965,
+            "status": "RANKED",
+            "symbol": "SOL/USD"
+          }
+        ],
+        "selection": "requested",
+        "sizes_usd": {
+          "scenario_100": "100",
+          "scenario_1000": "1000",
+          "scenario_150": "150",
+          "scenario_25": "25",
+          "scenario_300": "300",
+          "scenario_3000": "3000",
+          "scenario_50": "50",
+          "scenario_500": "500"
+        },
+        "targets_usd": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "elapsed_s": 300.0,
+      "evidence": {
+        "result": "OPPORTUNITIES"
+      },
+      "information_cutoff_ns": "1796018320000000000",
+      "instruments": {
+        "AVAX/USD": {
+          "cost_burden": 0.5766,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 1,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.2434,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "top_liquidity_usd": 999900
+        },
+        "BTC/USD": {
+          "cost_burden": 0.6816,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -0.8601,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "DOGE/USD": {
+          "cost_burden": 0.6129,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": 0.8414,
+          "setup": null,
+          "spread_bps": 2.02,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999897
+        },
+        "ETH/USD": {
+          "cost_burden": 0.6448,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": 1.0627,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "LINK/USD": {
+          "cost_burden": 0.699,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -0.4997,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "SOL/USD": {
+          "cost_burden": 0.6453,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 2,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.0263,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "top_liquidity_usd": 999900
+        },
+        "UNI/USD": {
+          "cost_burden": 0.6316,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -1.137,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "USDT/USD": {
+          "cost_burden": 5.0675,
+          "data": "VALID",
+          "economic": "EXCLUDED",
+          "economic_failures": [
+            "cost_burden"
+          ],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "cost burden 5.07 above 1.00",
+            "no setup"
+          ],
+          "score": -5.6772,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        }
+      },
+      "origin": "NONE",
+      "persisting": 2,
+      "population_record_id": "3533c1eecf56e5903dde1b0568dd104ecb8d023fc86b36308bbc3b9fa0cf0db0",
+      "qualifying": 2,
+      "quote_age_distribution": {
+        "future": 0,
+        "max_s": 2.0,
+        "median_s": 2.0,
+        "min_s": 2.0,
+        "missing": 0,
+        "n": 8,
+        "over_limit": 0
+      },
+      "rank_comparable": true,
+      "rankable": true,
+      "response_classes": {
+        "OK": 5
+      },
+      "result": "OPPORTUNITIES",
+      "scheduled_ns": "1796018320000000000",
+      "slot": 5,
+      "started_ns": "1796018320000000000",
+      "status": "COMPLETED",
+      "timing": {
+        "acquisition_span_s": 0.0,
+        "acquisition_started_ns": "1796018320000000000",
+        "information_cutoff_ns": "1796018320000000000",
+        "latency_ms": {
+          "max": 5.1,
+          "median": 0.1,
+          "min": 0.0
+        },
+        "requests": 5,
+        "scan_wall_s": 0.025
+      },
+      "top": [
+        {
+          "cost_burden": 0.5766,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 1,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.2434,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "symbol": "AVAX/USD",
+          "top_liquidity_usd": 999900
+        },
+        {
+          "cost_burden": 0.6453,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 2,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.0263,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "symbol": "SOL/USD",
+          "top_liquidity_usd": 999900
+        }
+      ],
+      "transitions": [],
+      "transport_events": []
+    },
+    {
+      "btc_reference": {
+        "batched_t_ns": "1796018378000000000",
+        "refresh_class": "OK",
+        "refreshed_t_ns": "1796018378000000000",
+        "used": "refreshed"
+      },
+      "btc_state": "VALID",
+      "coverage": {
+        "eligible": 8,
+        "fraction": 1.0,
+        "min_coverage": 0.5,
+        "rejected_future_observations": 0,
+        "valid": 8
+      },
+      "delay_s": 0.0,
+      "economic_constraints": {
+        "btc": {
+          "cost_bps": 52.0,
+          "cost_burden": 0.682,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "cost_burden": {
+          "lowest": "AVAX/USD",
+          "max": 5.068,
+          "median": 0.645,
+          "min": 0.577
+        },
+        "failing": {
+          "cost_burden": 1,
+          "liquidity": 0,
+          "spread": 0
+        },
+        "valid": 8
+      },
+      "economics": {
+        "actual_limits": "no pre-flight report supplied: actual paper limits not shown",
+        "caveats": [
+          "required move = favourable change of the bid from the scan bid; spread assumed unchanged",
+          "volatility is not expected favourable movement",
+          "a qualified candidate does not establish positive expectancy",
+          "minimum order size and increments ignored for hypothetical sizes",
+          "research reference capital ($3,000) is not the paper account balance or the adopted limits"
+        ],
+        "fee_per_leg": "1/400",
+        "kind": "ECONOMIC_LENS",
+        "rows": [
+          {
+            "cost_bps_roundtrip_scan": 52.000007,
+            "rank": 1,
+            "required_bid_move_bps": {
+              "scenario_100": {
+                "0": 52.2,
+                "1": 152.7,
+                "2": 253.2,
+                "3": 353.8
+              },
+              "scenario_1000": {
+                "0": 52.2,
+                "1": 62.3,
+                "2": 72.3,
+                "3": 82.4
+              },
+              "scenario_150": {
+                "0": 52.2,
+                "1": 119.2,
+                "2": 186.2,
+                "3": 253.2
+              },
+              "scenario_25": {
+                "0": 52.2,
+                "1": 454.3,
+                "2": 856.4,
+                "3": 1258.5
+              },
+              "scenario_300": {
+                "0": 52.2,
+                "1": 85.7,
+                "2": 119.2,
+                "3": 152.7
+              },
+              "scenario_3000": {
+                "0": 52.2,
+                "1": 55.5,
+                "2": 58.9,
+                "3": 62.3
+              },
+              "scenario_50": {
+                "0": 52.2,
+                "1": 253.2,
+                "2": 454.3,
+                "3": 655.3
+              },
+              "scenario_500": {
+                "0": 52.2,
+                "1": 72.3,
+                "2": 92.4,
+                "3": 112.5
+              }
+            },
+            "rv30_bps_for_scale_only": 90.187162,
+            "spread_bps": 2.000007,
+            "status": "RANKED",
+            "symbol": "AVAX/USD"
+          },
+          {
+            "cost_bps_roundtrip_scan": 51.999965,
+            "rank": 2,
+            "required_bid_move_bps": {
+              "scenario_100": {
+                "0": 52.2,
+                "1": 152.7,
+                "2": 253.2,
+                "3": 353.8
+              },
+              "scenario_1000": {
+                "0": 52.2,
+                "1": 62.3,
+                "2": 72.3,
+                "3": 82.4
+              },
+              "scenario_150": {
+                "0": 52.2,
+                "1": 119.2,
+                "2": 186.2,
+                "3": 253.2
+              },
+              "scenario_25": {
+                "0": 52.2,
+                "1": 454.3,
+                "2": 856.4,
+                "3": 1258.5
+              },
+              "scenario_300": {
+                "0": 52.2,
+                "1": 85.7,
+                "2": 119.2,
+                "3": 152.7
+              },
+              "scenario_3000": {
+                "0": 52.2,
+                "1": 55.5,
+                "2": 58.9,
+                "3": 62.3
+              },
+              "scenario_50": {
+                "0": 52.2,
+                "1": 253.2,
+                "2": 454.3,
+                "3": 655.3
+              },
+              "scenario_500": {
+                "0": 52.2,
+                "1": 72.3,
+                "2": 92.4,
+                "3": 112.5
+              }
+            },
+            "rv30_bps_for_scale_only": 80.58449,
+            "spread_bps": 1.999965,
+            "status": "RANKED",
+            "symbol": "SOL/USD"
+          }
+        ],
+        "selection": "requested",
+        "sizes_usd": {
+          "scenario_100": "100",
+          "scenario_1000": "1000",
+          "scenario_150": "150",
+          "scenario_25": "25",
+          "scenario_300": "300",
+          "scenario_3000": "3000",
+          "scenario_50": "50",
+          "scenario_500": "500"
+        },
+        "targets_usd": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "elapsed_s": 360.0,
+      "evidence": {
+        "result": "OPPORTUNITIES"
+      },
+      "information_cutoff_ns": "1796018380000000000",
+      "instruments": {
+        "AVAX/USD": {
+          "cost_burden": 0.5766,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 1,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.2434,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "top_liquidity_usd": 999900
+        },
+        "BTC/USD": {
+          "cost_burden": 0.6816,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -0.8601,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "DOGE/USD": {
+          "cost_burden": 0.6129,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": 0.8414,
+          "setup": null,
+          "spread_bps": 2.02,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999897
+        },
+        "ETH/USD": {
+          "cost_burden": 0.6448,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": 1.0627,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "LINK/USD": {
+          "cost_burden": 0.699,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -0.4997,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "SOL/USD": {
+          "cost_burden": 0.6453,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 2,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.0263,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "top_liquidity_usd": 999900
+        },
+        "UNI/USD": {
+          "cost_burden": 0.6316,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -1.137,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "USDT/USD": {
+          "cost_burden": 5.0675,
+          "data": "VALID",
+          "economic": "EXCLUDED",
+          "economic_failures": [
+            "cost_burden"
+          ],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "cost burden 5.07 above 1.00",
+            "no setup"
+          ],
+          "score": -5.6772,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        }
+      },
+      "origin": "NONE",
+      "persisting": 2,
+      "population_record_id": "d64ff309f6e3f666a2e9173b0dc4b41b1d58d2ad89ef6c9f90a33014bbe3c0df",
+      "qualifying": 2,
+      "quote_age_distribution": {
+        "future": 0,
+        "max_s": 2.0,
+        "median_s": 2.0,
+        "min_s": 2.0,
+        "missing": 0,
+        "n": 8,
+        "over_limit": 0
+      },
+      "rank_comparable": true,
+      "rankable": true,
+      "response_classes": {
+        "OK": 5
+      },
+      "result": "OPPORTUNITIES",
+      "scheduled_ns": "1796018380000000000",
+      "slot": 6,
+      "started_ns": "1796018380000000000",
+      "status": "COMPLETED",
+      "timing": {
+        "acquisition_span_s": 0.0,
+        "acquisition_started_ns": "1796018380000000000",
+        "information_cutoff_ns": "1796018380000000000",
+        "latency_ms": {
+          "max": 5.6,
+          "median": 0.1,
+          "min": 0.1
+        },
+        "requests": 5,
+        "scan_wall_s": 0.026
+      },
+      "top": [
+        {
+          "cost_burden": 0.5766,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 1,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.2434,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "symbol": "AVAX/USD",
+          "top_liquidity_usd": 999900
+        },
+        {
+          "cost_burden": 0.6453,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 2,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.0263,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "symbol": "SOL/USD",
+          "top_liquidity_usd": 999900
+        }
+      ],
+      "transitions": [],
+      "transport_events": []
+    },
+    {
+      "btc_reference": {
+        "batched_t_ns": "1796018438000000000",
+        "refresh_class": "OK",
+        "refreshed_t_ns": "1796018438000000000",
+        "used": "refreshed"
+      },
+      "btc_state": "VALID",
+      "coverage": {
+        "eligible": 8,
+        "fraction": 1.0,
+        "min_coverage": 0.5,
+        "rejected_future_observations": 0,
+        "valid": 8
+      },
+      "delay_s": 0.0,
+      "economic_constraints": {
+        "btc": {
+          "cost_bps": 52.0,
+          "cost_burden": 0.682,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "cost_burden": {
+          "lowest": "AVAX/USD",
+          "max": 5.068,
+          "median": 0.645,
+          "min": 0.577
+        },
+        "failing": {
+          "cost_burden": 1,
+          "liquidity": 0,
+          "spread": 0
+        },
+        "valid": 8
+      },
+      "economics": {
+        "actual_limits": "no pre-flight report supplied: actual paper limits not shown",
+        "caveats": [
+          "required move = favourable change of the bid from the scan bid; spread assumed unchanged",
+          "volatility is not expected favourable movement",
+          "a qualified candidate does not establish positive expectancy",
+          "minimum order size and increments ignored for hypothetical sizes",
+          "research reference capital ($3,000) is not the paper account balance or the adopted limits"
+        ],
+        "fee_per_leg": "1/400",
+        "kind": "ECONOMIC_LENS",
+        "rows": [
+          {
+            "cost_bps_roundtrip_scan": 52.000007,
+            "rank": 1,
+            "required_bid_move_bps": {
+              "scenario_100": {
+                "0": 52.2,
+                "1": 152.7,
+                "2": 253.2,
+                "3": 353.8
+              },
+              "scenario_1000": {
+                "0": 52.2,
+                "1": 62.3,
+                "2": 72.3,
+                "3": 82.4
+              },
+              "scenario_150": {
+                "0": 52.2,
+                "1": 119.2,
+                "2": 186.2,
+                "3": 253.2
+              },
+              "scenario_25": {
+                "0": 52.2,
+                "1": 454.3,
+                "2": 856.4,
+                "3": 1258.5
+              },
+              "scenario_300": {
+                "0": 52.2,
+                "1": 85.7,
+                "2": 119.2,
+                "3": 152.7
+              },
+              "scenario_3000": {
+                "0": 52.2,
+                "1": 55.5,
+                "2": 58.9,
+                "3": 62.3
+              },
+              "scenario_50": {
+                "0": 52.2,
+                "1": 253.2,
+                "2": 454.3,
+                "3": 655.3
+              },
+              "scenario_500": {
+                "0": 52.2,
+                "1": 72.3,
+                "2": 92.4,
+                "3": 112.5
+              }
+            },
+            "rv30_bps_for_scale_only": 90.187162,
+            "spread_bps": 2.000007,
+            "status": "RANKED",
+            "symbol": "AVAX/USD"
+          },
+          {
+            "cost_bps_roundtrip_scan": 51.999965,
+            "rank": 2,
+            "required_bid_move_bps": {
+              "scenario_100": {
+                "0": 52.2,
+                "1": 152.7,
+                "2": 253.2,
+                "3": 353.8
+              },
+              "scenario_1000": {
+                "0": 52.2,
+                "1": 62.3,
+                "2": 72.3,
+                "3": 82.4
+              },
+              "scenario_150": {
+                "0": 52.2,
+                "1": 119.2,
+                "2": 186.2,
+                "3": 253.2
+              },
+              "scenario_25": {
+                "0": 52.2,
+                "1": 454.3,
+                "2": 856.4,
+                "3": 1258.5
+              },
+              "scenario_300": {
+                "0": 52.2,
+                "1": 85.7,
+                "2": 119.2,
+                "3": 152.7
+              },
+              "scenario_3000": {
+                "0": 52.2,
+                "1": 55.5,
+                "2": 58.9,
+                "3": 62.3
+              },
+              "scenario_50": {
+                "0": 52.2,
+                "1": 253.2,
+                "2": 454.3,
+                "3": 655.3
+              },
+              "scenario_500": {
+                "0": 52.2,
+                "1": 72.3,
+                "2": 92.4,
+                "3": 112.5
+              }
+            },
+            "rv30_bps_for_scale_only": 80.58449,
+            "spread_bps": 1.999965,
+            "status": "RANKED",
+            "symbol": "SOL/USD"
+          }
+        ],
+        "selection": "requested",
+        "sizes_usd": {
+          "scenario_100": "100",
+          "scenario_1000": "1000",
+          "scenario_150": "150",
+          "scenario_25": "25",
+          "scenario_300": "300",
+          "scenario_3000": "3000",
+          "scenario_50": "50",
+          "scenario_500": "500"
+        },
+        "targets_usd": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "elapsed_s": 420.0,
+      "evidence": {
+        "result": "OPPORTUNITIES"
+      },
+      "information_cutoff_ns": "1796018440000000000",
+      "instruments": {
+        "AVAX/USD": {
+          "cost_burden": 0.5766,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 1,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.2434,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "top_liquidity_usd": 999900
+        },
+        "BTC/USD": {
+          "cost_burden": 0.6816,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -0.8601,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "DOGE/USD": {
+          "cost_burden": 0.6129,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": 0.8414,
+          "setup": null,
+          "spread_bps": 2.02,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999897
+        },
+        "ETH/USD": {
+          "cost_burden": 0.6448,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": 1.0627,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "LINK/USD": {
+          "cost_burden": 0.699,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -0.4997,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "SOL/USD": {
+          "cost_burden": 0.6453,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 2,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.0263,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "top_liquidity_usd": 999900
+        },
+        "UNI/USD": {
+          "cost_burden": 0.6316,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -1.137,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "USDT/USD": {
+          "cost_burden": 5.0675,
+          "data": "VALID",
+          "economic": "EXCLUDED",
+          "economic_failures": [
+            "cost_burden"
+          ],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "cost burden 5.07 above 1.00",
+            "no setup"
+          ],
+          "score": -5.6772,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        }
+      },
+      "origin": "NONE",
+      "persisting": 2,
+      "population_record_id": "d389f86d1b58eaa4db5fbd01f1de2784e55ead85506d57c0e56d54ce76c67fd5",
+      "qualifying": 2,
+      "quote_age_distribution": {
+        "future": 0,
+        "max_s": 2.0,
+        "median_s": 2.0,
+        "min_s": 2.0,
+        "missing": 0,
+        "n": 8,
+        "over_limit": 0
+      },
+      "rank_comparable": true,
+      "rankable": true,
+      "response_classes": {
+        "OK": 5
+      },
+      "result": "OPPORTUNITIES",
+      "scheduled_ns": "1796018440000000000",
+      "slot": 7,
+      "started_ns": "1796018440000000000",
+      "status": "COMPLETED",
+      "timing": {
+        "acquisition_span_s": 0.0,
+        "acquisition_started_ns": "1796018440000000000",
+        "information_cutoff_ns": "1796018440000000000",
+        "latency_ms": {
+          "max": 11.3,
+          "median": 0.1,
+          "min": 0.1
+        },
+        "requests": 5,
+        "scan_wall_s": 0.032
+      },
+      "top": [
+        {
+          "cost_burden": 0.5766,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 1,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.2434,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "symbol": "AVAX/USD",
+          "top_liquidity_usd": 999900
+        },
+        {
+          "cost_burden": 0.6453,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 2,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.0263,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "symbol": "SOL/USD",
+          "top_liquidity_usd": 999900
+        }
+      ],
+      "transitions": [],
+      "transport_events": []
+    },
+    {
+      "btc_reference": {
+        "batched_t_ns": "1796018498000000000",
+        "refresh_class": "OK",
+        "refreshed_t_ns": "1796018498000000000",
+        "used": "refreshed"
+      },
+      "btc_state": "VALID",
+      "coverage": {
+        "eligible": 8,
+        "fraction": 1.0,
+        "min_coverage": 0.5,
+        "rejected_future_observations": 0,
+        "valid": 8
+      },
+      "delay_s": 0.0,
+      "economic_constraints": {
+        "btc": {
+          "cost_bps": 52.0,
+          "cost_burden": 0.682,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "cost_burden": {
+          "lowest": "AVAX/USD",
+          "max": 5.068,
+          "median": 0.645,
+          "min": 0.577
+        },
+        "failing": {
+          "cost_burden": 1,
+          "liquidity": 0,
+          "spread": 0
+        },
+        "valid": 8
+      },
+      "economics": {
+        "actual_limits": "no pre-flight report supplied: actual paper limits not shown",
+        "caveats": [
+          "required move = favourable change of the bid from the scan bid; spread assumed unchanged",
+          "volatility is not expected favourable movement",
+          "a qualified candidate does not establish positive expectancy",
+          "minimum order size and increments ignored for hypothetical sizes",
+          "research reference capital ($3,000) is not the paper account balance or the adopted limits"
+        ],
+        "fee_per_leg": "1/400",
+        "kind": "ECONOMIC_LENS",
+        "rows": [
+          {
+            "cost_bps_roundtrip_scan": 52.000007,
+            "rank": 1,
+            "required_bid_move_bps": {
+              "scenario_100": {
+                "0": 52.2,
+                "1": 152.7,
+                "2": 253.2,
+                "3": 353.8
+              },
+              "scenario_1000": {
+                "0": 52.2,
+                "1": 62.3,
+                "2": 72.3,
+                "3": 82.4
+              },
+              "scenario_150": {
+                "0": 52.2,
+                "1": 119.2,
+                "2": 186.2,
+                "3": 253.2
+              },
+              "scenario_25": {
+                "0": 52.2,
+                "1": 454.3,
+                "2": 856.4,
+                "3": 1258.5
+              },
+              "scenario_300": {
+                "0": 52.2,
+                "1": 85.7,
+                "2": 119.2,
+                "3": 152.7
+              },
+              "scenario_3000": {
+                "0": 52.2,
+                "1": 55.5,
+                "2": 58.9,
+                "3": 62.3
+              },
+              "scenario_50": {
+                "0": 52.2,
+                "1": 253.2,
+                "2": 454.3,
+                "3": 655.3
+              },
+              "scenario_500": {
+                "0": 52.2,
+                "1": 72.3,
+                "2": 92.4,
+                "3": 112.5
+              }
+            },
+            "rv30_bps_for_scale_only": 90.187162,
+            "spread_bps": 2.000007,
+            "status": "RANKED",
+            "symbol": "AVAX/USD"
+          },
+          {
+            "cost_bps_roundtrip_scan": 51.999965,
+            "rank": 2,
+            "required_bid_move_bps": {
+              "scenario_100": {
+                "0": 52.2,
+                "1": 152.7,
+                "2": 253.2,
+                "3": 353.8
+              },
+              "scenario_1000": {
+                "0": 52.2,
+                "1": 62.3,
+                "2": 72.3,
+                "3": 82.4
+              },
+              "scenario_150": {
+                "0": 52.2,
+                "1": 119.2,
+                "2": 186.2,
+                "3": 253.2
+              },
+              "scenario_25": {
+                "0": 52.2,
+                "1": 454.3,
+                "2": 856.4,
+                "3": 1258.5
+              },
+              "scenario_300": {
+                "0": 52.2,
+                "1": 85.7,
+                "2": 119.2,
+                "3": 152.7
+              },
+              "scenario_3000": {
+                "0": 52.2,
+                "1": 55.5,
+                "2": 58.9,
+                "3": 62.3
+              },
+              "scenario_50": {
+                "0": 52.2,
+                "1": 253.2,
+                "2": 454.3,
+                "3": 655.3
+              },
+              "scenario_500": {
+                "0": 52.2,
+                "1": 72.3,
+                "2": 92.4,
+                "3": 112.5
+              }
+            },
+            "rv30_bps_for_scale_only": 80.58449,
+            "spread_bps": 1.999965,
+            "status": "RANKED",
+            "symbol": "SOL/USD"
+          }
+        ],
+        "selection": "requested",
+        "sizes_usd": {
+          "scenario_100": "100",
+          "scenario_1000": "1000",
+          "scenario_150": "150",
+          "scenario_25": "25",
+          "scenario_300": "300",
+          "scenario_3000": "3000",
+          "scenario_50": "50",
+          "scenario_500": "500"
+        },
+        "targets_usd": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "elapsed_s": 480.0,
+      "evidence": {
+        "result": "OPPORTUNITIES"
+      },
+      "information_cutoff_ns": "1796018500000000000",
+      "instruments": {
+        "AVAX/USD": {
+          "cost_burden": 0.5766,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 1,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.2434,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "top_liquidity_usd": 999900
+        },
+        "BTC/USD": {
+          "cost_burden": 0.6816,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -0.8601,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "DOGE/USD": {
+          "cost_burden": 0.6129,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": 0.8414,
+          "setup": null,
+          "spread_bps": 2.02,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999897
+        },
+        "ETH/USD": {
+          "cost_burden": 0.6448,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": 1.0627,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "LINK/USD": {
+          "cost_burden": 0.699,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -0.4997,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "SOL/USD": {
+          "cost_burden": 0.6453,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 2,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.0263,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "top_liquidity_usd": 999900
+        },
+        "UNI/USD": {
+          "cost_burden": 0.6316,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -1.137,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "USDT/USD": {
+          "cost_burden": 5.0675,
+          "data": "VALID",
+          "economic": "EXCLUDED",
+          "economic_failures": [
+            "cost_burden"
+          ],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "cost burden 5.07 above 1.00",
+            "no setup"
+          ],
+          "score": -5.6772,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        }
+      },
+      "origin": "NONE",
+      "persisting": 2,
+      "population_record_id": "e806c4ff9925b9601caa34fa71edeaec4cf247a284f3afe2ff290c4519262e5b",
+      "qualifying": 2,
+      "quote_age_distribution": {
+        "future": 0,
+        "max_s": 2.0,
+        "median_s": 2.0,
+        "min_s": 2.0,
+        "missing": 0,
+        "n": 8,
+        "over_limit": 0
+      },
+      "rank_comparable": true,
+      "rankable": true,
+      "response_classes": {
+        "OK": 5
+      },
+      "result": "OPPORTUNITIES",
+      "scheduled_ns": "1796018500000000000",
+      "slot": 8,
+      "started_ns": "1796018500000000000",
+      "status": "COMPLETED",
+      "timing": {
+        "acquisition_span_s": 0.0,
+        "acquisition_started_ns": "1796018500000000000",
+        "information_cutoff_ns": "1796018500000000000",
+        "latency_ms": {
+          "max": 5.2,
+          "median": 0.1,
+          "min": 0.1
+        },
+        "requests": 5,
+        "scan_wall_s": 0.026
+      },
+      "top": [
+        {
+          "cost_burden": 0.5766,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 1,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.2434,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "symbol": "AVAX/USD",
+          "top_liquidity_usd": 999900
+        },
+        {
+          "cost_burden": 0.6453,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 2,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.0263,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "symbol": "SOL/USD",
+          "top_liquidity_usd": 999900
+        }
+      ],
+      "transitions": [],
+      "transport_events": []
+    },
+    {
+      "btc_reference": {
+        "batched_t_ns": "1796018558000000000",
+        "refresh_class": "OK",
+        "refreshed_t_ns": "1796018558000000000",
+        "used": "refreshed"
+      },
+      "btc_state": "VALID",
+      "coverage": {
+        "eligible": 8,
+        "fraction": 1.0,
+        "min_coverage": 0.5,
+        "rejected_future_observations": 0,
+        "valid": 8
+      },
+      "delay_s": 0.0,
+      "economic_constraints": {
+        "btc": {
+          "cost_bps": 52.0,
+          "cost_burden": 0.682,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "cost_burden": {
+          "lowest": "AVAX/USD",
+          "max": 5.068,
+          "median": 0.645,
+          "min": 0.577
+        },
+        "failing": {
+          "cost_burden": 1,
+          "liquidity": 0,
+          "spread": 0
+        },
+        "valid": 8
+      },
+      "economics": {
+        "actual_limits": "no pre-flight report supplied: actual paper limits not shown",
+        "caveats": [
+          "required move = favourable change of the bid from the scan bid; spread assumed unchanged",
+          "volatility is not expected favourable movement",
+          "a qualified candidate does not establish positive expectancy",
+          "minimum order size and increments ignored for hypothetical sizes",
+          "research reference capital ($3,000) is not the paper account balance or the adopted limits"
+        ],
+        "fee_per_leg": "1/400",
+        "kind": "ECONOMIC_LENS",
+        "rows": [
+          {
+            "cost_bps_roundtrip_scan": 52.000007,
+            "rank": 1,
+            "required_bid_move_bps": {
+              "scenario_100": {
+                "0": 52.2,
+                "1": 152.7,
+                "2": 253.2,
+                "3": 353.8
+              },
+              "scenario_1000": {
+                "0": 52.2,
+                "1": 62.3,
+                "2": 72.3,
+                "3": 82.4
+              },
+              "scenario_150": {
+                "0": 52.2,
+                "1": 119.2,
+                "2": 186.2,
+                "3": 253.2
+              },
+              "scenario_25": {
+                "0": 52.2,
+                "1": 454.3,
+                "2": 856.4,
+                "3": 1258.5
+              },
+              "scenario_300": {
+                "0": 52.2,
+                "1": 85.7,
+                "2": 119.2,
+                "3": 152.7
+              },
+              "scenario_3000": {
+                "0": 52.2,
+                "1": 55.5,
+                "2": 58.9,
+                "3": 62.3
+              },
+              "scenario_50": {
+                "0": 52.2,
+                "1": 253.2,
+                "2": 454.3,
+                "3": 655.3
+              },
+              "scenario_500": {
+                "0": 52.2,
+                "1": 72.3,
+                "2": 92.4,
+                "3": 112.5
+              }
+            },
+            "rv30_bps_for_scale_only": 90.187162,
+            "spread_bps": 2.000007,
+            "status": "RANKED",
+            "symbol": "AVAX/USD"
+          },
+          {
+            "cost_bps_roundtrip_scan": 51.999965,
+            "rank": 2,
+            "required_bid_move_bps": {
+              "scenario_100": {
+                "0": 52.2,
+                "1": 152.7,
+                "2": 253.2,
+                "3": 353.8
+              },
+              "scenario_1000": {
+                "0": 52.2,
+                "1": 62.3,
+                "2": 72.3,
+                "3": 82.4
+              },
+              "scenario_150": {
+                "0": 52.2,
+                "1": 119.2,
+                "2": 186.2,
+                "3": 253.2
+              },
+              "scenario_25": {
+                "0": 52.2,
+                "1": 454.3,
+                "2": 856.4,
+                "3": 1258.5
+              },
+              "scenario_300": {
+                "0": 52.2,
+                "1": 85.7,
+                "2": 119.2,
+                "3": 152.7
+              },
+              "scenario_3000": {
+                "0": 52.2,
+                "1": 55.5,
+                "2": 58.9,
+                "3": 62.3
+              },
+              "scenario_50": {
+                "0": 52.2,
+                "1": 253.2,
+                "2": 454.3,
+                "3": 655.3
+              },
+              "scenario_500": {
+                "0": 52.2,
+                "1": 72.3,
+                "2": 92.4,
+                "3": 112.5
+              }
+            },
+            "rv30_bps_for_scale_only": 80.58449,
+            "spread_bps": 1.999965,
+            "status": "RANKED",
+            "symbol": "SOL/USD"
+          }
+        ],
+        "selection": "requested",
+        "sizes_usd": {
+          "scenario_100": "100",
+          "scenario_1000": "1000",
+          "scenario_150": "150",
+          "scenario_25": "25",
+          "scenario_300": "300",
+          "scenario_3000": "3000",
+          "scenario_50": "50",
+          "scenario_500": "500"
+        },
+        "targets_usd": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "elapsed_s": 540.0,
+      "evidence": {
+        "result": "OPPORTUNITIES"
+      },
+      "information_cutoff_ns": "1796018560000000000",
+      "instruments": {
+        "AVAX/USD": {
+          "cost_burden": 0.5766,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 1,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.2434,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "top_liquidity_usd": 999900
+        },
+        "BTC/USD": {
+          "cost_burden": 0.6816,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -0.8601,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "DOGE/USD": {
+          "cost_burden": 0.6129,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": 0.8414,
+          "setup": null,
+          "spread_bps": 2.02,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999897
+        },
+        "ETH/USD": {
+          "cost_burden": 0.6448,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": 1.0627,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "LINK/USD": {
+          "cost_burden": 0.699,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -0.4997,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "SOL/USD": {
+          "cost_burden": 0.6453,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 2,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.0263,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "top_liquidity_usd": 999900
+        },
+        "UNI/USD": {
+          "cost_burden": 0.6316,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -1.137,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "USDT/USD": {
+          "cost_burden": 5.0675,
+          "data": "VALID",
+          "economic": "EXCLUDED",
+          "economic_failures": [
+            "cost_burden"
+          ],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "cost burden 5.07 above 1.00",
+            "no setup"
+          ],
+          "score": -5.6772,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        }
+      },
+      "origin": "NONE",
+      "persisting": 2,
+      "population_record_id": "383b8addf44e06af682fef491c677a963575b377ceba6848305ae3d4eadd8580",
+      "qualifying": 2,
+      "quote_age_distribution": {
+        "future": 0,
+        "max_s": 2.0,
+        "median_s": 2.0,
+        "min_s": 2.0,
+        "missing": 0,
+        "n": 8,
+        "over_limit": 0
+      },
+      "rank_comparable": true,
+      "rankable": true,
+      "response_classes": {
+        "OK": 5
+      },
+      "result": "OPPORTUNITIES",
+      "scheduled_ns": "1796018560000000000",
+      "slot": 9,
+      "started_ns": "1796018560000000000",
+      "status": "COMPLETED",
+      "timing": {
+        "acquisition_span_s": 0.0,
+        "acquisition_started_ns": "1796018560000000000",
+        "information_cutoff_ns": "1796018560000000000",
+        "latency_ms": {
+          "max": 5.0,
+          "median": 0.1,
+          "min": 0.0
+        },
+        "requests": 5,
+        "scan_wall_s": 0.025
+      },
+      "top": [
+        {
+          "cost_burden": 0.5766,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 1,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.2434,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "symbol": "AVAX/USD",
+          "top_liquidity_usd": 999900
+        },
+        {
+          "cost_burden": 0.6453,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 2,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.0263,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "symbol": "SOL/USD",
+          "top_liquidity_usd": 999900
+        }
+      ],
+      "transitions": [],
+      "transport_events": []
+    },
+    {
+      "btc_reference": {
+        "batched_t_ns": "1796018618000000000",
+        "refresh_class": "OK",
+        "refreshed_t_ns": "1796018618000000000",
+        "used": "refreshed"
+      },
+      "btc_state": "VALID",
+      "coverage": {
+        "eligible": 8,
+        "fraction": 1.0,
+        "min_coverage": 0.5,
+        "rejected_future_observations": 0,
+        "valid": 8
+      },
+      "delay_s": 0.0,
+      "economic_constraints": {
+        "btc": {
+          "cost_bps": 52.0,
+          "cost_burden": 0.682,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "cost_burden": {
+          "lowest": "AVAX/USD",
+          "max": 5.068,
+          "median": 0.645,
+          "min": 0.577
+        },
+        "failing": {
+          "cost_burden": 1,
+          "liquidity": 0,
+          "spread": 0
+        },
+        "valid": 8
+      },
+      "economics": {
+        "actual_limits": "no pre-flight report supplied: actual paper limits not shown",
+        "caveats": [
+          "required move = favourable change of the bid from the scan bid; spread assumed unchanged",
+          "volatility is not expected favourable movement",
+          "a qualified candidate does not establish positive expectancy",
+          "minimum order size and increments ignored for hypothetical sizes",
+          "research reference capital ($3,000) is not the paper account balance or the adopted limits"
+        ],
+        "fee_per_leg": "1/400",
+        "kind": "ECONOMIC_LENS",
+        "rows": [
+          {
+            "cost_bps_roundtrip_scan": 52.000007,
+            "rank": 1,
+            "required_bid_move_bps": {
+              "scenario_100": {
+                "0": 52.2,
+                "1": 152.7,
+                "2": 253.2,
+                "3": 353.8
+              },
+              "scenario_1000": {
+                "0": 52.2,
+                "1": 62.3,
+                "2": 72.3,
+                "3": 82.4
+              },
+              "scenario_150": {
+                "0": 52.2,
+                "1": 119.2,
+                "2": 186.2,
+                "3": 253.2
+              },
+              "scenario_25": {
+                "0": 52.2,
+                "1": 454.3,
+                "2": 856.4,
+                "3": 1258.5
+              },
+              "scenario_300": {
+                "0": 52.2,
+                "1": 85.7,
+                "2": 119.2,
+                "3": 152.7
+              },
+              "scenario_3000": {
+                "0": 52.2,
+                "1": 55.5,
+                "2": 58.9,
+                "3": 62.3
+              },
+              "scenario_50": {
+                "0": 52.2,
+                "1": 253.2,
+                "2": 454.3,
+                "3": 655.3
+              },
+              "scenario_500": {
+                "0": 52.2,
+                "1": 72.3,
+                "2": 92.4,
+                "3": 112.5
+              }
+            },
+            "rv30_bps_for_scale_only": 90.187162,
+            "spread_bps": 2.000007,
+            "status": "RANKED",
+            "symbol": "AVAX/USD"
+          },
+          {
+            "cost_bps_roundtrip_scan": 51.999965,
+            "rank": 2,
+            "required_bid_move_bps": {
+              "scenario_100": {
+                "0": 52.2,
+                "1": 152.7,
+                "2": 253.2,
+                "3": 353.8
+              },
+              "scenario_1000": {
+                "0": 52.2,
+                "1": 62.3,
+                "2": 72.3,
+                "3": 82.4
+              },
+              "scenario_150": {
+                "0": 52.2,
+                "1": 119.2,
+                "2": 186.2,
+                "3": 253.2
+              },
+              "scenario_25": {
+                "0": 52.2,
+                "1": 454.3,
+                "2": 856.4,
+                "3": 1258.5
+              },
+              "scenario_300": {
+                "0": 52.2,
+                "1": 85.7,
+                "2": 119.2,
+                "3": 152.7
+              },
+              "scenario_3000": {
+                "0": 52.2,
+                "1": 55.5,
+                "2": 58.9,
+                "3": 62.3
+              },
+              "scenario_50": {
+                "0": 52.2,
+                "1": 253.2,
+                "2": 454.3,
+                "3": 655.3
+              },
+              "scenario_500": {
+                "0": 52.2,
+                "1": 72.3,
+                "2": 92.4,
+                "3": 112.5
+              }
+            },
+            "rv30_bps_for_scale_only": 80.58449,
+            "spread_bps": 1.999965,
+            "status": "RANKED",
+            "symbol": "SOL/USD"
+          }
+        ],
+        "selection": "requested",
+        "sizes_usd": {
+          "scenario_100": "100",
+          "scenario_1000": "1000",
+          "scenario_150": "150",
+          "scenario_25": "25",
+          "scenario_300": "300",
+          "scenario_3000": "3000",
+          "scenario_50": "50",
+          "scenario_500": "500"
+        },
+        "targets_usd": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "elapsed_s": 600.0,
+      "evidence": {
+        "result": "OPPORTUNITIES"
+      },
+      "information_cutoff_ns": "1796018620000000000",
+      "instruments": {
+        "AVAX/USD": {
+          "cost_burden": 0.5766,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 1,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.2434,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "top_liquidity_usd": 999900
+        },
+        "BTC/USD": {
+          "cost_burden": 0.6816,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -0.8601,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "DOGE/USD": {
+          "cost_burden": 0.6129,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": 0.8414,
+          "setup": null,
+          "spread_bps": 2.02,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999897
+        },
+        "ETH/USD": {
+          "cost_burden": 0.6448,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": 1.0627,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "LINK/USD": {
+          "cost_burden": 0.699,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -0.4997,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "SOL/USD": {
+          "cost_burden": 0.6453,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 2,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.0263,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "top_liquidity_usd": 999900
+        },
+        "UNI/USD": {
+          "cost_burden": 0.6316,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "no setup"
+          ],
+          "score": -1.137,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        },
+        "USDT/USD": {
+          "cost_burden": 5.0675,
+          "data": "VALID",
+          "economic": "EXCLUDED",
+          "economic_failures": [
+            "cost_burden"
+          ],
+          "quote_age_s": 2.0,
+          "rank": null,
+          "ranked": false,
+          "reasons": [
+            "cost burden 5.07 above 1.00",
+            "no setup"
+          ],
+          "score": -5.6772,
+          "setup": null,
+          "spread_bps": 2.0,
+          "status": "EXCLUDED",
+          "top_liquidity_usd": 999900
+        }
+      },
+      "origin": "NONE",
+      "persisting": 2,
+      "population_record_id": "a578d1864cb78e9b3944dadebbed63a61ed620e714576aff37e914f61cd05ea3",
+      "qualifying": 2,
+      "quote_age_distribution": {
+        "future": 0,
+        "max_s": 2.0,
+        "median_s": 2.0,
+        "min_s": 2.0,
+        "missing": 0,
+        "n": 8,
+        "over_limit": 0
+      },
+      "rank_comparable": true,
+      "rankable": true,
+      "response_classes": {
+        "OK": 5
+      },
+      "result": "OPPORTUNITIES",
+      "scheduled_ns": "1796018620000000000",
+      "slot": 10,
+      "started_ns": "1796018620000000000",
+      "status": "COMPLETED",
+      "timing": {
+        "acquisition_span_s": 0.0,
+        "acquisition_started_ns": "1796018620000000000",
+        "information_cutoff_ns": "1796018620000000000",
+        "latency_ms": {
+          "max": 5.0,
+          "median": 0.1,
+          "min": 0.0
+        },
+        "requests": 5,
+        "scan_wall_s": 0.025
+      },
+      "top": [
+        {
+          "cost_burden": 0.5766,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 1,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.2434,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "symbol": "AVAX/USD",
+          "top_liquidity_usd": 999900
+        },
+        {
+          "cost_burden": 0.6453,
+          "data": "VALID",
+          "economic": "ELIGIBLE",
+          "economic_failures": [],
+          "quote_age_s": 2.0,
+          "rank": 2,
+          "ranked": true,
+          "reasons": [],
+          "score": 3.0263,
+          "setup": [
+            "MOMENTUM"
+          ],
+          "spread_bps": 2.0,
+          "status": "RANKED",
+          "symbol": "SOL/USD",
+          "top_liquidity_usd": 999900
+        }
+      ],
+      "transitions": [],
+      "transport_events": []
+    }
+  ],
+  "source": "OFFLINE_FIXTURE (scripted synthetic market)",
+  "started_utc": "2026-11-30T05:53:40Z",
+  "unique_qualifying_instruments": [
+    "AVAX/USD",
+    "SOL/USD"
+  ],
+  "valid_snapshots": 11,
+  "version": "sl_pt_001i-observe-1"
+}

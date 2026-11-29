@@ -241,13 +241,20 @@ TRANSIENT = ("RATE_LIMITED", "SERVER_ERROR", "UNREACHABLE", "TRANSPORT_UNCERTAIN
 
 class PoliteTransport:
     """Wraps a ReadOnlyTransport (GET only, unchanged guard). Transient failures are retried at most `max_retries`
-    times with bounded waits: Retry-After when given, else X-RateLimit-Reset, else 2 s then 4 s; never past the
-    session deadline and never more than `max_wait_s` per wait. When X-RateLimit-Remaining falls to `reserve` or
-    below, it waits for the reset before the next request. Every retry and wait is recorded in `events`."""
+    times. A required wait (Retry-After when given, else X-RateLimit-Reset, else 2 s then 4 s) is honoured IN FULL or
+    not at all: when it exceeds `max_wait_s` or the time left before the deadline, the request is NOT retried
+    (I6-G01; a wait is never truncated and followed by a premature request). The deadline is checked BEFORE every
+    network operation, and a request's socket timeout never reaches past it (I6-G02). A request that is not sent is
+    recorded as a NOT_SENT_* response record; nothing is silently dropped. When X-RateLimit-Remaining falls to
+    `reserve` or below, the next request waits for the reset, under the same rule. Every decision is in `events`."""
 
-    def __init__(self, inner, clock, sleeper, deadline_ns=None, max_retries=2, max_wait_s=30, reserve=3):
+    NOT_SENT_DEADLINE = "NOT_SENT_DEADLINE"
+    NOT_SENT_WAIT = "NOT_SENT_REQUIRED_WAIT_EXCEEDS_ALLOWANCE"
+
+    def __init__(self, inner, clock, sleeper, deadline_ns=None, max_retries=2, max_wait_s=30, reserve=3, min_request_s=1.0):
         self.inner, self.clock, self.sleep = inner, clock, sleeper
         self.deadline_ns, self.max_retries, self.max_wait_s, self.reserve = deadline_ns, max_retries, max_wait_s, reserve
+        self.min_request_s, self.base_timeout = min_request_s, getattr(inner, "timeout", None)
         self.events, self._reset_at = [], None
 
     @property
@@ -261,13 +268,28 @@ class PoliteTransport:
     def _remaining_s(self):
         return None if self.deadline_ns is None else (self.deadline_ns - self.clock()) / 1e9
 
-    def _wait(self, seconds, why):
+    def _fits(self, wait_s):
+        """A wait is allowed only if it is within max_wait_s AND leaves at least min_request_s before the deadline."""
         rem = self._remaining_s()
-        w = max(0.0, min(float(seconds), self.max_wait_s, rem if rem is not None else self.max_wait_s))
-        self.events.append({"wait_s": round(w, 3), "why": why})
-        if w > 0:
-            self.sleep(w)
-        return w
+        return wait_s <= self.max_wait_s and (rem is None or wait_s + self.min_request_s <= rem)
+
+    def _not_sent(self, url, cls, why):
+        self.events.append({"action": cls, "why": why, "url": url})
+        r = Response(url=url, cls=cls, error=why)
+        self.inner.responses.append(r.record())
+        return r
+
+    def _send(self, url, headers):
+        rem = self._remaining_s()                                   # I6-G02: checked before EVERY network operation
+        if rem is not None and rem < self.min_request_s:
+            return self._not_sent(url, self.NOT_SENT_DEADLINE, f"{max(rem, 0):.3f} s left before the deadline")
+        if rem is not None and self.base_timeout is not None:
+            self.inner.timeout = max(0.5, min(self.base_timeout, rem))   # the request cannot outlive the deadline
+        try:
+            return self.inner.get(url, headers)
+        finally:
+            if self.base_timeout is not None:
+                self.inner.timeout = self.base_timeout
 
     def _note_limits(self, r):
         h = r.headers or {}
@@ -280,24 +302,35 @@ class PoliteTransport:
 
     def get(self, url, headers=None):
         if self._reset_at:
-            self._wait(self._reset_at - self.clock() / 1e9 + 0.5, "rate-limit reserve reached; waiting for reset")
+            need = max(0.0, self._reset_at - self.clock() / 1e9 + 0.5)
+            if not self._fits(need):
+                return self._not_sent(url, self.NOT_SENT_WAIT, f"rate-limit reserve reached; reset needs {need:.1f} s")
+            self.events.append({"wait_s": round(need, 3), "why": "rate-limit reserve reached; waiting for reset"})
+            if need > 0:
+                self.sleep(need)
             self._reset_at = None
         backoff = (2, 4, 8)
         for k in range(self.max_retries + 1):
-            r = self.inner.get(url, headers)
+            r = self._send(url, headers)
+            if r.cls.startswith("NOT_SENT"):
+                return r
             self._note_limits(r)
             if r.cls not in TRANSIENT or k == self.max_retries:
-                return r
-            rem = self._remaining_s()
-            if rem is not None and rem <= 1:
                 return r
             h = r.headers or {}
             ra = h.get("retry-after")
             if ra and str(ra).strip().isdigit():
-                wait, why = int(ra), f"{r.cls}: Retry-After {ra}"
+                wait, why = float(int(ra)), f"{r.cls}: Retry-After {ra}"
             elif r.cls == "RATE_LIMITED" and h.get("x-ratelimit-reset", "").isdigit():
-                wait, why = int(h["x-ratelimit-reset"]) - self.clock() / 1e9 + 0.5, f"{r.cls}: until X-RateLimit-Reset"
+                wait, why = max(0.0, int(h["x-ratelimit-reset"]) - self.clock() / 1e9 + 0.5), f"{r.cls}: until X-RateLimit-Reset"
             else:
-                wait, why = backoff[k], f"{r.cls}: backoff"
-            self._wait(wait, why)
+                wait, why = float(backoff[k]), f"{r.cls}: backoff"
+            if not self._fits(wait):                                # I6-G01: never truncate, never retry early
+                self.events.append({"action": "NOT_RETRIED", "required_wait_s": round(wait, 3), "why": why,
+                                    "remaining_s": None if self._remaining_s() is None else round(self._remaining_s(), 3),
+                                    "max_wait_s": self.max_wait_s, "url": url})
+                return r
+            self.events.append({"wait_s": round(wait, 3), "why": why})
+            if wait > 0:
+                self.sleep(wait)
         return r

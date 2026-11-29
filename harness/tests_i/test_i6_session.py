@@ -232,7 +232,8 @@ class Polite(unittest.TestCase):
         p, clk, calls = self.mk([("RATE_LIMITED", {"retry-after": "999"}), ("OK", {})])
         p.deadline_ns = clk() + 10 * NS
         p.get("u")
-        self.assertLessEqual(sum(e["wait_s"] for e in p.events), 10)
+        self.assertLessEqual(sum(e.get("wait_s", 0) for e in p.events), 10)
+        self.assertEqual(len(calls), 1)        # I6-G01 (Strike I-7): no truncated wait followed by an early retry
 
 
 if __name__ == "__main__":

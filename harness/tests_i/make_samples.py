@@ -119,3 +119,43 @@ dump("sample_mode_a_FAKE_ALPACA.json", res_)
 with open(os.path.join(out, "sample_terminal_mode_a_FAKE_ALPACA.txt"), "w", newline="\n") as f:
     f.write("\n".join(lines_) + "\n")
 print("fake alpaca mode A:", res_["milestone"], res_["closure"]["exposure_state"])
+
+# Strike I-7: a ten-minute observation grid over a SCRIPTED SYNTHETIC market (one fixture per grid point;
+# SOL/USD spread widened at slot 2, ETH/USD quote stale at slot 3). Illustrates the record only.
+from sl_pt_001i import observe as OB
+NOW = int(fx["now_ns"]); fxs = {}
+for k in range(11):
+    fxs.update(PF.build(now=NOW + k * 60 * NS)["fixtures"])
+qk = [k for k in fxs if "/latest/quotes?symbols=" in k]
+base = {s: dict(q) for k in qk for s, q in fxs[k]["json"]["quotes"].items()}
+clock = {"t": NOW}
+
+
+def market(t):
+    k = (t - NOW) // (60 * NS)
+    for key in qk:
+        for s, q in fxs[key]["json"]["quotes"].items():
+            q.update(base[s]); q["t"] = PF.iso(t - 2 * NS)
+            mid = (q["bp"] + q["ap"]) / 2
+            if s == "SOL/USD" and k == 1:
+                q["bp"], q["ap"] = mid * 0.996, mid * 1.004
+            if s == "ETH/USD" and k == 2:
+                q["t"] = PF.iso(t - 60 * NS)
+
+
+def sleep(s):
+    clock["t"] += int(s * NS); market(clock["t"])
+
+
+market(NOW)
+t = ReadOnlyTransport({"APCA-API-KEY-ID": "OFFLINE-DUMMY-KEY", "APCA-API-SECRET-KEY": "OFFLINE-DUMMY-SECRET"},
+                      connection_factory=fixture_factory(fxs, []))
+shown = []
+osumm, osnaps = OB.run_observation(t, lambda: clock["t"], sleep, say=lambda x: None,
+                                   on_snapshot=lambda k, r, s_, sn, txt: shown.append(txt),
+                                   source="OFFLINE_FIXTURE (scripted synthetic market)")
+osumm["source"] = "OFFLINE_FIXTURE (scripted synthetic market)"
+dump("sample_observation_session_report_FIXTURE.json", osumm)
+with open(os.path.join(out, "sample_observation_display_FIXTURE.txt"), "w", newline="\n") as f:
+    f.write("\n".join(shown) + "\n")
+print("observation sample:", osumm["completed_observations"], "slots,", len(osumm["entries_into_qualifying"]), "entries")

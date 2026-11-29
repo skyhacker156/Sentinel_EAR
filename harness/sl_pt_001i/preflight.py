@@ -199,6 +199,15 @@ def _fetch_bars(t, symbols, start, end):
             return {"bars": {}}                     # no token key -> INCOMPLETE_TOKEN_MISSING, never COMPLETE
         return AQ.bars_from_alpaca(r.body)
     res = AQ.fetch_paginated(page, req["url"])
+    # Alpaca's `end` is INCLUSIVE, so it can return a bar stamped exactly at `end` (forming, or complete but outside
+    # the half-open grid [start, end)). It is set aside here, for scan AND outcomes alike, never counted as invalid.
+    res["boundary_set_aside"] = 0
+    for s in symbols:
+        bs = res["bars"].get(s)
+        if bs:
+            keep = [b for b in bs if b["t_ns"] + 60 * NS <= end]
+            res["boundary_set_aside"] += len(bs) - len(keep)
+            res["bars"][s] = keep
     return res, ("FETCH_FAILED:" + failure["cls"]) if failure else res["pagination"]
 
 
@@ -245,13 +254,8 @@ def run_scan(t, now_ns, minutes=300, batch=50, clock=None):
     bars_by, quotes, acq, forming = {}, {}, [], 0
     for i in range(0, len(elig), batch):
         chunk = elig[i:i + batch]
-        res, pag = _fetch_bars(t, chunk, start, end)
-        for s in chunk:                                       # a candle still forming when acquisition began (t >= end)
-            bs = res["bars"].get(s, [])                       # is set aside, not counted as complete or invalid
-            keep = [b for b in bs if b["t_ns"] + 60 * NS <= end]
-            forming += len(bs) - len(keep)
-            if s in res["bars"]:
-                res["bars"][s] = keep
+        res, pag = _fetch_bars(t, chunk, start, end)        # a candle forming at acquisition (t >= end) is set aside
+        forming += res["boundary_set_aside"]
         comp = AQ.completeness(res["bars"], chunk, start, end, conflicts=res["conflicts"])
         qr = t.get(DATA + "/latest/quotes?symbols=" + ",".join(urlq(s, safe="") for s in chunk))
         qs = _quotes(qr.body) if qr.cls == "OK" else {}
@@ -333,6 +337,9 @@ def attribute(rep):
     qa = rep.get("quote_age_distribution") or {}
     acq = rep.get("acquisition") or []
     incomplete = [a["pagination"] for a in acq if a.get("pagination") != "COMPLETE"]
+    held = {k: v for k, v in bad.items() if k.startswith("NOT_SENT")}
+    if held:                                         # Sentinel's own deadline / required-wait rule held requests back
+        return "ACQUISITION_BOUND_REACHED", {"not_sent": held, "other_non_ok": {k: v for k, v in bad.items() if k not in held}}
     if res == "ACQUISITION_FAILED" or incomplete or bad:
         return "ALPACA_CONNECTIVITY_OR_API", {"non_ok_responses": bad, "incomplete_pagination": incomplete}
     if qa.get("future") or (rep.get("clock_skew") or {}).get("status") == "CLOCK_SKEW_SUSPECTED":
@@ -402,6 +409,9 @@ def run_session(inner, clock, sleeper, max_attempts=5, interval_s=60, max_durati
 def run_outcomes(t, now_ns, scan_report, batch=50):
     """Forward outcomes at 5/15/30 min for EVERY member with a reference price (rejected members included), from bars
     fetched after the fact. Only bars completed by now are used; immature horizons stay PENDING."""
+    if not scan_report.get("population_record"):         # e.g. an observation slot whose acquisition failed
+        return {"kind": "OUTCOME_OBSERVATION", "result": "NO_POPULATION_RECORD",
+                "why": f"the scan report has no population record (result {scan_report.get('result')})"}
     pop = scan_report["population_record"]
     obs = int(pop["observed_ns"]); start = obs // (60 * NS) * 60 * NS
     dl = int(scan_report.get("longitudinal_record", {}).get("decision_deadline_ns", obs))
@@ -418,7 +428,8 @@ def run_outcomes(t, now_ns, scan_report, batch=50):
         for s in chunk:
             if pag == "COMPLETE" and comp[s]["status"] in ("COMPLETE", "PARTIAL"):
                 bars[s] = [(b["t_ns"], b["o"], b["h"], b["l"], b["c"], b["v"]) for b in res["bars"].get(s, [])]
-        acq.append({"symbols": chunk, "pagination": pag, "completeness": {s: comp[s]["status"] for s in chunk}})
+        acq.append({"symbols": chunk, "pagination": pag, "boundary_bars_set_aside": res["boundary_set_aside"],
+                    "completeness": {s: comp[s]["status"] for s in chunk}})
     feed = ReplayFeed(bars); feed.advance(now_ns)
     return {"version": VERSION, "kind": "OUTCOME_OBSERVATION", "observed_utc": _iso(now_ns),
             "parent_record_id": pop["record_id"], "interval": [_iso(start), _iso(end)], "acquisition": acq,
@@ -457,6 +468,49 @@ def write_artifacts(d, files):
     return sums
 
 
+def _append_artifacts(d, files, sums):
+    """Write files as they are produced and refresh SHA256SUMS.txt over everything written so far."""
+    for name, obj in files.items():
+        data = (obj if isinstance(obj, str) else json.dumps(obj, indent=2, sort_keys=True, default=str)).encode("utf-8")
+        with open(os.path.join(d, name), "wb") as f:
+            f.write(data); f.flush(); os.fsync(f.fileno())
+        sums[name] = hashlib.sha256(data).hexdigest()
+    with open(os.path.join(d, "SHA256SUMS.txt"), "w", newline="\n") as f:
+        f.write("".join(f"{h}  {n}\n" for n, h in sums.items()))
+
+
+def run_observe_cli(t, now_ns, source, d, args):
+    from .observe import run_observation
+    from .terminal import render_snapshot
+    sums = {}
+
+    def keep(k, rep, sc, sn, txt):
+        files = {f"observation_{k + 1:02d}_display.txt": txt + "\n"}
+        if rep is not None:
+            rep["source"] = source
+            files[f"observation_{k + 1:02d}_scan_report.json"] = rep
+            if sc is not None:
+                files[f"observation_{k + 1:02d}_terminal_snapshot.txt"] = render_snapshot(
+                    sc, int(rep["timing"]["information_cutoff_ns"]), source)
+        _append_artifacts(d, files, sums)
+
+    if args.offline_fixture:                                    # synthetic clock: the grid runs instantly
+        state = {"t": now_ns}
+        clk = lambda: state["t"]
+        slp = lambda s: state.__setitem__("t", state["t"] + int(s * NS))
+    else:
+        clk, slp = time.time_ns, time.sleep
+    summ, snaps = run_observation(t, clk, slp, duration_s=args.duration_s, interval_s=args.interval_s, on_snapshot=keep,
+                                  source=source)
+    summ["source"] = source
+    _append_artifacts(d, {"observation_session_report.json": summ}, sums)
+    print(f"OBSERVATION  completed {summ['completed_observations']}/{summ['scheduled_observations']}  "
+          f"valid {summ['valid_snapshots']}  missed {len(summ['missed_observations'])}  "
+          f"unique qualifying {len(summ['unique_qualifying_instruments'])}"
+          + (f"  {summ['interrupted']}" if summ["interrupted"] else "") + f"  source={source}  folder={d}")
+    return [f"{h}  {n}" for n, h in sums.items()]
+
+
 def build_transport(args):
     if args.offline_fixture:
         with open(args.offline_fixture, encoding="utf-8") as f:
@@ -476,7 +530,8 @@ def build_transport(args):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="sl_pt_001i.preflight", description="read-only paper pre-flight (GET only)")
-    ap.add_argument("command", choices=("check", "scan", "outcomes", "session"))
+    ap.add_argument("command", choices=("check", "scan", "outcomes", "session", "observe"))
+    ap.add_argument("--duration-s", type=int, default=600, help="observe: window (<= 600 s); last slot at T+duration")
     ap.add_argument("--max-attempts", type=int, default=5)
     ap.add_argument("--interval-s", type=int, default=60)
     ap.add_argument("--max-duration-s", type=int, default=300)
@@ -518,6 +573,10 @@ def main(argv=None):
               + f"  attempts {len(reports)}  source={source}  folder={d}")
         if summ["descriptive_assessment"]:
             print("  no admissible ranking: descriptive economic assessment written to session_report.json")
+    elif args.command == "observe":
+        if not (60 <= args.duration_s <= 600 and args.interval_s == 60):
+            raise SystemExit("refused: observe is a 60-second grid over at most 600 s (at most 11 snapshots)")
+        sums = run_observe_cli(t, now_ns, source, d, args)
     elif args.command == "outcomes":
         if not args.scan_report:
             raise SystemExit("refused: outcomes needs --scan-report")
