@@ -59,7 +59,7 @@
       },
       "rank": 1,
       "reasons": [],
-      "reference_close": 33.712659,
+      "reference_close": 33.71265906007046,
       "roundtrip_cost_bps": 52.0,
       "score": 6.3247,
       "setups": [
@@ -85,7 +85,7 @@
         "cost burden 1.47 above 1.00",
         "no setup"
       ],
-      "reference_close": 50140.143915,
+      "reference_close": 50140.14391536148,
       "roundtrip_cost_bps": 52.0,
       "score": -2.0827,
       "setups": [],
@@ -131,7 +131,7 @@
       "reasons": [
         "no setup"
       ],
-      "reference_close": 0.182397,
+      "reference_close": 0.18239730230245285,
       "roundtrip_cost_bps": 52.0,
       "score": -0.8352,
       "setups": [],
@@ -155,7 +155,7 @@
         "cost burden 1.16 above 1.00",
         "no setup"
       ],
-      "reference_close": 3192.324276,
+      "reference_close": 3192.3242759644704,
       "roundtrip_cost_bps": 52.0,
       "score": -0.5066,
       "setups": [],
@@ -201,7 +201,7 @@
       "reasons": [
         "no setup"
       ],
-      "reference_close": 16.056204,
+      "reference_close": 16.056203715860136,
       "roundtrip_cost_bps": 52.0,
       "score": 2.6234,
       "setups": [],
@@ -268,7 +268,7 @@
       },
       "rank": 2,
       "reasons": [],
-      "reference_close": 176.16548,
+      "reference_close": 176.16548030680966,
       "roundtrip_cost_bps": 52.0,
       "score": 0.5522,
       "setups": [
@@ -317,7 +317,7 @@
         "top-of-book liquidity below $2000",
         "no setup"
       ],
-      "reference_close": 3.973985,
+      "reference_close": 3.973984935722155,
       "roundtrip_cost_bps": 52.0,
       "score": -1.7057,
       "setups": [],
@@ -340,7 +340,7 @@
       "reasons": [
         "no setup"
       ],
-      "reference_close": 8.045807,
+      "reference_close": 8.045807460452219,
       "roundtrip_cost_bps": 52.0,
       "score": -0.6652,
       "setups": [],
@@ -365,7 +365,7 @@
         "cost burden 1.79 above 1.00",
         "no setup"
       ],
-      "reference_close": 2.938115,
+      "reference_close": 2.938114960280227,
       "roundtrip_cost_bps": 150.0,
       "score": -3.705,
       "setups": [],
@@ -375,7 +375,8 @@
   ],
   "observed_ns": "1796016210000000000",
   "ranking_method": "radar-0.1",
-  "record_id": "a7b37661379c664b5e20214015a9cdf64af04b489a50fef75c3c206f89aa4f47",
+  "record_id": "e6432c1dec7800b3938675989935e9117f56486b2c2c7fae402dcfa4f7e63679",
+  "reference_source": "RAW_CLOSE",
   "result": "OPPORTUNITIES",
   "threshold_status": "EXPLORATORY",
   "verification_status": "UNVERIFIED"

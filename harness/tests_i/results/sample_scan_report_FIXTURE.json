@@ -41,7 +41,7 @@
   },
   "eligible": 8,
   "forming_candles_dropped": 0,
-  "information_package_digest": "89e98b6cf92a779885b038e3f35f0794318e0a957748dc03eccadbfce2cfaef1",
+  "information_package_digest": "eb4c8c5f9186514d1570f36f15b72d71e371398e257c3394f4dda64cf4e817e7",
   "interval": [
     "2026-11-30T00:53:00Z",
     "2026-11-30T05:53:00Z"
@@ -110,11 +110,11 @@
   },
   "longitudinal_record": {
     "common_information_cutoff_ns": "1796018020000000000",
-    "common_information_package_digest": "89e98b6cf92a779885b038e3f35f0794318e0a957748dc03eccadbfce2cfaef1",
+    "common_information_package_digest": "eb4c8c5f9186514d1570f36f15b72d71e371398e257c3394f4dda64cf4e817e7",
     "comparators": {
       "A": {
         "admissibility": "ADMISSIBLE",
-        "assessment_digest": "21a8041197662543ecff2a6fb46f25d83d5c34025c2873cb01817eb6c7bb91fb",
+        "assessment_digest": "da25b7af7c5f41379f95046bf30d8a7805ffd1875aaa6f208f10cb16f01e2fd1",
         "assessor": "radar-0.1",
         "committed_ns": "1796018020000000000",
         "comparator": "A",
@@ -122,7 +122,7 @@
         "inadmissible_reasons": [],
         "information_supplied": [
           {
-            "digest": "89e98b6cf92a779885b038e3f35f0794318e0a957748dc03eccadbfce2cfaef1",
+            "digest": "eb4c8c5f9186514d1570f36f15b72d71e371398e257c3394f4dda64cf4e817e7",
             "kind": "COMMON_PACKAGE"
           }
         ],
@@ -181,7 +181,7 @@
     ],
     "independence_note": "members of one scan share an instant and a market: correlated, not independent",
     "integrity_note": "hashes establish record integrity, not informational independence",
-    "longitudinal_id": "41ecb314bbf7b5acc6830ae216f7bf122ec1b4d064a91009ecf59f5510fbd404",
+    "longitudinal_id": "50ee6de99fafc9c0c12178caca42ec697f69787df95966a3d1ebe7474532d3b5",
     "members": [
       "AVAX/USD",
       "BTC/USD",
@@ -194,7 +194,7 @@
       "UNI/USD",
       "USDT/USD"
     ],
-    "population_record_id": "1f3bf6be7ebf7533334b30e60635076b2ff953912f840329977d7c00ac3fd072",
+    "population_record_id": "1282a7c293d7258f153306ff1f0f1da5946bd1a29df8a7bf36d5594006ef8fea",
     "proposed_metric": "per admissible comparator and horizon, measured from the decision deadline: mean net-of-estimated-cost hypothetical return of FAVOR members minus the mean over all assessed members (PROPOSED)"
   },
   "market_data_timestamps": {
@@ -269,7 +269,7 @@
         },
         "rank": 1,
         "reasons": [],
-        "reference_close": 34.879886,
+        "reference_close": 34.879885586324875,
         "roundtrip_cost_bps": 52.000007,
         "score": 3.2434,
         "setups": [
@@ -294,7 +294,7 @@
         "reasons": [
           "no setup"
         ],
-        "reference_close": 90400.361393,
+        "reference_close": 90400.36139328979,
         "roundtrip_cost_bps": 52.0,
         "score": -0.8601,
         "setups": [],
@@ -317,7 +317,7 @@
         "reasons": [
           "no setup"
         ],
-        "reference_close": 0.168632,
+        "reference_close": 0.16863233987873394,
         "roundtrip_cost_bps": 52.016225,
         "score": 0.8414,
         "setups": [],
@@ -363,7 +363,7 @@
         "reasons": [
           "no setup"
         ],
-        "reference_close": 3207.618929,
+        "reference_close": 3207.6189290586303,
         "roundtrip_cost_bps": 52.000001,
         "score": 1.0627,
         "setups": [],
@@ -386,7 +386,7 @@
         "reasons": [
           "no setup"
         ],
-        "reference_close": 15.047599,
+        "reference_close": 15.047599091854071,
         "roundtrip_cost_bps": 52.000319,
         "score": -0.4997,
         "setups": [],
@@ -430,7 +430,7 @@
         },
         "rank": 2,
         "reasons": [],
-        "reference_close": 176.703086,
+        "reference_close": 176.70308617887085,
         "roundtrip_cost_bps": 51.999965,
         "score": 3.0263,
         "setups": [
@@ -455,7 +455,7 @@
         "reasons": [
           "no setup"
         ],
-        "reference_close": 8.259992,
+        "reference_close": 8.259991730984936,
         "roundtrip_cost_bps": 52.000002,
         "score": -1.137,
         "setups": [],
@@ -479,7 +479,7 @@
           "cost burden 5.07 above 1.00",
           "no setup"
         ],
-        "reference_close": 1.002672,
+        "reference_close": 1.002671577609534,
         "roundtrip_cost_bps": 52.004645,
         "score": -5.6772,
         "setups": [],
@@ -489,7 +489,8 @@
     ],
     "observed_ns": "1796018020000000000",
     "ranking_method": "radar-0.1",
-    "record_id": "1f3bf6be7ebf7533334b30e60635076b2ff953912f840329977d7c00ac3fd072",
+    "record_id": "1282a7c293d7258f153306ff1f0f1da5946bd1a29df8a7bf36d5594006ef8fea",
+    "reference_source": "RAW_CLOSE",
     "result": "OPPORTUNITIES",
     "threshold_status": "EXPLORATORY",
     "verification_status": "UNVERIFIED"
@@ -518,35 +519,35 @@
         "content-type": "application/json"
       },
       "http": 200,
-      "received_ns": "1795923272172109092",
+      "received_ns": "1795928414631670801",
       "sha256": "ef43a6d8f4d3af3eb24f3b80bf2e3073bfb8b9213c452d931bc123094b882f0e",
       "url": "https://paper-api.alpaca.markets/v2/assets?asset_class=crypto"
     },
     {
       "bytes": 226517,
       "class": "OK",
-      "elapsed_ms": 5.0,
+      "elapsed_ms": 5.1,
       "error": "",
       "headers": {
         "content-length": "226517",
         "content-type": "application/json"
       },
       "http": 200,
-      "received_ns": "1795923272177172994",
+      "received_ns": "1795928414636788336",
       "sha256": "497a9a826b8b58088b4e3d82067a35a7fab8cb937908e6ae48dc277a52f41226",
       "url": "https://data.alpaca.markets/v1beta3/crypto/us/bars?symbols=AVAX%2FUSD,BTC%2FUSD,DOGE%2FUSD,ETH%2FUSD,LINK%2FUSD,SOL%2FUSD,UNI%2FUSD,USDT%2FUSD&timeframe=1Min&start=2026-11-30T00:53:00Z&end=2026-11-30T05:53:00Z&limit=10000"
     },
     {
       "bytes": 226088,
       "class": "OK",
-      "elapsed_ms": 5.3,
+      "elapsed_ms": 5.0,
       "error": "",
       "headers": {
         "content-length": "226088",
         "content-type": "application/json"
       },
       "http": 200,
-      "received_ns": "1795923272185131197",
+      "received_ns": "1795928414644625639",
       "sha256": "9e83d20433e42605ef0c2a489ace63487d38175adc87ab9136105909cce99e39",
       "url": "https://data.alpaca.markets/v1beta3/crypto/us/bars?symbols=AVAX%2FUSD,BTC%2FUSD,DOGE%2FUSD,ETH%2FUSD,LINK%2FUSD,SOL%2FUSD,UNI%2FUSD,USDT%2FUSD&timeframe=1Min&start=2026-11-30T00:53:00Z&end=2026-11-30T05:53:00Z&limit=10000&page_token=PAGE2"
     },
@@ -560,7 +561,7 @@
         "content-type": "application/json"
       },
       "http": 200,
-      "received_ns": "1795923272191261532",
+      "received_ns": "1795928414651457239",
       "sha256": "898aed22e8552fccc936ba93d703399fc9f5aa7c4f47bad27db49aeb322af5a1",
       "url": "https://data.alpaca.markets/v1beta3/crypto/us/latest/quotes?symbols=AVAX%2FUSD,BTC%2FUSD,DOGE%2FUSD,ETH%2FUSD,LINK%2FUSD,SOL%2FUSD,UNI%2FUSD,USDT%2FUSD"
     },
@@ -574,7 +575,7 @@
         "content-type": "application/json"
       },
       "http": 200,
-      "received_ns": "1795923272191507958",
+      "received_ns": "1795928414651707067",
       "sha256": "471fb9a38db3e2ddcc20c000027334b27c868dbe7ef6c3b0af495f00d932c60e",
       "url": "https://data.alpaca.markets/v1beta3/crypto/us/latest/quotes?symbols=BTC%2FUSD"
     }
@@ -635,6 +636,7 @@
         },
         "rank": 1,
         "reasons": [],
+        "reference_close": 34.879885586324875,
         "rejected_future_observations": 0,
         "score": 3.2434,
         "setups": [
@@ -679,6 +681,7 @@
         "reasons": [
           "no setup"
         ],
+        "reference_close": 90400.36139328979,
         "rejected_future_observations": 0,
         "score": -0.8601,
         "setups": [],
@@ -721,6 +724,7 @@
         "reasons": [
           "no setup"
         ],
+        "reference_close": 0.16863233987873394,
         "rejected_future_observations": 0,
         "score": 0.8414,
         "setups": [],
@@ -770,6 +774,7 @@
         "reasons": [
           "no setup"
         ],
+        "reference_close": 3207.6189290586303,
         "rejected_future_observations": 0,
         "score": 1.0627,
         "setups": [],
@@ -812,6 +817,7 @@
         "reasons": [
           "no setup"
         ],
+        "reference_close": 15.047599091854071,
         "rejected_future_observations": 0,
         "score": -0.4997,
         "setups": [],
@@ -860,6 +866,7 @@
         },
         "rank": 2,
         "reasons": [],
+        "reference_close": 176.70308617887085,
         "rejected_future_observations": 0,
         "score": 3.0263,
         "setups": [
@@ -904,6 +911,7 @@
         "reasons": [
           "no setup"
         ],
+        "reference_close": 8.259991730984936,
         "rejected_future_observations": 0,
         "score": -1.137,
         "setups": [],
@@ -947,6 +955,7 @@
           "cost burden 5.07 above 1.00",
           "no setup"
         ],
+        "reference_close": 1.002671577609534,
         "rejected_future_observations": 0,
         "score": -5.6772,
         "setups": [],
@@ -988,6 +997,7 @@
           "spread_bps": 2.000007,
           "top_liquidity_usd": 999900.011532
         },
+        "reference_close": 34.879885586324875,
         "score": 3.2434,
         "setups": [
           "MOMENTUM"
@@ -1027,6 +1037,7 @@
           "spread_bps": 1.999965,
           "top_liquidity_usd": 999900.000734
         },
+        "reference_close": 176.70308617887085,
         "score": 3.0263,
         "setups": [
           "MOMENTUM"
@@ -1069,6 +1080,7 @@
           "spread_bps": 2.000007,
           "top_liquidity_usd": 999900.011532
         },
+        "reference_close": 34.879885586324875,
         "score": 3.2434,
         "setups": [
           "MOMENTUM"
@@ -1108,6 +1120,7 @@
           "spread_bps": 1.999965,
           "top_liquidity_usd": 999900.000734
         },
+        "reference_close": 176.70308617887085,
         "score": 3.0263,
         "setups": [
           "MOMENTUM"
@@ -1140,12 +1153,12 @@
     "acquisition_started_ns": "1796018020000000000",
     "information_cutoff_ns": "1796018020000000000",
     "latency_ms": {
-      "max": 5.3,
+      "max": 5.1,
       "median": 0.1,
       "min": 0.0
     },
     "requests": 5,
-    "scan_wall_s": 0.023
+    "scan_wall_s": 0.025
   },
   "version": "sl_pt_001i-preflight-1"
 }

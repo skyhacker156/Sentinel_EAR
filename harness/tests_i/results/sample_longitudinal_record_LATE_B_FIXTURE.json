@@ -1,10 +1,10 @@
 {
   "common_information_cutoff_ns": "1796018020000000000",
-  "common_information_package_digest": "89e98b6cf92a779885b038e3f35f0794318e0a957748dc03eccadbfce2cfaef1",
+  "common_information_package_digest": "eb4c8c5f9186514d1570f36f15b72d71e371398e257c3394f4dda64cf4e817e7",
   "comparators": {
     "A": {
       "admissibility": "ADMISSIBLE",
-      "assessment_digest": "21a8041197662543ecff2a6fb46f25d83d5c34025c2873cb01817eb6c7bb91fb",
+      "assessment_digest": "da25b7af7c5f41379f95046bf30d8a7805ffd1875aaa6f208f10cb16f01e2fd1",
       "assessor": "radar-0.1",
       "committed_ns": "1796018020000000000",
       "comparator": "A",
@@ -12,7 +12,7 @@
       "inadmissible_reasons": [],
       "information_supplied": [
         {
-          "digest": "89e98b6cf92a779885b038e3f35f0794318e0a957748dc03eccadbfce2cfaef1",
+          "digest": "eb4c8c5f9186514d1570f36f15b72d71e371398e257c3394f4dda64cf4e817e7",
           "kind": "COMMON_PACKAGE"
         }
       ],
@@ -55,7 +55,7 @@
     },
     "B": {
       "admissibility": "INADMISSIBLE",
-      "assessment_digest": "81143b60c661317f8a3b6163f5d41e6191a4aa6e690ce20f104c7ebfe268e448",
+      "assessment_digest": "0f659d684d021fa51cff0feb0ca82c366ac88d1343487d8e21588f781c1f3c67",
       "assessor": "EXAMPLE_PLACEHOLDER",
       "committed_ns": "1796018860000000000",
       "comparator": "B",
@@ -65,7 +65,7 @@
       ],
       "information_supplied": [
         {
-          "digest": "89e98b6cf92a779885b038e3f35f0794318e0a957748dc03eccadbfce2cfaef1",
+          "digest": "eb4c8c5f9186514d1570f36f15b72d71e371398e257c3394f4dda64cf4e817e7",
           "kind": "COMMON_PACKAGE"
         }
       ],
@@ -99,7 +99,7 @@
   ],
   "independence_note": "members of one scan share an instant and a market: correlated, not independent",
   "integrity_note": "hashes establish record integrity, not informational independence",
-  "longitudinal_id": "8260cdc9170ec7cff42a2d2fb32f40ed93d9e5da14780c593c9ace8ec9576533",
+  "longitudinal_id": "3cd01738873aeb467835a02a4d9561e048c6e45c2017778450d7842bd04ecf16",
   "members": [
     "AVAX/USD",
     "BTC/USD",
@@ -112,6 +112,6 @@
     "UNI/USD",
     "USDT/USD"
   ],
-  "population_record_id": "1f3bf6be7ebf7533334b30e60635076b2ff953912f840329977d7c00ac3fd072",
+  "population_record_id": "1282a7c293d7258f153306ff1f0f1da5946bd1a29df8a7bf36d5594006ef8fea",
   "proposed_metric": "per admissible comparator and horizon, measured from the decision deadline: mean net-of-estimated-cost hypothetical return of FAVOR members minus the mean over all assessed members (PROPOSED)"
 }

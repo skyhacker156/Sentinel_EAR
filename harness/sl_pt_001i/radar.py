@@ -168,7 +168,8 @@ def scan(assets, bars_by_symbol, quotes, now_ns, shortlist=5, info_cutoff_ns=Non
     if "BTC/USD" not in ok or coverage < LIMITS["min_coverage"]:
         why = "BTC/USD reference unavailable" if "BTC/USD" not in ok else "valid coverage below minimum"
         for s, m in ok.items():
-            pop[s].update(status="EXCLUDED", reasons=["scan not rankable: " + why], metrics=_r(m))
+            pop[s].update(status="EXCLUDED", reasons=["scan not rankable: " + why], metrics=_r(m),
+                          reference_close=m["close"])            # I7-G07: unrounded, never the display value
         return dict(base, result="INSUFFICIENT_COVERAGE", reason=why, shortlist=[], ranked=[],
                     population=[pop[k] for k in sorted(pop)])
     btc15 = ok["BTC/USD"]["r15"]; med15 = statistics.median(m["r15"] for m in ok.values())
@@ -187,13 +188,16 @@ def scan(assets, bars_by_symbol, quotes, now_ns, shortlist=5, info_cutoff_ns=Non
         st = setups(m, s == "BTC/USD")
         if not st: hard.append("no setup")
         comps = {k: round(WEIGHTS[k] * z[k][s], 4) for k in WEIGHTS}
-        rec = {"symbol": s, "score": round(sum(comps.values()), 4), "components": comps, "setups": st, "metrics": _r(m)}
+        rec = {"symbol": s, "score": round(sum(comps.values()), 4), "components": comps, "setups": st, "metrics": _r(m),
+               "reference_close": m["close"]}                    # I7-G07: unrounded computational close
         if hard:
-            pop[s].update(status="EXCLUDED", reasons=hard, **{k: rec[k] for k in ("score", "components", "setups", "metrics")})
+            pop[s].update(status="EXCLUDED", reasons=hard, **{k: rec[k] for k in ("score", "components", "setups", "metrics",
+                                                                                 "reference_close")})
         else:
             ranked.append(rec)
     ranked.sort(key=lambda r: (-r["score"], r["symbol"]))
     for i, r in enumerate(ranked, 1):
-        pop[r["symbol"]].update(status="RANKED", rank=i, reasons=[], **{k: r[k] for k in ("score", "components", "setups", "metrics")})
+        pop[r["symbol"]].update(status="RANKED", rank=i, reasons=[], **{k: r[k] for k in ("score", "components", "setups", "metrics",
+                                                                                         "reference_close")})
     return dict(base, result="OPPORTUNITIES" if ranked else "NO_QUALIFYING_OPPORTUNITY",
                 ranked=ranked, shortlist=ranked[:shortlist], population=[pop[k] for k in sorted(pop)])

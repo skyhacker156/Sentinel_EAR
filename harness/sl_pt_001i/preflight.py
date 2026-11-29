@@ -199,13 +199,14 @@ def _fetch_bars(t, symbols, start, end):
             return {"bars": {}}                     # no token key -> INCOMPLETE_TOKEN_MISSING, never COMPLETE
         return AQ.bars_from_alpaca(r.body)
     res = AQ.fetch_paginated(page, req["url"])
-    # Alpaca's `end` is INCLUSIVE, so it can return a bar stamped exactly at `end` (forming, or complete but outside
-    # the half-open grid [start, end)). It is set aside here, for scan AND outcomes alike, never counted as invalid.
+    # Alpaca's `end` is INCLUSIVE, so it can return ONE bar stamped exactly at `end` (forming, or complete but
+    # outside the half-open grid [start, end)). Only that exact bar is set aside, for scan, outcomes and check alike
+    # (I7-G01). Anything else outside the grid (t > end, off-grid, duplicates) stays and voids the symbol.
     res["boundary_set_aside"] = 0
     for s in symbols:
         bs = res["bars"].get(s)
         if bs:
-            keep = [b for b in bs if b["t_ns"] + 60 * NS <= end]
+            keep = [b for b in bs if b["t_ns"] != end]
             res["boundary_set_aside"] += len(bs) - len(keep)
             res["bars"][s] = keep
     return res, ("FETCH_FAILED:" + failure["cls"]) if failure else res["pagination"]
@@ -246,7 +247,7 @@ def run_scan(t, now_ns, minutes=300, batch=50, clock=None):
     r = t.get(PAPER + "/v2/assets?asset_class=crypto")
     if r.cls != "OK" or not isinstance(r.body, list):
         return {"kind": "READ_ONLY_SCAN", "result": "ACQUISITION_FAILED", "why": f"asset listing {r.cls}",
-                "responses": list(t.responses[r0:])}, None
+                "response_classes": _class_counts(t.responses[r0:]), "responses": list(t.responses[r0:])}, None
     assets = [{k: a.get(k) for k in ("symbol", "class", "status", "tradable", "min_order_size", "min_trade_increment",
                                      "price_increment")} for a in r.body if isinstance(a, dict)]
     elig, _ = RD.discover_universe(assets)
@@ -468,15 +469,23 @@ def write_artifacts(d, files):
     return sums
 
 
+def _atomic_write(path, data):
+    """Write to a temporary file in the same folder, fsync, then os.replace: a reader never sees a partial file."""
+    tmp = path + ".partial"
+    with open(tmp, "wb") as f:
+        f.write(data); f.flush(); os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
 def _append_artifacts(d, files, sums):
-    """Write files as they are produced and refresh SHA256SUMS.txt over everything written so far."""
+    """I7-G08: write files as they are produced, each atomically, then atomically replace SHA256SUMS.txt over
+    everything written so far. Limitation: a hard kill between a file's replace and the manifest's replace leaves
+    that one file present but not yet listed; the manifest always describes complete, unmodified files."""
     for name, obj in files.items():
         data = (obj if isinstance(obj, str) else json.dumps(obj, indent=2, sort_keys=True, default=str)).encode("utf-8")
-        with open(os.path.join(d, name), "wb") as f:
-            f.write(data); f.flush(); os.fsync(f.fileno())
+        _atomic_write(os.path.join(d, name), data)
         sums[name] = hashlib.sha256(data).hexdigest()
-    with open(os.path.join(d, "SHA256SUMS.txt"), "w", newline="\n") as f:
-        f.write("".join(f"{h}  {n}\n" for n, h in sums.items()))
+    _atomic_write(os.path.join(d, "SHA256SUMS.txt"), "".join(f"{h}  {n}\n" for n, h in sums.items()).encode("utf-8"))
 
 
 def run_observe_cli(t, now_ns, source, d, args):
@@ -498,10 +507,11 @@ def run_observe_cli(t, now_ns, source, d, args):
         state = {"t": now_ns}
         clk = lambda: state["t"]
         slp = lambda s: state.__setitem__("t", state["t"] + int(s * NS))
+        mono = None
     else:
-        clk, slp = time.time_ns, time.sleep
+        clk, slp, mono = time.time_ns, time.sleep, time.monotonic_ns
     summ, snaps = run_observation(t, clk, slp, duration_s=args.duration_s, interval_s=args.interval_s, on_snapshot=keep,
-                                  source=source)
+                                  source=source, mono=mono)
     summ["source"] = source
     _append_artifacts(d, {"observation_session_report.json": summ}, sums)
     print(f"OBSERVATION  completed {summ['completed_observations']}/{summ['scheduled_observations']}  "

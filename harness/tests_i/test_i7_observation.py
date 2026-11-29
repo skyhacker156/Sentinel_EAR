@@ -11,6 +11,22 @@ from sl_pt_001i import preflight as PRE, observe as OB
 from sl_pt_001i.transport import PoliteTransport, ReadOnlyTransport, fixture_factory, Response
 
 
+class DualClock:
+    """Wall and monotonic clocks: a suspend advances wall only; an adjustment moves wall only."""
+    def __init__(self, t):
+        self.t, self.m = t, t
+    def __call__(self):
+        return self.t
+    def mono(self):
+        return self.m
+    def sleep(self, s):
+        self.t += int(s * NS); self.m += int(s * NS)
+    def suspend(self, s):
+        self.t += int(s * NS)
+    def adjust_wall(self, s):
+        self.t += int(s * NS)
+
+
 def alpaca_inclusive_end(fixtures):
     """Real Alpaca returns `end` INCLUSIVELY: every bars body also carries the bar stamped exactly at `end`."""
     f = json.loads(json.dumps(fixtures))
@@ -76,9 +92,86 @@ class ZeroOutcomeCorrection(unittest.TestCase):
         self.assertEqual(rep["scan"]["result"], "OPPORTUNITIES")
 
 
+    def test_g01_bar_after_end_is_not_swallowed(self):
+        """Only the bar stamped exactly at `end` is set aside; a bar beyond `end` still voids the symbol."""
+        f = alpaca_inclusive_end(self.fx["fixtures"])
+        o_start = "start=" + PF.iso(int(self.fx["now_ns"]) // (60 * NS) * 60 * NS)
+        for k, v in f.items():
+            b = v.get("json")
+            if isinstance(b, dict) and o_start in k and "SOL/USD" in (b.get("bars") or {}):
+                end = k.split("end=")[1].split("&")[0]
+                x = dict(b["bars"]["SOL/USD"][-1]); x["t"] = PF.iso(PRE.parse_rfc3339_ns(end) + 60 * NS)
+                b["bars"]["SOL/USD"].append(x)
+        rep, out = scan_then_outcomes(f, self.fx)
+        st = {s: v for a in out["acquisition"] for s, v in a["completeness"].items()}
+        self.assertEqual(st["SOL/USD"], "INVALID")
+        self.assertTrue(all(v == "COMPLETE" for s, v in st.items() if s != "SOL/USD"))
+
+    def test_g01_check_mode_btc_completeness_with_inclusive_end(self):
+        f = alpaca_inclusive_end(self.fx["fixtures"])
+        t, _ = fx_transport(f)
+        with NoSocket():
+            rep = PRE.run_check(t, int(self.fx["now_ns"]), self.fx["probe_coid"])
+        c = next(c for c in rep["checks"] if c["check"].startswith("keyless BTC/USD 1-min bars"))
+        self.assertEqual(c["result"], "PASS"); self.assertEqual(c["detail"]["coverage"]["status"], "COMPLETE")
+
     def test_failed_snapshot_has_no_outcomes_and_no_crash(self):
         out = PRE.run_outcomes(None, int(self.fx["outcomes_now_ns"]), {"kind": "READ_ONLY_SCAN", "result": "ACQUISITION_FAILED"})
         self.assertEqual(out["result"], "NO_POPULATION_RECORD")
+
+
+class ReferencePrecision(unittest.TestCase):
+    """I7-G07: the authoritative reference close is the unrounded computational close."""
+
+    def setUp(self):
+        from sl_pt_001i import opportunity as OP
+        self.OP = OP
+
+    def scan_with_price(self, scale):
+        fx = PF.build()
+        for k, v in fx["fixtures"].items():
+            b = v.get("json")
+            if isinstance(b, dict) and "bars" in b:
+                for bar in (b["bars"].get("DOGE/USD") or []):
+                    for f_ in ("o", "h", "l", "c", "vw"):
+                        bar[f_] = bar[f_] * scale
+            if isinstance(b, dict) and "quotes" in b and "DOGE/USD" in b["quotes"]:
+                q = b["quotes"]["DOGE/USD"]
+                q["bp"] *= scale; q["ap"] *= scale; q["bs"] /= scale; q["as"] /= scale
+        t, _ = fx_transport(fx["fixtures"])
+        with NoSocket():
+            rep, sc = PRE.run_scan(t, int(fx["now_ns"]))
+        return rep, sc
+
+    def test_sub_cent_reference_is_exact(self):
+        for scale in (1.6e-5, 1e-7):                                  # DOGE 0.2 -> about 3.2e-06 and 2e-08
+            rep, sc = self.scan_with_price(scale)
+            raw = next(m for m in sc["population"] if m["symbol"] == "DOGE/USD")["reference_close"]
+            pop = next(m for m in rep["population_record"]["members"] if m["symbol"] == "DOGE/USD")
+            self.assertEqual(pop["reference_close"], raw)
+            self.assertGreater(len(("%.10g" % raw).replace("0.", "").lstrip("0")), 3)
+            self.assertEqual(rep["population_record"]["reference_source"], "RAW_CLOSE")
+
+    def test_reference_never_taken_from_display_metrics(self):
+        rep, sc = self.scan_with_price(1.6e-5)
+        m = next(m for m in sc["population"] if m["symbol"] == "DOGE/USD")
+        self.assertNotEqual(m["metrics"]["close"], m["reference_close"])          # display value is rounded
+        pop = next(x for x in rep["population_record"]["members"] if x["symbol"] == "DOGE/USD")
+        self.assertEqual(pop["reference_close"], m["reference_close"])
+
+    def test_legacy_record_small_price_is_not_scored(self):
+        from sl_pt_001i.opportunity import ReplayFeed
+        legacy = {"record_id": "x", "members": [
+            {"symbol": "PEPE/USD", "reference_close": 3e-06, "roundtrip_cost_bps": 80, "outcomes": {}},
+            {"symbol": "BTC/USD", "reference_close": 59211.5, "roundtrip_cost_bps": 53, "outcomes": {}}]}
+        T = 1_796_000_000 * NS
+        bars = {s: [(T + i * 60 * NS, p, p, p, p, 1.0) for i in range(40)] for s, p in (("PEPE/USD", 3.365e-06), ("BTC/USD", 59300.0))}
+        feed = ReplayFeed(bars); feed.advance(T + 40 * 60 * NS)
+        out = self.OP.observe_outcomes(legacy, feed, T)
+        pepe, btc = out["members"]
+        self.assertTrue(all(v["status"] == "REFERENCE_PRECISION_INSUFFICIENT" for v in pepe["outcomes"].values()))
+        self.assertTrue(all(v["status"] == "OBSERVED" for v in btc["outcomes"].values()))
+        self.assertNotIn("reference_source", legacy)                                 # historical input untouched
 
 
 class PoliteClosure(unittest.TestCase):
@@ -139,6 +232,15 @@ class PoliteClosure(unittest.TestCase):
         self.assertLess(clk(), 1_000 * NS + 5 * NS)
         self.assertTrue(all(c < 1_000 * NS + 5 * NS for c in calls))
 
+    def test_g02_cooldown_retained_across_calls(self):
+        p, clk, calls, inner = self.mk([("RATE_LIMITED", {"retry-after": "120"}), ("OK", {})])
+        p.get("u")                                                         # not retried: 120 s > max_wait
+        p.deadline_ns = clk() + 300 * NS
+        r = p.get("u")                                                     # a later call must not send early either
+        self.assertEqual(r.cls, PoliteTransport.NOT_SENT_WAIT); self.assertEqual(len(calls), 1)
+        clk.sleep(121); p.deadline_ns = clk() + 60 * NS
+        self.assertEqual(p.get("u").cls, "OK"); self.assertGreaterEqual(calls[1] - calls[0], 120 * NS)
+
     def test_attribution_names_the_held_request(self):
         rep = {"scan": {"result": "INSUFFICIENT_COVERAGE"}, "response_classes": {"OK": 3, "NOT_SENT_DEADLINE": 2}}
         self.assertEqual(PRE.attribute(rep)[0], "ACQUISITION_BOUND_REACHED")
@@ -155,6 +257,12 @@ class Grid(unittest.TestCase):
         for k in quote_keys(self.fx):
             for s, q in self.fx[k]["json"]["quotes"].items():
                 fn(s, q)
+
+    def refresh(self, t):
+        """Fresh quotes at wall time t (helper for the clock tests)."""
+        def put(s, q):
+            q["t"] = PF.iso(t - 2 * NS)
+        self.quotes(put)
 
     def run_grid(self, script=None, **kw):
         clk = Clock(self.now); slot = {"k": 0}
@@ -212,10 +320,12 @@ class Grid(unittest.TestCase):
         self.assertIsNone(snaps[0]["transitions"])
         runs = {(r["symbol"], r["first_slot"]): r for r in summ["observed_persistence"]}
         av = runs[("AVAX/USD", 0)]
-        self.assertEqual(av["observations"], 11); self.assertTrue(av["censored_start"] and av["censored_end"])
-        self.assertIsNone(av["persisted_less_than_s"]); self.assertEqual(av["persisted_at_least_s"], 600)
+        self.assertEqual(av["consecutive_qualifying_observations"], 11); self.assertTrue(av["censored_start"] and av["censored_end"])
+        self.assertEqual(av["continuous_persistence"], "UNVERIFIED")                     # I7-G05
+        self.assertAlmostEqual(av["cutoff_span_s"], (int(snaps[10]["information_cutoff_ns"]) - int(snaps[0]["information_cutoff_ns"])) / NS, 3)
+        self.assertNotIn("persisted_at_least_s", av); self.assertNotIn("persisted_less_than_s", av)
         sol0 = runs[("SOL/USD", 0)]
-        self.assertEqual(sol0["observations"], 1); self.assertTrue(sol0["censored_start"]); self.assertFalse(sol0["censored_end"])
+        self.assertEqual(sol0["consecutive_qualifying_observations"], 1); self.assertTrue(sol0["censored_start"]); self.assertFalse(sol0["censored_end"])
         self.assertEqual(summ["unique_qualifying_instruments"], ["AVAX/USD", "SOL/USD"])
         self.assertIn("NOT independent", summ["independence_note"])
         self.assertTrue(snaps[0]["economics"]["rows"] if "rows" in snaps[0]["economics"] else snaps[0]["economics"])
@@ -274,11 +384,117 @@ class Grid(unittest.TestCase):
         t = Slow(CRED, connection_factory=fixture_factory(self.fx, []))
         with NoSocket():
             summ, snaps = OB.run_observation(t, clk, clk.sleep, duration_s=60, say=lambda *_: None)
-        held = [r for r in t.responses if r["class"] == "NOT_SENT_DEADLINE"]
-        self.assertTrue(held)
-        self.assertEqual(snaps[0]["origin"], "ACQUISITION_BOUND_REACHED")
-        self.assertEqual(summ["completed_observations"], 2)
-        self.assertLessEqual(int(snaps[1]["started_ns"]) - self.now, 75 * NS)
+        # each request runs 20 s whatever its socket timeout says: the cutoff lands past the admissible window,
+        # so the snapshot is REJECTED, not used (I7-G03), and the next slot still starts on its own schedule
+        self.assertEqual([s_["status"] for s_ in snaps], ["REJECTED_OVERDUE", "REJECTED_OVERDUE"])
+        self.assertEqual(len(summ["rejected_overdue_observations"]), 2); self.assertEqual(summ["valid_snapshots"], 0)
+        self.assertEqual(summ["observed_persistence"], [])
+        self.assertLessEqual(int(snaps[1]["started_ns"]) - (self.now + 60 * NS), 15 * NS)
+
+    def test_g02_retry_after_120s_spans_slots_without_premature_request(self):
+        assets = PF.P + "/v2/assets?asset_class=crypto"
+        ok = self.fx[assets]
+        seen_at = []
+
+        def script(k, s, q, t):
+            self.fx[assets] = ({"status": 429, "json": {"message": "rate limited"}, "headers": {"Retry-After": "120"}}
+                               if k == 1 else ok)
+        clk = Clock(self.now)
+
+        class Watch(ReadOnlyTransport):
+            def get(s_, url, headers=None):
+                seen_at.append(clk())
+                return super().get(url, headers)
+        base = {}
+        self.quotes(lambda s_, q: base.setdefault(s_, dict(q)))
+
+        def market(t):
+            k = (t - self.now) // (60 * NS)
+            def put(s_, q):
+                q.update(base[s_]); q["t"] = PF.iso(t - 2 * NS); script(k, s_, q, t)
+            self.quotes(put)
+
+        def sleeper(x):
+            clk.sleep(x); market(clk())
+        market(clk())
+        t = Watch(CRED, connection_factory=fixture_factory(self.fx, []))
+        with NoSocket():
+            summ, snaps = OB.run_observation(t, clk, sleeper, say=lambda *_: None)
+        self.fx[assets] = ok
+        hit = int(snaps[1]["started_ns"])
+        self.assertEqual(snaps[1]["result"], "ACQUISITION_FAILED")
+        self.assertFalse([x for x in seen_at if hit < x < hit + 120 * NS])        # nothing sent inside the cooldown
+        self.assertEqual(snaps[2]["contributing_failures"]["held_requests"],
+                         {PoliteTransport.NOT_SENT_WAIT: 1})
+        self.assertTrue(snaps[3]["rankable"])                                     # resumes once the cooldown ends
+
+    def test_g03_held_request_recorded_and_not_used(self):
+        clk = Clock(self.now)
+
+        class Slow(ReadOnlyTransport):
+            def get(s, url, headers=None):
+                clk.sleep(14)
+                return super().get(url, headers)
+        t = Slow(CRED, connection_factory=fixture_factory(self.fx, []))
+        with NoSocket():
+            summ, snaps = OB.run_observation(t, clk, clk.sleep, duration_s=60, say=lambda *_: None)
+        self.assertTrue([r for r in t.responses if r["class"] == "NOT_SENT_DEADLINE"])
+        self.assertEqual(snaps[0]["contributing_failures"]["held_requests"].get("NOT_SENT_DEADLINE", 0) > 0, True)
+        self.assertIn(snaps[0]["status"], ("COMPLETED", "REJECTED_OVERDUE"))
+        self.assertFalse(snaps[0]["rankable"])
+
+    def test_g04_laptop_sleep_misses_slots_without_burst(self):
+        clk = DualClock(self.now); slot = {"k": 0}
+
+        def sleeper(s):
+            clk.sleep(s)
+            slot["k"] += 1
+            if slot["k"] == 2:
+                clk.suspend(200)                                         # wall jumps, monotonic does not
+            self.refresh(clk())
+        self.refresh(clk())
+        t = ReadOnlyTransport(CRED, connection_factory=fixture_factory(self.fx, []))
+        with NoSocket():
+            summ, snaps = OB.run_observation(t, clk, sleeper, mono=clk.mono, say=lambda *_: None)
+        st = [s_["status"] for s_ in snaps]
+        self.assertIn("MISSED", st)
+        self.assertTrue(summ["clock_discontinuities"])
+        started = [int(s_["started_ns"]) for s_ in snaps if s_["status"] == "COMPLETED"]
+        self.assertTrue(all(b - a >= 45 * NS for a, b in zip(started, started[1:])))     # no catch-up burst
+        windows = {r["url"].split("start=")[1].split("&")[0] for r in t.responses if "/bars?" in r["url"]}
+        self.assertEqual(len(windows), len(started))
+
+    def test_g04_backward_clock_adjustment_cannot_extend_the_session(self):
+        clk = DualClock(self.now); n = {"k": 0}
+
+        def sleeper(s):
+            clk.sleep(s); n["k"] += 1
+            if n["k"] == 3:
+                clk.adjust_wall(-3600)                                   # wall set back an hour
+            self.refresh(clk())
+        self.refresh(clk())
+        t = ReadOnlyTransport(CRED, connection_factory=fixture_factory(self.fx, []))
+        with NoSocket():
+            summ, snaps = OB.run_observation(t, clk, sleeper, mono=clk.mono, say=lambda *_: None)
+        self.assertIn("ABSOLUTE_LIMIT_REACHED", summ["stopped"] or "")
+        self.assertLessEqual(clk.mono() - self.now, (600 + 45 + 60 + 60) * NS)
+        self.assertLess(len(snaps), 11)
+
+    def test_g04_deadline_anchored_to_scheduled_slot(self):
+        summ, snaps, _, _ = self.run_grid(oversleep={1: 10})                 # slot 2 starts 10 s late
+        sn = snaps[2]
+        self.assertEqual(sn["status"], "COMPLETED"); self.assertGreaterEqual(sn["delay_s"], 10)
+        self.assertEqual(int(sn["admissible_until_ns"]), int(sn["scheduled_ns"]) + 45 * NS)
+
+    def test_g06_termination_separate_from_contributing(self):
+        def script(k, s, q, t):
+            if k == 4:
+                q["t"] = PF.iso(t - 120 * NS)
+        summ, snaps, _, _ = self.run_grid(script)
+        sn = snaps[4]
+        self.assertEqual(sn["termination_reason"], "FEED_LIMITATION")
+        self.assertEqual(sn["contributing_failures"]["quotes_over_age_limit"], 8)
+        self.assertIn("contributing_failures", summ["acquisition"]["slots"][4])
 
     def test_thresholds_unchanged(self):
         from sl_pt_001i import radar as RD
@@ -304,6 +520,36 @@ class Cli(unittest.TestCase):
             for extra in (["--duration-s", "900"], ["--interval-s", "30"]):
                 with self.assertRaises(SystemExit):
                     PRE.main(["observe", "--offline-fixture", fxp, "--out", d] + extra)
+
+    def test_g08_interruption_keeps_completed_slots_and_a_consistent_manifest(self):
+        import hashlib
+        real = OB.run_scan; n = {"k": 0}
+
+        def flaky(*a, **k):
+            n["k"] += 1
+            if n["k"] == 2:
+                raise KeyboardInterrupt
+            return real(*a, **k)
+        with tempfile.TemporaryDirectory() as d:
+            fxp = os.path.join(os.path.dirname(__file__), "fixtures", "preflight_offline.json")
+            OB.run_scan = flaky
+            try:
+                with NoSocket(), redirect_stdout(io.StringIO()):
+                    PRE.main(["observe", "--offline-fixture", fxp, "--out", d])
+            finally:
+                OB.run_scan = real
+            (sub,) = os.listdir(d); root = os.path.join(d, sub)
+            names = set(os.listdir(root))
+            self.assertIn("observation_01_scan_report.json", names)
+            self.assertFalse([x for x in names if x.endswith(".partial")])
+            with open(os.path.join(root, "observation_session_report.json"), encoding="utf-8") as f:
+                summ = json.load(f)
+            self.assertIn("interrupted", summ["interrupted"]); self.assertEqual(summ["completed_observations"], 1)
+            with open(os.path.join(root, "SHA256SUMS.txt"), encoding="utf-8") as f:
+                for ln in f.read().splitlines():
+                    h, nm = ln.split("  ")
+                    with open(os.path.join(root, nm), "rb") as g:
+                        self.assertEqual(hashlib.sha256(g.read()).hexdigest(), h)
 
     def test_observe_offline_writes_every_slot_and_hashes(self):
         with tempfile.TemporaryDirectory() as d:

@@ -1,0 +1,35 @@
+SL-PT-001 Research Hypothesis: RIPENESS
+Date: 2026-11-29
+Status: HYPOTHESIS ONLY. Recorded at GPT's request in the I-7 adversarial closure, with Founder relay.
+No scoring rule is adopted, no code is written for it, and it has no ranking or execution authority.
+
+Question
+  Is a candidate's "ripeness" informative? Ripeness here combines four things:
+  - factor convergence: whether the existing factors agree;
+  - temporal maturation: how a setup develops across consecutive observations;
+  - economic accessibility: spread, liquidity and cost burden compared with the move that is needed;
+  - the trajectories of these over time.
+  The test is whether ripeness adds predictive information beyond the existing single-snapshot ranking.
+
+What already exists that could test it (no new indicators)
+  - The I-7 observation grid records each instrument's state per slot:
+    - momentum, acceleration, relative strength, relative volume and volume validity;
+    - realised volatility, spread, liquidity, cost and burden;
+    - setup and score.
+  - It also records transitions between consecutive slots and censored runs of consecutive qualifying
+    observations.
+  - Each slot keeps its own population record, for the 5, 15 and 30-minute outcome follow-ups.
+
+Limits stated in advance
+  - Consecutive observations of one instrument are serially dependent, and instruments share one market, so
+    neither gives independent samples.
+  - Persistence is resolved only to the 60 s grid. Continuous persistence is UNVERIFIED.
+  - An evaluation would have to be specified and frozen BEFORE outcomes are seen. It must use the same outcome
+    records and the Strike I-4 section 5 admissibility controls: common information cutoff, common package and
+    decision deadline.
+  - No threshold, weight or setup definition may be changed to suit the hypothesis.
+  - Until such an evaluation exists, no claim is made, positive or negative.
+
+Relation to other tracks
+  It is separate from the deferred Market Interpretation Mapping track (2026-11-28). Neither is to be implemented
+  before the first governed paper round trip without a Founder decision.

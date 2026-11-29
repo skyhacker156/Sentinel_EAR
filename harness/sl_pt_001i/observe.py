@@ -85,8 +85,10 @@ def transitions(prev, cur):
 
 
 def persistence(snaps, interval_s):
-    """Runs of consecutive scheduled slots in which an instrument was RANKED. A run ends at a non-ranked rankable
-    slot, or is CENSORED by an unobserved / non-rankable slot or the window edge (its true length is unknown)."""
+    """Runs of consecutive scheduled slots in which an instrument was RANKED (I7-G05). Reported as a COUNT of
+    consecutive qualifying observations plus the actual span between their information cutoffs; nothing is claimed
+    about the market between observations, so continuous persistence is always UNVERIFIED. A run is CENSORED at a
+    window edge, a missed / rejected / non-rankable slot (the state there was not observed)."""
     runs, open_ = [], {}
     for k, sn in enumerate(snaps):
         obs = sn.get("instruments") is not None and sn.get("rankable")
@@ -99,18 +101,31 @@ def persistence(snaps, interval_s):
         for s in ranked:
             if s not in open_:
                 prev = snaps[k - 1] if k else None
-                open_[s] = {"symbol": s, "first_slot": k, "last_slot": k,
+                open_[s] = {"symbol": s, "first_slot": k, "last_slot": k, "first_cutoff_ns": sn["information_cutoff_ns"],
                             "censored_start": k == 0 or not (prev.get("instruments") is not None and prev.get("rankable"))}
             open_[s]["last_slot"] = k
+            open_[s]["last_cutoff_ns"] = sn["information_cutoff_ns"]
     for r in open_.values():
         r["censored_end"] = True
         runs.append(r)
     for r in runs:
-        k = r["last_slot"] - r["first_slot"] + 1
-        r["observations"] = k
-        r["persisted_at_least_s"] = (k - 1) * interval_s
-        r["persisted_less_than_s"] = None if (r["censored_start"] or r["censored_end"]) else (k + 1) * interval_s
+        r["consecutive_qualifying_observations"] = r["last_slot"] - r["first_slot"] + 1
+        r["cutoff_span_s"] = round((int(r["last_cutoff_ns"]) - int(r["first_cutoff_ns"])) / NS, 3)
+        r["grid_interval_s"] = interval_s
+        r["continuous_persistence"] = "UNVERIFIED"
     return sorted(runs, key=lambda r: (r["first_slot"], r["symbol"]))
+
+
+def contributing(rep, events):
+    """Every acquisition problem in a snapshot, independent of the single termination label (I7-G06)."""
+    classes = rep.get("response_classes") or {}
+    qa = rep.get("quote_age_distribution") or {}
+    return {"non_ok_responses": {k: v for k, v in classes.items() if k != "OK"},
+            "held_requests": {k: v for k, v in classes.items() if k.startswith("NOT_SENT")},
+            "incomplete_pagination": [a["pagination"] for a in rep.get("acquisition") or [] if a.get("pagination") != "COMPLETE"],
+            "future_quotes": qa.get("future"), "quotes_over_age_limit": qa.get("over_limit"), "missing_quotes": qa.get("missing"),
+            "btc_reference_refresh": (rep.get("btc_reference") or {}).get("refresh_class"),
+            "transport_events": events}
 
 
 def render(sn, prev_changes, n_slots, duration_s, source, top=5):
@@ -122,9 +137,13 @@ def render(sn, prev_changes, n_slots, duration_s, source, top=5):
     if sn["status"] == "MISSED":
         lines += [f" MISSED: {sn['why']}  (no catch-up requests)", " Order authority: NONE", "=" * 72]
         return "\n".join(lines)
+    if sn["status"] == "REJECTED_OVERDUE":
+        lines += [f" REJECTED (overdue): {sn['why']}; kept as evidence, not used", " Order authority: NONE", "=" * 72]
+        return "\n".join(lines)
     cov = sn.get("coverage") or {}
     btc = sn.get("btc_state") or "-"
-    lines += [f" Result: {sn['result']}   origin: {sn['origin']}   started +{sn['delay_s']:.1f} s late",
+    lines += [f" Result: {sn['result']}   termination: {sn['termination_reason']}   started +{sn['delay_s']:.1f} s late"
+              + (f"   CLOCK DISCONTINUITY {sn['clock_discontinuity_s']:+.1f} s" if sn.get("clock_discontinuity_s") else ""),
               f" Eligible instruments: {cov.get('eligible', '-')}   Valid instruments: {cov.get('valid', '-')}"
               f"   BTC reference: {btc}",
               f" Qualifying opportunities: {sn['qualifying'] if sn['rankable'] else '- (not rankable)'}"]
@@ -155,17 +174,26 @@ def render(sn, prev_changes, n_slots, duration_s, source, top=5):
     return "\n".join(lines)
 
 
-def _snapshot(k, sched, start, rep, sc, interval_s, t0):
+def _snapshot(k, sched, start, rep, sc, interval_s, t0, admissible_until, events):
     origin, ev = attribute(rep)
     res = (rep.get("scan") or {}).get("result", rep.get("result"))
     pop = rep.get("population_record") or {}
+    cut = pop.get("information_cutoff_ns") or (rep.get("timing") or {}).get("information_cutoff_ns")
+    overdue = cut is not None and int(cut) > admissible_until           # I7-G03: observation ended past its window
     sn = {"slot": k, "status": "COMPLETED", "scheduled_ns": str(sched), "started_ns": str(start),
           "delay_s": round((start - sched) / NS, 3), "elapsed_s": round((sched - t0) / NS, 3),
-          "result": res, "rankable": res in VALID, "origin": origin, "evidence": ev,
+          "admissible_until_ns": str(admissible_until), "result": res,
+          "rankable": res in VALID and not overdue,
+          "termination_reason": "OVERDUE_REJECTED" if overdue else origin, "origin": origin, "evidence": ev,
+          "contributing_failures": contributing(rep, events),
           "coverage": (rep.get("scan") or {}).get("coverage"), "btc_reference": rep.get("btc_reference"),
           "quote_age_distribution": rep.get("quote_age_distribution"), "response_classes": rep.get("response_classes"),
           "timing": rep.get("timing"), "population_record_id": pop.get("record_id"),
-          "information_cutoff_ns": pop.get("information_cutoff_ns"), "instruments": None, "qualifying": 0, "top": []}
+          "information_cutoff_ns": cut, "instruments": None, "qualifying": 0, "top": []}
+    if overdue:
+        sn["status"] = "REJECTED_OVERDUE"
+        sn["why"] = f"information cutoff {(int(cut) - admissible_until) / NS:.1f} s after the admissible window"
+        return sn                                                      # kept as evidence; not used for any state
     if sc is not None:
         elig = set(sc.get("universe") or []) or {m["symbol"] for m in sc["population"] if m["status"] != "INELIGIBLE"}
         sn["instruments"] = {m["symbol"]: instrument_state(m) for m in sc["population"] if m["symbol"] in elig}
@@ -182,69 +210,100 @@ def _snapshot(k, sched, start, rep, sc, interval_s, t0):
 
 
 def run_observation(inner, clock, sleeper, duration_s=600, interval_s=60, allowance_s=45, late_s=15,
-                    on_snapshot=None, say=print, source="UNLABELLED"):
+                    on_snapshot=None, say=print, source="UNLABELLED", mono=None, discontinuity_s=2.0):
     """Run the fixed grid. on_snapshot(slot_index, scan_report_or_None, scan_or_None, snapshot, display_text) is
-    called after EVERY slot (completed or missed), so evidence is written as it is produced."""
+    called after EVERY slot (completed, missed or rejected), so evidence is written as it is produced.
+
+    Three time limits (I7-G03):
+      request-start deadline  slot + allowance_s: no request starts after it (PoliteTransport);
+      admissible cutoff       the same instant: a snapshot whose information cutoff falls later is REJECTED_OVERDUE;
+      absolute limit          duration + allowance + interval of MONOTONIC time: no new slot starts after it,
+                              whatever the wall clock says (a socket already blocked is bounded only by its timeout).
+    Scheduling (I7-G04): every deadline is anchored to the SCHEDULED slot, never to a late actual start. Wall time
+    gives the schedule and cutoffs (what quotes are compared with); monotonic time detects a sleep or clock
+    adjustment (a wall/monotonic divergence beyond discontinuity_s is recorded on the slot). Late slots are MISSED,
+    never caught up; idle waits are at most one interval at a time, re-checked against both clocks."""
     if not (0 < allowance_s < interval_s and late_s + allowance_s <= interval_s):
         raise ValueError("allowance and lateness must leave each slot inside its interval (no overlapping cycles)")
+    mono = mono or clock
     n_slots = duration_s // interval_s + 1
-    t0 = clock()
+    t0, m0 = clock(), mono()
     hard_end = t0 + duration_s * NS + allowance_s * NS
+    mono_limit = m0 + (duration_s + allowance_s + interval_s) * NS
     pt = PoliteTransport(inner, clock, sleeper, deadline_ns=None)
-    snaps, changes, interrupted = [], [], None
+    snaps, interrupted, stopped = [], None, None
+    last_skew = 0.0
+
+    def skew():
+        return ((clock() - t0) - (mono() - m0)) / NS
+
+    def emit(k, rep, sc, sn, prev):
+        ch = transitions(prev, sn) if prev is not None else None
+        if sn["status"] == "COMPLETED":
+            sn["transitions"] = ch
+            sn["rank_comparable"] = bool(prev is not None and sn["rankable"] and prev["rankable"])
+            sn["persisting"] = (sum(1 for s, st in sn["instruments"].items() if st["ranked"]
+                                    and (prev["instruments"] or {}).get(s, {}).get("ranked"))
+                                if sn["rank_comparable"] and sn["instruments"] else 0)
+        snaps.append(sn)
+        txt = render(sn, ch, n_slots, duration_s, source)
+        say(txt)
+        if on_snapshot:
+            on_snapshot(k, rep, sc, sn, txt)
+
     try:
         for k in range(n_slots):
             sched = t0 + k * interval_s * NS
+            while clock() < sched:                                    # idle: no requests
+                if mono() > mono_limit:
+                    break
+                sleeper(min((sched - clock()) / NS, interval_s))
+            if mono() > mono_limit:
+                stopped = "ABSOLUTE_LIMIT_REACHED (monotonic); no further slots started"
+                break
             now = clock()
-            if now < sched:
-                sleeper((sched - now) / NS)                       # idle until the grid point: no requests
-                now = clock()
+            sk = skew()
+            disc = round(sk - last_skew, 3) if abs(sk - last_skew) > discontinuity_s else None
+            last_skew = sk
             lag = (now - sched) / NS
-            prev = snaps[-1] if snaps else None
+            prev = snaps[-1] if snaps and snaps[-1]["slot"] == k - 1 and snaps[-1]["status"] == "COMPLETED" else None
             if lag > late_s:
-                sn = {"slot": k, "status": "MISSED", "scheduled_ns": str(sched), "elapsed_s": round((sched - t0) / NS, 3),
-                      "why": f"slot reached {lag:.1f} s late (> {late_s} s); skipped, not compressed into catch-up",
-                      "instruments": None, "rankable": False, "qualifying": 0}
-                snaps.append(sn); changes.append(None)
-                txt = render(sn, None, n_slots, duration_s, source)
-                say(txt)
-                if on_snapshot:
-                    on_snapshot(k, None, None, sn, txt)
+                emit(k, None, None, {"slot": k, "status": "MISSED", "scheduled_ns": str(sched),
+                                     "elapsed_s": round((sched - t0) / NS, 3), "clock_discontinuity_s": disc,
+                                     "why": f"slot reached {lag:.1f} s late (> {late_s} s); skipped, not compressed into catch-up",
+                                     "instruments": None, "rankable": False, "qualifying": 0}, None)
                 continue
-            pt.deadline_ns = min(sched + allowance_s * NS, hard_end)    # checked before every request (I6-G02)
+            admissible = min(sched + allowance_s * NS, hard_end)           # anchored to the SCHEDULED slot
+            pt.deadline_ns = admissible
             ev0 = len(pt.events)
             try:
                 rep, sc = run_scan(pt, now, clock=clock)
             except Exception as e:                                   # one bad snapshot never ends the session
                 rep, sc = {"kind": "READ_ONLY_SCAN", "result": "SNAPSHOT_ERROR", "why": f"{type(e).__name__}: {e}",
                            "responses": []}, None
-            sn = _snapshot(k, sched, now, rep, sc, interval_s, t0)
-            sn["transport_events"] = pt.events[ev0:]
-            ch = transitions(prev if prev and prev["slot"] == k - 1 and prev["status"] == "COMPLETED" else None, sn)
-            have_prev = bool(prev and prev["slot"] == k - 1 and prev["status"] == "COMPLETED")
-            sn["persisting"] = (sum(1 for s, st in sn["instruments"].items() if st["ranked"]
-                                    and (prev["instruments"] or {}).get(s, {}).get("ranked"))
-                                if have_prev and sn["rankable"] and prev["rankable"] and sn["instruments"] else 0)
-            sn["transitions"] = ch if have_prev else None
-            sn["rank_comparable"] = bool(have_prev and sn["rankable"] and prev["rankable"])
-            snaps.append(sn); changes.append(ch if have_prev else None)
-            txt = render(sn, ch if have_prev else None, n_slots, duration_s, source)
-            say(txt)
-            if on_snapshot:
-                on_snapshot(k, rep, sc, sn, txt)
+            sn = _snapshot(k, sched, now, rep, sc, interval_s, t0, admissible, pt.events[ev0:])
+            sn["clock_discontinuity_s"] = disc
+            emit(k, rep, sc, sn, prev if sn["status"] == "COMPLETED" else None)
     except KeyboardInterrupt:
         interrupted = f"interrupted by the operator after {len(snaps)} of {n_slots} slots"
-    return summarise(snaps, n_slots, duration_s, interval_s, allowance_s, late_s, t0, hard_end, pt.events,
-                     interrupted, clock()), snaps
+    t_end = clock()
+    summ = summarise(snaps, n_slots, duration_s, interval_s, allowance_s, late_s, t0, hard_end, pt.events,
+                     interrupted, t_end)
+    summ["stopped"] = stopped
+    summ["hard_end_exceeded_s"] = round((t_end - hard_end) / NS, 3) if t_end > hard_end else 0.0
+    summ["cooldown_at_end"] = ({"until_ns": str(pt.cooldown_until_ns), "why": pt.cooldown_why}
+                               if pt.cooldown_until_ns else None)
+    return summ, snaps
 
 
 def summarise(snaps, n_slots, duration_s, interval_s, allowance_s, late_s, t0, hard_end, events, interrupted, t_end):
     done = [s for s in snaps if s["status"] == "COMPLETED"]
     cov = [s["coverage"]["fraction"] for s in done if s.get("coverage")]
     allch = [dict(t, slot=s["slot"]) for s in done for t in (s.get("transitions") or [])]
-    origins = {}
-    for s in done:
-        origins[s["origin"]] = origins.get(s["origin"], 0) + 1
+    reasons = {}
+    for s in snaps:
+        key = s.get("termination_reason") or s["status"]
+        reasons[key] = reasons.get(key, 0) + 1
     quals = sorted({t["symbol"] for s in done if s["rankable"] for t in s["top"]})
     return {
         "kind": "OBSERVATION_SESSION", "version": VERSION, "order_authority": "NONE",
@@ -252,13 +311,19 @@ def summarise(snaps, n_slots, duration_s, interval_s, allowance_s, late_s, t0, h
         "limits": {"observation_window_s": duration_s, "interval_s": interval_s, "scheduled_slots": n_slots,
                    "acquisition_allowance_s": allowance_s, "late_tolerance_s": late_s,
                    "final_acquisition_allowance_s": allowance_s,
-                   "hard_end_utc": _iso(hard_end), "thresholds": dict(RD.LIMITS)},
+                   "hard_end_utc": _iso(hard_end), "thresholds": dict(RD.LIMITS),
+                   "deadline_semantics": "request-start deadline and admissible cutoff = scheduled slot + allowance; "
+                                         "absolute limit on monotonic time; socket timeouts bound each operation only"},
         "scheduled_observations": n_slots,
         "completed_observations": len(done),
         "missed_observations": [{"slot": s["slot"], "why": s["why"]} for s in snaps if s["status"] == "MISSED"],
+        "rejected_overdue_observations": [{"slot": s["slot"], "why": s["why"]} for s in snaps if s["status"] == "REJECTED_OVERDUE"],
+        "clock_discontinuities": [{"slot": s["slot"], "seconds": s["clock_discontinuity_s"]} for s in snaps
+                                  if s.get("clock_discontinuity_s")],
         "not_reached": n_slots - len(snaps),
         "valid_snapshots": sum(1 for s in done if s["rankable"]),
-        "invalid_snapshots": [{"slot": s["slot"], "result": s["result"], "origin": s["origin"]} for s in done if not s["rankable"]],
+        "invalid_snapshots": [{"slot": s["slot"], "result": s["result"], "termination_reason": s["termination_reason"]}
+                              for s in done if not s["rankable"]],
         "coverage_distribution": {"per_slot": {s["slot"]: s["coverage"]["fraction"] for s in done if s.get("coverage")},
                                   "min": min(cov) if cov else None, "median": sorted(cov)[len(cov) // 2] if cov else None,
                                   "max": max(cov) if cov else None},
@@ -269,10 +334,10 @@ def summarise(snaps, n_slots, duration_s, interval_s, allowance_s, late_s, t0, h
         "other_transitions": [t for t in allch if t["kind"] not in ("QUALIFIED", "QUALIFICATION_LOST")],
         "observed_persistence": persistence(snaps, interval_s),
         "economic_constraints_per_slot": {s["slot"]: s.get("economic_constraints") for s in done},
-        "acquisition_failures": {"origins": origins,
-                                 "slots": [{"slot": s["slot"], "origin": s["origin"], "evidence": s["evidence"]}
-                                           for s in done if s["origin"] not in ("NONE", "MARKET_CONDITIONS")],
-                                 "transport_events": events},
+        "acquisition": {"termination_reasons": reasons,
+                        "slots": [{"slot": s["slot"], "termination_reason": s.get("termination_reason") or s["status"],
+                                   "contributing_failures": s.get("contributing_failures")} for s in snaps],
+                        "transport_events": events},
         "population_record_ids": {s["slot"]: s.get("population_record_id") for s in done},
         "snapshots": snaps,
         "independence_note": NOT_INDEPENDENT,
@@ -280,4 +345,4 @@ def summarise(snaps, n_slots, duration_s, interval_s, allowance_s, late_s, t0, h
     }
 
 
-__all__ = ["run_observation", "instrument_state", "transitions", "persistence", "render", "summarise"]
+__all__ = ["run_observation", "instrument_state", "transitions", "persistence", "render", "summarise", "contributing"]

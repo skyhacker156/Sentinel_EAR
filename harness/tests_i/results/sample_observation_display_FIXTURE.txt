@@ -1,7 +1,7 @@
 ========================================================================
  SENTINEL MARKET OBSERVATION  |  READ_ONLY  |  OFFLINE_FIXTURE (scripted synthetic market)
  Elapsed: 00:00 / 10:00   Observation: 1 / 11   scheduled 2026-11-30T05:53:40Z
- Result: OPPORTUNITIES   origin: NONE   started +0.0 s late
+ Result: OPPORTUNITIES   termination: NONE   started +0.0 s late
  Eligible instruments: 8   Valid instruments: 8   BTC reference: VALID
  Qualifying opportunities: 2
  Changes since preceding observation: - (no completed preceding slot)
@@ -14,7 +14,7 @@
 ========================================================================
  SENTINEL MARKET OBSERVATION  |  READ_ONLY  |  OFFLINE_FIXTURE (scripted synthetic market)
  Elapsed: 01:00 / 10:00   Observation: 2 / 11   scheduled 2026-11-30T05:54:40Z
- Result: OPPORTUNITIES   origin: NONE   started +0.0 s late
+ Result: OPPORTUNITIES   termination: NONE   started +0.0 s late
  Eligible instruments: 8   Valid instruments: 8   BTC reference: VALID
  Qualifying opportunities: 1
  NEW QUALIFICATIONS: 0   PERSISTING QUALIFICATIONS: 1   LOST QUALIFICATIONS: 1
@@ -27,7 +27,7 @@
 ========================================================================
  SENTINEL MARKET OBSERVATION  |  READ_ONLY  |  OFFLINE_FIXTURE (scripted synthetic market)
  Elapsed: 02:00 / 10:00   Observation: 3 / 11   scheduled 2026-11-30T05:55:40Z
- Result: OPPORTUNITIES   origin: NONE   started +0.0 s late
+ Result: OPPORTUNITIES   termination: NONE   started +0.0 s late
  Eligible instruments: 8   Valid instruments: 7   BTC reference: VALID
  Qualifying opportunities: 2
  NEW QUALIFICATIONS: 1   PERSISTING QUALIFICATIONS: 1   LOST QUALIFICATIONS: 0
@@ -41,7 +41,7 @@
 ========================================================================
  SENTINEL MARKET OBSERVATION  |  READ_ONLY  |  OFFLINE_FIXTURE (scripted synthetic market)
  Elapsed: 03:00 / 10:00   Observation: 4 / 11   scheduled 2026-11-30T05:56:40Z
- Result: OPPORTUNITIES   origin: NONE   started +0.0 s late
+ Result: OPPORTUNITIES   termination: NONE   started +0.0 s late
  Eligible instruments: 8   Valid instruments: 8   BTC reference: VALID
  Qualifying opportunities: 2
  NEW QUALIFICATIONS: 0   PERSISTING QUALIFICATIONS: 2   LOST QUALIFICATIONS: 0
@@ -55,7 +55,7 @@
 ========================================================================
  SENTINEL MARKET OBSERVATION  |  READ_ONLY  |  OFFLINE_FIXTURE (scripted synthetic market)
  Elapsed: 04:00 / 10:00   Observation: 5 / 11   scheduled 2026-11-30T05:57:40Z
- Result: OPPORTUNITIES   origin: NONE   started +0.0 s late
+ Result: OPPORTUNITIES   termination: NONE   started +0.0 s late
  Eligible instruments: 8   Valid instruments: 8   BTC reference: VALID
  Qualifying opportunities: 2
  NEW QUALIFICATIONS: 0   PERSISTING QUALIFICATIONS: 2   LOST QUALIFICATIONS: 0
@@ -69,7 +69,7 @@
 ========================================================================
  SENTINEL MARKET OBSERVATION  |  READ_ONLY  |  OFFLINE_FIXTURE (scripted synthetic market)
  Elapsed: 05:00 / 10:00   Observation: 6 / 11   scheduled 2026-11-30T05:58:40Z
- Result: OPPORTUNITIES   origin: NONE   started +0.0 s late
+ Result: OPPORTUNITIES   termination: NONE   started +0.0 s late
  Eligible instruments: 8   Valid instruments: 8   BTC reference: VALID
  Qualifying opportunities: 2
  NEW QUALIFICATIONS: 0   PERSISTING QUALIFICATIONS: 2   LOST QUALIFICATIONS: 0
@@ -83,7 +83,7 @@
 ========================================================================
  SENTINEL MARKET OBSERVATION  |  READ_ONLY  |  OFFLINE_FIXTURE (scripted synthetic market)
  Elapsed: 06:00 / 10:00   Observation: 7 / 11   scheduled 2026-11-30T05:59:40Z
- Result: OPPORTUNITIES   origin: NONE   started +0.0 s late
+ Result: OPPORTUNITIES   termination: NONE   started +0.0 s late
  Eligible instruments: 8   Valid instruments: 8   BTC reference: VALID
  Qualifying opportunities: 2
  NEW QUALIFICATIONS: 0   PERSISTING QUALIFICATIONS: 2   LOST QUALIFICATIONS: 0
@@ -97,7 +97,7 @@
 ========================================================================
  SENTINEL MARKET OBSERVATION  |  READ_ONLY  |  OFFLINE_FIXTURE (scripted synthetic market)
  Elapsed: 07:00 / 10:00   Observation: 8 / 11   scheduled 2026-11-30T06:00:40Z
- Result: OPPORTUNITIES   origin: NONE   started +0.0 s late
+ Result: OPPORTUNITIES   termination: NONE   started +0.0 s late
  Eligible instruments: 8   Valid instruments: 8   BTC reference: VALID
  Qualifying opportunities: 2
  NEW QUALIFICATIONS: 0   PERSISTING QUALIFICATIONS: 2   LOST QUALIFICATIONS: 0
@@ -111,7 +111,7 @@
 ========================================================================
  SENTINEL MARKET OBSERVATION  |  READ_ONLY  |  OFFLINE_FIXTURE (scripted synthetic market)
  Elapsed: 08:00 / 10:00   Observation: 9 / 11   scheduled 2026-11-30T06:01:40Z
- Result: OPPORTUNITIES   origin: NONE   started +0.0 s late
+ Result: OPPORTUNITIES   termination: NONE   started +0.0 s late
  Eligible instruments: 8   Valid instruments: 8   BTC reference: VALID
  Qualifying opportunities: 2
  NEW QUALIFICATIONS: 0   PERSISTING QUALIFICATIONS: 2   LOST QUALIFICATIONS: 0
@@ -125,7 +125,7 @@
 ========================================================================
  SENTINEL MARKET OBSERVATION  |  READ_ONLY  |  OFFLINE_FIXTURE (scripted synthetic market)
  Elapsed: 09:00 / 10:00   Observation: 10 / 11   scheduled 2026-11-30T06:02:40Z
- Result: OPPORTUNITIES   origin: NONE   started +0.0 s late
+ Result: OPPORTUNITIES   termination: NONE   started +0.0 s late
  Eligible instruments: 8   Valid instruments: 8   BTC reference: VALID
  Qualifying opportunities: 2
  NEW QUALIFICATIONS: 0   PERSISTING QUALIFICATIONS: 2   LOST QUALIFICATIONS: 0
@@ -139,7 +139,7 @@
 ========================================================================
  SENTINEL MARKET OBSERVATION  |  READ_ONLY  |  OFFLINE_FIXTURE (scripted synthetic market)
  Elapsed: 10:00 / 10:00   Observation: 11 / 11   scheduled 2026-11-30T06:03:40Z
- Result: OPPORTUNITIES   origin: NONE   started +0.0 s late
+ Result: OPPORTUNITIES   termination: NONE   started +0.0 s late
  Eligible instruments: 8   Valid instruments: 8   BTC reference: VALID
  Qualifying opportunities: 2
  NEW QUALIFICATIONS: 0   PERSISTING QUALIFICATIONS: 2   LOST QUALIFICATIONS: 0

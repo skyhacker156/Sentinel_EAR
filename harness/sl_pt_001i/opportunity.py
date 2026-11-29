@@ -10,6 +10,13 @@ NS = 1_000_000_000
 DATA_CLASSES = ("SYNTHETIC_TEST", "HISTORICAL_REPLAY", "PROSPECTIVE_REALTIME", "BROKER_EXECUTION")
 HORIZONS_MIN = (5, 15, 30)
 HORIZON_STATUS = "PROPOSED - NOT FROZEN"
+REFERENCE_SOURCE = "RAW_CLOSE"          # I7-G07; records without it carry a 6-decimal-place display-rounded reference
+LEGACY_MAX_REF_ERROR = 1e-4             # 1 bp: a legacy reference whose rounding error may exceed this is not used
+
+
+def legacy_reference_error(ref):
+    """Worst-case relative error of a legacy reference rounded to 6 decimal places (half a unit in the last place)."""
+    return 5e-7 / ref if ref else None
 
 
 def _canon(x):
@@ -82,14 +89,14 @@ def population_record(scan_result, data_class, info_cutoff_ns, limitations=()):
         raise ValueError(data_class)
     members = []
     for m in scan_result["population"]:
-        ref = (m.get("metrics") or {}).get("close")
+        ref = m.get("reference_close")              # I7-G07: the unrounded close; display-rounded metrics are never used
         members.append({"symbol": m["symbol"], "status": m["status"], "rank": m.get("rank"), "reasons": m["reasons"],
                         "score": m.get("score"), "setups": m.get("setups", []), "reference_close": ref,
                         "roundtrip_cost_bps": (m.get("metrics") or {}).get("cost_bps_roundtrip"),
                         "outcomes": {str(h): {"status": "PENDING" if ref else "NOT_APPLICABLE"} for h in HORIZONS_MIN}})
     core = {"observed_ns": scan_result["now_ns"], "information_cutoff_ns": str(info_cutoff_ns), "data_class": data_class,
             "ranking_method": scan_result["version"], "result": scan_result["result"], "coverage": scan_result["coverage"],
-            "members": members}
+            "reference_source": REFERENCE_SOURCE, "members": members}
     return dict(core, record_id=hashlib.sha256(_canon(core)).hexdigest(), horizons_min=list(HORIZONS_MIN),
                 horizon_status=HORIZON_STATUS, threshold_status="EXPLORATORY",
                 independence_note="members share one observation instant and market; correlated, not independent",
@@ -101,8 +108,14 @@ def observe_outcomes(pop_record, feed, observed_ns):
     completed by the feed cursor. Results are HYPOTHETICAL gross and cost-adjusted returns; never executed P&L.
     Returns a NEW record (the original is not edited) linked by parent_record_id."""
     out = json.loads(json.dumps(pop_record))
+    legacy = pop_record.get("reference_source") != REFERENCE_SOURCE
     for m in out["members"]:
         if m["reference_close"] is None:
+            continue
+        if legacy and legacy_reference_error(m["reference_close"]) > LEGACY_MAX_REF_ERROR:   # I7-G07 historical records
+            m["outcomes"] = {str(h): {"status": "REFERENCE_PRECISION_INSUFFICIENT",
+                                      "max_relative_error": round(legacy_reference_error(m["reference_close"]), 6),
+                                      "why": "legacy record: reference rounded to 6 decimal places"} for h in HORIZONS_MIN}
             continue
         bars = feed.bars(m["symbol"])
         for h in HORIZONS_MIN:

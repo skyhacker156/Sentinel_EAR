@@ -1,12 +1,169 @@
 {
-  "acquisition_failures": {
-    "origins": {
+  "acquisition": {
+    "slots": [
+      {
+        "contributing_failures": {
+          "btc_reference_refresh": "OK",
+          "future_quotes": 0,
+          "held_requests": {},
+          "incomplete_pagination": [],
+          "missing_quotes": 0,
+          "non_ok_responses": {},
+          "quotes_over_age_limit": 0,
+          "transport_events": []
+        },
+        "slot": 0,
+        "termination_reason": "NONE"
+      },
+      {
+        "contributing_failures": {
+          "btc_reference_refresh": "OK",
+          "future_quotes": 0,
+          "held_requests": {},
+          "incomplete_pagination": [],
+          "missing_quotes": 0,
+          "non_ok_responses": {},
+          "quotes_over_age_limit": 0,
+          "transport_events": []
+        },
+        "slot": 1,
+        "termination_reason": "NONE"
+      },
+      {
+        "contributing_failures": {
+          "btc_reference_refresh": "OK",
+          "future_quotes": 0,
+          "held_requests": {},
+          "incomplete_pagination": [],
+          "missing_quotes": 0,
+          "non_ok_responses": {},
+          "quotes_over_age_limit": 1,
+          "transport_events": []
+        },
+        "slot": 2,
+        "termination_reason": "NONE"
+      },
+      {
+        "contributing_failures": {
+          "btc_reference_refresh": "OK",
+          "future_quotes": 0,
+          "held_requests": {},
+          "incomplete_pagination": [],
+          "missing_quotes": 0,
+          "non_ok_responses": {},
+          "quotes_over_age_limit": 0,
+          "transport_events": []
+        },
+        "slot": 3,
+        "termination_reason": "NONE"
+      },
+      {
+        "contributing_failures": {
+          "btc_reference_refresh": "OK",
+          "future_quotes": 0,
+          "held_requests": {},
+          "incomplete_pagination": [],
+          "missing_quotes": 0,
+          "non_ok_responses": {},
+          "quotes_over_age_limit": 0,
+          "transport_events": []
+        },
+        "slot": 4,
+        "termination_reason": "NONE"
+      },
+      {
+        "contributing_failures": {
+          "btc_reference_refresh": "OK",
+          "future_quotes": 0,
+          "held_requests": {},
+          "incomplete_pagination": [],
+          "missing_quotes": 0,
+          "non_ok_responses": {},
+          "quotes_over_age_limit": 0,
+          "transport_events": []
+        },
+        "slot": 5,
+        "termination_reason": "NONE"
+      },
+      {
+        "contributing_failures": {
+          "btc_reference_refresh": "OK",
+          "future_quotes": 0,
+          "held_requests": {},
+          "incomplete_pagination": [],
+          "missing_quotes": 0,
+          "non_ok_responses": {},
+          "quotes_over_age_limit": 0,
+          "transport_events": []
+        },
+        "slot": 6,
+        "termination_reason": "NONE"
+      },
+      {
+        "contributing_failures": {
+          "btc_reference_refresh": "OK",
+          "future_quotes": 0,
+          "held_requests": {},
+          "incomplete_pagination": [],
+          "missing_quotes": 0,
+          "non_ok_responses": {},
+          "quotes_over_age_limit": 0,
+          "transport_events": []
+        },
+        "slot": 7,
+        "termination_reason": "NONE"
+      },
+      {
+        "contributing_failures": {
+          "btc_reference_refresh": "OK",
+          "future_quotes": 0,
+          "held_requests": {},
+          "incomplete_pagination": [],
+          "missing_quotes": 0,
+          "non_ok_responses": {},
+          "quotes_over_age_limit": 0,
+          "transport_events": []
+        },
+        "slot": 8,
+        "termination_reason": "NONE"
+      },
+      {
+        "contributing_failures": {
+          "btc_reference_refresh": "OK",
+          "future_quotes": 0,
+          "held_requests": {},
+          "incomplete_pagination": [],
+          "missing_quotes": 0,
+          "non_ok_responses": {},
+          "quotes_over_age_limit": 0,
+          "transport_events": []
+        },
+        "slot": 9,
+        "termination_reason": "NONE"
+      },
+      {
+        "contributing_failures": {
+          "btc_reference_refresh": "OK",
+          "future_quotes": 0,
+          "held_requests": {},
+          "incomplete_pagination": [],
+          "missing_quotes": 0,
+          "non_ok_responses": {},
+          "quotes_over_age_limit": 0,
+          "transport_events": []
+        },
+        "slot": 10,
+        "termination_reason": "NONE"
+      }
+    ],
+    "termination_reasons": {
       "NONE": 11
     },
-    "slots": [],
     "transport_events": []
   },
+  "clock_discontinuities": [],
   "completed_observations": 11,
+  "cooldown_at_end": null,
   "coverage_distribution": {
     "max": 1.0,
     "median": 1.0,
@@ -278,12 +435,14 @@
       "symbol": "SOL/USD"
     }
   ],
+  "hard_end_exceeded_s": 0.0,
   "independence_note": "consecutive observations of the same instrument are serially dependent; they are NOT independent samples, and persistence is resolved only to the observation interval",
   "interrupted": null,
   "invalid_snapshots": [],
   "kind": "OBSERVATION_SESSION",
   "limits": {
     "acquisition_allowance_s": 45,
+    "deadline_semantics": "request-start deadline and admissible cutoff = scheduled slot + allowance; absolute limit on monotonic time; socket timeouts bound each operation only",
     "final_acquisition_allowance_s": 45,
     "hard_end_utc": "2026-11-30T06:04:25Z",
     "interval_s": 60,
@@ -307,31 +466,40 @@
     {
       "censored_end": true,
       "censored_start": true,
+      "consecutive_qualifying_observations": 11,
+      "continuous_persistence": "UNVERIFIED",
+      "cutoff_span_s": 600.0,
+      "first_cutoff_ns": "1796018020000000000",
       "first_slot": 0,
+      "grid_interval_s": 60,
+      "last_cutoff_ns": "1796018620000000000",
       "last_slot": 10,
-      "observations": 11,
-      "persisted_at_least_s": 600,
-      "persisted_less_than_s": null,
       "symbol": "AVAX/USD"
     },
     {
       "censored_end": false,
       "censored_start": true,
+      "consecutive_qualifying_observations": 1,
+      "continuous_persistence": "UNVERIFIED",
+      "cutoff_span_s": 0.0,
+      "first_cutoff_ns": "1796018020000000000",
       "first_slot": 0,
+      "grid_interval_s": 60,
+      "last_cutoff_ns": "1796018020000000000",
       "last_slot": 0,
-      "observations": 1,
-      "persisted_at_least_s": 0,
-      "persisted_less_than_s": null,
       "symbol": "SOL/USD"
     },
     {
       "censored_end": true,
       "censored_start": false,
+      "consecutive_qualifying_observations": 9,
+      "continuous_persistence": "UNVERIFIED",
+      "cutoff_span_s": 480.0,
+      "first_cutoff_ns": "1796018140000000000",
       "first_slot": 2,
+      "grid_interval_s": 60,
+      "last_cutoff_ns": "1796018620000000000",
       "last_slot": 10,
-      "observations": 9,
-      "persisted_at_least_s": 480,
-      "persisted_less_than_s": null,
       "symbol": "SOL/USD"
     }
   ],
@@ -369,17 +537,17 @@
     }
   ],
   "population_record_ids": {
-    "0": "1f3bf6be7ebf7533334b30e60635076b2ff953912f840329977d7c00ac3fd072",
-    "1": "698f052228d0e9a5eb9ed1c670b38601b773b31a5c334d9be79b59b1c51362f3",
-    "2": "75b5788cc5ff3c58195113357206281f57aa0a586d93b2ce9635df8c258e163c",
-    "3": "b16e736bd9b6f282b5e30d79cd62ba9de88df68e7e4bb54dc3e19d20c3abbcd7",
-    "4": "e1ff9be197205c1536f95336eeb32739988aef655f959d24b37455ef69adc37d",
-    "5": "3533c1eecf56e5903dde1b0568dd104ecb8d023fc86b36308bbc3b9fa0cf0db0",
-    "6": "d64ff309f6e3f666a2e9173b0dc4b41b1d58d2ad89ef6c9f90a33014bbe3c0df",
-    "7": "d389f86d1b58eaa4db5fbd01f1de2784e55ead85506d57c0e56d54ce76c67fd5",
-    "8": "e806c4ff9925b9601caa34fa71edeaec4cf247a284f3afe2ff290c4519262e5b",
-    "9": "383b8addf44e06af682fef491c677a963575b377ceba6848305ae3d4eadd8580",
-    "10": "a578d1864cb78e9b3944dadebbed63a61ed620e714576aff37e914f61cd05ea3"
+    "0": "1282a7c293d7258f153306ff1f0f1da5946bd1a29df8a7bf36d5594006ef8fea",
+    "1": "16b7ae9e008472b2f200c8e8ac5997c545443bcb07f5b402c759737a8665a727",
+    "2": "e89d5b1df8ff39eb63e745f5062c952f31d92cc8c8fd881c9878525a79284c64",
+    "3": "7f4a29d36c0fbb73b21417fade86ce4398b2ac6f9265d6edcdc5f4a8db8a4e28",
+    "4": "b5686fd9b1b193a23d6838d636c1b1bb59aa254890073728bb12e0f7dc4fbf74",
+    "5": "397c3c64313e7c3937444bfead3cc73e90eb96ec38b9e597c1b9bbb3030bd2f6",
+    "6": "f1b74943e7d1ff010583e390f078169323c588228d0d0ce177e62cdc7638950f",
+    "7": "ecab1267460fdd8930eee554cf60643e765279bb911fb8151563d4a82f8c29c3",
+    "8": "e6af7a2017c9acf7d59d3b61a2ca0c6ccf2dd6940b48cb4b0a10a3ea5bbd237e",
+    "9": "538392f8a1116427e7d3d66702a885b568a0e860995a0252df03ea1e96d32896",
+    "10": "347ed5af92e164c015931b2e401e4117e31e2d2bf1a5e0bf68672384124769eb"
   },
   "qualifying_per_observation": {
     "0": 2,
@@ -394,9 +562,11 @@
     "9": 2,
     "10": 2
   },
+  "rejected_overdue_observations": [],
   "scheduled_observations": 11,
   "snapshots": [
     {
+      "admissible_until_ns": "1796018065000000000",
       "btc_reference": {
         "batched_t_ns": "1796018018000000000",
         "refresh_class": "OK",
@@ -404,6 +574,17 @@
         "used": "refreshed"
       },
       "btc_state": "VALID",
+      "clock_discontinuity_s": null,
+      "contributing_failures": {
+        "btc_reference_refresh": "OK",
+        "future_quotes": 0,
+        "held_requests": {},
+        "incomplete_pagination": [],
+        "missing_quotes": 0,
+        "non_ok_responses": {},
+        "quotes_over_age_limit": 0,
+        "transport_events": []
+      },
       "coverage": {
         "eligible": 8,
         "fraction": 1.0,
@@ -728,7 +909,7 @@
       },
       "origin": "NONE",
       "persisting": 0,
-      "population_record_id": "1f3bf6be7ebf7533334b30e60635076b2ff953912f840329977d7c00ac3fd072",
+      "population_record_id": "1282a7c293d7258f153306ff1f0f1da5946bd1a29df8a7bf36d5594006ef8fea",
       "qualifying": 2,
       "quote_age_distribution": {
         "future": 0,
@@ -749,17 +930,18 @@
       "slot": 0,
       "started_ns": "1796018020000000000",
       "status": "COMPLETED",
+      "termination_reason": "NONE",
       "timing": {
         "acquisition_span_s": 0.0,
         "acquisition_started_ns": "1796018020000000000",
         "information_cutoff_ns": "1796018020000000000",
         "latency_ms": {
-          "max": 5.6,
+          "max": 5.2,
           "median": 0.1,
           "min": 0.0
         },
         "requests": 5,
-        "scan_wall_s": 0.026
+        "scan_wall_s": 0.025
       },
       "top": [
         {
@@ -799,10 +981,10 @@
           "top_liquidity_usd": 999900
         }
       ],
-      "transitions": null,
-      "transport_events": []
+      "transitions": null
     },
     {
+      "admissible_until_ns": "1796018125000000000",
       "btc_reference": {
         "batched_t_ns": "1796018078000000000",
         "refresh_class": "OK",
@@ -810,6 +992,17 @@
         "used": "refreshed"
       },
       "btc_state": "VALID",
+      "clock_discontinuity_s": null,
+      "contributing_failures": {
+        "btc_reference_refresh": "OK",
+        "future_quotes": 0,
+        "held_requests": {},
+        "incomplete_pagination": [],
+        "missing_quotes": 0,
+        "non_ok_responses": {},
+        "quotes_over_age_limit": 0,
+        "transport_events": []
+      },
       "coverage": {
         "eligible": 8,
         "fraction": 1.0,
@@ -1082,7 +1275,7 @@
       },
       "origin": "NONE",
       "persisting": 1,
-      "population_record_id": "698f052228d0e9a5eb9ed1c670b38601b773b31a5c334d9be79b59b1c51362f3",
+      "population_record_id": "16b7ae9e008472b2f200c8e8ac5997c545443bcb07f5b402c759737a8665a727",
       "qualifying": 1,
       "quote_age_distribution": {
         "future": 0,
@@ -1103,17 +1296,18 @@
       "slot": 1,
       "started_ns": "1796018080000000000",
       "status": "COMPLETED",
+      "termination_reason": "NONE",
       "timing": {
         "acquisition_span_s": 0.0,
         "acquisition_started_ns": "1796018080000000000",
         "information_cutoff_ns": "1796018080000000000",
         "latency_ms": {
-          "max": 5.0,
+          "max": 4.9,
           "median": 0.1,
           "min": 0.0
         },
         "requests": 5,
-        "scan_wall_s": 0.025
+        "scan_wall_s": 0.024
       },
       "top": [
         {
@@ -1153,10 +1347,10 @@
           ],
           "symbol": "SOL/USD"
         }
-      ],
-      "transport_events": []
+      ]
     },
     {
+      "admissible_until_ns": "1796018185000000000",
       "btc_reference": {
         "batched_t_ns": "1796018138000000000",
         "refresh_class": "OK",
@@ -1164,6 +1358,17 @@
         "used": "refreshed"
       },
       "btc_state": "VALID",
+      "clock_discontinuity_s": null,
+      "contributing_failures": {
+        "btc_reference_refresh": "OK",
+        "future_quotes": 0,
+        "held_requests": {},
+        "incomplete_pagination": [],
+        "missing_quotes": 0,
+        "non_ok_responses": {},
+        "quotes_over_age_limit": 1,
+        "transport_events": []
+      },
       "coverage": {
         "eligible": 8,
         "fraction": 0.875,
@@ -1488,7 +1693,7 @@
       },
       "origin": "NONE",
       "persisting": 1,
-      "population_record_id": "75b5788cc5ff3c58195113357206281f57aa0a586d93b2ce9635df8c258e163c",
+      "population_record_id": "e89d5b1df8ff39eb63e745f5062c952f31d92cc8c8fd881c9878525a79284c64",
       "qualifying": 2,
       "quote_age_distribution": {
         "future": 0,
@@ -1509,17 +1714,18 @@
       "slot": 2,
       "started_ns": "1796018140000000000",
       "status": "COMPLETED",
+      "termination_reason": "NONE",
       "timing": {
         "acquisition_span_s": 0.0,
         "acquisition_started_ns": "1796018140000000000",
         "information_cutoff_ns": "1796018140000000000",
         "latency_ms": {
-          "max": 5.1,
+          "max": 4.7,
           "median": 0.1,
-          "min": 0.1
+          "min": 0.0
         },
         "requests": 5,
-        "scan_wall_s": 0.025
+        "scan_wall_s": 0.023
       },
       "top": [
         {
@@ -1578,10 +1784,10 @@
           "reasons_after": [],
           "symbol": "SOL/USD"
         }
-      ],
-      "transport_events": []
+      ]
     },
     {
+      "admissible_until_ns": "1796018245000000000",
       "btc_reference": {
         "batched_t_ns": "1796018198000000000",
         "refresh_class": "OK",
@@ -1589,6 +1795,17 @@
         "used": "refreshed"
       },
       "btc_state": "VALID",
+      "clock_discontinuity_s": null,
+      "contributing_failures": {
+        "btc_reference_refresh": "OK",
+        "future_quotes": 0,
+        "held_requests": {},
+        "incomplete_pagination": [],
+        "missing_quotes": 0,
+        "non_ok_responses": {},
+        "quotes_over_age_limit": 0,
+        "transport_events": []
+      },
       "coverage": {
         "eligible": 8,
         "fraction": 1.0,
@@ -1913,7 +2130,7 @@
       },
       "origin": "NONE",
       "persisting": 2,
-      "population_record_id": "b16e736bd9b6f282b5e30d79cd62ba9de88df68e7e4bb54dc3e19d20c3abbcd7",
+      "population_record_id": "7f4a29d36c0fbb73b21417fade86ce4398b2ac6f9265d6edcdc5f4a8db8a4e28",
       "qualifying": 2,
       "quote_age_distribution": {
         "future": 0,
@@ -1934,17 +2151,18 @@
       "slot": 3,
       "started_ns": "1796018200000000000",
       "status": "COMPLETED",
+      "termination_reason": "NONE",
       "timing": {
         "acquisition_span_s": 0.0,
         "acquisition_started_ns": "1796018200000000000",
         "information_cutoff_ns": "1796018200000000000",
         "latency_ms": {
-          "max": 5.0,
+          "max": 4.9,
           "median": 0.1,
           "min": 0.0
         },
         "requests": 5,
-        "scan_wall_s": 0.025
+        "scan_wall_s": 0.023
       },
       "top": [
         {
@@ -1989,10 +2207,10 @@
           "kind": "DATA_INVALID_TO_VALID",
           "symbol": "ETH/USD"
         }
-      ],
-      "transport_events": []
+      ]
     },
     {
+      "admissible_until_ns": "1796018305000000000",
       "btc_reference": {
         "batched_t_ns": "1796018258000000000",
         "refresh_class": "OK",
@@ -2000,6 +2218,17 @@
         "used": "refreshed"
       },
       "btc_state": "VALID",
+      "clock_discontinuity_s": null,
+      "contributing_failures": {
+        "btc_reference_refresh": "OK",
+        "future_quotes": 0,
+        "held_requests": {},
+        "incomplete_pagination": [],
+        "missing_quotes": 0,
+        "non_ok_responses": {},
+        "quotes_over_age_limit": 0,
+        "transport_events": []
+      },
       "coverage": {
         "eligible": 8,
         "fraction": 1.0,
@@ -2324,7 +2553,7 @@
       },
       "origin": "NONE",
       "persisting": 2,
-      "population_record_id": "e1ff9be197205c1536f95336eeb32739988aef655f959d24b37455ef69adc37d",
+      "population_record_id": "b5686fd9b1b193a23d6838d636c1b1bb59aa254890073728bb12e0f7dc4fbf74",
       "qualifying": 2,
       "quote_age_distribution": {
         "future": 0,
@@ -2345,17 +2574,18 @@
       "slot": 4,
       "started_ns": "1796018260000000000",
       "status": "COMPLETED",
+      "termination_reason": "NONE",
       "timing": {
         "acquisition_span_s": 0.0,
         "acquisition_started_ns": "1796018260000000000",
         "information_cutoff_ns": "1796018260000000000",
         "latency_ms": {
-          "max": 5.1,
+          "max": 4.8,
           "median": 0.1,
-          "min": 0.1
+          "min": 0.0
         },
         "requests": 5,
-        "scan_wall_s": 0.025
+        "scan_wall_s": 0.023
       },
       "top": [
         {
@@ -2395,10 +2625,10 @@
           "top_liquidity_usd": 999900
         }
       ],
-      "transitions": [],
-      "transport_events": []
+      "transitions": []
     },
     {
+      "admissible_until_ns": "1796018365000000000",
       "btc_reference": {
         "batched_t_ns": "1796018318000000000",
         "refresh_class": "OK",
@@ -2406,6 +2636,17 @@
         "used": "refreshed"
       },
       "btc_state": "VALID",
+      "clock_discontinuity_s": null,
+      "contributing_failures": {
+        "btc_reference_refresh": "OK",
+        "future_quotes": 0,
+        "held_requests": {},
+        "incomplete_pagination": [],
+        "missing_quotes": 0,
+        "non_ok_responses": {},
+        "quotes_over_age_limit": 0,
+        "transport_events": []
+      },
       "coverage": {
         "eligible": 8,
         "fraction": 1.0,
@@ -2730,7 +2971,7 @@
       },
       "origin": "NONE",
       "persisting": 2,
-      "population_record_id": "3533c1eecf56e5903dde1b0568dd104ecb8d023fc86b36308bbc3b9fa0cf0db0",
+      "population_record_id": "397c3c64313e7c3937444bfead3cc73e90eb96ec38b9e597c1b9bbb3030bd2f6",
       "qualifying": 2,
       "quote_age_distribution": {
         "future": 0,
@@ -2751,17 +2992,18 @@
       "slot": 5,
       "started_ns": "1796018320000000000",
       "status": "COMPLETED",
+      "termination_reason": "NONE",
       "timing": {
         "acquisition_span_s": 0.0,
         "acquisition_started_ns": "1796018320000000000",
         "information_cutoff_ns": "1796018320000000000",
         "latency_ms": {
-          "max": 5.1,
+          "max": 4.8,
           "median": 0.1,
-          "min": 0.0
+          "min": 0.1
         },
         "requests": 5,
-        "scan_wall_s": 0.025
+        "scan_wall_s": 0.023
       },
       "top": [
         {
@@ -2801,10 +3043,10 @@
           "top_liquidity_usd": 999900
         }
       ],
-      "transitions": [],
-      "transport_events": []
+      "transitions": []
     },
     {
+      "admissible_until_ns": "1796018425000000000",
       "btc_reference": {
         "batched_t_ns": "1796018378000000000",
         "refresh_class": "OK",
@@ -2812,6 +3054,17 @@
         "used": "refreshed"
       },
       "btc_state": "VALID",
+      "clock_discontinuity_s": null,
+      "contributing_failures": {
+        "btc_reference_refresh": "OK",
+        "future_quotes": 0,
+        "held_requests": {},
+        "incomplete_pagination": [],
+        "missing_quotes": 0,
+        "non_ok_responses": {},
+        "quotes_over_age_limit": 0,
+        "transport_events": []
+      },
       "coverage": {
         "eligible": 8,
         "fraction": 1.0,
@@ -3136,7 +3389,7 @@
       },
       "origin": "NONE",
       "persisting": 2,
-      "population_record_id": "d64ff309f6e3f666a2e9173b0dc4b41b1d58d2ad89ef6c9f90a33014bbe3c0df",
+      "population_record_id": "f1b74943e7d1ff010583e390f078169323c588228d0d0ce177e62cdc7638950f",
       "qualifying": 2,
       "quote_age_distribution": {
         "future": 0,
@@ -3157,17 +3410,18 @@
       "slot": 6,
       "started_ns": "1796018380000000000",
       "status": "COMPLETED",
+      "termination_reason": "NONE",
       "timing": {
         "acquisition_span_s": 0.0,
         "acquisition_started_ns": "1796018380000000000",
         "information_cutoff_ns": "1796018380000000000",
         "latency_ms": {
-          "max": 5.6,
+          "max": 4.9,
           "median": 0.1,
-          "min": 0.1
+          "min": 0.0
         },
         "requests": 5,
-        "scan_wall_s": 0.026
+        "scan_wall_s": 0.024
       },
       "top": [
         {
@@ -3207,10 +3461,10 @@
           "top_liquidity_usd": 999900
         }
       ],
-      "transitions": [],
-      "transport_events": []
+      "transitions": []
     },
     {
+      "admissible_until_ns": "1796018485000000000",
       "btc_reference": {
         "batched_t_ns": "1796018438000000000",
         "refresh_class": "OK",
@@ -3218,6 +3472,17 @@
         "used": "refreshed"
       },
       "btc_state": "VALID",
+      "clock_discontinuity_s": null,
+      "contributing_failures": {
+        "btc_reference_refresh": "OK",
+        "future_quotes": 0,
+        "held_requests": {},
+        "incomplete_pagination": [],
+        "missing_quotes": 0,
+        "non_ok_responses": {},
+        "quotes_over_age_limit": 0,
+        "transport_events": []
+      },
       "coverage": {
         "eligible": 8,
         "fraction": 1.0,
@@ -3542,7 +3807,7 @@
       },
       "origin": "NONE",
       "persisting": 2,
-      "population_record_id": "d389f86d1b58eaa4db5fbd01f1de2784e55ead85506d57c0e56d54ce76c67fd5",
+      "population_record_id": "ecab1267460fdd8930eee554cf60643e765279bb911fb8151563d4a82f8c29c3",
       "qualifying": 2,
       "quote_age_distribution": {
         "future": 0,
@@ -3563,17 +3828,18 @@
       "slot": 7,
       "started_ns": "1796018440000000000",
       "status": "COMPLETED",
+      "termination_reason": "NONE",
       "timing": {
         "acquisition_span_s": 0.0,
         "acquisition_started_ns": "1796018440000000000",
         "information_cutoff_ns": "1796018440000000000",
         "latency_ms": {
-          "max": 11.3,
+          "max": 10.5,
           "median": 0.1,
-          "min": 0.1
+          "min": 0.0
         },
         "requests": 5,
-        "scan_wall_s": 0.032
+        "scan_wall_s": 0.03
       },
       "top": [
         {
@@ -3613,10 +3879,10 @@
           "top_liquidity_usd": 999900
         }
       ],
-      "transitions": [],
-      "transport_events": []
+      "transitions": []
     },
     {
+      "admissible_until_ns": "1796018545000000000",
       "btc_reference": {
         "batched_t_ns": "1796018498000000000",
         "refresh_class": "OK",
@@ -3624,6 +3890,17 @@
         "used": "refreshed"
       },
       "btc_state": "VALID",
+      "clock_discontinuity_s": null,
+      "contributing_failures": {
+        "btc_reference_refresh": "OK",
+        "future_quotes": 0,
+        "held_requests": {},
+        "incomplete_pagination": [],
+        "missing_quotes": 0,
+        "non_ok_responses": {},
+        "quotes_over_age_limit": 0,
+        "transport_events": []
+      },
       "coverage": {
         "eligible": 8,
         "fraction": 1.0,
@@ -3948,7 +4225,7 @@
       },
       "origin": "NONE",
       "persisting": 2,
-      "population_record_id": "e806c4ff9925b9601caa34fa71edeaec4cf247a284f3afe2ff290c4519262e5b",
+      "population_record_id": "e6af7a2017c9acf7d59d3b61a2ca0c6ccf2dd6940b48cb4b0a10a3ea5bbd237e",
       "qualifying": 2,
       "quote_age_distribution": {
         "future": 0,
@@ -3969,17 +4246,18 @@
       "slot": 8,
       "started_ns": "1796018500000000000",
       "status": "COMPLETED",
+      "termination_reason": "NONE",
       "timing": {
         "acquisition_span_s": 0.0,
         "acquisition_started_ns": "1796018500000000000",
         "information_cutoff_ns": "1796018500000000000",
         "latency_ms": {
-          "max": 5.2,
+          "max": 4.8,
           "median": 0.1,
-          "min": 0.1
+          "min": 0.0
         },
         "requests": 5,
-        "scan_wall_s": 0.026
+        "scan_wall_s": 0.023
       },
       "top": [
         {
@@ -4019,10 +4297,10 @@
           "top_liquidity_usd": 999900
         }
       ],
-      "transitions": [],
-      "transport_events": []
+      "transitions": []
     },
     {
+      "admissible_until_ns": "1796018605000000000",
       "btc_reference": {
         "batched_t_ns": "1796018558000000000",
         "refresh_class": "OK",
@@ -4030,6 +4308,17 @@
         "used": "refreshed"
       },
       "btc_state": "VALID",
+      "clock_discontinuity_s": null,
+      "contributing_failures": {
+        "btc_reference_refresh": "OK",
+        "future_quotes": 0,
+        "held_requests": {},
+        "incomplete_pagination": [],
+        "missing_quotes": 0,
+        "non_ok_responses": {},
+        "quotes_over_age_limit": 0,
+        "transport_events": []
+      },
       "coverage": {
         "eligible": 8,
         "fraction": 1.0,
@@ -4354,7 +4643,7 @@
       },
       "origin": "NONE",
       "persisting": 2,
-      "population_record_id": "383b8addf44e06af682fef491c677a963575b377ceba6848305ae3d4eadd8580",
+      "population_record_id": "538392f8a1116427e7d3d66702a885b568a0e860995a0252df03ea1e96d32896",
       "qualifying": 2,
       "quote_age_distribution": {
         "future": 0,
@@ -4375,17 +4664,18 @@
       "slot": 9,
       "started_ns": "1796018560000000000",
       "status": "COMPLETED",
+      "termination_reason": "NONE",
       "timing": {
         "acquisition_span_s": 0.0,
         "acquisition_started_ns": "1796018560000000000",
         "information_cutoff_ns": "1796018560000000000",
         "latency_ms": {
-          "max": 5.0,
+          "max": 4.8,
           "median": 0.1,
-          "min": 0.0
+          "min": 0.1
         },
         "requests": 5,
-        "scan_wall_s": 0.025
+        "scan_wall_s": 0.023
       },
       "top": [
         {
@@ -4425,10 +4715,10 @@
           "top_liquidity_usd": 999900
         }
       ],
-      "transitions": [],
-      "transport_events": []
+      "transitions": []
     },
     {
+      "admissible_until_ns": "1796018665000000000",
       "btc_reference": {
         "batched_t_ns": "1796018618000000000",
         "refresh_class": "OK",
@@ -4436,6 +4726,17 @@
         "used": "refreshed"
       },
       "btc_state": "VALID",
+      "clock_discontinuity_s": null,
+      "contributing_failures": {
+        "btc_reference_refresh": "OK",
+        "future_quotes": 0,
+        "held_requests": {},
+        "incomplete_pagination": [],
+        "missing_quotes": 0,
+        "non_ok_responses": {},
+        "quotes_over_age_limit": 0,
+        "transport_events": []
+      },
       "coverage": {
         "eligible": 8,
         "fraction": 1.0,
@@ -4760,7 +5061,7 @@
       },
       "origin": "NONE",
       "persisting": 2,
-      "population_record_id": "a578d1864cb78e9b3944dadebbed63a61ed620e714576aff37e914f61cd05ea3",
+      "population_record_id": "347ed5af92e164c015931b2e401e4117e31e2d2bf1a5e0bf68672384124769eb",
       "qualifying": 2,
       "quote_age_distribution": {
         "future": 0,
@@ -4781,17 +5082,18 @@
       "slot": 10,
       "started_ns": "1796018620000000000",
       "status": "COMPLETED",
+      "termination_reason": "NONE",
       "timing": {
         "acquisition_span_s": 0.0,
         "acquisition_started_ns": "1796018620000000000",
         "information_cutoff_ns": "1796018620000000000",
         "latency_ms": {
-          "max": 5.0,
+          "max": 4.9,
           "median": 0.1,
           "min": 0.0
         },
         "requests": 5,
-        "scan_wall_s": 0.025
+        "scan_wall_s": 0.024
       },
       "top": [
         {
@@ -4831,12 +5133,12 @@
           "top_liquidity_usd": 999900
         }
       ],
-      "transitions": [],
-      "transport_events": []
+      "transitions": []
     }
   ],
   "source": "OFFLINE_FIXTURE (scripted synthetic market)",
   "started_utc": "2026-11-30T05:53:40Z",
+  "stopped": null,
   "unique_qualifying_instruments": [
     "AVAX/USD",
     "SOL/USD"

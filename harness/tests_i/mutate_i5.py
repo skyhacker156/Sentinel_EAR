@@ -1,4 +1,4 @@
-"""Strike I-3 .. I-7 mutation check on a scratch copy of harness/."""
+"""Strike I-3 .. I-7/EAR-0014 mutation check on a scratch copy of harness/."""
 import os, shutil, subprocess, sys, tempfile, datetime
 SRC = sys.argv[1]
 M = [
@@ -60,24 +60,37 @@ M = [
  ("I6 Retry-After ignored", "sl_pt_001i/transport.py", 'wait, why = float(int(ra)), f"{r.cls}: Retry-After {ra}"', 'wait, why = 0.0, f"{r.cls}: Retry-After {ra}"'),
  ("I6 waits unbounded by deadline", "sl_pt_001i/transport.py", '(rem is None or wait_s + self.min_request_s <= rem)', 'True'),
  ("I6 older BTC refresh used", "sl_pt_001i/preflight.py", '("BTC/USD" not in quotes or qb["t_ns"] >= quotes["BTC/USD"]["t_ns"])', 'True'),
- ("I6/I7 boundary (forming / inclusive-end) bar kept", "sl_pt_001i/preflight.py", 'keep = [b for b in bs if b["t_ns"] + 60 * NS <= end]', 'keep = list(bs)'),
+ ("I6/I7 boundary (forming / inclusive-end) bar kept", "sl_pt_001i/preflight.py", 'keep = [b for b in bs if b["t_ns"] != end]', 'keep = list(bs)'),
  ("I6 future quotes not attributed", "sl_pt_001i/preflight.py", 'if qa.get("future") or (rep.get("clock_skew") or {}).get("status") == "CLOCK_SKEW_SUSPECTED":', 'if False:'),
  ("A scan uses incomplete batch", "sl_pt_001i/preflight.py", 'usable = pag == "COMPLETE" and st in', 'usable = st in'),
  ("I6-G01 truncated wait then early retry", "sl_pt_001i/transport.py", '            if not self._fits(wait):                                # I6-G01', '            if False:'),
  ("I6-G01 max_wait not enforced", "sl_pt_001i/transport.py", 'return wait_s <= self.max_wait_s and (', 'return ('),
- ("I6-G01 reserve reset bypassed", "sl_pt_001i/transport.py", '            if not self._fits(need):\n', '            if False:\n'),
+ ("I6-G01 reserve/cooldown wait truncated", "sl_pt_001i/transport.py", '        if not self._fits(need):\n', '        if False:\n'),
  ("I6-G02 no pre-request deadline check", "sl_pt_001i/transport.py", 'if rem is not None and rem < self.min_request_s:', 'if False:'),
  ("I6-G02 socket timeout unbounded", "sl_pt_001i/transport.py", 'self.inner.timeout = max(0.5, min(self.base_timeout, rem))', 'pass'),
  ("I7 held request blamed on Alpaca", "sl_pt_001i/preflight.py", '    if held:  ', '    if False:  '),
+ ("I7-G01 boundary set-aside swallows t > end", "sl_pt_001i/preflight.py", 'keep = [b for b in bs if b["t_ns"] != end]', 'keep = [b for b in bs if b["t_ns"] < end]'),
  ("I7 missed slot caught up", "sl_pt_001i/observe.py", '            if lag > late_s:\n', '            if False:\n'),
- ("I7 no per-slot deadline", "sl_pt_001i/observe.py", 'pt.deadline_ns = min(sched + allowance_s * NS, hard_end)', 'pt.deadline_ns = None'),
- ("I7 change attributed across a gap", "sl_pt_001i/observe.py", 'have_prev = bool(prev and prev["slot"] == k - 1 and prev["status"] == "COMPLETED")', 'have_prev = bool(prev)'),
+ ("I7 no per-slot deadline", "sl_pt_001i/observe.py", 'pt.deadline_ns = admissible', 'pt.deadline_ns = None'),
+ ("I7 change attributed across a gap", "sl_pt_001i/observe.py", 'prev = snaps[-1] if snaps and snaps[-1]["slot"] == k - 1 and snaps[-1]["status"] == "COMPLETED" else None', 'prev = snaps[-1] if snaps and snaps[-1].get("instruments") else None'),
  ("I7 snapshot error ends session", "sl_pt_001i/observe.py", 'except Exception as e:                                   # one bad', 'except ZeroDivisionError as e:                                   # one bad'),
  ("I7 persistence bridges unobserved slot", "sl_pt_001i/observe.py", 'if not obs or s not in ranked:', 'if obs and s not in ranked:'),
- ("I7 censored run given an upper bound", "sl_pt_001i/observe.py", '= None if (r["censored_start"] or r["censored_end"]) else', '= None if False else'),
+ ("I7-G05 gap-terminated run not censored", "sl_pt_001i/observe.py", '                r["censored_end"] = not obs\n', '                r["censored_end"] = False\n'),
  ("I7 rank change on unrankable snapshot", "sl_pt_001i/observe.py", 'if both_rankable and a["ranked"] != b["ranked"]:', 'if a["ranked"] != b["ranked"]:'),
+ ("I7-G02 cooldown not honoured", "sl_pt_001i/transport.py", 'held = self._honour_cooldown(url)', 'held = None'),
+ ("I7-G02 cooldown dropped on give-up", "sl_pt_001i/transport.py", '            self._set_cooldown(self.clock() + int(wait * NS), why)', '            pass'),
+ ("I7-G03 overdue observation accepted", "sl_pt_001i/observe.py", 'overdue = cut is not None and int(cut) > admissible_until', 'overdue = False'),
+ ("I7-G04 deadline anchored to late start", "sl_pt_001i/observe.py", 'admissible = min(sched + allowance_s * NS, hard_end)', 'admissible = min(now + allowance_s * NS, hard_end)'),
+ ("I7-G04 absolute monotonic limit ignored", "sl_pt_001i/observe.py", 'mono_limit = m0 + (duration_s + allowance_s + interval_s) * NS', 'mono_limit = m0 + 10 ** 18'),
+ ("I7-G04 clock discontinuity not recorded", "sl_pt_001i/observe.py", 'disc = round(sk - last_skew, 3) if abs(sk - last_skew) > discontinuity_s else None', 'disc = None'),
+ ("I7-G05 continuous persistence claimed", "sl_pt_001i/observe.py", 'r["continuous_persistence"] = "UNVERIFIED"', 'r["continuous_persistence"] = "VERIFIED"'),
+ ("I7-G06 contributing failures dropped", "sl_pt_001i/observe.py", '"contributing_failures": contributing(rep, events),', '"contributing_failures": {},'),
+ ("I7-G07 reference from display metrics", "sl_pt_001i/opportunity.py", 'ref = m.get("reference_close")', 'ref = (m.get("metrics") or {}).get("close")'),
+ ("I7-G07 legacy precision guard off", "sl_pt_001i/opportunity.py", 'if legacy and legacy_reference_error(', 'if False and legacy_reference_error('),
+ ("I7-G08 file never committed", "sl_pt_001i/preflight.py", '    os.replace(tmp, path)\n', '    pass\n'),
+ ("I7 early failure hides held request", "sl_pt_001i/preflight.py", '"response_classes": _class_counts(t.responses[r0:]), "responses": list(t.responses[r0:])}, None', '"responses": list(t.responses[r0:])}, None'),
 ]
-out = [f"# Strike I-3 .. I-7 mutation check: each defect injected into a scratch copy; the I-3 suite must FAIL",
+out = [f"# Strike I-3 .. I-7/EAR-0014 mutation check: each defect injected into a scratch copy; the I-3 suite must FAIL",
        f"# Python {sys.version.split()[0]}, {datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}"]
 bad = 0
 for name, f, a, b in M:
