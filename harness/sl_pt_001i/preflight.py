@@ -65,7 +65,7 @@ def validate_account(b):
             "multiplier", "trading_blocked", "account_blocked", "transfers_blocked", "shorting_enabled",
             "pattern_day_trader", "crypto_tier")
     summary = {k: b.get(k) for k in keep if k in b}
-    summary["account_id_sha256_16"] = _h(b.get("id", "")); summary["account_number_sha256_16"] = _h(b.get("account_number", ""))
+    # EAR-0020: the account id and account number are never recorded, not even hashed
     return summary, f
 
 
