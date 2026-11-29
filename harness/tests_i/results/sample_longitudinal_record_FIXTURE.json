@@ -1,10 +1,10 @@
 {
   "common_information_cutoff_ns": "1796018020000000000",
-  "common_information_package_digest": "eb4c8c5f9186514d1570f36f15b72d71e371398e257c3394f4dda64cf4e817e7",
+  "common_information_package_digest": "e7f787f4ad8545df97f741417c0be4106e97d248f66969e3b9a2922210366378",
   "comparators": {
     "A": {
       "admissibility": "ADMISSIBLE",
-      "assessment_digest": "da25b7af7c5f41379f95046bf30d8a7805ffd1875aaa6f208f10cb16f01e2fd1",
+      "assessment_digest": "f9c7b4aeb036bff86537378c8440ca63f13a0939c1adef055f9830beb9509f67",
       "assessor": "radar-0.1",
       "committed_ns": "1796018020000000000",
       "comparator": "A",
@@ -12,7 +12,7 @@
       "inadmissible_reasons": [],
       "information_supplied": [
         {
-          "digest": "eb4c8c5f9186514d1570f36f15b72d71e371398e257c3394f4dda64cf4e817e7",
+          "digest": "e7f787f4ad8545df97f741417c0be4106e97d248f66969e3b9a2922210366378",
           "kind": "COMMON_PACKAGE"
         }
       ],
@@ -55,7 +55,7 @@
     },
     "B": {
       "admissibility": "ADMISSIBLE",
-      "assessment_digest": "72075dd93235e655ae1ef3fe53247ca575a37d0f02e63d7d6168328c207b59e9",
+      "assessment_digest": "73a8fc727907c9b9e1a0f8a689ec3ad461fd8970c772d187beca5f035b4b54c8",
       "assessor": "EXAMPLE_PLACEHOLDER (not a genuine AI assessment)",
       "committed_ns": "1796018140000000000",
       "comparator": "B",
@@ -63,7 +63,7 @@
       "inadmissible_reasons": [],
       "information_supplied": [
         {
-          "digest": "eb4c8c5f9186514d1570f36f15b72d71e371398e257c3394f4dda64cf4e817e7",
+          "digest": "e7f787f4ad8545df97f741417c0be4106e97d248f66969e3b9a2922210366378",
           "kind": "COMMON_PACKAGE"
         }
       ],
@@ -109,7 +109,7 @@
     },
     "C": {
       "admissibility": "ADMISSIBLE",
-      "assessment_digest": "4382367788ee61e1e0cbae6969e827554d4cb73dcaa515fbd392099131a71f4c",
+      "assessment_digest": "90c446ec4ba0fc8eb85830c2c74f14921ce0f20aca6accb0c5a08ea1f0d66edd",
       "assessor": "EXAMPLE_PLACEHOLDER (not a genuine AI assessment)",
       "committed_ns": "1796018260000000000",
       "comparator": "C",
@@ -126,7 +126,7 @@
       "inadmissible_reasons": [],
       "information_supplied": [
         {
-          "digest": "eb4c8c5f9186514d1570f36f15b72d71e371398e257c3394f4dda64cf4e817e7",
+          "digest": "e7f787f4ad8545df97f741417c0be4106e97d248f66969e3b9a2922210366378",
           "kind": "COMMON_PACKAGE"
         },
         {
@@ -196,7 +196,7 @@
   ],
   "independence_note": "members of one scan share an instant and a market: correlated, not independent",
   "integrity_note": "hashes establish record integrity, not informational independence",
-  "longitudinal_id": "9ad70f33b5a8f845caf43506927a5e72d4d94c89fcbf50a24974fd4a2498a7af",
+  "longitudinal_id": "e36233475d4a036b4c60ae24b2e5cf86ca5682d3d54ffb2aaefa16881442234d",
   "members": [
     "AVAX/USD",
     "BTC/USD",

@@ -214,6 +214,24 @@ class I2G06_Milestone(unittest.TestCase):
         self.assertEqual((r["milestone"], r["closure"]["exposure_state"], r["exit_attempts"]),
                          ("ROUND_TRIP_INCOMPLETE", "DUST", 0))
 
+    def test_flat_without_a_sentinel_exit_is_not_completed(self):
+        """I8-G11 follow-up: flatness alone is not a round trip. If the position disappears without any Sentinel
+        exit fill (e.g. closed manually at the venue), the milestone must not be ROUND_TRIP_COMPLETED."""
+        eng, br, clk, mkt, _ = make()
+        real_sleep = mkt.sleep; once = {"done": False}
+
+        def external_close(s):
+            if not once["done"] and eng.ledger.held_btc > 0:
+                once["done"] = True
+                br.btc = F(0); eng.ledger.held_btc = F(0)               # flattened outside Sentinel
+            return real_sleep(s)
+        mkt.sleep = external_close
+        r = run_mode_a(eng, mkt, self.approve)
+        self.assertTrue(once["done"])
+        self.assertEqual(r["filled_exit_btc"], "0")
+        self.assertNotEqual(r["milestone"], "ROUND_TRIP_COMPLETED")
+        self.assertEqual(r["milestone"], "ROUND_TRIP_INCOMPLETE")
+
     def test_lost_entry_is_entry_unresolved(self):
         eng, br, clk, mkt, _ = make(default=("hidden", 10_000))
         r = run_mode_a(eng, mkt, self.approve, query_wait_s=1)

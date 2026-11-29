@@ -2,9 +2,29 @@
 import io, json, os, unittest
 from contextlib import redirect_stdout
 from fractions import Fraction as F
+import helpers  # noqa: F401  (path setup; the module must also run on its own)
 from sl_pt_001i import economics as EC
 
-RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results")
+
+
+def fixture_reports():
+    """Scan and pre-flight reports built from the offline fixture by the CURRENT code (I8-G11: never a stored
+    sample, which a scratch copy may not contain and which would hide defects in the code under test)."""
+    import tempfile
+    import preflight_fixture as PF
+    from test_transport_preflight import fx_transport, NoSocket
+    from sl_pt_001i import preflight as PRE
+    fx = PF.build()
+    t, _ = fx_transport(fx["fixtures"])
+    with NoSocket():
+        scan, _ = PRE.run_scan(t, int(fx["now_ns"]))
+        t2, _ = fx_transport(fx["fixtures"])
+        pre = PRE.run_check(t2, int(fx["now_ns"]), fx["probe_coid"])
+    d = tempfile.mkdtemp()
+    path = os.path.join(d, "scan_report.json")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(scan, f, default=str)
+    return json.loads(json.dumps(scan, default=str)), json.loads(json.dumps(pre, default=str)), path
 
 
 def simulate(spread_bps, N, move, f=EC.FEE):
@@ -26,10 +46,7 @@ class Lens(unittest.TestCase):
         self.assertAlmostEqual(float(EC.required_move(0, 3000, 1) - EC.required_move(0, 3000, 0)) * 1e4, 3.35, places=2)
 
     def test_on_fixture_scan_with_actual_limits(self):
-        with open(os.path.join(RES, "sample_scan_report_FIXTURE.json"), encoding="utf-8") as f:
-            scan = json.load(f)
-        with open(os.path.join(RES, "sample_preflight_report_FIXTURE.json"), encoding="utf-8") as f:
-            pre = json.load(f)
+        scan, pre, path = fixture_reports()
         a = EC.analyse(scan, pre)
         self.assertEqual([r["symbol"] for r in a["rows"]], [c["symbol"] for c in scan["scan"]["shortlist"]])
         self.assertIn("actual_paper_R7_25", a["sizes_usd"])
@@ -37,11 +54,10 @@ class Lens(unittest.TestCase):
         self.assertLess(r["scenario_3000"]["1"], r["actual_paper_R7_25"]["1"])      # small size, large move
         self.assertTrue(any("not expected favourable movement" in c for c in a["caveats"]))
         with redirect_stdout(io.StringIO()):
-            EC.main(["--scan-report", os.path.join(RES, "sample_scan_report_FIXTURE.json")])
+            EC.main(["--scan-report", path])
 
     def test_no_shortlist_uses_lowest_burden_for_scale(self):
-        with open(os.path.join(RES, "sample_scan_report_FIXTURE.json"), encoding="utf-8") as f:
-            scan = json.load(f)
+        scan, _, _ = fixture_reports()
         scan["scan"]["shortlist"] = []
         a = EC.analyse(scan)
         self.assertTrue(a["selection"].startswith("no shortlist")); self.assertLessEqual(len(a["rows"]), 5)

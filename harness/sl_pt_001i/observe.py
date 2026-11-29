@@ -26,31 +26,42 @@ NOT_INDEPENDENT = ("consecutive observations of the same instrument are serially
                    "samples, and persistence is resolved only to the observation interval")
 
 
-def instrument_state(m):
-    """Observed state of one eligible instrument in one snapshot (measured fields only; nothing inferred)."""
+NOT_EVALUATED = "NOT_EVALUATED"
+
+
+def instrument_state(m, evaluated=True):
+    """Observed state of one eligible instrument in one snapshot (measured fields only; nothing inferred).
+    In a snapshot that is not rankable the radar applies no economic gate and detects no setup, so those states are
+    NOT_EVALUATED, never "eligible" or "no setup" (I8-G01/G02)."""
     st, why = m["status"], m.get("reasons") or []
     valid = st in ("EXCLUDED", "RANKED")
     econ_fail = [k for k, frag in ECON_REASONS if any(frag in r for r in why)]
+    if valid and not evaluated:
+        econ, setup, econ_fail = NOT_EVALUATED, NOT_EVALUATED, None
+    else:
+        econ = None if not valid else ("ELIGIBLE" if not econ_fail else "EXCLUDED")
+        setup = None if not valid else list(m.get("setups") or [])
     x = m.get("metrics") or {}
     pick = lambda k, n=4: round(x[k], n) if isinstance(x.get(k), (int, float)) and x[k] == x[k] else None
     return {"data": "VALID" if valid else "INVALID",
-            "economic": None if not valid else ("ELIGIBLE" if not econ_fail else "EXCLUDED"),
-            "economic_failures": econ_fail,
-            "setup": None if not valid else (list(m.get("setups") or []) or None),
+            "economic": econ, "economic_failures": econ_fail,
+            "setup": setup,
             "ranked": st == "RANKED", "rank": m.get("rank"), "score": m.get("score"),
             "status": st, "reasons": why,
             "cost_burden": pick("cost_burden"), "spread_bps": pick("spread_bps", 2),
+            "vol_max_single_share": (x.get("vol_concentration") or {}).get("max_single_share"),   # descriptive only
             "top_liquidity_usd": None if pick("top_liquidity_usd", 0) is None else int(pick("top_liquidity_usd", 0)), "quote_age_s": pick("quote_age_s", 2)}
 
 
-def economic_constraints(sc):
+def economic_constraints(sc, evaluated=True):
     valid = [m for m in sc["population"] if m["status"] in ("EXCLUDED", "RANKED")]
     burdens = sorted(m["metrics"]["cost_burden"] for m in valid if (m.get("metrics") or {}).get("cost_burden") is not None)
-    fails = {k: sum(1 for m in valid if any(f in r for r in m.get("reasons") or [])) for k, f in ECON_REASONS}
+    fails = ({k: sum(1 for m in valid if any(f in r for r in m.get("reasons") or [])) for k, f in ECON_REASONS}
+             if evaluated else None)                     # I8-G01: not evaluated is not "zero failures"
     btc = next((m for m in sc["population"] if m["symbol"] == "BTC/USD"), {})
     bm = btc.get("metrics") or {}
     low = min(valid, key=lambda m: m["metrics"]["cost_burden"], default=None) if burdens else None
-    return {"valid": len(valid), "failing": fails,
+    return {"valid": len(valid), "gates_evaluated": evaluated, "failing": fails,
             "cost_burden": {"min": round(burdens[0], 3), "median": round(burdens[len(burdens) // 2], 3),
                             "max": round(burdens[-1], 3), "lowest": low["symbol"]} if burdens else None,
             "btc": {"status": btc.get("status"), "spread_bps": bm.get("spread_bps") and round(bm["spread_bps"], 2),
@@ -72,15 +83,19 @@ def transitions(prev, cur):
             continue
         if a["data"] != b["data"]:
             out.append({"symbol": s, "kind": f"DATA_{a['data']}_TO_{b['data']}"})
-        if a["economic"] and b["economic"] and a["economic"] != b["economic"]:
+        evaluated = lambda x: x in ("ELIGIBLE", "EXCLUDED")              # I8-G02: only evaluated -> evaluated
+        if evaluated(a["economic"]) and evaluated(b["economic"]) and a["economic"] != b["economic"]:
             out.append({"symbol": s, "kind": f"ECONOMIC_{a['economic']}_TO_{b['economic']}",
                         "failures_before": a["economic_failures"], "failures_after": b["economic_failures"]})
-        if a["data"] == b["data"] == "VALID" and bool(a["setup"]) != bool(b["setup"]):
+        if (isinstance(a["setup"], list) and isinstance(b["setup"], list) and bool(a["setup"]) != bool(b["setup"])):
             out.append({"symbol": s, "kind": "SETUP_GAINED" if b["setup"] else "SETUP_LOST",
                         "setups": b["setup"] or a["setup"]})
         if both_rankable and a["ranked"] != b["ranked"]:
-            out.append({"symbol": s, "kind": "QUALIFIED" if b["ranked"] else "QUALIFICATION_LOST",
-                        "reasons_after": [] if b["ranked"] else b["reasons"]})
+            if a["ranked"] and b["data"] != "VALID":                     # I8-G07: not observed, not "lost"
+                out.append({"symbol": s, "kind": "QUALIFICATION_UNOBSERVED", "reasons_after": b["reasons"]})
+            else:
+                out.append({"symbol": s, "kind": "QUALIFIED" if b["ranked"] else "QUALIFICATION_LOST",
+                            "reasons_after": [] if b["ranked"] else b["reasons"]})
     return out
 
 
@@ -92,17 +107,21 @@ def persistence(snaps, interval_s):
     runs, open_ = [], {}
     for k, sn in enumerate(snaps):
         obs = sn.get("instruments") is not None and sn.get("rankable")
+        broken = bool(sn.get("clock_discontinuity_s"))                    # time since the last slot is not known
         ranked = {s for s, st in (sn.get("instruments") or {}).items() if st["ranked"]} if obs else set()
         for s in list(open_):
-            if not obs or s not in ranked:
+            if not obs or broken or s not in ranked:
+                seen = obs and not broken and (sn["instruments"].get(s) or {}).get("data") == "VALID"
                 r = open_.pop(s)
-                r["censored_end"] = not obs
+                r["censored_end"] = not seen                              # I8-G07: unobserved -> censored
                 runs.append(r)
         for s in ranked:
             if s not in open_:
                 prev = snaps[k - 1] if k else None
+                prev_seen = (prev is not None and prev.get("instruments") is not None and prev.get("rankable")
+                             and not broken and (prev["instruments"].get(s) or {}).get("data") == "VALID")
                 open_[s] = {"symbol": s, "first_slot": k, "last_slot": k, "first_cutoff_ns": sn["information_cutoff_ns"],
-                            "censored_start": k == 0 or not (prev.get("instruments") is not None and prev.get("rankable"))}
+                            "censored_start": not prev_seen}
             open_[s]["last_slot"] = k
             open_[s]["last_cutoff_ns"] = sn["information_cutoff_ns"]
     for r in open_.values():
@@ -155,17 +174,20 @@ def render(sn, prev_changes, n_slots, duration_s, source, top=5):
                    f"   LOST QUALIFICATIONS: {c('QUALIFICATION_LOST')}") if sn.get("rank_comparable") else
                   " Qualification changes: - (not comparable: this or the preceding snapshot was not rankable)",
                   f" data INVALID->VALID {c('DATA_INVALID_TO_VALID')}  VALID->INVALID {c('DATA_VALID_TO_INVALID')}"
-                  f"   economic ->ELIGIBLE {c('ECONOMIC_EXCLUDED_TO_ELIGIBLE')}  ->EXCLUDED {c('ECONOMIC_ELIGIBLE_TO_EXCLUDED')}"
-                  f"   setup +{c('SETUP_GAINED')} -{c('SETUP_LOST')}"]
+                  + (f"   economic ->ELIGIBLE {c('ECONOMIC_EXCLUDED_TO_ELIGIBLE')}  ->EXCLUDED {c('ECONOMIC_ELIGIBLE_TO_EXCLUDED')}"
+                     f"   setup +{c('SETUP_GAINED')} -{c('SETUP_LOST')}" if sn.get("rank_comparable") else
+                     "   economic/setup changes: - (not comparable)")
+                  + (f"   unobserved {c('QUALIFICATION_UNOBSERVED')}" if c("QUALIFICATION_UNOBSERVED") else "")]
     ec = sn.get("economic_constraints") or {}
     cb = ec.get("cost_burden")
     if cb:
         lines.append(f" cost burden min {cb['min']} ({cb['lowest']})  median {cb['median']}   failing: "
-                     + ", ".join(f"{k} {v}" for k, v in ec["failing"].items()))
+                     + (", ".join(f"{k} {v}" for k, v in ec["failing"].items()) if ec.get("failing") is not None
+                        else "- (gates not evaluated: snapshot not rankable)"))
     if sn.get("top"):
         lines.append(" # symbol      setup        score   burden  spread_bp  liq$")
         for r in sn["top"][:top]:
-            lines.append(f" {r['rank']:<2} {r['symbol']:<11} {','.join(r['setup'] or []):<12} {r['score']:<7} "
+            lines.append(f" {r['rank']:<2} {r['symbol']:<11} {','.join(r['setup'] if isinstance(r['setup'], list) else []):<12} {r['score']:<7} "
                          f"{r['cost_burden'] if r['cost_burden'] is not None else '-':<7} "
                          f"{r['spread_bps'] if r['spread_bps'] is not None else '-':<10} "
                          f"{r['top_liquidity_usd'] if r['top_liquidity_usd'] is not None else '-'}")
@@ -196,11 +218,12 @@ def _snapshot(k, sched, start, rep, sc, interval_s, t0, admissible_until, events
         return sn                                                      # kept as evidence; not used for any state
     if sc is not None:
         elig = set(sc.get("universe") or []) or {m["symbol"] for m in sc["population"] if m["status"] != "INELIGIBLE"}
-        sn["instruments"] = {m["symbol"]: instrument_state(m) for m in sc["population"] if m["symbol"] in elig}
+        sn["instruments"] = {m["symbol"]: instrument_state(m, evaluated=sn["rankable"]) for m in sc["population"]
+                             if m["symbol"] in elig}
         ranked = sorted((dict(st, symbol=s) for s, st in sn["instruments"].items() if st["ranked"]), key=lambda r: r["rank"])
         sn["qualifying"] = len(ranked) if sn["rankable"] else 0
         sn["top"] = ranked if sn["rankable"] else []
-        sn["economic_constraints"] = economic_constraints(sc)
+        sn["economic_constraints"] = economic_constraints(sc, evaluated=sn["rankable"])
         b = sn["instruments"].get("BTC/USD")
         sn["btc_state"] = "VALID" if b and b["data"] == "VALID" else ("UNAVAILABLE: " + "; ".join((b or {}).get("reasons") or ["?"]))
         if sn["top"]:
@@ -230,7 +253,7 @@ def run_observation(inner, clock, sleeper, duration_s=600, interval_s=60, allowa
     t0, m0 = clock(), mono()
     hard_end = t0 + duration_s * NS + allowance_s * NS
     mono_limit = m0 + (duration_s + allowance_s + interval_s) * NS
-    pt = PoliteTransport(inner, clock, sleeper, deadline_ns=None)
+    pt = PoliteTransport(inner, clock, sleeper, deadline_ns=None, mono=mono)
     snaps, interrupted, stopped = [], None, None
     last_skew = 0.0
 
@@ -283,7 +306,7 @@ def run_observation(inner, clock, sleeper, duration_s=600, interval_s=60, allowa
                            "responses": []}, None
             sn = _snapshot(k, sched, now, rep, sc, interval_s, t0, admissible, pt.events[ev0:])
             sn["clock_discontinuity_s"] = disc
-            emit(k, rep, sc, sn, prev if sn["status"] == "COMPLETED" else None)
+            emit(k, rep, sc, sn, prev if sn["status"] == "COMPLETED" and not disc else None)   # no change across a gap
     except KeyboardInterrupt:
         interrupted = f"interrupted by the operator after {len(snaps)} of {n_slots} slots"
     t_end = clock()
@@ -291,8 +314,8 @@ def run_observation(inner, clock, sleeper, duration_s=600, interval_s=60, allowa
                      interrupted, t_end)
     summ["stopped"] = stopped
     summ["hard_end_exceeded_s"] = round((t_end - hard_end) / NS, 3) if t_end > hard_end else 0.0
-    summ["cooldown_at_end"] = ({"until_ns": str(pt.cooldown_until_ns), "why": pt.cooldown_why}
-                               if pt.cooldown_until_ns else None)
+    cd = pt.cooldown_until_ns
+    summ["cooldown_at_end"] = {"until_ns": str(cd), "why": pt.cooldown_why} if cd and cd > clock() else None
     return summ, snaps
 
 

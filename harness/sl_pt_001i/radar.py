@@ -78,6 +78,22 @@ def clean_observations(bars, quote, cutoff_ns):
     return kept, q, future, None
 
 
+def _vol_concentration(lr, bars):
+    """I8-G03, DESCRIPTIVE ONLY (no score, weight, gate or threshold reads it): how much of the realised-volatility
+    variance comes from single one-minute returns in the trailing window, with the bar that carries the largest."""
+    mu = statistics.fmean(lr)
+    d2 = [(x - mu) ** 2 for x in lr]
+    tot = sum(d2)
+    if tot <= 0:
+        return None
+    order = sorted(range(len(d2)), key=lambda j: -d2[j])
+    j = order[0]
+    b = bars[len(bars) - len(lr) + j]                       # the bar whose close ends return j
+    return {"status": "DESCRIPTIVE - NO AUTHORITY", "window_returns": len(lr),
+            "max_single_share": round(d2[j] / tot, 4), "top3_share": round(sum(d2[k] for k in order[:3]) / tot, 4),
+            "max_return": round(lr[j], 6), "max_return_bar_t_ns": str(b[0]), "max_return_bar_volume": b[5]}
+
+
 def metrics(bars, quote, now_ns):
     """Per-symbol metrics on CLEAN observations, or (None, reason)."""
     if len(bars) < LIMITS["min_bars"]:
@@ -111,7 +127,8 @@ def metrics(bars, quote, now_ns):
          "cost_burden": cost_bps / rv30_bps,
          "top_liquidity_usd": min(quote["bid"] * quote["bid_size"], quote["ask"] * quote["ask_size"]),
          "quote_age_s": (now_ns - quote["t_ns"]) / NS, "bar_age_s": (now_ns - ts[-1] - 60 * NS) / NS,
-         "close": c[-1], "prior60_high": max(h[-61:-1]), "last_bar_t_ns": str(ts[-1])}
+         "close": c[-1], "prior60_high": max(h[-61:-1]), "last_bar_t_ns": str(ts[-1]),
+         "vol_concentration": _vol_concentration(lr, bars)}
     if len(c5) >= 51:
         s20, s50 = _sma(c5, 20), _sma(c5, 50)
         s20p, s50p = sum(c5[-21:-1]) / 20, sum(c5[-51:-1]) / 50

@@ -101,6 +101,7 @@ def run_check(t, now_ns, probe_coid=None, clock=None):
 
     r = t.get(PAPER + "/v2/account")
     acct, f = validate_account(r.body) if r.cls == "OK" else ({}, [f"response {r.cls}"])
+    r_acct_body = r.body if r.cls == "OK" else None
     chk("account", r.cls == "OK" and not f, f or "ok"); data["account"] = acct
     chk("account multiplier 1 and shorting off", acct.get("multiplier") in ("1", 1) and acct.get("shorting_enabled") is False,
         {"multiplier": acct.get("multiplier"), "shorting_enabled": acct.get("shorting_enabled")})
@@ -152,6 +153,10 @@ def run_check(t, now_ns, probe_coid=None, clock=None):
     bars, pag = _fetch_bars(t, ["BTC/USD"], start, end)
     comp = AQ.completeness(bars["bars"], ["BTC/USD"], start, end, conflicts=bars["conflicts"])["BTC/USD"]
     chk("keyless BTC/USD 1-min bars, pagination explicit", pag == "COMPLETE", {"pagination": pag, "coverage": comp})
+    chk("BTC/USD 1-min bars complete and valid", comp["status"] == "COMPLETE",      # I8-G09: pagination alone is not
+        {"status": comp["status"], "missing": comp["missing"], "invalid_values": comp["invalid_values"],   # bar evidence
+         "out_of_interval_or_off_grid": comp["out_of_interval_or_off_grid"],
+         "boundary_bars_set_aside": bars.get("boundary_set_aside")})
 
     proposed = None
     if acct and asset and not [c for c in checks if c["check"] in ("account", "asset BTC/USD metadata") and c["result"] != "PASS"]:
@@ -164,6 +169,17 @@ def run_check(t, now_ns, probe_coid=None, clock=None):
                     "mode_a_q_btc": S(q), "mode_a_reservation_usd_at_ask": S(R) if R is not None else None}
         chk("Mode A size fits proposed R7/R8", R is not None and R <= pol.max_buy_reservation and q * L <= pol.max_btc_notional,
             {"reservation": S(R) if R is not None else None, "R7": S(pol.max_buy_reservation), "R8": S(pol.max_btc_notional)})
+    # I8-G09: a PASS must not conceal missing execution-readiness evidence. Each item is reported, and any that is
+    # absent is a required failure. (Freshness at execution time is enforced again by LiveMarket in Mode A.)
+    readiness = {"account_state": bool(acct) and acct.get("status") == "ACTIVE",
+                 # the account id itself is never recorded (not even hashed): only that Mode A can bind to it
+                 "account_binding_available": bool(r_acct_body.get("id")) if isinstance(r_acct_body, dict) else False,
+                 "policy_digest": (proposed or {}).get("digest"),
+                 "minimum_exitable_size_btc": (proposed or {}).get("mode_a_q_btc"),
+                 "fresh_quote_age_s": age, "bars_complete": comp["status"] == "COMPLETE"}
+    missing = [k for k, v in readiness.items() if k != "fresh_quote_age_s" and not v]
+    chk("execution-readiness evidence present", not missing, {"evidence": readiness, "missing": missing})
+    data["execution_readiness"] = readiness
     required_fail = [c["check"] for c in checks if c["result"] == "FAIL"]
     return {"version": VERSION, "kind": "PREFLIGHT_CHECK", "observed_utc": _iso(now_ns),
             "verdict": "PREFLIGHT_PASS" if not required_fail else "PREFLIGHT_FAIL", "failed": required_fail,
@@ -407,6 +423,22 @@ def run_session(inner, clock, sleeper, max_attempts=5, interval_s=60, max_durati
     return summary, reports
 
 
+def outcome_status_summary(record):
+    """I8 section 6: reference provenance and every non-observed outcome status, counted over members with a reference."""
+    if not record:
+        return None
+    prov, missing = {}, {}
+    for m in record["members"]:
+        for h, o in m["outcomes"].items():
+            if o["status"] == "NOT_APPLICABLE":
+                continue
+            if o["status"] == "OBSERVED":
+                prov[o.get("reference_provenance", "UNKNOWN")] = prov.get(o.get("reference_provenance", "UNKNOWN"), 0) + 1
+            else:
+                missing[o["status"]] = missing.get(o["status"], 0) + 1
+    return {"provenance": prov, "not_observed": missing}
+
+
 def run_outcomes(t, now_ns, scan_report, batch=50):
     """Forward outcomes at 5/15/30 min for EVERY member with a reference price (rejected members included), from bars
     fetched after the fact. Only bars completed by now are used; immature horizons stay PENDING."""
@@ -434,8 +466,9 @@ def run_outcomes(t, now_ns, scan_report, batch=50):
     feed = ReplayFeed(bars); feed.advance(now_ns)
     return {"version": VERSION, "kind": "OUTCOME_OBSERVATION", "observed_utc": _iso(now_ns),
             "parent_record_id": pop["record_id"], "interval": [_iso(start), _iso(end)], "acquisition": acq,
-            "outcome_record": observe_outcomes(pop, feed, obs),
-            "comparison_outcome_record": comparison_outcomes(pop, feed, dl),
+            "outcome_record": (orec := observe_outcomes(pop, feed, obs)),
+            "comparison_outcome_record": (crec := comparison_outcomes(pop, feed, dl)),
+            "status_summary": {"scan_time": outcome_status_summary(orec), "from_deadline": outcome_status_summary(crec)},
             "outcome_kinds": {"gross_return": "HYPOTHETICAL: close at horizon / reference close - 1",
                               "net_of_estimated_cost": "HYPOTHETICAL: gross minus spread + 2 x 25 bps taker at the scan",
                               "executable_assumptions": "IOC taker at the reference price; no slippage, size or latency "
@@ -472,9 +505,14 @@ def write_artifacts(d, files):
 def _atomic_write(path, data):
     """Write to a temporary file in the same folder, fsync, then os.replace: a reader never sees a partial file."""
     tmp = path + ".partial"
-    with open(tmp, "wb") as f:
-        f.write(data); f.flush(); os.fsync(f.fileno())
-    os.replace(tmp, path)
+    try:
+        with open(tmp, "wb") as f:
+            f.write(data); f.flush(); os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except BaseException:                                   # interruption mid-write: leave no partial file behind
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
 
 
 def _append_artifacts(d, files, sums):
@@ -491,7 +529,7 @@ def _append_artifacts(d, files, sums):
 def run_observe_cli(t, now_ns, source, d, args):
     from .observe import run_observation
     from .terminal import render_snapshot
-    sums = {}
+    sums, committed = {}, []
 
     def keep(k, rep, sc, sn, txt):
         files = {f"observation_{k + 1:02d}_display.txt": txt + "\n"}
@@ -502,6 +540,7 @@ def run_observe_cli(t, now_ns, source, d, args):
                 files[f"observation_{k + 1:02d}_terminal_snapshot.txt"] = render_snapshot(
                     sc, int(rep["timing"]["information_cutoff_ns"]), source)
         _append_artifacts(d, files, sums)
+        committed.append(k)                                 # I8-G10: files AND manifest committed for this slot
 
     if args.offline_fixture:                                    # synthetic clock: the grid runs instantly
         state = {"t": now_ns}
@@ -513,6 +552,9 @@ def run_observe_cli(t, now_ns, source, d, args):
     summ, snaps = run_observation(t, clk, slp, duration_s=args.duration_s, interval_s=args.interval_s, on_snapshot=keep,
                                   source=source, mono=mono)
     summ["source"] = source
+    summ["acquired_slots"] = [s_["slot"] for s_ in snaps if s_["status"] in ("COMPLETED", "REJECTED_OVERDUE")]
+    summ["artifact_committed_slots"] = list(committed)
+    summ["uncommitted_slots"] = [k for k in (s_["slot"] for s_ in snaps) if k not in committed]
     _append_artifacts(d, {"observation_session_report.json": summ}, sums)
     print(f"OBSERVATION  completed {summ['completed_observations']}/{summ['scheduled_observations']}  "
           f"valid {summ['valid_snapshots']}  missed {len(summ['missed_observations'])}  "
@@ -599,6 +641,11 @@ def main(argv=None):
         if rec:
             n = {h: sum(1 for m in rec["members"] if m["outcomes"][str(h)]["status"] == "OBSERVED") for h in HORIZONS}
             print("  observed members by horizon (min): " + ", ".join(f"{h}: {k}" for h, k in n.items()))
+            for label, r_ in (("scan-time", rec), ("from decision deadline", rep.get("comparison_outcome_record"))):
+                st = outcome_status_summary(r_)
+                if st:
+                    print(f"  {label}: reference provenance {st['provenance']}; not observed {st['not_observed']}")
+            print("  costs: HYPOTHETICAL - spread at the scan + 2 x 25 bp taker; no slippage, size or latency modelled")
     else:
         rep, sc = run_scan(t, now_ns, clock=None if args.offline_fixture else time.time_ns)
         rep["source"] = source

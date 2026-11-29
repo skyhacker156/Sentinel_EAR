@@ -1,10 +1,10 @@
 {
   "common_information_cutoff_ns": "1796018020000000000",
-  "common_information_package_digest": "eb4c8c5f9186514d1570f36f15b72d71e371398e257c3394f4dda64cf4e817e7",
+  "common_information_package_digest": "e7f787f4ad8545df97f741417c0be4106e97d248f66969e3b9a2922210366378",
   "comparators": {
     "A": {
       "admissibility": "ADMISSIBLE",
-      "assessment_digest": "da25b7af7c5f41379f95046bf30d8a7805ffd1875aaa6f208f10cb16f01e2fd1",
+      "assessment_digest": "f9c7b4aeb036bff86537378c8440ca63f13a0939c1adef055f9830beb9509f67",
       "assessor": "radar-0.1",
       "committed_ns": "1796018020000000000",
       "comparator": "A",
@@ -12,7 +12,7 @@
       "inadmissible_reasons": [],
       "information_supplied": [
         {
-          "digest": "eb4c8c5f9186514d1570f36f15b72d71e371398e257c3394f4dda64cf4e817e7",
+          "digest": "e7f787f4ad8545df97f741417c0be4106e97d248f66969e3b9a2922210366378",
           "kind": "COMMON_PACKAGE"
         }
       ],
@@ -55,7 +55,7 @@
     },
     "B": {
       "admissibility": "INADMISSIBLE",
-      "assessment_digest": "0f659d684d021fa51cff0feb0ca82c366ac88d1343487d8e21588f781c1f3c67",
+      "assessment_digest": "e3daef5ac48f8d8223953accda4893eaba948dc920b1faecb94325bce547bf7e",
       "assessor": "EXAMPLE_PLACEHOLDER",
       "committed_ns": "1796018860000000000",
       "comparator": "B",
@@ -65,7 +65,7 @@
       ],
       "information_supplied": [
         {
-          "digest": "eb4c8c5f9186514d1570f36f15b72d71e371398e257c3394f4dda64cf4e817e7",
+          "digest": "e7f787f4ad8545df97f741417c0be4106e97d248f66969e3b9a2922210366378",
           "kind": "COMMON_PACKAGE"
         }
       ],
@@ -99,7 +99,7 @@
   ],
   "independence_note": "members of one scan share an instant and a market: correlated, not independent",
   "integrity_note": "hashes establish record integrity, not informational independence",
-  "longitudinal_id": "3cd01738873aeb467835a02a4d9561e048c6e45c2017778450d7842bd04ecf16",
+  "longitudinal_id": "51ef4805d98b49b9763499ccb38c333e6430132ea13670c2c18e3dfafdb2a8a3",
   "members": [
     "AVAX/USD",
     "BTC/USD",

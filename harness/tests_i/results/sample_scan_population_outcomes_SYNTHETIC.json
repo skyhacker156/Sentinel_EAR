@@ -51,24 +51,28 @@
           "gross_return": 0.00752,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": 0.00232,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         },
         "30": {
           "gross_return": 0.007127,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": 0.001927,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         },
         "5": {
           "gross_return": 0.004135,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": -0.001065,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         }
       },
       "rank": 1,
       "reasons": [],
       "reference_close": 33.71265906007046,
+      "reference_provenance": "RAW_CLOSE",
       "roundtrip_cost_bps": 52.0,
       "score": 6.3247,
       "setups": [
@@ -83,18 +87,21 @@
           "gross_return": -0.00047,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": -0.00567,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         },
         "30": {
           "gross_return": -0.000175,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": -0.005375,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         },
         "5": {
           "gross_return": -0.001665,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": -0.006865,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         }
       },
@@ -104,6 +111,7 @@
         "no setup"
       ],
       "reference_close": 50140.14391536148,
+      "reference_provenance": "RAW_CLOSE",
       "roundtrip_cost_bps": 52.0,
       "score": -2.0827,
       "setups": [],
@@ -139,18 +147,21 @@
           "gross_return": -0.016293,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": -0.021493,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         },
         "30": {
           "gross_return": -0.024132,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": -0.029332,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         },
         "5": {
           "gross_return": -0.002314,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": -0.007514,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         }
       },
@@ -159,6 +170,7 @@
         "no setup"
       ],
       "reference_close": 0.18239730230245285,
+      "reference_provenance": "RAW_CLOSE",
       "roundtrip_cost_bps": 52.0,
       "score": -0.8352,
       "setups": [],
@@ -171,18 +183,21 @@
           "gross_return": 0.007421,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": 0.002221,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         },
         "30": {
           "gross_return": 0.010417,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": 0.005217,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         },
         "5": {
           "gross_return": 0.002488,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": -0.002712,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         }
       },
@@ -192,6 +207,7 @@
         "no setup"
       ],
       "reference_close": 3192.3242759644704,
+      "reference_provenance": "RAW_CLOSE",
       "roundtrip_cost_bps": 52.0,
       "score": -0.5066,
       "setups": [],
@@ -227,18 +243,21 @@
           "gross_return": -0.002492,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": -0.007692,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         },
         "30": {
           "gross_return": 0.005543,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": 0.000343,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         },
         "5": {
           "gross_return": -0.000883,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": -0.006083,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         }
       },
@@ -247,6 +266,7 @@
         "no setup"
       ],
       "reference_close": 16.056203715860136,
+      "reference_provenance": "RAW_CLOSE",
       "roundtrip_cost_bps": 52.0,
       "score": 2.6234,
       "setups": [],
@@ -305,24 +325,28 @@
           "gross_return": 0.001446,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": -0.003754,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         },
         "30": {
           "gross_return": 0.015574,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": 0.010374,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         },
         "5": {
           "gross_return": -0.000675,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": -0.005875,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         }
       },
       "rank": 2,
       "reasons": [],
       "reference_close": 176.16548030680966,
+      "reference_provenance": "RAW_CLOSE",
       "roundtrip_cost_bps": 52.0,
       "score": 0.5522,
       "setups": [
@@ -360,18 +384,21 @@
           "gross_return": 0.006258,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": 0.001058,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         },
         "30": {
           "gross_return": 0.013044,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": 0.007844,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         },
         "5": {
           "gross_return": 0.006485,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": 0.001285,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         }
       },
@@ -381,6 +408,7 @@
         "no setup"
       ],
       "reference_close": 3.973984935722155,
+      "reference_provenance": "RAW_CLOSE",
       "roundtrip_cost_bps": 52.0,
       "score": -1.7057,
       "setups": [],
@@ -393,18 +421,21 @@
           "gross_return": 0.009115,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": 0.003915,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         },
         "30": {
           "gross_return": 0.014368,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": 0.009168,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         },
         "5": {
           "gross_return": 0.003819,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": -0.001381,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         }
       },
@@ -413,6 +444,7 @@
         "no setup"
       ],
       "reference_close": 8.045807460452219,
+      "reference_provenance": "RAW_CLOSE",
       "roundtrip_cost_bps": 52.0,
       "score": -0.6652,
       "setups": [],
@@ -425,18 +457,21 @@
           "gross_return": 0.004814,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": -0.010186,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         },
         "30": {
           "gross_return": 0.002287,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": -0.012713,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         },
         "5": {
           "gross_return": -0.00098,
           "kind": "HYPOTHETICAL",
           "net_of_estimated_cost": -0.01598,
+          "reference_provenance": "RAW_CLOSE",
           "status": "OBSERVED"
         }
       },
@@ -447,6 +482,7 @@
         "no setup"
       ],
       "reference_close": 2.938114960280227,
+      "reference_provenance": "RAW_CLOSE",
       "roundtrip_cost_bps": 150.0,
       "score": -3.705,
       "setups": [],
@@ -458,7 +494,7 @@
   "observed_ns": "1796016210000000000",
   "parent_record_id": "e6432c1dec7800b3938675989935e9117f56486b2c2c7fae402dcfa4f7e63679",
   "ranking_method": "radar-0.1",
-  "record_id": "5684399e418a14a2be9c945b686904051f1b1bd0b9d9eee4c7a6caed822c8611",
+  "record_id": "72cd0ad10b382404cac52fc01da6bc97fdc43471911f440627d6336aef54fab2",
   "reference_source": "RAW_CLOSE",
   "result": "OPPORTUNITIES",
   "threshold_status": "EXPLORATORY",

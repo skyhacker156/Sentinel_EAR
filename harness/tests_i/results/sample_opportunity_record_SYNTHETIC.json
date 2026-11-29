@@ -55,7 +55,16 @@
     "sma50_5m": 31.903372,
     "sma_cross_up": false,
     "spread_bps": 2.0,
-    "top_liquidity_usd": 999900.0
+    "top_liquidity_usd": 999900.0,
+    "vol_concentration": {
+      "max_return": -0.003343,
+      "max_return_bar_t_ns": "1796013560000000000",
+      "max_return_bar_volume": 19.64308807997895,
+      "max_single_share": 0.0919,
+      "status": "DESCRIPTIVE - NO AUTHORITY",
+      "top3_share": 0.2431,
+      "window_returns": 60
+    }
   },
   "information_cutoff_ns": "1796016210000000000",
   "instrument": "AVAX/USD",
@@ -65,7 +74,7 @@
   },
   "observation_group": "b549eb0fc484e5ba",
   "observed_ns": "1796016210000000000",
-  "opportunity_id": "6affc7475e37d146b8b1c3d7ac4df0c6ef1b645a1aa7e64c37e6aa09e872affe",
+  "opportunity_id": "8bf213bd668c5a3b6f449a2df69ee804a285fd0f8be9f723e5805d6a827b21ba",
   "outcomes": {
     "15": {
       "hypothetical_return": null,

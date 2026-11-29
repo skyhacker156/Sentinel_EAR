@@ -1,0 +1,38 @@
+SL-PT-001 I8-G04: Final batched quote refresh. PROPOSED evaluation protocol, not implemented.
+Date: 2026-11-29
+Status: PROPOSED. Predeclared before any data is collected for it. Founder decision required to build and to run.
+It must not delay the operational track (D11, D2, D15, D13).
+
+Attribution (unchanged)
+  FEED_LIMITATION is an operational attribution: at the information cutoff, too few eligible instruments had a
+  quote no older than 15 s. It is NOT evidence that the provider malfunctioned. In the first observation, 7 of 11
+  slots were feed-limited.
+
+Candidate improvement
+  Each scan reads latest quotes once per batch, immediately after that batch's bars, and then refreshes BTC/USD
+  once. The candidate adds ONE further batched latest-quotes request for all eligible symbols, as the last
+  acquisition step before the information cutoff. Per symbol, it keeps whichever valid quote has the later
+  exchange timestamp, never one later than the cutoff, exactly as the BTC refresh does today.
+
+Fixed in advance (no tuning)
+  - Exactly one extra request per scan. It is unconditional: never retried because a snapshot looks thin, and
+    never dependent on whether anything qualifies.
+  - Freshness limit unchanged at 15 s, measured at the cutoff. Coverage minimum unchanged at 50%.
+  - Same deadline, cooldown and rate-limit rules. About 6 instead of 5 requests per slot.
+  - Both quote sets are recorded for every symbol: the original batch quote and the refresh quote, each with
+    its own exchange timestamp and receive time.
+
+Evaluation (descriptive; decided before any data is seen)
+  - Paired within the same slot: coverage and stale-quote counts with the batch quotes only, versus with the
+    refresh. Both are computed from the recorded quotes of the same snapshot. The ranking itself is computed
+    once, under the pre-registered rule.
+  - Report per slot and in aggregate: change in valid count, change in rankable slots, and how quote age
+    changes for symbols that are fresh in both.
+  - Pre-registered rule: adopt only if it raises median coverage without introducing any future-dated quote
+    and without increasing the acquisition span by more than 1 s at the median. Otherwise drop it.
+  - No claim about opportunities or outcomes follows from this evaluation.
+
+Risks recorded in advance
+  - A later quote can be momentarily wider, so the refresh may change spreads and cost burden. That is recorded,
+    not corrected.
+  - Selection effects: none by construction, because the refresh is unconditional and covers every symbol.

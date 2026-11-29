@@ -41,7 +41,7 @@
   },
   "eligible": 8,
   "forming_candles_dropped": 0,
-  "information_package_digest": "eb4c8c5f9186514d1570f36f15b72d71e371398e257c3394f4dda64cf4e817e7",
+  "information_package_digest": "e7f787f4ad8545df97f741417c0be4106e97d248f66969e3b9a2922210366378",
   "interval": [
     "2026-11-30T00:53:00Z",
     "2026-11-30T05:53:00Z"
@@ -110,11 +110,11 @@
   },
   "longitudinal_record": {
     "common_information_cutoff_ns": "1796018020000000000",
-    "common_information_package_digest": "eb4c8c5f9186514d1570f36f15b72d71e371398e257c3394f4dda64cf4e817e7",
+    "common_information_package_digest": "e7f787f4ad8545df97f741417c0be4106e97d248f66969e3b9a2922210366378",
     "comparators": {
       "A": {
         "admissibility": "ADMISSIBLE",
-        "assessment_digest": "da25b7af7c5f41379f95046bf30d8a7805ffd1875aaa6f208f10cb16f01e2fd1",
+        "assessment_digest": "f9c7b4aeb036bff86537378c8440ca63f13a0939c1adef055f9830beb9509f67",
         "assessor": "radar-0.1",
         "committed_ns": "1796018020000000000",
         "comparator": "A",
@@ -122,7 +122,7 @@
         "inadmissible_reasons": [],
         "information_supplied": [
           {
-            "digest": "eb4c8c5f9186514d1570f36f15b72d71e371398e257c3394f4dda64cf4e817e7",
+            "digest": "e7f787f4ad8545df97f741417c0be4106e97d248f66969e3b9a2922210366378",
             "kind": "COMMON_PACKAGE"
           }
         ],
@@ -181,7 +181,7 @@
     ],
     "independence_note": "members of one scan share an instant and a market: correlated, not independent",
     "integrity_note": "hashes establish record integrity, not informational independence",
-    "longitudinal_id": "50ee6de99fafc9c0c12178caca42ec697f69787df95966a3d1ebe7474532d3b5",
+    "longitudinal_id": "e741cd722468ad0f60f8be3edd3750a08eef98f54e24291ecbdfe44f7dfc011c",
     "members": [
       "AVAX/USD",
       "BTC/USD",
@@ -519,35 +519,35 @@
         "content-type": "application/json"
       },
       "http": 200,
-      "received_ns": "1795928414631670801",
+      "received_ns": "1795932912790543549",
       "sha256": "ef43a6d8f4d3af3eb24f3b80bf2e3073bfb8b9213c452d931bc123094b882f0e",
       "url": "https://paper-api.alpaca.markets/v2/assets?asset_class=crypto"
     },
     {
       "bytes": 226517,
       "class": "OK",
-      "elapsed_ms": 5.1,
+      "elapsed_ms": 5.3,
       "error": "",
       "headers": {
         "content-length": "226517",
         "content-type": "application/json"
       },
       "http": 200,
-      "received_ns": "1795928414636788336",
+      "received_ns": "1795932912795899416",
       "sha256": "497a9a826b8b58088b4e3d82067a35a7fab8cb937908e6ae48dc277a52f41226",
       "url": "https://data.alpaca.markets/v1beta3/crypto/us/bars?symbols=AVAX%2FUSD,BTC%2FUSD,DOGE%2FUSD,ETH%2FUSD,LINK%2FUSD,SOL%2FUSD,UNI%2FUSD,USDT%2FUSD&timeframe=1Min&start=2026-11-30T00:53:00Z&end=2026-11-30T05:53:00Z&limit=10000"
     },
     {
       "bytes": 226088,
       "class": "OK",
-      "elapsed_ms": 5.0,
+      "elapsed_ms": 5.2,
       "error": "",
       "headers": {
         "content-length": "226088",
         "content-type": "application/json"
       },
       "http": 200,
-      "received_ns": "1795928414644625639",
+      "received_ns": "1795932912804337669",
       "sha256": "9e83d20433e42605ef0c2a489ace63487d38175adc87ab9136105909cce99e39",
       "url": "https://data.alpaca.markets/v1beta3/crypto/us/bars?symbols=AVAX%2FUSD,BTC%2FUSD,DOGE%2FUSD,ETH%2FUSD,LINK%2FUSD,SOL%2FUSD,UNI%2FUSD,USDT%2FUSD&timeframe=1Min&start=2026-11-30T00:53:00Z&end=2026-11-30T05:53:00Z&limit=10000&page_token=PAGE2"
     },
@@ -561,21 +561,21 @@
         "content-type": "application/json"
       },
       "http": 200,
-      "received_ns": "1795928414651457239",
+      "received_ns": "1795932912811657066",
       "sha256": "898aed22e8552fccc936ba93d703399fc9f5aa7c4f47bad27db49aeb322af5a1",
       "url": "https://data.alpaca.markets/v1beta3/crypto/us/latest/quotes?symbols=AVAX%2FUSD,BTC%2FUSD,DOGE%2FUSD,ETH%2FUSD,LINK%2FUSD,SOL%2FUSD,UNI%2FUSD,USDT%2FUSD"
     },
     {
       "bytes": 146,
       "class": "OK",
-      "elapsed_ms": 0.0,
+      "elapsed_ms": 0.1,
       "error": "",
       "headers": {
         "content-length": "146",
         "content-type": "application/json"
       },
       "http": 200,
-      "received_ns": "1795928414651707067",
+      "received_ns": "1795932912811978209",
       "sha256": "471fb9a38db3e2ddcc20c000027334b27c868dbe7ef6c3b0af495f00d932c60e",
       "url": "https://data.alpaca.markets/v1beta3/crypto/us/latest/quotes?symbols=BTC%2FUSD"
     }
@@ -632,7 +632,16 @@
           "sma50_5m": 32.513749,
           "sma_cross_up": false,
           "spread_bps": 2.000007,
-          "top_liquidity_usd": 999900.011532
+          "top_liquidity_usd": 999900.011532,
+          "vol_concentration": {
+            "max_return": -0.004189,
+            "max_return_bar_t_ns": "1796016960000000000",
+            "max_return_bar_volume": 17.877848587250398,
+            "max_single_share": 0.1337,
+            "status": "DESCRIPTIVE - NO AUTHORITY",
+            "top3_share": 0.2873,
+            "window_returns": 60
+          }
         },
         "rank": 1,
         "reasons": [],
@@ -676,7 +685,16 @@
           "sma50_5m": 90084.451924,
           "sma_cross_up": false,
           "spread_bps": 2.0,
-          "top_liquidity_usd": 999900.000002
+          "top_liquidity_usd": 999900.000002,
+          "vol_concentration": {
+            "max_return": 0.003973,
+            "max_return_bar_t_ns": "1796014560000000000",
+            "max_return_bar_volume": 12.957020274884496,
+            "max_single_share": 0.114,
+            "status": "DESCRIPTIVE - NO AUTHORITY",
+            "top3_share": 0.2894,
+            "window_returns": 60
+          }
         },
         "reasons": [
           "no setup"
@@ -719,7 +737,16 @@
           "sma50_5m": 0.178569,
           "sma_cross_up": false,
           "spread_bps": 2.016225,
-          "top_liquidity_usd": 999897.173468
+          "top_liquidity_usd": 999897.173468,
+          "vol_concentration": {
+            "max_return": 0.003007,
+            "max_return_bar_t_ns": "1796017740000000000",
+            "max_return_bar_volume": 17.044248526048335,
+            "max_single_share": 0.0739,
+            "status": "DESCRIPTIVE - NO AUTHORITY",
+            "top3_share": 0.2122,
+            "window_returns": 60
+          }
         },
         "reasons": [
           "no setup"
@@ -769,7 +796,16 @@
           "sma50_5m": 3124.098056,
           "sma_cross_up": false,
           "spread_bps": 2.000001,
-          "top_liquidity_usd": 999899.999948
+          "top_liquidity_usd": 999899.999948,
+          "vol_concentration": {
+            "max_return": -0.00325,
+            "max_return_bar_t_ns": "1796014680000000000",
+            "max_return_bar_volume": 14.210776170446662,
+            "max_single_share": 0.0863,
+            "status": "DESCRIPTIVE - NO AUTHORITY",
+            "top3_share": 0.2308,
+            "window_returns": 60
+          }
         },
         "reasons": [
           "no setup"
@@ -812,7 +848,16 @@
           "sma50_5m": 14.959623,
           "sma_cross_up": false,
           "spread_bps": 2.000319,
-          "top_liquidity_usd": 999899.97794
+          "top_liquidity_usd": 999899.97794,
+          "vol_concentration": {
+            "max_return": 0.002876,
+            "max_return_bar_t_ns": "1796017440000000000",
+            "max_return_bar_volume": 17.391375125796337,
+            "max_single_share": 0.0789,
+            "status": "DESCRIPTIVE - NO AUTHORITY",
+            "top3_share": 0.2245,
+            "window_returns": 60
+          }
         },
         "reasons": [
           "no setup"
@@ -862,7 +907,16 @@
           "sma50_5m": 165.955134,
           "sma_cross_up": false,
           "spread_bps": 1.999965,
-          "top_liquidity_usd": 999900.000734
+          "top_liquidity_usd": 999900.000734,
+          "vol_concentration": {
+            "max_return": 0.005025,
+            "max_return_bar_t_ns": "1796016420000000000",
+            "max_return_bar_volume": 16.010269203039694,
+            "max_single_share": 0.1528,
+            "status": "DESCRIPTIVE - NO AUTHORITY",
+            "top3_share": 0.3375,
+            "window_returns": 60
+          }
         },
         "rank": 2,
         "reasons": [],
@@ -906,7 +960,16 @@
           "sma50_5m": 8.184076,
           "sma_cross_up": false,
           "spread_bps": 2.000002,
-          "top_liquidity_usd": 999900.032468
+          "top_liquidity_usd": 999900.032468,
+          "vol_concentration": {
+            "max_return": -0.00355,
+            "max_return_bar_t_ns": "1796014740000000000",
+            "max_return_bar_volume": 16.578605393507424,
+            "max_single_share": 0.0839,
+            "status": "DESCRIPTIVE - NO AUTHORITY",
+            "top3_share": 0.2181,
+            "window_returns": 60
+          }
         },
         "reasons": [
           "no setup"
@@ -949,7 +1012,16 @@
           "sma50_5m": 1.0008,
           "sma_cross_up": false,
           "spread_bps": 2.004645,
-          "top_liquidity_usd": 999899.690375
+          "top_liquidity_usd": 999899.690375,
+          "vol_concentration": {
+            "max_return": -0.000504,
+            "max_return_bar_t_ns": "1796017800000000000",
+            "max_return_bar_volume": 11.542352316015014,
+            "max_single_share": 0.1265,
+            "status": "DESCRIPTIVE - NO AUTHORITY",
+            "top3_share": 0.2711,
+            "window_returns": 60
+          }
         },
         "reasons": [
           "cost burden 5.07 above 1.00",
@@ -995,7 +1067,16 @@
           "sma50_5m": 32.513749,
           "sma_cross_up": false,
           "spread_bps": 2.000007,
-          "top_liquidity_usd": 999900.011532
+          "top_liquidity_usd": 999900.011532,
+          "vol_concentration": {
+            "max_return": -0.004189,
+            "max_return_bar_t_ns": "1796016960000000000",
+            "max_return_bar_volume": 17.877848587250398,
+            "max_single_share": 0.1337,
+            "status": "DESCRIPTIVE - NO AUTHORITY",
+            "top3_share": 0.2873,
+            "window_returns": 60
+          }
         },
         "reference_close": 34.879885586324875,
         "score": 3.2434,
@@ -1035,7 +1116,16 @@
           "sma50_5m": 165.955134,
           "sma_cross_up": false,
           "spread_bps": 1.999965,
-          "top_liquidity_usd": 999900.000734
+          "top_liquidity_usd": 999900.000734,
+          "vol_concentration": {
+            "max_return": 0.005025,
+            "max_return_bar_t_ns": "1796016420000000000",
+            "max_return_bar_volume": 16.010269203039694,
+            "max_single_share": 0.1528,
+            "status": "DESCRIPTIVE - NO AUTHORITY",
+            "top3_share": 0.3375,
+            "window_returns": 60
+          }
         },
         "reference_close": 176.70308617887085,
         "score": 3.0263,
@@ -1078,7 +1168,16 @@
           "sma50_5m": 32.513749,
           "sma_cross_up": false,
           "spread_bps": 2.000007,
-          "top_liquidity_usd": 999900.011532
+          "top_liquidity_usd": 999900.011532,
+          "vol_concentration": {
+            "max_return": -0.004189,
+            "max_return_bar_t_ns": "1796016960000000000",
+            "max_return_bar_volume": 17.877848587250398,
+            "max_single_share": 0.1337,
+            "status": "DESCRIPTIVE - NO AUTHORITY",
+            "top3_share": 0.2873,
+            "window_returns": 60
+          }
         },
         "reference_close": 34.879885586324875,
         "score": 3.2434,
@@ -1118,7 +1217,16 @@
           "sma50_5m": 165.955134,
           "sma_cross_up": false,
           "spread_bps": 1.999965,
-          "top_liquidity_usd": 999900.000734
+          "top_liquidity_usd": 999900.000734,
+          "vol_concentration": {
+            "max_return": 0.005025,
+            "max_return_bar_t_ns": "1796016420000000000",
+            "max_return_bar_volume": 16.010269203039694,
+            "max_single_share": 0.1528,
+            "status": "DESCRIPTIVE - NO AUTHORITY",
+            "top3_share": 0.3375,
+            "window_returns": 60
+          }
         },
         "reference_close": 176.70308617887085,
         "score": 3.0263,
@@ -1153,12 +1261,12 @@
     "acquisition_started_ns": "1796018020000000000",
     "information_cutoff_ns": "1796018020000000000",
     "latency_ms": {
-      "max": 5.1,
+      "max": 5.3,
       "median": 0.1,
-      "min": 0.0
+      "min": 0.1
     },
     "requests": 5,
-    "scan_wall_s": 0.025
+    "scan_wall_s": 0.026
   },
   "version": "sl_pt_001i-preflight-1"
 }

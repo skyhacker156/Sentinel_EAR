@@ -148,6 +148,7 @@ def comparison_outcomes(pop_record, feed, start_ns):
         done = [b for b in feed.bars(m["symbol"]) if b[0] + 60 * NS <= start_ns]
         if done and start_ns - (done[-1][0] + 60 * NS) < 60 * NS:
             m["reference_close"] = done[-1][4]
+            m["reference_provenance"] = "DEADLINE_BAR_CLOSE"         # raw bar close; never a legacy display value
         else:
             m["reference_close"] = None; m["outcomes"] = {str(h): {"status": "NO_REFERENCE_AT_START"} for h in HORIZONS_MIN}
     out = observe_outcomes(base, feed, start_ns)

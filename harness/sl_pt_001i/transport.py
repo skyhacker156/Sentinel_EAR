@@ -256,11 +256,30 @@ class PoliteTransport:
     NOT_SENT_DEADLINE = "NOT_SENT_DEADLINE"
     NOT_SENT_WAIT = "NOT_SENT_REQUIRED_WAIT_EXCEEDS_ALLOWANCE"
 
-    def __init__(self, inner, clock, sleeper, deadline_ns=None, max_retries=2, max_wait_s=30, reserve=3, min_request_s=1.0):
-        self.inner, self.clock, self.sleep = inner, clock, sleeper
-        self.deadline_ns, self.max_retries, self.max_wait_s, self.reserve = deadline_ns, max_retries, max_wait_s, reserve
+    def __init__(self, inner, clock, sleeper, deadline_ns=None, max_retries=2, max_wait_s=30, reserve=3, min_request_s=1.0,
+                 mono=None):
+        # I8-G05: elapsed-time limits (deadline, cooldown) run on MONOTONIC time; wall time only maps the caller's
+        # wall-clock deadline and HTTP wall times (Retry-After date, X-RateLimit-Reset) onto it, once, when received.
+        self.inner, self.clock, self.sleep, self.mono = inner, clock, sleeper, (mono or clock)
+        self.max_retries, self.max_wait_s, self.reserve = max_retries, max_wait_s, reserve
         self.min_request_s, self.base_timeout = min_request_s, getattr(inner, "timeout", None)
-        self.events, self.cooldown_until_ns, self.cooldown_why = [], None, None
+        self.events, self._cooldown_mono, self.cooldown_why = [], None, None
+        self._deadline_wall = self._deadline_mono = None
+        self.deadline_ns = deadline_ns
+
+    @property
+    def deadline_ns(self):
+        return self._deadline_wall
+
+    @deadline_ns.setter
+    def deadline_ns(self, wall_ns):
+        self._deadline_wall = wall_ns
+        self._deadline_mono = None if wall_ns is None else self.mono() + (int(wall_ns) - self.clock())
+
+    @property
+    def cooldown_until_ns(self):
+        """Wall-time view of the active cooldown (for records only)."""
+        return None if self._cooldown_mono is None else self.clock() + (self._cooldown_mono - self.mono())
 
     @property
     def responses(self):
@@ -271,7 +290,7 @@ class PoliteTransport:
         return self.inner.log
 
     def _remaining_s(self):
-        return None if self.deadline_ns is None else (self.deadline_ns - self.clock()) / 1e9
+        return None if self._deadline_mono is None else (self._deadline_mono - self.mono()) / 1e9
 
     def _fits(self, wait_s):
         """A wait is allowed only if it is within max_wait_s AND leaves at least min_request_s before the deadline."""
@@ -284,24 +303,43 @@ class PoliteTransport:
         self.inner.responses.append(r.record())
         return r
 
-    def _set_cooldown(self, until_ns, why):
-        if self.cooldown_until_ns is None or until_ns > self.cooldown_until_ns:
-            self.cooldown_until_ns, self.cooldown_why = int(until_ns), why
+    def _set_cooldown(self, wait_s, why):
+        until = self.mono() + int(max(0.0, wait_s) * NS)
+        if self._cooldown_mono is None or until > self._cooldown_mono:
+            self._cooldown_mono, self.cooldown_why = until, why
 
     def _honour_cooldown(self, url):
-        """Returns None when the request may proceed (after waiting out the cooldown in full), else a NOT_SENT record."""
-        if self.cooldown_until_ns is None:
-            return None
-        need = (self.cooldown_until_ns - self.clock()) / 1e9
-        if need <= 0:
-            self.cooldown_until_ns = self.cooldown_why = None
-            return None
-        if not self._fits(need):
-            return self._not_sent(url, self.NOT_SENT_WAIT, f"{self.cooldown_why}; {need:.1f} s of required wait remain")
-        self.events.append({"wait_s": round(need, 3), "why": self.cooldown_why})
-        self.sleep(need)
-        self.cooldown_until_ns = self.cooldown_why = None
+        """Returns None when the request may proceed (after waiting out the cooldown in full), else a NOT_SENT record.
+        A sleep that returns early never shortens the cooldown; after three short sleeps the request is held."""
+        for _ in range(3):
+            if self._cooldown_mono is None:
+                return None
+            need = (self._cooldown_mono - self.mono()) / 1e9
+            if need <= 0:
+                self._cooldown_mono = self.cooldown_why = None
+                return None
+            if not self._fits(need):
+                return self._not_sent(url, self.NOT_SENT_WAIT, f"{self.cooldown_why}; {need:.1f} s of required wait remain")
+            self.events.append({"wait_s": round(need, 3), "why": self.cooldown_why})
+            self.sleep(need)
+        if self._cooldown_mono is not None and self.mono() < self._cooldown_mono:
+            return self._not_sent(url, self.NOT_SENT_WAIT, f"{self.cooldown_why}; sleeper returned early")
+        self._cooldown_mono = self.cooldown_why = None
         return None
+
+    def retry_after_s(self, value):
+        """Retry-After as delay-seconds or an HTTP-date (RFC 9110 section 10.2.3); None if unusable (I8-G06)."""
+        if value is None:
+            return None
+        v = str(value).strip()
+        if v.isdigit():
+            return float(int(v))
+        try:
+            from email.utils import parsedate_to_datetime
+            dt = parsedate_to_datetime(v)
+            return max(0.0, dt.timestamp() - self.clock() / 1e9) if dt.tzinfo is not None else None
+        except (TypeError, ValueError, IndexError, OverflowError):
+            return None
 
     def _send(self, url, headers):
         rem = self._remaining_s()                                   # request-start deadline, before EVERY operation
@@ -323,7 +361,7 @@ class PoliteTransport:
         except ValueError:
             rem = reset = None
         if rem is not None and rem <= self.reserve and reset:
-            self._set_cooldown(reset * NS + NS // 2, "rate-limit reserve reached; waiting for reset")
+            self._set_cooldown(reset - self.clock() / 1e9 + 0.5, "rate-limit reserve reached; waiting for reset")
 
     def get(self, url, headers=None):
         backoff = (2, 4, 8)
@@ -339,14 +377,14 @@ class PoliteTransport:
             if r.cls not in TRANSIENT:
                 return r
             h = r.headers or {}
-            ra = h.get("retry-after")
-            if ra and str(ra).strip().isdigit():
-                wait, why = float(int(ra)), f"{r.cls}: Retry-After {ra}"
+            ra = self.retry_after_s(h.get("retry-after"))
+            if ra is not None:
+                wait, why = ra, f"{r.cls}: Retry-After {h.get('retry-after')}"
             elif r.cls == "RATE_LIMITED" and h.get("x-ratelimit-reset", "").isdigit():
                 wait, why = max(0.0, int(h["x-ratelimit-reset"]) - self.clock() / 1e9 + 0.5), f"{r.cls}: until X-RateLimit-Reset"
             else:
                 wait, why = float(backoff[k]), f"{r.cls}: backoff"
-            self._set_cooldown(self.clock() + int(wait * NS), why)   # retained even if this call gives up
+            self._set_cooldown(wait, why)                           # retained even if this call gives up (any class)
             if k == self.max_retries:
                 return r
             if not self._fits(wait):                                # I6-G01: never truncate, never retry early

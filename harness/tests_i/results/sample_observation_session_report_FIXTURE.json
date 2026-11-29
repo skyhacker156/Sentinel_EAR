@@ -213,6 +213,7 @@
         "liquidity": 0,
         "spread": 0
       },
+      "gates_evaluated": true,
       "valid": 8
     },
     "1": {
@@ -234,6 +235,7 @@
         "liquidity": 0,
         "spread": 1
       },
+      "gates_evaluated": true,
       "valid": 8
     },
     "2": {
@@ -255,6 +257,7 @@
         "liquidity": 0,
         "spread": 0
       },
+      "gates_evaluated": true,
       "valid": 7
     },
     "3": {
@@ -276,6 +279,7 @@
         "liquidity": 0,
         "spread": 0
       },
+      "gates_evaluated": true,
       "valid": 8
     },
     "4": {
@@ -297,6 +301,7 @@
         "liquidity": 0,
         "spread": 0
       },
+      "gates_evaluated": true,
       "valid": 8
     },
     "5": {
@@ -318,6 +323,7 @@
         "liquidity": 0,
         "spread": 0
       },
+      "gates_evaluated": true,
       "valid": 8
     },
     "6": {
@@ -339,6 +345,7 @@
         "liquidity": 0,
         "spread": 0
       },
+      "gates_evaluated": true,
       "valid": 8
     },
     "7": {
@@ -360,6 +367,7 @@
         "liquidity": 0,
         "spread": 0
       },
+      "gates_evaluated": true,
       "valid": 8
     },
     "8": {
@@ -381,6 +389,7 @@
         "liquidity": 0,
         "spread": 0
       },
+      "gates_evaluated": true,
       "valid": 8
     },
     "9": {
@@ -402,6 +411,7 @@
         "liquidity": 0,
         "spread": 0
       },
+      "gates_evaluated": true,
       "valid": 8
     },
     "10": {
@@ -423,6 +433,7 @@
         "liquidity": 0,
         "spread": 0
       },
+      "gates_evaluated": true,
       "valid": 8
     }
   },
@@ -612,6 +623,7 @@
           "liquidity": 0,
           "spread": 0
         },
+        "gates_evaluated": true,
         "valid": 8
       },
       "economics": {
@@ -782,7 +794,8 @@
           ],
           "spread_bps": 2.0,
           "status": "RANKED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1337
         },
         "BTC/USD": {
           "cost_burden": 0.6816,
@@ -796,10 +809,11 @@
             "no setup"
           ],
           "score": -0.8601,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.114
         },
         "DOGE/USD": {
           "cost_burden": 0.6129,
@@ -813,10 +827,11 @@
             "no setup"
           ],
           "score": 0.8414,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.02,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999897
+          "top_liquidity_usd": 999897,
+          "vol_max_single_share": 0.0739
         },
         "ETH/USD": {
           "cost_burden": 0.6448,
@@ -830,10 +845,11 @@
             "no setup"
           ],
           "score": 1.0627,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0863
         },
         "LINK/USD": {
           "cost_burden": 0.699,
@@ -847,10 +863,11 @@
             "no setup"
           ],
           "score": -0.4997,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0789
         },
         "SOL/USD": {
           "cost_burden": 0.6453,
@@ -867,7 +884,8 @@
           ],
           "spread_bps": 2.0,
           "status": "RANKED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1528
         },
         "UNI/USD": {
           "cost_burden": 0.6316,
@@ -881,10 +899,11 @@
             "no setup"
           ],
           "score": -1.137,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0839
         },
         "USDT/USD": {
           "cost_burden": 5.0675,
@@ -901,10 +920,11 @@
             "no setup"
           ],
           "score": -5.6772,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1265
         }
       },
       "origin": "NONE",
@@ -936,12 +956,12 @@
         "acquisition_started_ns": "1796018020000000000",
         "information_cutoff_ns": "1796018020000000000",
         "latency_ms": {
-          "max": 5.2,
+          "max": 5.5,
           "median": 0.1,
-          "min": 0.0
+          "min": 0.1
         },
         "requests": 5,
-        "scan_wall_s": 0.025
+        "scan_wall_s": 0.027
       },
       "top": [
         {
@@ -960,7 +980,8 @@
           "spread_bps": 2.0,
           "status": "RANKED",
           "symbol": "AVAX/USD",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1337
         },
         {
           "cost_burden": 0.6453,
@@ -978,7 +999,8 @@
           "spread_bps": 2.0,
           "status": "RANKED",
           "symbol": "SOL/USD",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1528
         }
       ],
       "transitions": null
@@ -1030,6 +1052,7 @@
           "liquidity": 0,
           "spread": 1
         },
+        "gates_evaluated": true,
         "valid": 8
       },
       "economics": {
@@ -1142,7 +1165,8 @@
           ],
           "spread_bps": 2.0,
           "status": "RANKED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1337
         },
         "BTC/USD": {
           "cost_burden": 0.6816,
@@ -1156,10 +1180,11 @@
             "no setup"
           ],
           "score": -0.7744,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.114
         },
         "DOGE/USD": {
           "cost_burden": 0.6129,
@@ -1173,10 +1198,11 @@
             "no setup"
           ],
           "score": 0.9275,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.02,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999897
+          "top_liquidity_usd": 999897,
+          "vol_max_single_share": 0.0739
         },
         "ETH/USD": {
           "cost_burden": 0.6448,
@@ -1190,10 +1216,11 @@
             "no setup"
           ],
           "score": 1.1486,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0863
         },
         "LINK/USD": {
           "cost_burden": 0.699,
@@ -1207,10 +1234,11 @@
             "no setup"
           ],
           "score": -0.414,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0789
         },
         "SOL/USD": {
           "cost_burden": 1.6132,
@@ -1233,7 +1261,8 @@
           ],
           "spread_bps": 80.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 996000
+          "top_liquidity_usd": 996000,
+          "vol_max_single_share": 0.1528
         },
         "UNI/USD": {
           "cost_burden": 0.6316,
@@ -1247,10 +1276,11 @@
             "no setup"
           ],
           "score": -1.051,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0839
         },
         "USDT/USD": {
           "cost_burden": 5.0675,
@@ -1267,10 +1297,11 @@
             "no setup"
           ],
           "score": -5.613,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1265
         }
       },
       "origin": "NONE",
@@ -1302,12 +1333,12 @@
         "acquisition_started_ns": "1796018080000000000",
         "information_cutoff_ns": "1796018080000000000",
         "latency_ms": {
-          "max": 4.9,
+          "max": 5.1,
           "median": 0.1,
-          "min": 0.0
+          "min": 0.1
         },
         "requests": 5,
-        "scan_wall_s": 0.024
+        "scan_wall_s": 0.025
       },
       "top": [
         {
@@ -1326,7 +1357,8 @@
           "spread_bps": 2.0,
           "status": "RANKED",
           "symbol": "AVAX/USD",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1337
         }
       ],
       "transitions": [
@@ -1396,6 +1428,7 @@
           "liquidity": 0,
           "spread": 0
         },
+        "gates_evaluated": true,
         "valid": 7
       },
       "economics": {
@@ -1566,7 +1599,8 @@
           ],
           "spread_bps": 2.0,
           "status": "RANKED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1337
         },
         "BTC/USD": {
           "cost_burden": 0.6816,
@@ -1580,10 +1614,11 @@
             "no setup"
           ],
           "score": -0.6822,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.114
         },
         "DOGE/USD": {
           "cost_burden": 0.6129,
@@ -1597,10 +1632,11 @@
             "no setup"
           ],
           "score": 0.9668,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.02,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999897
+          "top_liquidity_usd": 999897,
+          "vol_max_single_share": 0.0739
         },
         "ETH/USD": {
           "cost_burden": null,
@@ -1617,7 +1653,8 @@
           "setup": null,
           "spread_bps": null,
           "status": "NO_VALID_DATA",
-          "top_liquidity_usd": null
+          "top_liquidity_usd": null,
+          "vol_max_single_share": null
         },
         "LINK/USD": {
           "cost_burden": 0.699,
@@ -1631,10 +1668,11 @@
             "no setup"
           ],
           "score": -0.3994,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0789
         },
         "SOL/USD": {
           "cost_burden": 0.6453,
@@ -1651,7 +1689,8 @@
           ],
           "spread_bps": 2.0,
           "status": "RANKED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1528
         },
         "UNI/USD": {
           "cost_burden": 0.6316,
@@ -1665,10 +1704,11 @@
             "no setup"
           ],
           "score": -0.9117,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0839
         },
         "USDT/USD": {
           "cost_burden": 5.0675,
@@ -1685,10 +1725,11 @@
             "no setup"
           ],
           "score": -5.2271,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1265
         }
       },
       "origin": "NONE",
@@ -1720,12 +1761,12 @@
         "acquisition_started_ns": "1796018140000000000",
         "information_cutoff_ns": "1796018140000000000",
         "latency_ms": {
-          "max": 4.7,
+          "max": 5.0,
           "median": 0.1,
-          "min": 0.0
+          "min": 0.1
         },
         "requests": 5,
-        "scan_wall_s": 0.023
+        "scan_wall_s": 0.025
       },
       "top": [
         {
@@ -1744,7 +1785,8 @@
           "spread_bps": 2.0,
           "status": "RANKED",
           "symbol": "AVAX/USD",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1337
         },
         {
           "cost_burden": 0.6453,
@@ -1762,7 +1804,8 @@
           "spread_bps": 2.0,
           "status": "RANKED",
           "symbol": "SOL/USD",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1528
         }
       ],
       "transitions": [
@@ -1833,6 +1876,7 @@
           "liquidity": 0,
           "spread": 0
         },
+        "gates_evaluated": true,
         "valid": 8
       },
       "economics": {
@@ -2003,7 +2047,8 @@
           ],
           "spread_bps": 2.0,
           "status": "RANKED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1337
         },
         "BTC/USD": {
           "cost_burden": 0.6816,
@@ -2017,10 +2062,11 @@
             "no setup"
           ],
           "score": -0.8601,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.114
         },
         "DOGE/USD": {
           "cost_burden": 0.6129,
@@ -2034,10 +2080,11 @@
             "no setup"
           ],
           "score": 0.8414,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.02,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999897
+          "top_liquidity_usd": 999897,
+          "vol_max_single_share": 0.0739
         },
         "ETH/USD": {
           "cost_burden": 0.6448,
@@ -2051,10 +2098,11 @@
             "no setup"
           ],
           "score": 1.0627,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0863
         },
         "LINK/USD": {
           "cost_burden": 0.699,
@@ -2068,10 +2116,11 @@
             "no setup"
           ],
           "score": -0.4997,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0789
         },
         "SOL/USD": {
           "cost_burden": 0.6453,
@@ -2088,7 +2137,8 @@
           ],
           "spread_bps": 2.0,
           "status": "RANKED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1528
         },
         "UNI/USD": {
           "cost_burden": 0.6316,
@@ -2102,10 +2152,11 @@
             "no setup"
           ],
           "score": -1.137,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0839
         },
         "USDT/USD": {
           "cost_burden": 5.0675,
@@ -2122,10 +2173,11 @@
             "no setup"
           ],
           "score": -5.6772,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1265
         }
       },
       "origin": "NONE",
@@ -2157,12 +2209,12 @@
         "acquisition_started_ns": "1796018200000000000",
         "information_cutoff_ns": "1796018200000000000",
         "latency_ms": {
-          "max": 4.9,
+          "max": 5.0,
           "median": 0.1,
           "min": 0.0
         },
         "requests": 5,
-        "scan_wall_s": 0.023
+        "scan_wall_s": 0.025
       },
       "top": [
         {
@@ -2181,7 +2233,8 @@
           "spread_bps": 2.0,
           "status": "RANKED",
           "symbol": "AVAX/USD",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1337
         },
         {
           "cost_burden": 0.6453,
@@ -2199,7 +2252,8 @@
           "spread_bps": 2.0,
           "status": "RANKED",
           "symbol": "SOL/USD",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1528
         }
       ],
       "transitions": [
@@ -2256,6 +2310,7 @@
           "liquidity": 0,
           "spread": 0
         },
+        "gates_evaluated": true,
         "valid": 8
       },
       "economics": {
@@ -2426,7 +2481,8 @@
           ],
           "spread_bps": 2.0,
           "status": "RANKED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1337
         },
         "BTC/USD": {
           "cost_burden": 0.6816,
@@ -2440,10 +2496,11 @@
             "no setup"
           ],
           "score": -0.8601,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.114
         },
         "DOGE/USD": {
           "cost_burden": 0.6129,
@@ -2457,10 +2514,11 @@
             "no setup"
           ],
           "score": 0.8414,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.02,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999897
+          "top_liquidity_usd": 999897,
+          "vol_max_single_share": 0.0739
         },
         "ETH/USD": {
           "cost_burden": 0.6448,
@@ -2474,10 +2532,11 @@
             "no setup"
           ],
           "score": 1.0627,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0863
         },
         "LINK/USD": {
           "cost_burden": 0.699,
@@ -2491,10 +2550,11 @@
             "no setup"
           ],
           "score": -0.4997,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0789
         },
         "SOL/USD": {
           "cost_burden": 0.6453,
@@ -2511,7 +2571,8 @@
           ],
           "spread_bps": 2.0,
           "status": "RANKED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1528
         },
         "UNI/USD": {
           "cost_burden": 0.6316,
@@ -2525,10 +2586,11 @@
             "no setup"
           ],
           "score": -1.137,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0839
         },
         "USDT/USD": {
           "cost_burden": 5.0675,
@@ -2545,10 +2607,11 @@
             "no setup"
           ],
           "score": -5.6772,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1265
         }
       },
       "origin": "NONE",
@@ -2580,12 +2643,12 @@
         "acquisition_started_ns": "1796018260000000000",
         "information_cutoff_ns": "1796018260000000000",
         "latency_ms": {
-          "max": 4.8,
+          "max": 5.1,
           "median": 0.1,
           "min": 0.0
         },
         "requests": 5,
-        "scan_wall_s": 0.023
+        "scan_wall_s": 0.025
       },
       "top": [
         {
@@ -2604,7 +2667,8 @@
           "spread_bps": 2.0,
           "status": "RANKED",
           "symbol": "AVAX/USD",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1337
         },
         {
           "cost_burden": 0.6453,
@@ -2622,7 +2686,8 @@
           "spread_bps": 2.0,
           "status": "RANKED",
           "symbol": "SOL/USD",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1528
         }
       ],
       "transitions": []
@@ -2674,6 +2739,7 @@
           "liquidity": 0,
           "spread": 0
         },
+        "gates_evaluated": true,
         "valid": 8
       },
       "economics": {
@@ -2844,7 +2910,8 @@
           ],
           "spread_bps": 2.0,
           "status": "RANKED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1337
         },
         "BTC/USD": {
           "cost_burden": 0.6816,
@@ -2858,10 +2925,11 @@
             "no setup"
           ],
           "score": -0.8601,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.114
         },
         "DOGE/USD": {
           "cost_burden": 0.6129,
@@ -2875,10 +2943,11 @@
             "no setup"
           ],
           "score": 0.8414,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.02,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999897
+          "top_liquidity_usd": 999897,
+          "vol_max_single_share": 0.0739
         },
         "ETH/USD": {
           "cost_burden": 0.6448,
@@ -2892,10 +2961,11 @@
             "no setup"
           ],
           "score": 1.0627,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0863
         },
         "LINK/USD": {
           "cost_burden": 0.699,
@@ -2909,10 +2979,11 @@
             "no setup"
           ],
           "score": -0.4997,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0789
         },
         "SOL/USD": {
           "cost_burden": 0.6453,
@@ -2929,7 +3000,8 @@
           ],
           "spread_bps": 2.0,
           "status": "RANKED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1528
         },
         "UNI/USD": {
           "cost_burden": 0.6316,
@@ -2943,10 +3015,11 @@
             "no setup"
           ],
           "score": -1.137,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0839
         },
         "USDT/USD": {
           "cost_burden": 5.0675,
@@ -2963,10 +3036,11 @@
             "no setup"
           ],
           "score": -5.6772,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1265
         }
       },
       "origin": "NONE",
@@ -2998,12 +3072,12 @@
         "acquisition_started_ns": "1796018320000000000",
         "information_cutoff_ns": "1796018320000000000",
         "latency_ms": {
-          "max": 4.8,
+          "max": 4.9,
           "median": 0.1,
           "min": 0.1
         },
         "requests": 5,
-        "scan_wall_s": 0.023
+        "scan_wall_s": 0.025
       },
       "top": [
         {
@@ -3022,7 +3096,8 @@
           "spread_bps": 2.0,
           "status": "RANKED",
           "symbol": "AVAX/USD",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1337
         },
         {
           "cost_burden": 0.6453,
@@ -3040,7 +3115,8 @@
           "spread_bps": 2.0,
           "status": "RANKED",
           "symbol": "SOL/USD",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1528
         }
       ],
       "transitions": []
@@ -3092,6 +3168,7 @@
           "liquidity": 0,
           "spread": 0
         },
+        "gates_evaluated": true,
         "valid": 8
       },
       "economics": {
@@ -3262,7 +3339,8 @@
           ],
           "spread_bps": 2.0,
           "status": "RANKED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1337
         },
         "BTC/USD": {
           "cost_burden": 0.6816,
@@ -3276,10 +3354,11 @@
             "no setup"
           ],
           "score": -0.8601,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.114
         },
         "DOGE/USD": {
           "cost_burden": 0.6129,
@@ -3293,10 +3372,11 @@
             "no setup"
           ],
           "score": 0.8414,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.02,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999897
+          "top_liquidity_usd": 999897,
+          "vol_max_single_share": 0.0739
         },
         "ETH/USD": {
           "cost_burden": 0.6448,
@@ -3310,10 +3390,11 @@
             "no setup"
           ],
           "score": 1.0627,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0863
         },
         "LINK/USD": {
           "cost_burden": 0.699,
@@ -3327,10 +3408,11 @@
             "no setup"
           ],
           "score": -0.4997,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0789
         },
         "SOL/USD": {
           "cost_burden": 0.6453,
@@ -3347,7 +3429,8 @@
           ],
           "spread_bps": 2.0,
           "status": "RANKED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1528
         },
         "UNI/USD": {
           "cost_burden": 0.6316,
@@ -3361,10 +3444,11 @@
             "no setup"
           ],
           "score": -1.137,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0839
         },
         "USDT/USD": {
           "cost_burden": 5.0675,
@@ -3381,10 +3465,11 @@
             "no setup"
           ],
           "score": -5.6772,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1265
         }
       },
       "origin": "NONE",
@@ -3416,12 +3501,12 @@
         "acquisition_started_ns": "1796018380000000000",
         "information_cutoff_ns": "1796018380000000000",
         "latency_ms": {
-          "max": 4.9,
+          "max": 5.3,
           "median": 0.1,
           "min": 0.0
         },
         "requests": 5,
-        "scan_wall_s": 0.024
+        "scan_wall_s": 0.025
       },
       "top": [
         {
@@ -3440,7 +3525,8 @@
           "spread_bps": 2.0,
           "status": "RANKED",
           "symbol": "AVAX/USD",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1337
         },
         {
           "cost_burden": 0.6453,
@@ -3458,7 +3544,8 @@
           "spread_bps": 2.0,
           "status": "RANKED",
           "symbol": "SOL/USD",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1528
         }
       ],
       "transitions": []
@@ -3510,6 +3597,7 @@
           "liquidity": 0,
           "spread": 0
         },
+        "gates_evaluated": true,
         "valid": 8
       },
       "economics": {
@@ -3680,7 +3768,8 @@
           ],
           "spread_bps": 2.0,
           "status": "RANKED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1337
         },
         "BTC/USD": {
           "cost_burden": 0.6816,
@@ -3694,10 +3783,11 @@
             "no setup"
           ],
           "score": -0.8601,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.114
         },
         "DOGE/USD": {
           "cost_burden": 0.6129,
@@ -3711,10 +3801,11 @@
             "no setup"
           ],
           "score": 0.8414,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.02,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999897
+          "top_liquidity_usd": 999897,
+          "vol_max_single_share": 0.0739
         },
         "ETH/USD": {
           "cost_burden": 0.6448,
@@ -3728,10 +3819,11 @@
             "no setup"
           ],
           "score": 1.0627,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0863
         },
         "LINK/USD": {
           "cost_burden": 0.699,
@@ -3745,10 +3837,11 @@
             "no setup"
           ],
           "score": -0.4997,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0789
         },
         "SOL/USD": {
           "cost_burden": 0.6453,
@@ -3765,7 +3858,8 @@
           ],
           "spread_bps": 2.0,
           "status": "RANKED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1528
         },
         "UNI/USD": {
           "cost_burden": 0.6316,
@@ -3779,10 +3873,11 @@
             "no setup"
           ],
           "score": -1.137,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0839
         },
         "USDT/USD": {
           "cost_burden": 5.0675,
@@ -3799,10 +3894,11 @@
             "no setup"
           ],
           "score": -5.6772,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1265
         }
       },
       "origin": "NONE",
@@ -3834,12 +3930,12 @@
         "acquisition_started_ns": "1796018440000000000",
         "information_cutoff_ns": "1796018440000000000",
         "latency_ms": {
-          "max": 10.5,
+          "max": 12.0,
           "median": 0.1,
-          "min": 0.0
+          "min": 0.1
         },
         "requests": 5,
-        "scan_wall_s": 0.03
+        "scan_wall_s": 0.033
       },
       "top": [
         {
@@ -3858,7 +3954,8 @@
           "spread_bps": 2.0,
           "status": "RANKED",
           "symbol": "AVAX/USD",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1337
         },
         {
           "cost_burden": 0.6453,
@@ -3876,7 +3973,8 @@
           "spread_bps": 2.0,
           "status": "RANKED",
           "symbol": "SOL/USD",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1528
         }
       ],
       "transitions": []
@@ -3928,6 +4026,7 @@
           "liquidity": 0,
           "spread": 0
         },
+        "gates_evaluated": true,
         "valid": 8
       },
       "economics": {
@@ -4098,7 +4197,8 @@
           ],
           "spread_bps": 2.0,
           "status": "RANKED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1337
         },
         "BTC/USD": {
           "cost_burden": 0.6816,
@@ -4112,10 +4212,11 @@
             "no setup"
           ],
           "score": -0.8601,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.114
         },
         "DOGE/USD": {
           "cost_burden": 0.6129,
@@ -4129,10 +4230,11 @@
             "no setup"
           ],
           "score": 0.8414,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.02,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999897
+          "top_liquidity_usd": 999897,
+          "vol_max_single_share": 0.0739
         },
         "ETH/USD": {
           "cost_burden": 0.6448,
@@ -4146,10 +4248,11 @@
             "no setup"
           ],
           "score": 1.0627,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0863
         },
         "LINK/USD": {
           "cost_burden": 0.699,
@@ -4163,10 +4266,11 @@
             "no setup"
           ],
           "score": -0.4997,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0789
         },
         "SOL/USD": {
           "cost_burden": 0.6453,
@@ -4183,7 +4287,8 @@
           ],
           "spread_bps": 2.0,
           "status": "RANKED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1528
         },
         "UNI/USD": {
           "cost_burden": 0.6316,
@@ -4197,10 +4302,11 @@
             "no setup"
           ],
           "score": -1.137,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0839
         },
         "USDT/USD": {
           "cost_burden": 5.0675,
@@ -4217,10 +4323,11 @@
             "no setup"
           ],
           "score": -5.6772,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1265
         }
       },
       "origin": "NONE",
@@ -4252,12 +4359,12 @@
         "acquisition_started_ns": "1796018500000000000",
         "information_cutoff_ns": "1796018500000000000",
         "latency_ms": {
-          "max": 4.8,
+          "max": 5.1,
           "median": 0.1,
           "min": 0.0
         },
         "requests": 5,
-        "scan_wall_s": 0.023
+        "scan_wall_s": 0.025
       },
       "top": [
         {
@@ -4276,7 +4383,8 @@
           "spread_bps": 2.0,
           "status": "RANKED",
           "symbol": "AVAX/USD",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1337
         },
         {
           "cost_burden": 0.6453,
@@ -4294,7 +4402,8 @@
           "spread_bps": 2.0,
           "status": "RANKED",
           "symbol": "SOL/USD",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1528
         }
       ],
       "transitions": []
@@ -4346,6 +4455,7 @@
           "liquidity": 0,
           "spread": 0
         },
+        "gates_evaluated": true,
         "valid": 8
       },
       "economics": {
@@ -4516,7 +4626,8 @@
           ],
           "spread_bps": 2.0,
           "status": "RANKED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1337
         },
         "BTC/USD": {
           "cost_burden": 0.6816,
@@ -4530,10 +4641,11 @@
             "no setup"
           ],
           "score": -0.8601,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.114
         },
         "DOGE/USD": {
           "cost_burden": 0.6129,
@@ -4547,10 +4659,11 @@
             "no setup"
           ],
           "score": 0.8414,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.02,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999897
+          "top_liquidity_usd": 999897,
+          "vol_max_single_share": 0.0739
         },
         "ETH/USD": {
           "cost_burden": 0.6448,
@@ -4564,10 +4677,11 @@
             "no setup"
           ],
           "score": 1.0627,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0863
         },
         "LINK/USD": {
           "cost_burden": 0.699,
@@ -4581,10 +4695,11 @@
             "no setup"
           ],
           "score": -0.4997,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0789
         },
         "SOL/USD": {
           "cost_burden": 0.6453,
@@ -4601,7 +4716,8 @@
           ],
           "spread_bps": 2.0,
           "status": "RANKED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1528
         },
         "UNI/USD": {
           "cost_burden": 0.6316,
@@ -4615,10 +4731,11 @@
             "no setup"
           ],
           "score": -1.137,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0839
         },
         "USDT/USD": {
           "cost_burden": 5.0675,
@@ -4635,10 +4752,11 @@
             "no setup"
           ],
           "score": -5.6772,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1265
         }
       },
       "origin": "NONE",
@@ -4670,12 +4788,12 @@
         "acquisition_started_ns": "1796018560000000000",
         "information_cutoff_ns": "1796018560000000000",
         "latency_ms": {
-          "max": 4.8,
+          "max": 5.1,
           "median": 0.1,
           "min": 0.1
         },
         "requests": 5,
-        "scan_wall_s": 0.023
+        "scan_wall_s": 0.025
       },
       "top": [
         {
@@ -4694,7 +4812,8 @@
           "spread_bps": 2.0,
           "status": "RANKED",
           "symbol": "AVAX/USD",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1337
         },
         {
           "cost_burden": 0.6453,
@@ -4712,7 +4831,8 @@
           "spread_bps": 2.0,
           "status": "RANKED",
           "symbol": "SOL/USD",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1528
         }
       ],
       "transitions": []
@@ -4764,6 +4884,7 @@
           "liquidity": 0,
           "spread": 0
         },
+        "gates_evaluated": true,
         "valid": 8
       },
       "economics": {
@@ -4934,7 +5055,8 @@
           ],
           "spread_bps": 2.0,
           "status": "RANKED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1337
         },
         "BTC/USD": {
           "cost_burden": 0.6816,
@@ -4948,10 +5070,11 @@
             "no setup"
           ],
           "score": -0.8601,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.114
         },
         "DOGE/USD": {
           "cost_burden": 0.6129,
@@ -4965,10 +5088,11 @@
             "no setup"
           ],
           "score": 0.8414,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.02,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999897
+          "top_liquidity_usd": 999897,
+          "vol_max_single_share": 0.0739
         },
         "ETH/USD": {
           "cost_burden": 0.6448,
@@ -4982,10 +5106,11 @@
             "no setup"
           ],
           "score": 1.0627,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0863
         },
         "LINK/USD": {
           "cost_burden": 0.699,
@@ -4999,10 +5124,11 @@
             "no setup"
           ],
           "score": -0.4997,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0789
         },
         "SOL/USD": {
           "cost_burden": 0.6453,
@@ -5019,7 +5145,8 @@
           ],
           "spread_bps": 2.0,
           "status": "RANKED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1528
         },
         "UNI/USD": {
           "cost_burden": 0.6316,
@@ -5033,10 +5160,11 @@
             "no setup"
           ],
           "score": -1.137,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.0839
         },
         "USDT/USD": {
           "cost_burden": 5.0675,
@@ -5053,10 +5181,11 @@
             "no setup"
           ],
           "score": -5.6772,
-          "setup": null,
+          "setup": [],
           "spread_bps": 2.0,
           "status": "EXCLUDED",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1265
         }
       },
       "origin": "NONE",
@@ -5088,12 +5217,12 @@
         "acquisition_started_ns": "1796018620000000000",
         "information_cutoff_ns": "1796018620000000000",
         "latency_ms": {
-          "max": 4.9,
+          "max": 5.1,
           "median": 0.1,
-          "min": 0.0
+          "min": 0.1
         },
         "requests": 5,
-        "scan_wall_s": 0.024
+        "scan_wall_s": 0.026
       },
       "top": [
         {
@@ -5112,7 +5241,8 @@
           "spread_bps": 2.0,
           "status": "RANKED",
           "symbol": "AVAX/USD",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1337
         },
         {
           "cost_burden": 0.6453,
@@ -5130,7 +5260,8 @@
           "spread_bps": 2.0,
           "status": "RANKED",
           "symbol": "SOL/USD",
-          "top_liquidity_usd": 999900
+          "top_liquidity_usd": 999900,
+          "vol_max_single_share": 0.1528
         }
       ],
       "transitions": []

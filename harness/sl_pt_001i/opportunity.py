@@ -15,8 +15,9 @@ LEGACY_MAX_REF_ERROR = 1e-4             # 1 bp: a legacy reference whose roundin
 
 
 def legacy_reference_error(ref):
-    """Worst-case relative error of a legacy reference rounded to 6 decimal places (half a unit in the last place)."""
-    return 5e-7 / ref if ref else None
+    """Worst-case relative error of a legacy reference rounded to 6 decimal places (half a unit in the last place).
+    Callers reject non-positive references first; for them this returns infinity, never None."""
+    return 5e-7 / ref if ref and ref > 0 else float("inf")
 
 
 def _canon(x):
@@ -108,12 +109,18 @@ def observe_outcomes(pop_record, feed, observed_ns):
     completed by the feed cursor. Results are HYPOTHETICAL gross and cost-adjusted returns; never executed P&L.
     Returns a NEW record (the original is not edited) linked by parent_record_id."""
     out = json.loads(json.dumps(pop_record))
-    legacy = pop_record.get("reference_source") != REFERENCE_SOURCE
+    record_source = REFERENCE_SOURCE if pop_record.get("reference_source") == REFERENCE_SOURCE else "LEGACY_6DP"
     for m in out["members"]:
         if m["reference_close"] is None:
             continue
-        if legacy and legacy_reference_error(m["reference_close"]) > LEGACY_MAX_REF_ERROR:   # I7-G07 historical records
-            m["outcomes"] = {str(h): {"status": "REFERENCE_PRECISION_INSUFFICIENT",
+        prov = m.get("reference_provenance") or record_source       # I8-G08: validate the reference ACTUALLY used
+        m["reference_provenance"] = prov
+        if not m["reference_close"] > 0:
+            m["outcomes"] = {str(h): {"status": "REFERENCE_INVALID", "reference_provenance": prov,
+                                      "why": "non-positive reference price"} for h in HORIZONS_MIN}
+            continue
+        if prov == "LEGACY_6DP" and legacy_reference_error(m["reference_close"]) > LEGACY_MAX_REF_ERROR:
+            m["outcomes"] = {str(h): {"status": "REFERENCE_PRECISION_INSUFFICIENT", "reference_provenance": prov,
                                       "max_relative_error": round(legacy_reference_error(m["reference_close"]), 6),
                                       "why": "legacy record: reference rounded to 6 decimal places"} for h in HORIZONS_MIN}
             continue
@@ -126,7 +133,8 @@ def observe_outcomes(pop_record, feed, observed_ns):
             gross = done[-1][4] / m["reference_close"] - 1.0
             cost = (m["roundtrip_cost_bps"] or 0.0) / 1e4
             m["outcomes"][str(h)] = {"status": "OBSERVED", "gross_return": round(gross, 6),
-                                     "net_of_estimated_cost": round(gross - cost, 6), "kind": "HYPOTHETICAL"}
+                                     "net_of_estimated_cost": round(gross - cost, 6), "kind": "HYPOTHETICAL",
+                                     "reference_provenance": prov}
     out["parent_record_id"] = pop_record["record_id"]
     out["observation_cursor_ns"] = str(feed.cursor_ns)
     out.pop("record_id")

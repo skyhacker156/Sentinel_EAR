@@ -100,11 +100,39 @@
       "result": "PASS"
     },
     {
+      "check": "BTC/USD 1-min bars complete and valid",
+      "detail": {
+        "boundary_bars_set_aside": 0,
+        "invalid_values": 0,
+        "missing": 0,
+        "out_of_interval_or_off_grid": 0,
+        "status": "COMPLETE"
+      },
+      "required": "yes",
+      "result": "PASS"
+    },
+    {
       "check": "Mode A size fits proposed R7/R8",
       "detail": {
         "R7": "25",
         "R8": "50",
         "reservation": "18.09"
+      },
+      "required": "yes",
+      "result": "PASS"
+    },
+    {
+      "check": "execution-readiness evidence present",
+      "detail": {
+        "evidence": {
+          "account_binding_available": true,
+          "account_state": true,
+          "bars_complete": true,
+          "fresh_quote_age_s": 2.0,
+          "minimum_exitable_size_btc": "0.0002",
+          "policy_digest": "96dde518b1019acf4f6d5f4a44a4f139879a5206e3c81a28d44aa9944e9817f3"
+        },
+        "missing": []
       },
       "required": "yes",
       "result": "PASS"
@@ -139,6 +167,14 @@
       "status": "active",
       "symbol": "BTC/USD",
       "tradable": true
+    },
+    "execution_readiness": {
+      "account_binding_available": true,
+      "account_state": true,
+      "bars_complete": true,
+      "fresh_quote_age_s": 2.0,
+      "minimum_exitable_size_btc": "0.0002",
+      "policy_digest": "96dde518b1019acf4f6d5f4a44a4f139879a5206e3c81a28d44aa9944e9817f3"
     },
     "open_orders": [],
     "order_history_rows": 0,
@@ -280,7 +316,7 @@
         "content-type": "application/json"
       },
       "http": 200,
-      "received_ns": "1795923272170430591",
+      "received_ns": "1795932912788650699",
       "sha256": "4abd7a8c134c8dbff6fc01dad9dcdad31a0dd57ff013ea76201ad6619cb2dd4e",
       "url": "https://paper-api.alpaca.markets/v2/account"
     },
@@ -294,7 +330,7 @@
         "content-type": "application/json"
       },
       "http": 200,
-      "received_ns": "1795923272170530445",
+      "received_ns": "1795932912788765578",
       "sha256": "407b15166bd36a99c396d8e0387ad2806ee6ab6f1844545e1ec4b820c3bfec95",
       "url": "https://paper-api.alpaca.markets/v2/assets/BTC%2FUSD"
     },
@@ -308,7 +344,7 @@
         "content-type": "application/json"
       },
       "http": 200,
-      "received_ns": "1795923272170583895",
+      "received_ns": "1795932912788865071",
       "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "url": "https://paper-api.alpaca.markets/v2/positions"
     },
@@ -322,7 +358,7 @@
         "content-type": "application/json"
       },
       "http": 200,
-      "received_ns": "1795923272170624657",
+      "received_ns": "1795932912788913274",
       "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "url": "https://paper-api.alpaca.markets/v2/orders?status=open&limit=500"
     },
@@ -336,7 +372,7 @@
         "content-type": "application/json"
       },
       "http": 200,
-      "received_ns": "1795923272170652973",
+      "received_ns": "1795932912788944792",
       "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "url": "https://paper-api.alpaca.markets/v2/orders?status=all&limit=500&direction=desc"
     },
@@ -350,7 +386,7 @@
         "content-type": "application/json"
       },
       "http": 404,
-      "received_ns": "1795923272170684611",
+      "received_ns": "1795932912788979279",
       "sha256": "ffce4c25fb8aadc55c58953e8403599e7b5c5baff0f607a75f6f6c61fdae4a41",
       "url": "https://paper-api.alpaca.markets/v2/orders:by_client_order_id?client_order_id=SL1I-PREFLIGHT-0000000000000000"
     },
@@ -364,7 +400,7 @@
         "content-type": "application/json"
       },
       "http": 200,
-      "received_ns": "1795923272170712331",
+      "received_ns": "1795932912789005749",
       "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "url": "https://paper-api.alpaca.markets/v2/account/activities/FILL?page_size=100"
     },
@@ -378,21 +414,21 @@
         "content-type": "application/json"
       },
       "http": 200,
-      "received_ns": "1795923272170748970",
+      "received_ns": "1795932912789050059",
       "sha256": "471fb9a38db3e2ddcc20c000027334b27c868dbe7ef6c3b0af495f00d932c60e",
       "url": "https://data.alpaca.markets/v1beta3/crypto/us/latest/quotes?symbols=BTC%2FUSD"
     },
     {
       "bytes": 2803,
       "class": "OK",
-      "elapsed_ms": 0.2,
+      "elapsed_ms": 0.1,
       "error": "",
       "headers": {
         "content-length": "2803",
         "content-type": "application/json"
       },
       "http": 200,
-      "received_ns": "1795923272170951045",
+      "received_ns": "1795932912789203179",
       "sha256": "7c707ac9fd04e757ec7fec64bd95c814764eb623398b889f6224f86fdd55c91a",
       "url": "https://data.alpaca.markets/v1beta3/crypto/us/bars?symbols=BTC%2FUSD&timeframe=1Min&start=2026-11-30T05:38:00Z&end=2026-11-30T05:53:00Z&limit=10000"
     }

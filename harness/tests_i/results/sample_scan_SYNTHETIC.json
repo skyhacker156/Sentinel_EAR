@@ -58,7 +58,16 @@
         "sma50_5m": 31.903372,
         "sma_cross_up": false,
         "spread_bps": 2.0,
-        "top_liquidity_usd": 999900.0
+        "top_liquidity_usd": 999900.0,
+        "vol_concentration": {
+          "max_return": -0.003343,
+          "max_return_bar_t_ns": "1796013560000000000",
+          "max_return_bar_volume": 19.64308807997895,
+          "max_single_share": 0.0919,
+          "status": "DESCRIPTIVE - NO AUTHORITY",
+          "top3_share": 0.2431,
+          "window_returns": 60
+        }
       },
       "rank": 1,
       "reasons": [],
@@ -102,7 +111,16 @@
         "sma50_5m": 50305.402329,
         "sma_cross_up": false,
         "spread_bps": 2.0,
-        "top_liquidity_usd": 999900.0
+        "top_liquidity_usd": 999900.0,
+        "vol_concentration": {
+          "max_return": -0.001578,
+          "max_return_bar_t_ns": "1796015780000000000",
+          "max_return_bar_volume": 10.231247776870159,
+          "max_single_share": 0.0942,
+          "status": "DESCRIPTIVE - NO AUTHORITY",
+          "top3_share": 0.2734,
+          "window_returns": 60
+        }
       },
       "reasons": [
         "cost burden 1.47 above 1.00",
@@ -153,7 +171,16 @@
         "sma50_5m": 0.19242,
         "sma_cross_up": false,
         "spread_bps": 2.0,
-        "top_liquidity_usd": 999900.0
+        "top_liquidity_usd": 999900.0,
+        "vol_concentration": {
+          "max_return": 0.003111,
+          "max_return_bar_t_ns": "1796014580000000000",
+          "max_return_bar_volume": 14.846165051496904,
+          "max_single_share": 0.0903,
+          "status": "DESCRIPTIVE - NO AUTHORITY",
+          "top3_share": 0.2563,
+          "window_returns": 60
+        }
       },
       "reasons": [
         "no setup"
@@ -196,7 +223,16 @@
         "sma50_5m": 3086.876133,
         "sma_cross_up": false,
         "spread_bps": 2.0,
-        "top_liquidity_usd": 999900.0
+        "top_liquidity_usd": 999900.0,
+        "vol_concentration": {
+          "max_return": 0.002389,
+          "max_return_bar_t_ns": "1796015000000000000",
+          "max_return_bar_volume": 19.571350173928195,
+          "max_single_share": 0.1092,
+          "status": "DESCRIPTIVE - NO AUTHORITY",
+          "top3_share": 0.2761,
+          "window_returns": 60
+        }
       },
       "reasons": [
         "cost burden 1.16 above 1.00",
@@ -248,7 +284,16 @@
         "sma50_5m": 15.435175,
         "sma_cross_up": false,
         "spread_bps": 2.0,
-        "top_liquidity_usd": 999900.0
+        "top_liquidity_usd": 999900.0,
+        "vol_concentration": {
+          "max_return": 0.005375,
+          "max_return_bar_t_ns": "1796014280000000000",
+          "max_return_bar_volume": 19.318908056794434,
+          "max_single_share": 0.1093,
+          "status": "DESCRIPTIVE - NO AUTHORITY",
+          "top3_share": 0.2978,
+          "window_returns": 60
+        }
       },
       "reasons": [
         "no setup"
@@ -305,7 +350,16 @@
         "sma50_5m": 162.589303,
         "sma_cross_up": false,
         "spread_bps": 2.0,
-        "top_liquidity_usd": 999900.0
+        "top_liquidity_usd": 999900.0,
+        "vol_concentration": {
+          "max_return": 0.005669,
+          "max_return_bar_t_ns": "1796014220000000000",
+          "max_return_bar_volume": 10.54576420637197,
+          "max_single_share": 0.1001,
+          "status": "DESCRIPTIVE - NO AUTHORITY",
+          "top3_share": 0.2675,
+          "window_returns": 60
+        }
       },
       "rank": 2,
       "reasons": [],
@@ -357,7 +411,16 @@
         "sma50_5m": 4.01581,
         "sma_cross_up": false,
         "spread_bps": 2.0,
-        "top_liquidity_usd": 3.973588
+        "top_liquidity_usd": 3.973588,
+        "vol_concentration": {
+          "max_return": -0.003583,
+          "max_return_bar_t_ns": "1796015120000000000",
+          "max_return_bar_volume": 14.322246269907822,
+          "max_single_share": 0.1049,
+          "status": "DESCRIPTIVE - NO AUTHORITY",
+          "top3_share": 0.2622,
+          "window_returns": 60
+        }
       },
       "reasons": [
         "top-of-book liquidity below $2000",
@@ -401,7 +464,16 @@
         "sma50_5m": 7.880094,
         "sma_cross_up": false,
         "spread_bps": 2.0,
-        "top_liquidity_usd": 999900.0
+        "top_liquidity_usd": 999900.0,
+        "vol_concentration": {
+          "max_return": -0.004703,
+          "max_return_bar_t_ns": "1796015060000000000",
+          "max_return_bar_volume": 19.817280909843365,
+          "max_single_share": 0.1137,
+          "status": "DESCRIPTIVE - NO AUTHORITY",
+          "top3_share": 0.309,
+          "window_returns": 60
+        }
       },
       "reasons": [
         "no setup"
@@ -444,7 +516,16 @@
         "sma50_5m": 2.975466,
         "sma_cross_up": false,
         "spread_bps": 100.0,
-        "top_liquidity_usd": 995000.0
+        "top_liquidity_usd": 995000.0,
+        "vol_concentration": {
+          "max_return": 0.003862,
+          "max_return_bar_t_ns": "1796014220000000000",
+          "max_return_bar_volume": 19.20550992041559,
+          "max_single_share": 0.1082,
+          "status": "DESCRIPTIVE - NO AUTHORITY",
+          "top3_share": 0.2794,
+          "window_returns": 60
+        }
       },
       "reasons": [
         "spread above 50 bps",
@@ -491,7 +572,16 @@
         "sma50_5m": 31.903372,
         "sma_cross_up": false,
         "spread_bps": 2.0,
-        "top_liquidity_usd": 999900.0
+        "top_liquidity_usd": 999900.0,
+        "vol_concentration": {
+          "max_return": -0.003343,
+          "max_return_bar_t_ns": "1796013560000000000",
+          "max_return_bar_volume": 19.64308807997895,
+          "max_single_share": 0.0919,
+          "status": "DESCRIPTIVE - NO AUTHORITY",
+          "top3_share": 0.2431,
+          "window_returns": 60
+        }
       },
       "reference_close": 33.71265906007046,
       "score": 6.3247,
@@ -531,7 +621,16 @@
         "sma50_5m": 162.589303,
         "sma_cross_up": false,
         "spread_bps": 2.0,
-        "top_liquidity_usd": 999900.0
+        "top_liquidity_usd": 999900.0,
+        "vol_concentration": {
+          "max_return": 0.005669,
+          "max_return_bar_t_ns": "1796014220000000000",
+          "max_return_bar_volume": 10.54576420637197,
+          "max_single_share": 0.1001,
+          "status": "DESCRIPTIVE - NO AUTHORITY",
+          "top3_share": 0.2675,
+          "window_returns": 60
+        }
       },
       "reference_close": 176.16548030680966,
       "score": 0.5522,
@@ -574,7 +673,16 @@
         "sma50_5m": 31.903372,
         "sma_cross_up": false,
         "spread_bps": 2.0,
-        "top_liquidity_usd": 999900.0
+        "top_liquidity_usd": 999900.0,
+        "vol_concentration": {
+          "max_return": -0.003343,
+          "max_return_bar_t_ns": "1796013560000000000",
+          "max_return_bar_volume": 19.64308807997895,
+          "max_single_share": 0.0919,
+          "status": "DESCRIPTIVE - NO AUTHORITY",
+          "top3_share": 0.2431,
+          "window_returns": 60
+        }
       },
       "reference_close": 33.71265906007046,
       "score": 6.3247,
@@ -614,7 +722,16 @@
         "sma50_5m": 162.589303,
         "sma_cross_up": false,
         "spread_bps": 2.0,
-        "top_liquidity_usd": 999900.0
+        "top_liquidity_usd": 999900.0,
+        "vol_concentration": {
+          "max_return": 0.005669,
+          "max_return_bar_t_ns": "1796014220000000000",
+          "max_return_bar_volume": 10.54576420637197,
+          "max_single_share": 0.1001,
+          "status": "DESCRIPTIVE - NO AUTHORITY",
+          "top3_share": 0.2675,
+          "window_returns": 60
+        }
       },
       "reference_close": 176.16548030680966,
       "score": 0.5522,

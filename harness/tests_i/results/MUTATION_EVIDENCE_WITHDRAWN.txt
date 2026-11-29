@@ -1,0 +1,14 @@
+Mutation evidence withdrawn (I8-G11, 2026-11-29)
+
+The runner copied harness/ without tests_i/results/, which two economics tests read. The unmodified scratch copy
+therefore failed (errors=2), and every mutation was counted as detected whether or not a test caught it.
+
+Withdrawn, retained only as the record of the defect:
+  mutation_strikeI5.txt, mutation_strikeI7.txt, mutation_strikeI7_py3.13.txt,
+  mutation_EAR0014_py3.12.txt, mutation_EAR0014_py3.13.txt
+
+Not affected (clean baseline): mutation_strikeI2.txt, mutation_strikeI3.txt, mutation_strikeI4.txt
+
+Replacements:
+  mutation_EAR0014_CORRECTED_control_py3.12.txt   EAR-0014 as shipped, re-measured against a clean control: 85/87
+  mutation_strikeI8_py3.12.txt / _py3.13.txt      EAR-0016: 103/103 against a clean control of 263 tests

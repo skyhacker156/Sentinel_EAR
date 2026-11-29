@@ -1,5 +1,5 @@
-"""Strike I-3 .. I-7/EAR-0014 mutation check on a scratch copy of harness/."""
-import os, shutil, subprocess, sys, tempfile, datetime
+"""Strike I-3 .. I-8 mutation check on a scratch copy of harness/, against a mandatory clean control."""
+import os, re, shutil, subprocess, sys, tempfile, datetime
 SRC = sys.argv[1]
 M = [
  ("I2-G01 404 count not reset", "sl_pt_001i/lifecycle.py", "            self.nf.pop(coid, None)                                         # consecutive count resets\n", ""),
@@ -57,28 +57,28 @@ M = [
  ("F1 scan cutoff at acquisition start", "sl_pt_001i/preflight.py", '    cutoff_ns = clock() if clock else now_ns', '    cutoff_ns = now_ns'),
  ("F1 skew never flagged", "sl_pt_001i/preflight.py", '"CLOCK_SKEW_SUSPECTED" if lo < -1.0 or hi > 3.0 else "OK"', '"OK"'),
  ("I6 session does not stop when valid", "sl_pt_001i/preflight.py", '        if res in VALID:\n            break\n', '        if res in VALID:\n            pass\n'),
- ("I6 Retry-After ignored", "sl_pt_001i/transport.py", 'wait, why = float(int(ra)), f"{r.cls}: Retry-After {ra}"', 'wait, why = 0.0, f"{r.cls}: Retry-After {ra}"'),
+ ("I6 Retry-After ignored", "sl_pt_001i/transport.py", 'wait, why = ra, f"{r.cls}: Retry-After', 'wait, why = 0.0, f"{r.cls}: Retry-After'),
  ("I6 waits unbounded by deadline", "sl_pt_001i/transport.py", '(rem is None or wait_s + self.min_request_s <= rem)', 'True'),
  ("I6 older BTC refresh used", "sl_pt_001i/preflight.py", '("BTC/USD" not in quotes or qb["t_ns"] >= quotes["BTC/USD"]["t_ns"])', 'True'),
  ("I6/I7 boundary (forming / inclusive-end) bar kept", "sl_pt_001i/preflight.py", 'keep = [b for b in bs if b["t_ns"] != end]', 'keep = list(bs)'),
  ("I6 future quotes not attributed", "sl_pt_001i/preflight.py", 'if qa.get("future") or (rep.get("clock_skew") or {}).get("status") == "CLOCK_SKEW_SUSPECTED":', 'if False:'),
  ("A scan uses incomplete batch", "sl_pt_001i/preflight.py", 'usable = pag == "COMPLETE" and st in', 'usable = st in'),
- ("I6-G01 truncated wait then early retry", "sl_pt_001i/transport.py", '            if not self._fits(wait):                                # I6-G01', '            if False:'),
+ ("I6-G01 truncated wait then early retry", "sl_pt_001i/transport.py", '            if not self._fits(wait):                                # I6-G01: never truncate, never retry early', '            if False:'),
  ("I6-G01 max_wait not enforced", "sl_pt_001i/transport.py", 'return wait_s <= self.max_wait_s and (', 'return ('),
- ("I6-G01 reserve/cooldown wait truncated", "sl_pt_001i/transport.py", '        if not self._fits(need):\n', '        if False:\n'),
+ ("I6-G01 reserve/cooldown wait truncated", "sl_pt_001i/transport.py", '            if not self._fits(need):\n', '            if False:\n'),
  ("I6-G02 no pre-request deadline check", "sl_pt_001i/transport.py", 'if rem is not None and rem < self.min_request_s:', 'if False:'),
  ("I6-G02 socket timeout unbounded", "sl_pt_001i/transport.py", 'self.inner.timeout = max(0.5, min(self.base_timeout, rem))', 'pass'),
  ("I7 held request blamed on Alpaca", "sl_pt_001i/preflight.py", '    if held:  ', '    if False:  '),
  ("I7-G01 boundary set-aside swallows t > end", "sl_pt_001i/preflight.py", 'keep = [b for b in bs if b["t_ns"] != end]', 'keep = [b for b in bs if b["t_ns"] < end]'),
  ("I7 missed slot caught up", "sl_pt_001i/observe.py", '            if lag > late_s:\n', '            if False:\n'),
  ("I7 no per-slot deadline", "sl_pt_001i/observe.py", 'pt.deadline_ns = admissible', 'pt.deadline_ns = None'),
- ("I7 change attributed across a gap", "sl_pt_001i/observe.py", 'prev = snaps[-1] if snaps and snaps[-1]["slot"] == k - 1 and snaps[-1]["status"] == "COMPLETED" else None', 'prev = snaps[-1] if snaps and snaps[-1].get("instruments") else None'),
+ ("I7 change attributed across a gap", "sl_pt_001i/observe.py", 'prev = snaps[-1] if snaps and snaps[-1]["slot"] == k - 1 and snaps[-1]["status"] == "COMPLETED" else None', 'prev = snaps[-1] if snaps else None'),
  ("I7 snapshot error ends session", "sl_pt_001i/observe.py", 'except Exception as e:                                   # one bad', 'except ZeroDivisionError as e:                                   # one bad'),
- ("I7 persistence bridges unobserved slot", "sl_pt_001i/observe.py", 'if not obs or s not in ranked:', 'if obs and s not in ranked:'),
- ("I7-G05 gap-terminated run not censored", "sl_pt_001i/observe.py", '                r["censored_end"] = not obs\n', '                r["censored_end"] = False\n'),
+ ("I7 persistence bridges unobserved slot", "sl_pt_001i/observe.py", 'if not obs or broken or s not in ranked:', 'if obs and not broken and s not in ranked:'),
+ ("I7-G05 gap-terminated run not censored", "sl_pt_001i/observe.py", '                r["censored_end"] = not seen                              # I8-G07: unobserved -> censored', '                r["censored_end"] = False'),
  ("I7 rank change on unrankable snapshot", "sl_pt_001i/observe.py", 'if both_rankable and a["ranked"] != b["ranked"]:', 'if a["ranked"] != b["ranked"]:'),
  ("I7-G02 cooldown not honoured", "sl_pt_001i/transport.py", 'held = self._honour_cooldown(url)', 'held = None'),
- ("I7-G02 cooldown dropped on give-up", "sl_pt_001i/transport.py", '            self._set_cooldown(self.clock() + int(wait * NS), why)', '            pass'),
+ ("I7-G02 cooldown dropped on give-up", "sl_pt_001i/transport.py", '            self._set_cooldown(wait, why)', '            pass'),
  ("I7-G03 overdue observation accepted", "sl_pt_001i/observe.py", 'overdue = cut is not None and int(cut) > admissible_until', 'overdue = False'),
  ("I7-G04 deadline anchored to late start", "sl_pt_001i/observe.py", 'admissible = min(sched + allowance_s * NS, hard_end)', 'admissible = min(now + allowance_s * NS, hard_end)'),
  ("I7-G04 absolute monotonic limit ignored", "sl_pt_001i/observe.py", 'mono_limit = m0 + (duration_s + allowance_s + interval_s) * NS', 'mono_limit = m0 + 10 ** 18'),
@@ -86,25 +86,76 @@ M = [
  ("I7-G05 continuous persistence claimed", "sl_pt_001i/observe.py", 'r["continuous_persistence"] = "UNVERIFIED"', 'r["continuous_persistence"] = "VERIFIED"'),
  ("I7-G06 contributing failures dropped", "sl_pt_001i/observe.py", '"contributing_failures": contributing(rep, events),', '"contributing_failures": {},'),
  ("I7-G07 reference from display metrics", "sl_pt_001i/opportunity.py", 'ref = m.get("reference_close")', 'ref = (m.get("metrics") or {}).get("close")'),
- ("I7-G07 legacy precision guard off", "sl_pt_001i/opportunity.py", 'if legacy and legacy_reference_error(', 'if False and legacy_reference_error('),
+ ("I7-G07 legacy precision guard off", "sl_pt_001i/opportunity.py", 'if prov == "LEGACY_6DP" and legacy_reference_error(', 'if False and legacy_reference_error('),
  ("I7-G08 file never committed", "sl_pt_001i/preflight.py", '    os.replace(tmp, path)\n', '    pass\n'),
  ("I7 early failure hides held request", "sl_pt_001i/preflight.py", '"response_classes": _class_counts(t.responses[r0:]), "responses": list(t.responses[r0:])}, None', '"responses": list(t.responses[r0:])}, None'),
+ ("I8-G01 unrankable treated as evaluated", "sl_pt_001i/observe.py", '    if valid and not evaluated:\n', '    if False:\n'),
+ ("I8-G01 unevaluated gates shown as zero", "sl_pt_001i/observe.py", 'if evaluated else None)                     # I8-G01', 'if True else None)                     # I8-G01'),
+ ("I8-G02 transition from unevaluated state", "sl_pt_001i/observe.py", 'evaluated = lambda x: x in ("ELIGIBLE", "EXCLUDED")', 'evaluated = lambda x: x is not None'),
+ ("I8-G07 unobserved reported as lost", "sl_pt_001i/observe.py", 'if a["ranked"] and b["data"] != "VALID":', 'if False:'),
+ ("I8-G05 change across a discontinuity", "sl_pt_001i/observe.py", 'prev if sn["status"] == "COMPLETED" and not disc else None', 'prev if sn["status"] == "COMPLETED" else None'),
+ ("I8-G05 deadline on wall time", "sl_pt_001i/transport.py", 'else (self._deadline_mono - self.mono()) / 1e9', 'else (self._deadline_wall - self.clock()) / 1e9'),
+ ("I8-G05 cooldown on wall time", "sl_pt_001i/transport.py", 'need = (self._cooldown_mono - self.mono()) / 1e9', 'need = (self._cooldown_mono - self.mono() - (self.clock() - self.mono())) / 1e9'),
+ ("I8-G06 HTTP-date Retry-After ignored", "sl_pt_001i/transport.py", 'return max(0.0, dt.timestamp() - self.clock() / 1e9) if dt.tzinfo is not None else None', 'return None'),
+ ("I8-G08 fresh reference labelled legacy", "sl_pt_001i/longitudinal.py", '            m["reference_provenance"] = "DEADLINE_BAR_CLOSE"', '            pass'),
+ ("I8-G08 zero reference not rejected", "sl_pt_001i/opportunity.py", 'if not m["reference_close"] > 0:', 'if False:'),
+ ("I8-G09 partial BTC bars pass", "sl_pt_001i/preflight.py", 'chk("BTC/USD 1-min bars complete and valid", comp["status"] == "COMPLETE",', 'chk("BTC/USD 1-min bars complete and valid", True,'),
+ ("I8-G09 readiness evidence not required", "sl_pt_001i/preflight.py", 'chk("execution-readiness evidence present", not missing,', 'chk("execution-readiness evidence present", True,'),
+ ("I8-G10 slot counted committed before writing", "sl_pt_001i/preflight.py", '        _append_artifacts(d, files, sums)\n        committed.append(k)', '        committed.append(k)\n        _append_artifacts(d, files, sums)'),
+ ("I8-G10 partial file left on interrupt", "sl_pt_001i/preflight.py", '        if os.path.exists(tmp):\n            os.remove(tmp)', '        pass'),
+ ("I8-G03 concentration from wrong return", "sl_pt_001i/radar.py", '"max_single_share": round(d2[j] / tot, 4)', '"max_single_share": round(d2[order[-1]] / tot, 4)'),
+ ("I8 outcome provenance summary mixed up", "sl_pt_001i/preflight.py", '"from_deadline": outcome_status_summary(crec)', '"from_deadline": outcome_status_summary(orec)'),
 ]
-out = [f"# Strike I-3 .. I-7/EAR-0014 mutation check: each defect injected into a scratch copy; the I-3 suite must FAIL",
-       f"# Python {sys.version.split()[0]}, {datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}"]
-bad = 0
-for name, f, a, b in M:
+CMD = [sys.executable, "-B", "-m", "unittest", "-v"]
+FAIL_LINE = re.compile(r"^(ERROR|FAIL): (\S+) \(([^)]+)\)", re.M)
+
+
+def scratch():
     d = tempfile.mkdtemp(); h = os.path.join(d, "harness")
     shutil.copytree(SRC, h, ignore=shutil.ignore_patterns("__pycache__", "results", "*.pyc"))
-    p = os.path.join(h, f); s = open(p).read()
-    if s.count(a) != 1:
-        out.append(f"BADPATCH  {name}  (pattern count {s.count(a)})"); bad += 1; continue
-    open(p, "w").write(s.replace(a, b))
-    r = subprocess.run([sys.executable, "-B", "-m", "unittest", "-q"], cwd=os.path.join(h, "tests_i"),
-                       capture_output=True, text=True, timeout=300, stdin=subprocess.DEVNULL)
+    return d, h
+
+
+def run_suite(h):
+    """The SAME command and environment for the control and every mutation (I8-G11)."""
+    r = subprocess.run(CMD, cwd=os.path.join(h, "tests_i"), capture_output=True, text=True, timeout=600,
+                       stdin=subprocess.DEVNULL)
+    failing = sorted({f"{m.group(3)}" for m in FAIL_LINE.finditer(r.stderr)})
+    ran = re.search(r"^Ran (\d+) tests?", r.stderr, re.M)
     last = [l for l in r.stderr.strip().split("\n") if l.startswith(("OK", "FAILED"))][-1:]
-    det = r.returncode != 0
+    return r.returncode, failing, int(ran.group(1)) if ran else 0, (last[0] if last else str(r.returncode))
+
+
+out = [f"# Strike I-3 .. I-8 mutation check: each defect injected into a scratch copy; DETECTED only if the clean",
+       f"# control passes and at least one named test fails that passed in the control (I8-G11)",
+       f"# Python {sys.version.split()[0]}, {datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}",
+       f"# command: python -B -m unittest -v (cwd = scratch harness/tests_i, stdin = DEVNULL)"]
+d, h = scratch()
+rc, base_fail, base_ran, base_last = run_suite(h)
+shutil.rmtree(d)
+out.append(f"CONTROL   unmodified scratch copy: {base_last}; ran {base_ran}; failing {len(base_fail)}")
+if rc != 0 or base_fail or base_ran == 0:
+    out += [f"  control failure: {t}" for t in base_fail]
+    out.append("ABORTED: the unmodified scratch copy does not pass; no mutation result would be meaningful")
+    print("\n".join(out), flush=True); sys.exit(2)
+bad = 0
+for name, f, a_, b_ in M:
+    d, h = scratch()
+    p = os.path.join(h, f); src = open(p).read()
+    if src.count(a_) != 1:
+        out.append(f"BADPATCH  {name}  (pattern count {src.count(a_)})"); bad += 1; shutil.rmtree(d); continue
+    open(p, "w").write(src.replace(a_, b_))
+    try:
+        compile(open(p).read(), p, "exec")                  # a mutant that does not compile proves nothing
+    except SyntaxError as e:
+        out.append(f"INVALID_MUTANT  {name}  (does not compile: {e.msg}, line {e.lineno})"); bad += 1
+        shutil.rmtree(d); continue
+    rc, failing, ran, last = run_suite(h)
+    newly = [t for t in failing if t not in base_fail and "_FailedTest" not in t]   # import failure is not detection
+    det = rc != 0 and bool(newly)
     bad += not det
-    out.append(f"{'DETECTED' if det else 'MISSED  '}  {name:<38} {last[0] if last else r.returncode}")
+    shown = ", ".join(t.rsplit(".", 2)[-2] + "." + t.rsplit(".", 1)[-1] for t in newly[:3]) + (f" (+{len(newly) - 3})" if len(newly) > 3 else "")
+    out.append(f"{'DETECTED' if det else 'MISSED  '}  {name:<44} {last}  by: {shown or '-'}")
     shutil.rmtree(d)
+out.append(f"SUMMARY   {len(M) - bad}/{len(M)} detected against a clean control of {base_ran} tests")
 print("\n".join(out), flush=True); sys.exit(1 if bad else 0)

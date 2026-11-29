@@ -551,6 +551,64 @@ class Cli(unittest.TestCase):
                     with open(os.path.join(root, nm), "rb") as g:
                         self.assertEqual(hashlib.sha256(g.read()).hexdigest(), h)
 
+    def _interrupt_on(self, predicate):
+        import hashlib
+        real = PRE._atomic_write; n = {"k": 0}
+
+        def flaky(path, data):
+            n["k"] += 1
+            if predicate(os.path.basename(path), n["k"]):            # interrupt the REAL writer after the temp
+                orig = os.replace                                    # file exists, before it is committed
+
+                def boom(a, b):
+                    raise KeyboardInterrupt
+                os.replace = boom
+                try:
+                    return real(path, data)
+                finally:
+                    os.replace = orig
+            return real(path, data)
+        d = tempfile.mkdtemp()
+        fxp = os.path.join(os.path.dirname(__file__), "fixtures", "preflight_offline.json")
+        PRE._atomic_write = flaky
+        try:
+            with NoSocket(), redirect_stdout(io.StringIO()):
+                PRE.main(["observe", "--offline-fixture", fxp, "--duration-s", "120", "--out", d])
+        finally:
+            PRE._atomic_write = real
+        (sub,) = os.listdir(d); root = os.path.join(d, sub)
+        names = set(os.listdir(root))
+        with open(os.path.join(root, "observation_session_report.json"), encoding="utf-8") as f:
+            summ = json.load(f)
+        listed = {}
+        with open(os.path.join(root, "SHA256SUMS.txt"), encoding="utf-8") as f:
+            for ln in f.read().splitlines():
+                h, nm = ln.split("  "); listed[nm] = h
+        for nm, h in listed.items():
+            with open(os.path.join(root, nm), "rb") as g:
+                self.assertEqual(hashlib.sha256(g.read()).hexdigest(), h)
+        return names, summ, listed
+
+    def test_g10_interrupted_data_file_write(self):
+        names, summ, listed = self._interrupt_on(lambda nm, k: nm == "observation_02_scan_report.json")
+        self.assertFalse([x for x in names if x.endswith(".partial")])
+        self.assertNotIn("observation_02_scan_report.json", names)
+        self.assertEqual(summ["acquired_slots"], [0, 1]); self.assertEqual(summ["artifact_committed_slots"], [0])
+        self.assertEqual(summ["uncommitted_slots"], [1]); self.assertIn("interrupted", summ["interrupted"])
+
+    def test_g10_interrupted_manifest_write(self):
+        seen = {"m": 0}
+
+        def pred(nm, k):
+            if nm == "SHA256SUMS.txt":
+                seen["m"] += 1
+                return seen["m"] == 2                                   # the manifest write of slot 2
+            return False
+        names, summ, listed = self._interrupt_on(pred)
+        self.assertFalse([x for x in names if x.endswith(".partial")])
+        self.assertEqual(summ["artifact_committed_slots"], [0]); self.assertEqual(summ["acquired_slots"], [0, 1])
+        self.assertIn("observation_02_scan_report.json", listed)           # complete file, listed by the final manifest
+
     def test_observe_offline_writes_every_slot_and_hashes(self):
         with tempfile.TemporaryDirectory() as d:
             fxp = os.path.join(os.path.dirname(__file__), "fixtures", "preflight_offline.json")
