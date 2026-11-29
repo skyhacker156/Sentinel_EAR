@@ -147,7 +147,7 @@ def run_check(t, now_ns, probe_coid=None, clock=None):
     age = (t_q - qt["t_ns"]) / NS if qt else None
     chk("keyless BTC/USD latest quote", qt is not None and 0 < qt["bid"] < qt["ask"],
         {"class": r.cls, "bid": qt and qt["bid"], "ask": qt and qt["ask"], "age_s": age})
-    chk("quote age <= 15 s", age is not None and -2 <= age <= 15, {"age_s": age}, required=False)
+    chk("quote age <= 15 s", age is not None and -2 <= age <= RD.LIMITS["max_quote_age_s"], {"age_s": age})   # I9-G03: required
 
     end = now_ns // (60 * NS) * 60 * NS; start = end - 15 * 60 * NS
     bars, pag = _fetch_bars(t, ["BTC/USD"], start, end)
@@ -178,6 +178,8 @@ def run_check(t, now_ns, probe_coid=None, clock=None):
                  "minimum_exitable_size_btc": (proposed or {}).get("mode_a_q_btc"),
                  "fresh_quote_age_s": age, "bars_complete": comp["status"] == "COMPLETE"}
     missing = [k for k, v in readiness.items() if k != "fresh_quote_age_s" and not v]
+    if age is None or not (-2 <= age <= RD.LIMITS["max_quote_age_s"]):
+        missing.append("fresh_quote")                        # I9-G03: freshness is part of readiness evidence
     chk("execution-readiness evidence present", not missing, {"evidence": readiness, "missing": missing})
     data["execution_readiness"] = readiness
     required_fail = [c["check"] for c in checks if c["result"] == "FAIL"]
@@ -378,16 +380,20 @@ def attempt_line(n, maxn, rep):
             f"responses {rep.get('response_classes', {})}")
 
 
-def run_session(inner, clock, sleeper, max_attempts=5, interval_s=60, max_duration_s=300, say=print):
+def run_session(inner, clock, sleeper, max_attempts=5, interval_s=60, max_duration_s=300, say=print, mono=None):
     """Strike I-6: bounded read-only acquisition session. Each attempt is a COMPLETE, independent scan with its own
     cutoff, population, coverage and result; nothing is merged across attempts. Stops at the first rankable scan
     (OPPORTUNITIES or NO_QUALIFYING_OPPORTUNITY) or when the attempt or duration limit is reached. Attempts start
     at most every `interval_s`; no attempt starts after the deadline."""
-    t0 = clock(); deadline = t0 + max_duration_s * NS
-    pt = PoliteTransport(inner, clock, sleeper, deadline_ns=deadline)
+    mono = mono or clock                                     # I9-G02: elapsed time and spacing on MONOTONIC time
+    t0 = clock(); m0 = mono(); deadline = t0 + max_duration_s * NS
+    m_deadline = m0 + max_duration_s * NS
+    pt = PoliteTransport(inner, clock, sleeper, deadline_ns=deadline, mono=mono)
     attempts, reports = [], []
     for n in range(1, max_attempts + 1):
-        a0 = clock()
+        if mono() >= m_deadline:
+            break
+        a0 = clock(); am = mono()
         rep, sc = run_scan(pt, a0, clock=clock)
         origin, ev = attribute(rep)
         res = (rep.get("scan") or {}).get("result", rep.get("result"))
@@ -400,10 +406,10 @@ def run_session(inner, clock, sleeper, max_attempts=5, interval_s=60, max_durati
         say(attempt_line(n, max_attempts, rep))
         if res in VALID:
             break
-        nxt = a0 + interval_s * NS
-        if n == max_attempts or nxt >= deadline:
+        nxt = am + interval_s * NS
+        if n == max_attempts or nxt >= m_deadline:
             break
-        w = max(0.0, (nxt - clock()) / NS)
+        w = max(0.0, (nxt - mono()) / NS)
         say(f"  waiting {w:.0f} s before attempt {n + 1} (no requests during the wait)")
         sleeper(w)
     valid = next((a["attempt"] for a in attempts if a["result"] in VALID), None)
@@ -447,8 +453,16 @@ def retro_volatility(t, scan_report, symbol, now_ns):
     bars = sorted(inwin.values())[-RD.LIMITS["min_bars"]:]      # exactly the scan's half-open window, one per minute
     base.update(pagination=pag, completeness=comp["status"], bars_retrieved=len(bars),
                 responses=_class_counts(t.responses))
+    if comp["status"] == "INVALID" or res["conflicts"] or res["invalid"]:      # I9-G05: never decompose invalid data
+        return dict(base, result="RETRIEVAL_INVALID",
+                    why=f"completeness {comp['status']}, conflicts {len(res['conflicts'])}, invalid {len(res['invalid'])}")
     if pag != "COMPLETE" or len(bars) < 61 or any(bars[k + 1][0] - bars[k][0] != 60 * NS for k in range(len(bars) - 61, len(bars) - 1)):
         return dict(base, result="RETRIEVAL_INCOMPLETE")
+    rec_last = rec.get("last_bar_t_ns")
+    base["terminal_bar_utc"] = _iso(bars[-1][0])
+    if rec_last is not None and int(rec_last) != bars[-1][0]:                # I9-G05: same terminal bar as the scan
+        return dict(base, result="NOT_REPRODUCED", reproduced=False,
+                    why=f"terminal bar {_iso(bars[-1][0])} differs from the scan's {_iso(int(rec_last))}")
     c = [b[1] for b in bars]
     idx = list(range(len(c) - 60, len(c)))
     lr = [math.log(c[i] / c[i - 1]) for i in idx]
@@ -466,7 +480,9 @@ def retro_volatility(t, scan_report, symbol, now_ns):
     top = [{"bar_t_utc": _iso(bars[idx[k]][0]), "age_at_cutoff_min": round((cutoff - (bars[idx[k]][0] + 60 * NS)) / NS / 60, 1),
             "return_bps": round(lr[k] * 1e4, 2), "variance_share": round(d2[k] / tot, 4), "bar_volume": bars[idx[k]][2]}
            for k in order[:5]]
-    return dict(base, result="DECOMPOSED", window_returns=60,
+    seq = [{"bar_t_utc": _iso(bars[i_][0]), "close": bars[i_][1], "return_bps": round(lr[k] * 1e4, 4),
+            "bar_volume": bars[i_][2]} for k, i_ in enumerate(idx)]               # I9-G05: retained sequence
+    return dict(base, result="DECOMPOSED", window_returns=60, return_sequence=seq,
                 max_single_share=round(d2[j] / tot, 4), top3_share=round(sum(d2[k] for k in order[:3]) / tot, 4),
                 largest=top[0], top5=top,
                 leave_one_out={"rv30_bps": round(rv30_loo, 4),
@@ -606,7 +622,8 @@ def run_observe_cli(t, now_ns, source, d, args):
     summ, snaps = run_observation(t, clk, slp, duration_s=args.duration_s, interval_s=args.interval_s, on_snapshot=keep,
                                   source=source, mono=mono)
     summ["source"] = source
-    summ["acquired_slots"] = [s_["slot"] for s_ in snaps if s_["status"] in ("COMPLETED", "REJECTED_OVERDUE")]
+    summ["acquired_slots"] = [s_["slot"] for s_ in snaps if s_["status"] in ("COMPLETED", "REJECTED_OVERDUE",
+                                                                                   "REJECTED_TEMPORALLY_AMBIGUOUS")]
     summ["artifact_committed_slots"] = list(committed)
     summ["uncommitted_slots"] = [k for k in (s_["slot"] for s_ in snaps) if k not in committed]
     _append_artifacts(d, {"observation_session_report.json": summ}, sums)
@@ -663,7 +680,8 @@ def main(argv=None):
             raise SystemExit("refused: session limits are at most 5 attempts, >= 30 s apart, within 300 s")
         clk = (lambda: now_ns) if args.offline_fixture else time.time_ns
         slp = (lambda s: None) if args.offline_fixture else time.sleep
-        summ, reports = run_session(t, clk, slp, args.max_attempts, args.interval_s, args.max_duration_s)
+        summ, reports = run_session(t, clk, slp, args.max_attempts, args.interval_s, args.max_duration_s,
+                                    mono=None if args.offline_fixture else time.monotonic_ns)
         summ["source"] = source
         files = {"session_report.json": summ}
         from .terminal import render_snapshot

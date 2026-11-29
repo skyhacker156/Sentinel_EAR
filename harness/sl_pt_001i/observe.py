@@ -93,6 +93,8 @@ def transitions(prev, cur):
         if both_rankable and a["ranked"] != b["ranked"]:
             if a["ranked"] and b["data"] != "VALID":                     # I8-G07: not observed, not "lost"
                 out.append({"symbol": s, "kind": "QUALIFICATION_UNOBSERVED", "reasons_after": b["reasons"]})
+            elif b["ranked"] and a["data"] != "VALID":                # I9-G04: prior state unobserved, not emergence
+                out.append({"symbol": s, "kind": "QUALIFIED_AFTER_UNOBSERVED", "reasons_after": []})
             else:
                 out.append({"symbol": s, "kind": "QUALIFIED" if b["ranked"] else "QUALIFICATION_LOST",
                             "reasons_after": [] if b["ranked"] else b["reasons"]})
@@ -155,6 +157,9 @@ def render(sn, prev_changes, n_slots, duration_s, source, top=5):
              f"   Observation: {sn['slot'] + 1} / {n_slots}   scheduled {_iso(int(sn['scheduled_ns']))}"]
     if sn["status"] == "MISSED":
         lines += [f" MISSED: {sn['why']}  (no catch-up requests)", " Order authority: NONE", "=" * 72]
+        return "\n".join(lines)
+    if sn["status"] == "REJECTED_TEMPORALLY_AMBIGUOUS":
+        lines += [f" REJECTED (temporally ambiguous): {sn['why']}", " Order authority: NONE", "=" * 72]
         return "\n".join(lines)
     if sn["status"] == "REJECTED_OVERDUE":
         lines += [f" REJECTED (overdue): {sn['why']}; kept as evidence, not used", " Order authority: NONE", "=" * 72]
@@ -306,6 +311,13 @@ def run_observation(inner, clock, sleeper, duration_s=600, interval_s=60, allowa
                            "responses": []}, None
             sn = _snapshot(k, sched, now, rep, sc, interval_s, t0, admissible, pt.events[ev0:])
             sn["clock_discontinuity_s"] = disc
+            sk_after = skew()                                       # I9-G02: re-check AFTER acquisition
+            if abs(sk_after - sk) > discontinuity_s and sn["status"] == "COMPLETED":
+                sn.update(status="REJECTED_TEMPORALLY_AMBIGUOUS", rankable=False, instruments=None, qualifying=0, top=[],
+                          in_flight_discontinuity_s=round(sk_after - sk, 3),
+                          why=f"wall/monotonic divergence of {sk_after - sk:+.1f} s during acquisition; "
+                              "the cutoff and quote ages are temporally ambiguous; kept as evidence, not compared")
+            last_skew = sk_after
             emit(k, rep, sc, sn, prev if sn["status"] == "COMPLETED" and not disc else None)   # no change across a gap
     except KeyboardInterrupt:
         interrupted = f"interrupted by the operator after {len(snaps)} of {n_slots} slots"
@@ -341,6 +353,8 @@ def summarise(snaps, n_slots, duration_s, interval_s, allowance_s, late_s, t0, h
         "completed_observations": len(done),
         "missed_observations": [{"slot": s["slot"], "why": s["why"]} for s in snaps if s["status"] == "MISSED"],
         "rejected_overdue_observations": [{"slot": s["slot"], "why": s["why"]} for s in snaps if s["status"] == "REJECTED_OVERDUE"],
+        "rejected_temporally_ambiguous_observations": [{"slot": s["slot"], "why": s["why"]} for s in snaps
+                                                       if s["status"] == "REJECTED_TEMPORALLY_AMBIGUOUS"],
         "clock_discontinuities": [{"slot": s["slot"], "seconds": s["clock_discontinuity_s"]} for s in snaps
                                   if s.get("clock_discontinuity_s")],
         "not_reached": n_slots - len(snaps),
@@ -354,7 +368,9 @@ def summarise(snaps, n_slots, duration_s, interval_s, allowance_s, late_s, t0, h
         "unique_qualifying_instruments": quals,
         "entries_into_qualifying": [t for t in allch if t["kind"] == "QUALIFIED"],
         "departures_from_qualifying": [t for t in allch if t["kind"] == "QUALIFICATION_LOST"],
-        "other_transitions": [t for t in allch if t["kind"] not in ("QUALIFIED", "QUALIFICATION_LOST")],
+        "qualified_after_unobserved": [t for t in allch if t["kind"] == "QUALIFIED_AFTER_UNOBSERVED"],
+        "other_transitions": [t for t in allch if t["kind"] not in ("QUALIFIED", "QUALIFICATION_LOST",
+                                                                     "QUALIFIED_AFTER_UNOBSERVED")],
         "observed_persistence": persistence(snaps, interval_s),
         "economic_constraints_per_slot": {s["slot"]: s.get("economic_constraints") for s in done},
         "acquisition": {"termination_reasons": reasons,

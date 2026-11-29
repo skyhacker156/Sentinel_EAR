@@ -140,6 +140,7 @@ class ReadOnlyTransport:
             try:
                 conn.request("GET", target, headers=hdrs)          # the ONLY method literal in this module
                 r = conn.getresponse()
+                kept = {k: v for k, v in ((h.lower(), r.getheader(h)) for h in KEPT_HEADERS) if v is not None}
             except (OSError, ssl.SSLError, socket.timeout, http.client.HTTPException) as e:
                 return Response(url, "TRANSPORT_UNCERTAIN", error=type(e).__name__)
             try:
@@ -151,8 +152,9 @@ class ReadOnlyTransport:
             except http.client.IncompleteRead as e:
                 raw, complete = bytes(e.partial or b""), False
             except (OSError, socket.timeout, http.client.HTTPException) as e:
-                return Response(url, "INCOMPLETE_RESPONSE", status=r.status, error=type(e).__name__)
-            kept = {k: v for k, v in ((h.lower(), r.getheader(h)) for h in KEPT_HEADERS) if v is not None}
+                # I9-G01: the status line and headers were already received; a failed body read must not discard a
+                # Retry-After or rate-limit instruction
+                return Response(url, "INCOMPLETE_RESPONSE", status=r.status, error=type(e).__name__, headers=kept)
             try:
                 body, parsed = json.loads(raw.decode("utf-8")), True
             except (UnicodeDecodeError, ValueError):
@@ -208,8 +210,11 @@ class _FixtureResponse:
         self._raw = raw
         self._headers = dict({"Content-Type": "application/json", "Content-Length": str(self._declared)},
                              **spec.get("headers", {}))
+        self._read_error = spec.get("read_error")
 
     def read(self, n=-1):
+        if self._read_error:
+            raise socket.timeout(self._read_error)                  # status and headers arrived; the body did not
         return self._raw if n < 0 else self._raw[:n]
 
     reason = "OK"

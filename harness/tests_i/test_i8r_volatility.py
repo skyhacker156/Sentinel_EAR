@@ -23,11 +23,17 @@ def scan_and_window(spike=False, symbol="DOGE/USD"):
         rep, sc = PRE.run_scan(t, int(fx["now_ns"]))
     rep = json.loads(json.dumps(rep, default=str))
     start, end = (PRE.parse_rfc3339_ns(x) for x in rep["interval"])
-    allbars = []
+    inwin = {}
     for v in fx["fixtures"].values():
         b = v.get("json")
         if isinstance(b, dict) and "bars" in b and symbol in b["bars"]:
-            allbars += b["bars"][symbol]
+            for bar in b["bars"][symbol]:
+                t_ = PRE.parse_rfc3339_ns(bar["t"])
+                if start <= t_ < end:
+                    inwin[t_] = bar
+    allbars = [inwin[k] for k in sorted(inwin)]
+    if allbars:                                                   # Alpaca's inclusive `end` bar, as served live
+        x = dict(allbars[-1]); x["t"] = PF.iso(end); allbars.append(x)
     url = AQ.plan([symbol], start, end, batch=1)[0]["url"]
     fx["fixtures"][url.split("://", 1)[1]] = {"status": 200, "json": {"bars": {symbol: allbars}, "next_page_token": None}}
     return fx, rep
@@ -57,7 +63,7 @@ class RetroVolatility(unittest.TestCase):
                     t_ = PRE.parse_rfc3339_ns(bar["t"])
                     if start <= t_ < end:
                         bars[t_] = bar["c"]
-        c = [bars[k] for k in sorted(bars)][-300:]
+        c = [bars[k] for k in sorted(bars)][-300:]       # (fixture serves only the window plus the end bar)
         lr = [math.log(c[i] / c[i - 1]) for i in range(len(c) - 60, len(c))]
         mu = statistics.fmean(lr); j = max(range(60), key=lambda k: (lr[k] - mu) ** 2)
         expect = statistics.pstdev([x for k, x in enumerate(lr) if k != j]) * math.sqrt(30) * 1e4
@@ -76,11 +82,45 @@ class RetroVolatility(unittest.TestCase):
             if isinstance(b, dict) and list(b.get("bars") or {}) == ["DOGE/USD"]:
                 for bar in b["bars"]["DOGE/USD"]:
                     if bar["t"] == target:
-                        bar["c"] *= 1.03; hit += 1
+                        bar["c"] *= 1.03; bar["h"] = max(bar["h"], bar["c"]); hit += 1
         self.assertGreater(hit, 0)
         out = self.run_retro(fx, rep)
         self.assertEqual(out["result"], "NOT_REPRODUCED"); self.assertFalse(out["reproduced"])
         self.assertNotIn("largest", out); self.assertNotIn("leave_one_out", out)
+
+    def test_i9g05_out_of_window_bar_refused(self):
+        fx, rep = scan_and_window()
+        for v in fx["fixtures"].values():
+            b = v.get("json")
+            if isinstance(b, dict) and list(b.get("bars") or {}) == ["DOGE/USD"]:
+                x = dict(b["bars"]["DOGE/USD"][3]); x["t"] = x["t"][:-3] + "30Z"; b["bars"]["DOGE/USD"].append(x)
+        out = self.run_retro(fx, rep)
+        self.assertEqual(out["result"], "RETRIEVAL_INVALID"); self.assertNotIn("largest", out)
+
+    def test_i9g05_terminal_bar_and_sequence(self):
+        fx, rep = scan_and_window(spike=True)
+        out = self.run_retro(fx, rep)
+        m = next(x for x in rep["scan"]["population"] if x["symbol"] == "DOGE/USD")
+        self.assertEqual(PRE.parse_rfc3339_ns(out["terminal_bar_utc"]), int(m["metrics"]["last_bar_t_ns"]))
+        self.assertEqual(len(out["return_sequence"]), 60)
+        self.assertEqual(out["return_sequence"][-1]["bar_t_utc"], out["terminal_bar_utc"])
+        # a retrieval whose window ends earlier than the scan's terminal bar is NOT reproduced
+        for v in fx["fixtures"].values():
+            b = v.get("json")
+            if isinstance(b, dict) and list(b.get("bars") or {}) == ["DOGE/USD"]:
+                b["bars"]["DOGE/USD"] = b["bars"]["DOGE/USD"][:-2]          # drop the last bar and the end bar
+        out2 = self.run_retro(fx, rep)
+        self.assertIn(out2["result"], ("NOT_REPRODUCED", "RETRIEVAL_INCOMPLETE")); self.assertNotIn("largest", out2)
+
+    def test_i9g05_terminal_bar_mismatch_not_reproduced(self):
+        # a complete, valid retrieval whose terminal bar is not the one the scan recorded is refused, even though
+        # the bars themselves would reproduce rv30
+        fx, rep = scan_and_window(spike=True)
+        rep2 = json.loads(json.dumps(rep))
+        m = next(x for x in rep2["scan"]["population"] if x["symbol"] == "DOGE/USD")
+        m["metrics"]["last_bar_t_ns"] = str(int(m["metrics"]["last_bar_t_ns"]) - 60 * NS)
+        out = self.run_retro(fx, rep2)
+        self.assertEqual(out["result"], "NOT_REPRODUCED"); self.assertNotIn("largest", out)
 
     def test_symbol_without_metrics(self):
         fx, rep = scan_and_window()

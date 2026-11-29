@@ -109,6 +109,14 @@ M = [
  ("I8R window filter removed", "sl_pt_001i/preflight.py", 'if start <= b["t_ns"] < end}', 'if True}'),
  ("I8R leave-one-out keeps the largest", "sl_pt_001i/preflight.py", 'loo = [x for k, x in enumerate(lr) if k != j]', 'loo = list(lr)'),
  ("I8R retrospective labelled original", "sl_pt_001i/preflight.py", '"provenance": "RETROSPECTIVE_RETRIEVAL",', '"provenance": "ORIGINAL",'),
+ ("I9-G01 headers dropped on body failure", "sl_pt_001i/transport.py", 'return Response(url, "INCOMPLETE_RESPONSE", status=r.status, error=type(e).__name__, headers=kept)', 'return Response(url, "INCOMPLETE_RESPONSE", status=r.status, error=type(e).__name__, headers={})'),
+ ("I9-G02 no post-acquisition skew check", "sl_pt_001i/observe.py", 'if abs(sk_after - sk) > discontinuity_s and sn["status"] == "COMPLETED":', 'if False:'),
+ ("I9-G02 run_session deadline on wall", "sl_pt_001i/preflight.py", '    mono = mono or clock                                     # I9-G02', '    mono = clock                                     # I9-G02'),
+ ("I9-G03 quote freshness not required", "sl_pt_001i/preflight.py", '        missing.append("fresh_quote")', '        pass'),
+ ("I9-G04 re-observation counted as emergence", "sl_pt_001i/observe.py", 'elif b["ranked"] and a["data"] != "VALID":', 'elif False:'),
+ ("I9-G05 invalid retrieval decomposed", "sl_pt_001i/preflight.py", 'if comp["status"] == "INVALID" or res["conflicts"] or res["invalid"]:', 'if False:'),
+ ("I9-G05 terminal bar unchecked", "sl_pt_001i/preflight.py", 'if rec_last is not None and int(rec_last) != bars[-1][0]:', 'if False:'),
+ ("I9-G03 stale quote passes", "sl_pt_001i/preflight.py", 'age is not None and -2 <= age <= RD.LIMITS["max_quote_age_s"], {"age_s": age})   # I9-G03', 'True, {"age_s": age})   # I9-G03'),
 ]
 CMD = [sys.executable, "-B", "-m", "unittest", "-v"]
 FAIL_LINE = re.compile(r"^(ERROR|FAIL): (\S+) \(([^)]+)\)", re.M)
