@@ -56,6 +56,12 @@ M = [
  ("S9 drift not recorded", "sl_pt_001i/lifecycle.py", '            if dc or db:\n', '            if False:\n'),
  ("F1 scan cutoff at acquisition start", "sl_pt_001i/preflight.py", '    cutoff_ns = clock() if clock else now_ns', '    cutoff_ns = now_ns'),
  ("F1 skew never flagged", "sl_pt_001i/preflight.py", '"CLOCK_SKEW_SUSPECTED" if lo < -1.0 or hi > 3.0 else "OK"', '"OK"'),
+ ("I6 session does not stop when valid", "sl_pt_001i/preflight.py", '        if res in VALID:\n            break\n', '        if res in VALID:\n            pass\n'),
+ ("I6 Retry-After ignored", "sl_pt_001i/transport.py", 'wait, why = int(ra), f"{r.cls}: Retry-After {ra}"', 'wait, why = 0, f"{r.cls}: Retry-After {ra}"'),
+ ("I6 waits unbounded by deadline", "sl_pt_001i/transport.py", 'w = max(0.0, min(float(seconds), self.max_wait_s, rem if rem is not None else self.max_wait_s))', 'w = max(0.0, float(seconds))'),
+ ("I6 older BTC refresh used", "sl_pt_001i/preflight.py", '("BTC/USD" not in quotes or qb["t_ns"] >= quotes["BTC/USD"]["t_ns"])', 'True'),
+ ("I6 forming candle kept", "sl_pt_001i/preflight.py", 'keep = [b for b in bs if b["t_ns"] + 60 * NS <= end]', 'keep = list(bs)'),
+ ("I6 future quotes not attributed", "sl_pt_001i/preflight.py", 'if qa.get("future") or (rep.get("clock_skew") or {}).get("status") == "CLOCK_SKEW_SUSPECTED":', 'if False:'),
  ("A scan uses incomplete batch", "sl_pt_001i/preflight.py", 'usable = pag == "COMPLETE" and st in', 'usable = st in'),
 ]
 out = [f"# Strike I-3 .. I-5 mutation check: each defect injected into a scratch copy; the I-3 suite must FAIL",

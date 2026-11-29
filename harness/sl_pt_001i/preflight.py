@@ -17,7 +17,7 @@ from urllib.parse import quote as urlq
 from sl_pt_001.evidence import jcs_bytes, sha256_hex
 from sl_pt_001.exact import parse_rfc3339_ns
 
-from .transport import ReadOnlyTransport, fixture_factory, DATA_HOST
+from .transport import ReadOnlyTransport, fixture_factory, DATA_HOST, PoliteTransport
 from .broker import PAPER_HOST, btc_position
 from .lifecycle import freeze_policy_from_account, smallest_exitable_q, reservation_for, NS, S
 from . import acquisition as AQ
@@ -222,22 +222,36 @@ def clock_skew(responses):
             "local_minus_server_s": {"min": round(lo, 3), "max": round(hi, 3)}, "samples": len(sk)}
 
 
+def _class_counts(responses):
+    out = {}
+    for r in responses:
+        out[r["class"]] = out.get(r["class"], 0) + 1
+    return out
+
+
 def run_scan(t, now_ns, minutes=300, batch=50, clock=None):
     """now_ns: acquisition START (defines the bar window). The information cutoff is taken when acquisition ENDS
     (clock()), so observations that arrived during acquisition are not mislabelled as future (first-scan defect,
     2026-11-29: 6 quotes 0.01-2.7 s after the start instant were rejected, including BTC/USD)."""
-    wall0 = time.monotonic()
+    wall0 = time.monotonic(); r0 = len(t.responses)
     r = t.get(PAPER + "/v2/assets?asset_class=crypto")
     if r.cls != "OK" or not isinstance(r.body, list):
-        return {"kind": "READ_ONLY_SCAN", "result": "ACQUISITION_FAILED", "why": f"asset listing {r.cls}"}, None
+        return {"kind": "READ_ONLY_SCAN", "result": "ACQUISITION_FAILED", "why": f"asset listing {r.cls}",
+                "responses": list(t.responses[r0:])}, None
     assets = [{k: a.get(k) for k in ("symbol", "class", "status", "tradable", "min_order_size", "min_trade_increment",
                                      "price_increment")} for a in r.body if isinstance(a, dict)]
     elig, _ = RD.discover_universe(assets)
     end = now_ns // (60 * NS) * 60 * NS; start = end - minutes * 60 * NS
-    bars_by, quotes, acq = {}, {}, []
+    bars_by, quotes, acq, forming = {}, {}, [], 0
     for i in range(0, len(elig), batch):
         chunk = elig[i:i + batch]
         res, pag = _fetch_bars(t, chunk, start, end)
+        for s in chunk:                                       # a candle still forming when acquisition began (t >= end)
+            bs = res["bars"].get(s, [])                       # is set aside, not counted as complete or invalid
+            keep = [b for b in bs if b["t_ns"] + 60 * NS <= end]
+            forming += len(bs) - len(keep)
+            if s in res["bars"]:
+                res["bars"][s] = keep
         comp = AQ.completeness(res["bars"], chunk, start, end, conflicts=res["conflicts"])
         qr = t.get(DATA + "/latest/quotes?symbols=" + ",".join(urlq(s, safe="") for s in chunk))
         qs = _quotes(qr.body) if qr.cls == "OK" else {}
@@ -250,6 +264,17 @@ def run_scan(t, now_ns, minutes=300, batch=50, clock=None):
         acq.append({"symbols": chunk, "pagination": pag, "pages": res["pages"], "conflicts": len(res["conflicts"]),
                     "invalid": len(res["invalid"]), "quotes": qr.cls,
                     "completeness": {s: comp[s]["status"] for s in chunk}})
+    # Strike I-6 section 5: a dedicated BTC/USD (reference) quote refresh immediately before the cutoff. A refreshed
+    # quote is used only if it is a valid quote with a timestamp not older than the batched one; nothing is invented.
+    btc = {"batched_t_ns": str(quotes["BTC/USD"]["t_ns"]) if "BTC/USD" in quotes else None}
+    if "BTC/USD" in elig:
+        rb = t.get(DATA + "/latest/quotes?symbols=" + urlq("BTC/USD", safe=""))
+        qb = _quotes(rb.body).get("BTC/USD") if rb.cls == "OK" else None
+        btc.update(refresh_class=rb.cls, refreshed_t_ns=str(qb["t_ns"]) if qb else None)
+        if qb and 0 < qb["bid"] < qb["ask"] and ("BTC/USD" not in quotes or qb["t_ns"] >= quotes["BTC/USD"]["t_ns"]):
+            quotes["BTC/USD"] = qb; btc["used"] = "refreshed"
+        else:
+            btc["used"] = "batched" if "BTC/USD" in quotes else "none"
     cutoff_ns = clock() if clock else now_ns                 # information cutoff = end of acquisition
     sc = RD.scan(assets, bars_by, quotes, cutoff_ns)         # bars end at floor(acquisition start)
     pop = population_record(sc, "PROSPECTIVE_REALTIME", cutoff_ns,
@@ -261,18 +286,117 @@ def run_scan(t, now_ns, minutes=300, batch=50, clock=None):
         b = bars_by.get(s_) or []
         q = quotes.get(s_)
         ts[s_] = {"last_bar_t": _iso(b[-1][0]) if b else None, "quote_t_ns": str(q["t_ns"]) if q else None}
-    lat = [r["elapsed_ms"] for r in t.responses if r.get("elapsed_ms") is not None]
+    lat = [r["elapsed_ms"] for r in t.responses[r0:] if r.get("elapsed_ms") is not None]
     timing = {"scan_wall_s": round(time.monotonic() - wall0, 3), "requests": len(lat),
               "latency_ms": {"min": min(lat), "median": sorted(lat)[len(lat) // 2], "max": max(lat)} if lat else None}
     timing.update(acquisition_started_ns=str(now_ns), information_cutoff_ns=str(cutoff_ns),
                   acquisition_span_s=round((cutoff_ns - now_ns) / NS, 3))
+    ages = sorted((cutoff_ns - q["t_ns"]) / NS for s_, q in quotes.items() if s_ in elig)
+    qa = {"n": len(ages), "missing": len(elig) - len(ages),
+          "over_limit": sum(1 for a in ages if a > RD.LIMITS["max_quote_age_s"]),
+          "future": sum(1 for a in ages if a < 0),
+          "min_s": round(ages[0], 3) if ages else None, "median_s": round(ages[len(ages) // 2], 3) if ages else None,
+          "max_s": round(ages[-1], 3) if ages else None}
+    # Layer A (PROPOSED, descriptive only): what was measurable for every eligible instrument, fresh or not. It has no
+    # execution or ranking authority and does not alter the canonical (Layer B) scan above.
+    layer_a = {}
+    for s_ in elig:
+        q = quotes.get(s_)
+        b = bars_by.get(s_) or []
+        mid = (q["bid"] + q["ask"]) / 2 if q and 0 < q["bid"] < q["ask"] else None
+        layer_a[s_] = {"bars_completed": len(b), "zero_volume_bars": sum(1 for x in b if x[5] == 0),
+                       "quote_age_s": round((cutoff_ns - q["t_ns"]) / NS, 3) if q else None,
+                       "spread_bps": round((q["ask"] - q["bid"]) / mid * 1e4, 3) if mid else None,
+                       "execution_grade": next((m["status"] for m in sc["population"] if m["symbol"] == s_), None)}
     return {"version": VERSION, "kind": "READ_ONLY_SCAN", "observed_utc": _iso(cutoff_ns), "interval": [_iso(start), _iso(end)],
-            "clock_skew": clock_skew(t.responses),
+            "clock_skew": clock_skew(t.responses[r0:]), "btc_reference": btc, "quote_age_distribution": qa,
+            "forming_candles_dropped": forming,
+            "layer_a_observation": {"status": "PROPOSED - DESCRIPTIVE ONLY, NO EXECUTION OR RANKING AUTHORITY",
+                                    "instruments": layer_a},
             "acquisition": acq, "assets_listed": len(assets), "eligible": len(elig), "scan": sc,
             "population_record": pop, "information_package_digest": pkg["package_digest"], "longitudinal_record": lrec,
+            "response_classes": _class_counts(t.responses[r0:]),
             "market_data_timestamps": ts, "timing": timing,
             "b_c_status": "DEFERRED: comparator controls recorded; B/C attach only before the decision deadline",
-            "requests": len(t.log), "responses": list(t.responses)}, sc
+            "requests": len(t.responses) - r0, "responses": list(t.responses[r0:])}, sc
+
+
+VALID = ("OPPORTUNITIES", "NO_QUALIFYING_OPPORTUNITY")
+
+
+def attribute(rep):
+    """Where did an attempt's failure originate? Evidence-based labels; the evidence is returned with the label."""
+    sc = rep.get("scan") or {}
+    res = sc.get("result", rep.get("result"))
+    classes = rep.get("response_classes") or {}
+    bad = {k: v for k, v in classes.items() if k != "OK"}
+    qa = rep.get("quote_age_distribution") or {}
+    acq = rep.get("acquisition") or []
+    incomplete = [a["pagination"] for a in acq if a.get("pagination") != "COMPLETE"]
+    if res == "ACQUISITION_FAILED" or incomplete or bad:
+        return "ALPACA_CONNECTIVITY_OR_API", {"non_ok_responses": bad, "incomplete_pagination": incomplete}
+    if qa.get("future") or (rep.get("clock_skew") or {}).get("status") == "CLOCK_SKEW_SUSPECTED":
+        return "SENTINEL_OR_LOCAL_CLOCK", {"future_quotes": qa.get("future"), "clock_skew": rep.get("clock_skew")}
+    if res in VALID:
+        return ("NONE" if res == "OPPORTUNITIES" else "MARKET_CONDITIONS"), {"result": res}
+    return "FEED_LIMITATION", {"quotes_over_age_limit": qa.get("over_limit"), "missing_quotes": qa.get("missing"),
+                               "btc_reference": rep.get("btc_reference"), "reason": sc.get("reason")}
+
+
+def attempt_line(n, maxn, rep):
+    sc = rep.get("scan") or {}; cov = sc.get("coverage") or {}
+    btc = rep.get("btc_reference") or {}; qa = rep.get("quote_age_distribution") or {}
+    rb = next((m for m in sc.get("population", []) if m["symbol"] == "BTC/USD"), {})
+    btc_state = "valid" if rb.get("metrics") else ("unavailable: " + "; ".join(rb.get("reasons", ["?"])))
+    return (f"attempt {n}/{maxn}  {rep.get('observed_utc', '?')}  {sc.get('result', rep.get('result'))}  "
+            f"valid {cov.get('valid', 0)}/{cov.get('eligible', 0)}  BTC/USD {btc_state} (quote used: {btc.get('used', '-')})  "
+            f"quotes >15 s: {qa.get('over_limit', '-')}  median age {qa.get('median_s', '-')} s  "
+            f"responses {rep.get('response_classes', {})}")
+
+
+def run_session(inner, clock, sleeper, max_attempts=5, interval_s=60, max_duration_s=300, say=print):
+    """Strike I-6: bounded read-only acquisition session. Each attempt is a COMPLETE, independent scan with its own
+    cutoff, population, coverage and result; nothing is merged across attempts. Stops at the first rankable scan
+    (OPPORTUNITIES or NO_QUALIFYING_OPPORTUNITY) or when the attempt or duration limit is reached. Attempts start
+    at most every `interval_s`; no attempt starts after the deadline."""
+    t0 = clock(); deadline = t0 + max_duration_s * NS
+    pt = PoliteTransport(inner, clock, sleeper, deadline_ns=deadline)
+    attempts, reports = [], []
+    for n in range(1, max_attempts + 1):
+        a0 = clock()
+        rep, sc = run_scan(pt, a0, clock=clock)
+        origin, ev = attribute(rep)
+        res = (rep.get("scan") or {}).get("result", rep.get("result"))
+        attempts.append({"attempt": n, "started_ns": str(a0), "result": res, "origin": origin, "evidence": ev,
+                         "coverage": (rep.get("scan") or {}).get("coverage"), "btc_reference": rep.get("btc_reference"),
+                         "quote_age_distribution": rep.get("quote_age_distribution"),
+                         "response_classes": rep.get("response_classes"), "timing": rep.get("timing"),
+                         "population_record_id": (rep.get("population_record") or {}).get("record_id")})
+        reports.append((rep, sc))
+        say(attempt_line(n, max_attempts, rep))
+        if res in VALID:
+            break
+        nxt = a0 + interval_s * NS
+        if n == max_attempts or nxt >= deadline:
+            break
+        w = max(0.0, (nxt - clock()) / NS)
+        say(f"  waiting {w:.0f} s before attempt {n + 1} (no requests during the wait)")
+        sleeper(w)
+    valid = next((a["attempt"] for a in attempts if a["result"] in VALID), None)
+    last_rep = reports[-1][0]
+    descriptive = None
+    if valid is None and last_rep.get("scan"):
+        from .economics import analyse
+        members = [m["symbol"] for m in last_rep["scan"]["population"] if m.get("metrics")]
+        if members:
+            descriptive = dict(analyse(last_rep, symbols=members), label="DESCRIPTIVE ECONOMIC ASSESSMENT - NOT A RADAR "
+                               "RANKING (canonical ranking not admissible in this session)")
+    summary = {"kind": "ACQUISITION_SESSION", "version": VERSION, "started_utc": _iso(t0), "ended_utc": _iso(clock()),
+               "limits": {"max_attempts": max_attempts, "interval_s": interval_s, "max_duration_s": max_duration_s},
+               "attempts": attempts, "valid_snapshot": "yes" if valid else "no", "valid_attempt": valid,
+               "rate_limit_and_retry_events": pt.events, "descriptive_assessment": descriptive,
+               "note": "attempts are independent observations; none is merged into another"}
+    return summary, reports
 
 
 def run_outcomes(t, now_ns, scan_report, batch=50):
@@ -352,7 +476,10 @@ def build_transport(args):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="sl_pt_001i.preflight", description="read-only paper pre-flight (GET only)")
-    ap.add_argument("command", choices=("check", "scan", "outcomes"))
+    ap.add_argument("command", choices=("check", "scan", "outcomes", "session"))
+    ap.add_argument("--max-attempts", type=int, default=5)
+    ap.add_argument("--interval-s", type=int, default=60)
+    ap.add_argument("--max-duration-s", type=int, default=300)
     ap.add_argument("--scan-report", help="outcomes: the scan_report.json whose population is followed up")
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--offline-fixture", metavar="FIXTURE.json")
@@ -369,6 +496,28 @@ def main(argv=None):
         print(f"{rep['verdict']}  source={source}  folder={d}")
         for c in rep["checks"]:
             print(f"  {c['result']:<4} {c['check']}")
+    elif args.command == "session":
+        if not (1 <= args.max_attempts <= 5 and 30 <= args.interval_s and args.max_duration_s <= 300):
+            raise SystemExit("refused: session limits are at most 5 attempts, >= 30 s apart, within 300 s")
+        clk = (lambda: now_ns) if args.offline_fixture else time.time_ns
+        slp = (lambda s: None) if args.offline_fixture else time.sleep
+        summ, reports = run_session(t, clk, slp, args.max_attempts, args.interval_s, args.max_duration_s)
+        summ["source"] = source
+        files = {"session_report.json": summ}
+        from .terminal import render_snapshot
+        for i, (r_, sc_) in enumerate(reports, 1):
+            r_["source"] = source
+            files[f"attempt_{i}_scan_report.json"] = r_
+            if sc_ is not None:
+                files[f"attempt_{i}_terminal_snapshot.txt"] = render_snapshot(sc_, int(r_["timing"]["information_cutoff_ns"]), source)
+        sums = write_artifacts(d, files)
+        last = reports[-1][1]
+        if last is not None:
+            print(files[f"attempt_{len(reports)}_terminal_snapshot.txt"])
+        print(f"SESSION  valid snapshot: {summ['valid_snapshot']}" + (f" (attempt {summ['valid_attempt']})" if summ["valid_attempt"] else "")
+              + f"  attempts {len(reports)}  source={source}  folder={d}")
+        if summ["descriptive_assessment"]:
+            print("  no admissible ranking: descriptive economic assessment written to session_report.json")
     elif args.command == "outcomes":
         if not args.scan_report:
             raise SystemExit("refused: outcomes needs --scan-report")

@@ -1,0 +1,66 @@
+{
+  "attempts": [
+    {
+      "attempt": 1,
+      "btc_reference": {
+        "batched_t_ns": "1796018018000000000",
+        "refresh_class": "OK",
+        "refreshed_t_ns": "1796018018000000000",
+        "used": "refreshed"
+      },
+      "coverage": {
+        "eligible": 8,
+        "fraction": 1.0,
+        "min_coverage": 0.5,
+        "rejected_future_observations": 0,
+        "valid": 8
+      },
+      "evidence": {
+        "result": "OPPORTUNITIES"
+      },
+      "origin": "NONE",
+      "population_record_id": "1f3bf6be7ebf7533334b30e60635076b2ff953912f840329977d7c00ac3fd072",
+      "quote_age_distribution": {
+        "future": 0,
+        "max_s": 2.0,
+        "median_s": 2.0,
+        "min_s": 2.0,
+        "missing": 0,
+        "n": 8,
+        "over_limit": 0
+      },
+      "response_classes": {
+        "OK": 5
+      },
+      "result": "OPPORTUNITIES",
+      "started_ns": "1796018020000000000",
+      "timing": {
+        "acquisition_span_s": 0.0,
+        "acquisition_started_ns": "1796018020000000000",
+        "information_cutoff_ns": "1796018020000000000",
+        "latency_ms": {
+          "max": 5.2,
+          "median": 0.2,
+          "min": 0.1
+        },
+        "requests": 5,
+        "scan_wall_s": 0.024
+      }
+    }
+  ],
+  "descriptive_assessment": null,
+  "ended_utc": "2026-11-30T05:53:40Z",
+  "kind": "ACQUISITION_SESSION",
+  "limits": {
+    "interval_s": 60,
+    "max_attempts": 5,
+    "max_duration_s": 300
+  },
+  "note": "attempts are independent observations; none is merged into another",
+  "rate_limit_and_retry_events": [],
+  "source": "OFFLINE_FIXTURE",
+  "started_utc": "2026-11-30T05:53:40Z",
+  "valid_attempt": 1,
+  "valid_snapshot": "yes",
+  "version": "sl_pt_001i-preflight-1"
+}

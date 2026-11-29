@@ -28,7 +28,7 @@ MAX_BYTES = 32 * 1024 * 1024
 CLASSES = ("OK", "AUTH_FAILED", "NOT_FOUND", "RATE_LIMITED", "SERVER_ERROR", "CLIENT_ERROR", "REDIRECT_REFUSED",
            "MALFORMED", "INCOMPLETE_RESPONSE", "UNREACHABLE", "TRANSPORT_UNCERTAIN")
 KEPT_HEADERS = ("content-type", "content-length", "x-request-id", "x-ratelimit-limit", "x-ratelimit-remaining",
-                "x-ratelimit-reset", "date")
+                "x-ratelimit-reset", "date", "retry-after")
 
 
 def _path_ok(path, allowed):
@@ -233,3 +233,71 @@ def fixture_factory(fixtures, seen):
             conn.connect = fail
         return conn
     return make
+
+
+# ------------------------------------------------------------------ bounded, polite retries (Strike I-6)
+TRANSIENT = ("RATE_LIMITED", "SERVER_ERROR", "UNREACHABLE", "TRANSPORT_UNCERTAIN", "INCOMPLETE_RESPONSE")
+
+
+class PoliteTransport:
+    """Wraps a ReadOnlyTransport (GET only, unchanged guard). Transient failures are retried at most `max_retries`
+    times with bounded waits: Retry-After when given, else X-RateLimit-Reset, else 2 s then 4 s; never past the
+    session deadline and never more than `max_wait_s` per wait. When X-RateLimit-Remaining falls to `reserve` or
+    below, it waits for the reset before the next request. Every retry and wait is recorded in `events`."""
+
+    def __init__(self, inner, clock, sleeper, deadline_ns=None, max_retries=2, max_wait_s=30, reserve=3):
+        self.inner, self.clock, self.sleep = inner, clock, sleeper
+        self.deadline_ns, self.max_retries, self.max_wait_s, self.reserve = deadline_ns, max_retries, max_wait_s, reserve
+        self.events, self._reset_at = [], None
+
+    @property
+    def responses(self):
+        return self.inner.responses
+
+    @property
+    def log(self):
+        return self.inner.log
+
+    def _remaining_s(self):
+        return None if self.deadline_ns is None else (self.deadline_ns - self.clock()) / 1e9
+
+    def _wait(self, seconds, why):
+        rem = self._remaining_s()
+        w = max(0.0, min(float(seconds), self.max_wait_s, rem if rem is not None else self.max_wait_s))
+        self.events.append({"wait_s": round(w, 3), "why": why})
+        if w > 0:
+            self.sleep(w)
+        return w
+
+    def _note_limits(self, r):
+        h = r.headers or {}
+        try:
+            rem = int(h.get("x-ratelimit-remaining")) if h.get("x-ratelimit-remaining") is not None else None
+            reset = int(h.get("x-ratelimit-reset")) if h.get("x-ratelimit-reset") is not None else None
+        except ValueError:
+            rem = reset = None
+        self._reset_at = reset if (rem is not None and rem <= self.reserve and reset) else None
+
+    def get(self, url, headers=None):
+        if self._reset_at:
+            self._wait(self._reset_at - self.clock() / 1e9 + 0.5, "rate-limit reserve reached; waiting for reset")
+            self._reset_at = None
+        backoff = (2, 4, 8)
+        for k in range(self.max_retries + 1):
+            r = self.inner.get(url, headers)
+            self._note_limits(r)
+            if r.cls not in TRANSIENT or k == self.max_retries:
+                return r
+            rem = self._remaining_s()
+            if rem is not None and rem <= 1:
+                return r
+            h = r.headers or {}
+            ra = h.get("retry-after")
+            if ra and str(ra).strip().isdigit():
+                wait, why = int(ra), f"{r.cls}: Retry-After {ra}"
+            elif r.cls == "RATE_LIMITED" and h.get("x-ratelimit-reset", "").isdigit():
+                wait, why = int(h["x-ratelimit-reset"]) - self.clock() / 1e9 + 0.5, f"{r.cls}: until X-RateLimit-Reset"
+            else:
+                wait, why = backoff[k], f"{r.cls}: backoff"
+            self._wait(wait, why)
+        return r
