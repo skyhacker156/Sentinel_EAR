@@ -317,3 +317,51 @@ class ResumeFromRecordedPreflight(unittest.TestCase):
         self.assertEqual((eng.authority, eng.ledger.cash), ("ACTIVE", F("500")))
         self.assertEqual(len(rep["responses"]), len(rep["requests"]))
         self.assertTrue(all(len(x["sha256"]) == 64 for x in rep["responses"] if x["class"] not in ("UNREACHABLE",)))
+
+
+class FirstScanCutoffDefect(unittest.TestCase):
+    """2026-11-29 first live scan: the cutoff was the acquisition START, so quotes that arrived during acquisition
+    (BTC/USD +0.98 s, ETH +0.01 s, SOL +1.9 s, LINK +2.66 s, SUSHI +0.22 s, TRUMP +2.63 s) were rejected as future."""
+    def build(self, quote_offset_s):
+        fx = PF.build(); now = int(fx["now_ns"])
+        for k, v in fx["fixtures"].items():
+            if "/latest/quotes" in k:
+                for q in v["json"]["quotes"].values():
+                    q["t"] = PF.iso(now + quote_offset_s * NS) if quote_offset_s >= 0 else q["t"]
+        return fx, now
+
+    def test_quotes_arriving_during_acquisition_are_not_future(self):
+        fx, now = self.build(1)                                         # quote stamped 1 s after the start
+        t, _ = fx_transport(fx["fixtures"])
+        rep, sc = PRE.run_scan(t, now, clock=lambda: now + 3 * NS)      # acquisition ended 3 s after start
+        self.assertEqual(sc["coverage"]["rejected_future_observations"], 0)
+        self.assertNotIn("BTC/USD reference unavailable", sc.get("reason", ""))
+        self.assertEqual(rep["timing"]["acquisition_span_s"], 3.0)
+        self.assertEqual(rep["population_record"]["information_cutoff_ns"], str(now + 3 * NS))
+
+    def test_defect_reproduced_with_start_cutoff(self):
+        fx, now = self.build(1)
+        t, _ = fx_transport(fx["fixtures"])
+        rep, sc = PRE.run_scan(t, now)                                  # old behaviour: cutoff = start
+        self.assertGreater(sc["coverage"]["rejected_future_observations"], 0)
+        self.assertEqual(sc["result"], "INSUFFICIENT_COVERAGE")
+
+    def test_true_future_still_rejected(self):
+        fx, now = self.build(10)                                        # stamped after acquisition ended
+        t, _ = fx_transport(fx["fixtures"])
+        rep, sc = PRE.run_scan(t, now, clock=lambda: now + 3 * NS)
+        self.assertGreater(sc["coverage"]["rejected_future_observations"], 0)
+
+    def test_clock_skew_evidence(self):
+        ok = [{"headers": {"date": "Sun, 29 Nov 2026 03:16:14 GMT"}, "received_ns": str(1795922174_900_000_000)}]
+        self.assertEqual(PRE.clock_skew(ok)["status"], "OK")
+        bad = [{"headers": {"date": "Sun, 29 Nov 2026 03:16:14 GMT"}, "received_ns": str(1795922164_000_000_000)}]
+        self.assertEqual(PRE.clock_skew(bad)["status"], "CLOCK_SKEW_SUSPECTED")
+        self.assertEqual(PRE.clock_skew([])["status"], "UNKNOWN")
+
+    def test_first_live_scan_responses_show_no_skew(self):
+        # the four Date headers and receive order recorded in the real first scan are consistent with a correct clock:
+        # cutoff 03:16:13.749 local; first response Date 03:16:14; quotes response Date 03:16:16
+        cut = 1795922173.749
+        from email.utils import parsedate_to_datetime
+        self.assertLess(abs(parsedate_to_datetime("Sun, 29 Nov 2026 03:16:14 GMT").timestamp() - cut), 1.5)

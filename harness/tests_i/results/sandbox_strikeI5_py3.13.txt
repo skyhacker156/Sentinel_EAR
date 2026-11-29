@@ -168,6 +168,11 @@ test_unreachable_vs_uncertain (test_transport_preflight.Classification.test_unre
 test_caller_secret_headers_refused (test_transport_preflight.Credentials.test_caller_secret_headers_refused) ... ok
 test_credentials_only_to_paper_host (test_transport_preflight.Credentials.test_credentials_only_to_paper_host) ... ok
 test_no_body_ever_sent (test_transport_preflight.Credentials.test_no_body_ever_sent) ... ok
+test_clock_skew_evidence (test_transport_preflight.FirstScanCutoffDefect.test_clock_skew_evidence) ... ok
+test_defect_reproduced_with_start_cutoff (test_transport_preflight.FirstScanCutoffDefect.test_defect_reproduced_with_start_cutoff) ... ok
+test_first_live_scan_responses_show_no_skew (test_transport_preflight.FirstScanCutoffDefect.test_first_live_scan_responses_show_no_skew) ... ok
+test_quotes_arriving_during_acquisition_are_not_future (test_transport_preflight.FirstScanCutoffDefect.test_quotes_arriving_during_acquisition_are_not_future) ... ok
+test_true_future_still_rejected (test_transport_preflight.FirstScanCutoffDefect.test_true_future_still_rejected) ... ok
 test_get_only (test_transport_preflight.Guard.test_get_only) ... ok
 test_guard_precedes_connection (test_transport_preflight.Guard.test_guard_precedes_connection) ... ok
 test_hosts_and_paths (test_transport_preflight.Guard.test_hosts_and_paths) ... ok
@@ -187,6 +192,6 @@ test_no_response_unchanged (test_v1v2.V1V2.test_no_response_unchanged) ... ok
 test_v1_pass_path_unchanged (test_v1v2.V1V2.test_v1_pass_path_unchanged) ... ok
 
 ----------------------------------------------------------------------
-Ran 187 tests in 1.332s
+Ran 192 tests in 1.344s
 
 OK

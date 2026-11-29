@@ -30,6 +30,9 @@
   ],
   "assets_listed": 10,
   "b_c_status": "DEFERRED: comparator controls recorded; B/C attach only before the decision deadline",
+  "clock_skew": {
+    "status": "UNKNOWN"
+  },
   "eligible": 8,
   "information_package_digest": "9b93d385c7ebbd5027143c6b02afa7eedc0a94f91284259fd98e65071129d111",
   "interval": [
@@ -435,19 +438,21 @@
         "content-type": "application/json"
       },
       "http": 200,
+      "received_ns": "1795922563433960641",
       "sha256": "ef43a6d8f4d3af3eb24f3b80bf2e3073bfb8b9213c452d931bc123094b882f0e",
       "url": "https://paper-api.alpaca.markets/v2/assets?asset_class=crypto"
     },
     {
       "bytes": 226517,
       "class": "OK",
-      "elapsed_ms": 5.4,
+      "elapsed_ms": 4.8,
       "error": "",
       "headers": {
         "content-length": "226517",
         "content-type": "application/json"
       },
       "http": 200,
+      "received_ns": "1795922563438768167",
       "sha256": "497a9a826b8b58088b4e3d82067a35a7fab8cb937908e6ae48dc277a52f41226",
       "url": "https://data.alpaca.markets/v1beta3/crypto/us/bars?symbols=AVAX%2FUSD,BTC%2FUSD,DOGE%2FUSD,ETH%2FUSD,LINK%2FUSD,SOL%2FUSD,UNI%2FUSD,USDT%2FUSD&timeframe=1Min&start=2026-11-30T00:53:00Z&end=2026-11-30T05:53:00Z&limit=10000"
     },
@@ -461,6 +466,7 @@
         "content-type": "application/json"
       },
       "http": 200,
+      "received_ns": "1795922563446299609",
       "sha256": "9e83d20433e42605ef0c2a489ace63487d38175adc87ab9136105909cce99e39",
       "url": "https://data.alpaca.markets/v1beta3/crypto/us/bars?symbols=AVAX%2FUSD,BTC%2FUSD,DOGE%2FUSD,ETH%2FUSD,LINK%2FUSD,SOL%2FUSD,UNI%2FUSD,USDT%2FUSD&timeframe=1Min&start=2026-11-30T00:53:00Z&end=2026-11-30T05:53:00Z&limit=10000&page_token=PAGE2"
     },
@@ -474,6 +480,7 @@
         "content-type": "application/json"
       },
       "http": 200,
+      "received_ns": "1795922563452326307",
       "sha256": "898aed22e8552fccc936ba93d703399fc9f5aa7c4f47bad27db49aeb322af5a1",
       "url": "https://data.alpaca.markets/v1beta3/crypto/us/latest/quotes?symbols=AVAX%2FUSD,BTC%2FUSD,DOGE%2FUSD,ETH%2FUSD,LINK%2FUSD,SOL%2FUSD,UNI%2FUSD,USDT%2FUSD"
     }
@@ -1035,9 +1042,12 @@
   },
   "source": "OFFLINE_FIXTURE",
   "timing": {
+    "acquisition_span_s": 0.0,
+    "acquisition_started_ns": "1796018020000000000",
+    "information_cutoff_ns": "1796018020000000000",
     "latency_ms": {
-      "max": 5.4,
-      "median": 4.9,
+      "max": 4.9,
+      "median": 4.8,
       "min": 0.1
     },
     "requests": 4,

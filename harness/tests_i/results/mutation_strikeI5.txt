@@ -1,5 +1,5 @@
 # Strike I-3 .. I-5 mutation check: each defect injected into a scratch copy; the I-3 suite must FAIL
-# Python 3.12.3, 2026-11-29T03:08:01Z
+# Python 3.12.3, 2026-11-29T03:21:12Z
 DETECTED  I2-G01 404 count not reset             FAILED (failures=1, errors=2)
 DETECTED  I2-G01 truncation ignored              FAILED (failures=1, errors=2)
 DETECTED  I2-G02 session count not restored      FAILED (failures=2, errors=2)
@@ -52,4 +52,6 @@ DETECTED  I4-G03 dust reported as completed      FAILED (failures=2, errors=2)
 DETECTED  I5 economics single fee leg            FAILED (failures=2, errors=2)
 DETECTED  S9 no single-invocation lock           FAILED (failures=1, errors=2)
 DETECTED  S9 drift not recorded                  FAILED (errors=3)
+DETECTED  F1 scan cutoff at acquisition start    FAILED (failures=1, errors=2)
+DETECTED  F1 skew never flagged                  FAILED (failures=1, errors=2)
 DETECTED  A scan uses incomplete batch           FAILED (failures=1, errors=2)

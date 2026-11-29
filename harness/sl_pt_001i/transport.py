@@ -84,6 +84,7 @@ class Response:
     headers: dict = field(default_factory=dict)
     error: str = ""
     elapsed_ms: float = None               # wall time of the request (acquisition latency)
+    received_ns: int = None                # local wall clock when the response was complete (clock-skew evidence)
     reason: str = ""                       # HTTP reason phrase (for the frozen V1 header artifact)
     header_fields: list = field(default_factory=list, repr=False)   # all response headers, received order
     raw: bytes = field(default=None, repr=False)                     # body bytes (never recorded)
@@ -92,7 +93,7 @@ class Response:
         """Redaction-safe record (no credentials ever enter a Response)."""
         return {"url": self.url, "class": self.cls, "http": self.status, "sha256": self.sha256, "bytes": self.n_bytes,
                 "headers": self.headers, "error": self.error,
-                "elapsed_ms": self.elapsed_ms}
+                "elapsed_ms": self.elapsed_ms, "received_ns": str(self.received_ns) if self.received_ns else None}
 
 
 def _https_connection(host, timeout):
@@ -115,6 +116,7 @@ class ReadOnlyTransport:
         t0 = time.monotonic()
         r = self._get(url, headers)
         r.elapsed_ms = round((time.monotonic() - t0) * 1000, 1)
+        r.received_ns = time.time_ns()
         self.responses.append(r.record())                          # class, status, body sha256: never credentials
         return r
 

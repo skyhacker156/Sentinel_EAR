@@ -54,6 +54,8 @@ M = [
  ("I5 economics single fee leg", "sl_pt_001i/economics.py", 'return ratio * (1 + T / N) / (1 - fee) ** 2 - 1', 'return ratio * (1 + T / N) / (1 - fee) - 1'),
  ("S9 no single-invocation lock", "sl_pt_001i/mode_a.py", '        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)', '        fd = os.open(path, os.O_CREAT | os.O_WRONLY)'),
  ("S9 drift not recorded", "sl_pt_001i/lifecycle.py", '            if dc or db:\n', '            if False:\n'),
+ ("F1 scan cutoff at acquisition start", "sl_pt_001i/preflight.py", '    cutoff_ns = clock() if clock else now_ns', '    cutoff_ns = now_ns'),
+ ("F1 skew never flagged", "sl_pt_001i/preflight.py", '"CLOCK_SKEW_SUSPECTED" if lo < -1.0 or hi > 3.0 else "OK"', '"OK"'),
  ("A scan uses incomplete batch", "sl_pt_001i/preflight.py", 'usable = pag == "COMPLETE" and st in', 'usable = st in'),
 ]
 out = [f"# Strike I-3 .. I-5 mutation check: each defect injected into a scratch copy; the I-3 suite must FAIL",

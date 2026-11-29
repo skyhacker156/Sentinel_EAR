@@ -91,7 +91,7 @@ def _order_row(o):
 
 
 # ------------------------------------------------------------------ check
-def run_check(t, now_ns, probe_coid=None):
+def run_check(t, now_ns, probe_coid=None, clock=None):
     probe_coid = probe_coid or "SL1I-PREFLIGHT-" + secrets.token_hex(8)
     checks, data = [], {}
 
@@ -142,7 +142,8 @@ def run_check(t, now_ns, probe_coid=None):
 
     r = t.get(DATA + "/latest/quotes?symbols=" + urlq("BTC/USD", safe=""))
     qt = _quotes(r.body).get("BTC/USD") if r.cls == "OK" else None
-    age = (now_ns - qt["t_ns"]) / NS if qt else None
+    t_q = clock() if clock else now_ns                     # age measured when the quote ARRIVED (not at start)
+    age = (t_q - qt["t_ns"]) / NS if qt else None
     chk("keyless BTC/USD latest quote", qt is not None and 0 < qt["bid"] < qt["ask"],
         {"class": r.cls, "bid": qt and qt["bid"], "ask": qt and qt["ask"], "age_s": age})
     chk("quote age <= 15 s", age is not None and -2 <= age <= 15, {"age_s": age}, required=False)
@@ -202,7 +203,29 @@ def _fetch_bars(t, symbols, start, end):
 
 
 # ------------------------------------------------------------------ scan (prepared; run only after authorization)
-def run_scan(t, now_ns, minutes=300, batch=50):
+def clock_skew(responses):
+    """Local receive time minus the server's HTTP Date (1 s resolution): evidence for local clock error."""
+    from email.utils import parsedate_to_datetime
+    sk = []
+    for r in responses:
+        d, rn = (r.get("headers") or {}).get("date"), r.get("received_ns")
+        if d and rn:
+            try:
+                sk.append(int(rn) / 1e9 - parsedate_to_datetime(d).timestamp())
+            except (TypeError, ValueError):
+                pass
+    if not sk:
+        return {"status": "UNKNOWN"}
+    lo, hi = min(sk), max(sk)
+    # Date truncates to whole seconds, so a correct clock gives values in [0, 1 + latency)
+    return {"status": "CLOCK_SKEW_SUSPECTED" if lo < -1.0 or hi > 3.0 else "OK",
+            "local_minus_server_s": {"min": round(lo, 3), "max": round(hi, 3)}, "samples": len(sk)}
+
+
+def run_scan(t, now_ns, minutes=300, batch=50, clock=None):
+    """now_ns: acquisition START (defines the bar window). The information cutoff is taken when acquisition ENDS
+    (clock()), so observations that arrived during acquisition are not mislabelled as future (first-scan defect,
+    2026-11-29: 6 quotes 0.01-2.7 s after the start instant were rejected, including BTC/USD)."""
     wall0 = time.monotonic()
     r = t.get(PAPER + "/v2/assets?asset_class=crypto")
     if r.cls != "OK" or not isinstance(r.body, list):
@@ -227,8 +250,9 @@ def run_scan(t, now_ns, minutes=300, batch=50):
         acq.append({"symbols": chunk, "pagination": pag, "pages": res["pages"], "conflicts": len(res["conflicts"]),
                     "invalid": len(res["invalid"]), "quotes": qr.cls,
                     "completeness": {s: comp[s]["status"] for s in chunk}})
-    sc = RD.scan(assets, bars_by, quotes, now_ns)            # cutoff = observation instant; bars end at floor(now)
-    pop = population_record(sc, "PROSPECTIVE_REALTIME", now_ns,
+    cutoff_ns = clock() if clock else now_ns                 # information cutoff = end of acquisition
+    sc = RD.scan(assets, bars_by, quotes, cutoff_ns)         # bars end at floor(acquisition start)
+    pop = population_record(sc, "PROSPECTIVE_REALTIME", cutoff_ns,
                             limitations=["single observation instant", "thresholds exploratory", "paper data feed"])
     pkg = information_package(pop, sc)
     lrec = longitudinal_record(pop, [conventional_assessment(pop, pkg["package_digest"])], pkg["package_digest"])
@@ -240,7 +264,10 @@ def run_scan(t, now_ns, minutes=300, batch=50):
     lat = [r["elapsed_ms"] for r in t.responses if r.get("elapsed_ms") is not None]
     timing = {"scan_wall_s": round(time.monotonic() - wall0, 3), "requests": len(lat),
               "latency_ms": {"min": min(lat), "median": sorted(lat)[len(lat) // 2], "max": max(lat)} if lat else None}
-    return {"version": VERSION, "kind": "READ_ONLY_SCAN", "observed_utc": _iso(now_ns), "interval": [_iso(start), _iso(end)],
+    timing.update(acquisition_started_ns=str(now_ns), information_cutoff_ns=str(cutoff_ns),
+                  acquisition_span_s=round((cutoff_ns - now_ns) / NS, 3))
+    return {"version": VERSION, "kind": "READ_ONLY_SCAN", "observed_utc": _iso(cutoff_ns), "interval": [_iso(start), _iso(end)],
+            "clock_skew": clock_skew(t.responses),
             "acquisition": acq, "assets_listed": len(assets), "eligible": len(elig), "scan": sc,
             "population_record": pop, "information_package_digest": pkg["package_digest"], "longitudinal_record": lrec,
             "market_data_timestamps": ts, "timing": timing,
@@ -335,7 +362,8 @@ def main(argv=None):
     t, now_ns, source, probe = build_transport(args)
     d = _out_dir(args.out, args.command, now_ns)
     if args.command == "check":
-        rep = run_check(t, now_ns, probe)
+        rep = run_check(t, now_ns, probe, clock=None if args.offline_fixture else time.time_ns)
+        rep["clock_skew"] = clock_skew(t.responses)
         rep["source"] = source
         sums = write_artifacts(d, {"preflight_report.json": rep})
         print(f"{rep['verdict']}  source={source}  folder={d}")
@@ -354,7 +382,7 @@ def main(argv=None):
             n = {h: sum(1 for m in rec["members"] if m["outcomes"][str(h)]["status"] == "OBSERVED") for h in HORIZONS}
             print("  observed members by horizon (min): " + ", ".join(f"{h}: {k}" for h, k in n.items()))
     else:
-        rep, sc = run_scan(t, now_ns)
+        rep, sc = run_scan(t, now_ns, clock=None if args.offline_fixture else time.time_ns)
         rep["source"] = source
         files = {"scan_report.json": rep}
         if sc is not None:

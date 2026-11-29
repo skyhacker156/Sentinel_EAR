@@ -110,25 +110,25 @@ test_INJ_R5_limit_far_from_mid (test_decision_path.Policy.test_INJ_R5_limit_far_
 test_U28_freshness_boundaries (test_decision_path.Policy.test_U28_freshness_boundaries) ... ok
 test_U33_budget_divisible_and_one_cent_short (test_decision_path.Policy.test_U33_budget_divisible_and_one_cent_short) ... ok
 test_U82_cash_available_below_150 (test_decision_path.Policy.test_U82_cash_available_below_150) ... ok
-test_content_addressed_idempotent_and_collision (test_evidence.Artifacts.test_content_addressed_idempotent_and_collision) ... /home/claude/ear/Sentinel_EAR/harness/tests/test_evidence.py:108: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp1bfkv0xr/artifacts/ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'>
+test_content_addressed_idempotent_and_collision (test_evidence.Artifacts.test_content_addressed_idempotent_and_collision) ... /home/claude/ear/Sentinel_EAR/harness/tests/test_evidence.py:108: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp48quzn_l/artifacts/ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'>
   open(os.path.join(root, "artifacts", h), "wb").write(b"tampered")
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_U114_off_run_unknown_field_and_crlf (test_evidence.Chain.test_U114_off_run_unknown_field_and_crlf) ... /home/claude/ear/Sentinel_EAR/harness/tests/test_evidence.py:91: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpqrl_l43u/chain/events.jsonl'>
+test_U114_off_run_unknown_field_and_crlf (test_evidence.Chain.test_U114_off_run_unknown_field_and_crlf) ... /home/claude/ear/Sentinel_EAR/harness/tests/test_evidence.py:91: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmppb8i19ae/chain/events.jsonl'>
   open(p, "ab").write(b'{"x":1}\r\n')
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_U43_record_removed_reported (test_evidence.Chain.test_U43_record_removed_reported) ... /home/claude/ear/Sentinel_EAR/harness/tests/test_evidence.py:81: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpt972qyvo/chain/events.jsonl'>
+test_U43_record_removed_reported (test_evidence.Chain.test_U43_record_removed_reported) ... /home/claude/ear/Sentinel_EAR/harness/tests/test_evidence.py:81: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpfz8n9f2a/chain/events.jsonl'>
   lines = open(p, "rb").read().split(b"\n")
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/home/claude/ear/Sentinel_EAR/harness/tests/test_evidence.py:82: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpt972qyvo/chain/events.jsonl'>
+/home/claude/ear/Sentinel_EAR/harness/tests/test_evidence.py:82: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpfz8n9f2a/chain/events.jsonl'>
   open(p, "wb").write(b"\n".join(lines[:2] + lines[3:]))
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
-test_U70_one_byte_altered_breaks_chain (test_evidence.Chain.test_U70_one_byte_altered_breaks_chain) ... /home/claude/ear/Sentinel_EAR/harness/tests/test_evidence.py:70: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpay6c_5ug/chain/events.jsonl'>
+test_U70_one_byte_altered_breaks_chain (test_evidence.Chain.test_U70_one_byte_altered_breaks_chain) ... /home/claude/ear/Sentinel_EAR/harness/tests/test_evidence.py:70: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpf6xb13by/chain/events.jsonl'>
   data = bytearray(open(p, "rb").read())
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/home/claude/ear/Sentinel_EAR/harness/tests/test_evidence.py:72: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpay6c_5ug/chain/events.jsonl'>
+/home/claude/ear/Sentinel_EAR/harness/tests/test_evidence.py:72: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpf6xb13by/chain/events.jsonl'>
   open(p, "wb").write(bytes(data))
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
@@ -239,6 +239,6 @@ test_U80_each_Q_check_failing (test_validate.QuoteValidation.test_U80_each_Q_che
 test_U80_missing_or_malformed_fields_and_absent_quote (test_validate.QuoteValidation.test_U80_missing_or_malformed_fields_and_absent_quote) ... ok
 
 ----------------------------------------------------------------------
-Ran 214 tests in 2.024s
+Ran 214 tests in 1.921s
 
 OK
