@@ -5,7 +5,8 @@ exit attempt. Timeout stops NEW ENTRIES only; exposure is never abandoned: exits
 until the position is no longer SELLABLE, and AMBIGUOUS orders are queried by COID. No predictive claim.
 
 I-3 (I2-G06): the milestone disposition is derived from filled quantity per side and the final exposure state:
-NO_ENTRY / ENTRY_UNRESOLVED / ROUND_TRIP_COMPLETED / ROUND_TRIP_INCOMPLETE.
+NO_ENTRY / ENTRY_UNRESOLVED / ROUND_TRIP_COMPLETED (exact flat) / ROUND_TRIP_EXECUTED_RESIDUAL_DUST /
+ROUND_TRIP_INCOMPLETE (I4-G03).
 """
 from fractions import Fraction
 from .lifecycle import propose_entry, propose_exit, GovernanceRefusal, NS
@@ -81,8 +82,10 @@ def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_atte
         disp = "NO_ENTRY"
     elif filled["BUY"] == 0:
         disp = "ENTRY_UNRESOLVED"
-    elif filled["EXIT"] > 0 and end in ("FLAT", "DUST") and not engine.ambiguous:
-        disp = "ROUND_TRIP_COMPLETED"
+    elif filled["EXIT"] > 0 and end == "FLAT" and not engine.ambiguous:
+        disp = "ROUND_TRIP_COMPLETED"                                 # exact flatness (I4-G03)
+    elif filled["EXIT"] > 0 and end == "DUST" and not engine.ambiguous:
+        disp = "ROUND_TRIP_EXECUTED_RESIDUAL_DUST"                    # executed, NOT economically closed
     else:
         disp = "ROUND_TRIP_INCOMPLETE"
     return {"mode": "OPERATIONAL_TEST", "milestone": disp, "entered": entered,

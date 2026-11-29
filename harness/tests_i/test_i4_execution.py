@@ -190,7 +190,9 @@ class ClosureReview(unittest.TestCase):
         self.assertEqual(eng.resolve_ambiguous(c), "FOUND"); self.assertEqual(eng.orders[c]["state"], "SETTLING")
         e2 = Engine(Ledger(F(0)), Journal(eng.journal.path), broker, eng.policy, clk, mkt.bar_t)
         self.assertIn(c, e2.ambiguous)                                     # not silently closed by restart
-        with self.assertRaises(GovernanceRefusal): e2.resume_authority()
+        e2.resume_authority()                                              # recovered only by a POSITIVE venue report
+        self.assertEqual(e2.journal.of_type("AMBIGUOUS_RESOLVED")[-1]["body"]["finding"], "FOUND_ON_RECOVERY")
+        self.assertEqual((e2.ledger.cash, e2.ledger.held_btc), (v.cash, v.btc))
 
     def test_by_coid_instrument_identity(self):
         v = FakeAlpaca(); b, _ = OT.paper_broker(CRED, connection_factory=v.factory)
@@ -199,7 +201,8 @@ class ClosureReview(unittest.TestCase):
         self.assertIsNone(b.get_order_by_coid("SL1I-e")["_http"])
 
 
-class AbsenceNeverReleasesAlone(unittest.TestCase):
+class AbsenceNeverReleases(unittest.TestCase):
+    """I4-G01: absence observations and Founder acknowledgement never release; only a positive venue report does."""
     def setUp(self):
         from helpers import make
         from test_broker_lifecycle import entry
@@ -209,21 +212,29 @@ class AbsenceNeverReleasesAlone(unittest.TestCase):
         for _ in range(3):
             self.eng.resolve_ambiguous(self.c); self.clk.sleep(31)
 
-    def test_evidence_holds_reservation(self):
+    def test_evidence_and_disposition_hold_reservation(self):
         self.assertEqual(self.eng.resolve_ambiguous(self.c), "ABSENCE_EVIDENCED")
+        self.assertEqual(self.eng.record_incident_disposition(self.c, "founder: reviewed absence"), "HELD")
         self.assertNotEqual(self.eng.ledger.reserved_usd, 0); self.assertEqual(self.eng.exposure_state(), "UNRESOLVED")
-        with self.assertRaises(GovernanceRefusal): self.eng.release_absent(self.c, "  ")
+        self.assertIn(self.c, self.eng.ambiguous)
+        rec = self.eng.journal.of_type("INCIDENT_DISPOSITION")[-1]["body"]
+        self.assertEqual((rec["reservation"], rec["evidence_of_nonacceptance"]), ("HELD", "NONE"))
+        self.assertFalse(hasattr(self.eng, "release_absent"))                       # no release path exists
+        with self.assertRaises(GovernanceRefusal): self.eng.record_incident_disposition(self.c, "  ")
 
-    def test_release_reverifies(self):
+    def test_positive_report_is_the_only_resolution(self):
         self.eng.resolve_ambiguous(self.c)
-        self.br.list_all_orders = lambda **k: [{"client_order_id": self.c, "id": "late"}]   # it now appears
-        with self.assertRaises(GovernanceRefusal): self.eng.release_absent(self.c, "founder")
-        self.assertNotEqual(self.eng.ledger.reserved_usd, 0)
+        self.br.hidden.pop(self.c, None)
+        self.br.orders[self.c] = {"id": "late", "client_order_id": self.c, "status": "canceled", "filled_qty": "0",
+                                  "_http": 200}
+        self.br.get_order_by_coid = lambda coid: dict(self.br.orders[coid]) if coid in self.br.orders else {"_http": 404}
+        self.assertEqual(self.eng.resolve_ambiguous(self.c), "FOUND")
+        self.assertEqual(self.eng.ledger.reserved_usd, 0); self.assertEqual(self.eng.exposure_state(), "FLAT")
 
-    def test_release_without_finding_refused(self):
+    def test_disposition_requires_unresolved_order(self):
         from helpers import make
         eng, *_ = make()
-        with self.assertRaises(GovernanceRefusal): eng.release_absent("SL1I-none", "founder")
+        with self.assertRaises(GovernanceRefusal): eng.record_incident_disposition("SL1I-none", "founder")
 
 
 class MarketableLimits(unittest.TestCase):

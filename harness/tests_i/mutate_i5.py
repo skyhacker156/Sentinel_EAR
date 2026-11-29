@@ -1,4 +1,4 @@
-"""Strike I-3 .. I-4 part 2 mutation check on a scratch copy of harness/."""
+"""Strike I-3 .. I-5 mutation check on a scratch copy of harness/."""
 import os, shutil, subprocess, sys, tempfile, datetime
 SRC = sys.argv[1]
 M = [
@@ -12,7 +12,7 @@ M = [
  ("I2-G04 closure on DUST", "sl_pt_001i/lifecycle.py", '(not rec and st == "FLAT")', '(not rec and st in ("FLAT", "DUST"))'),
  ("I2-G04 increment ignored", "sl_pt_001i/ledger.py", 'return "SELLABLE" if floor_to(self.held_btc, Fraction(qty_increment)) >= Fraction(min_order_size)', 'return "SELLABLE" if self.held_btc >= Fraction(min_order_size)'),
  ("I2-G05 duplicate BTC rows aggregated", "sl_pt_001i/broker.py", "    if n > 1:\n", "    if False:\n"),
- ("I2-G06 completed without exit", "sl_pt_001i/operational.py", 'elif filled["EXIT"] > 0 and end', 'elif end'),
+ ("I2-G06 completed without exit", "sl_pt_001i/operational.py", 'elif filled["EXIT"] > 0 and end == "FLAT"', 'elif end == "FLAT"'),
  ("I2-G07 code not required", "sl_pt_001i/broker.py", "and (h, code) in RECOGNISED_REJECTIONS", "and h in (403, 422) or h in (403, 422)"),
  ("C missing token = complete", "sl_pt_001i/acquisition.py", 'status = "INCOMPLETE_TOKEN_MISSING"; break', 'status = "COMPLETE"; break'),
  ("C conflicts ignored", "sl_pt_001i/acquisition.py", '"INVALID" if (off or bad or conf.get(s)) else', '"INVALID" if (off or bad) else'),
@@ -34,7 +34,6 @@ M = [
  ("S5 commit time self-reported", "sl_pt_001i/longitudinal.py", 'spec["assessor"], time.time_ns(),', 'spec["assessor"], int(spec.get("committed_ns", time.time_ns())),'),
  ("S3 rejected members not followed", "sl_pt_001i/preflight.py", 'syms = sorted(m["symbol"] for m in pop["members"] if m["reference_close"] is not None)', 'syms = sorted(m["symbol"] for m in pop["members"] if m["status"] == "RANKED")'),
  ("P2 absence auto-releases", "sl_pt_001i/lifecycle.py", '        return "ABSENCE_EVIDENCED"\n', '        self.ambiguous.pop(coid); self.ledger.release(coid, "x"); return "NOT_FOUND"\n'),
- ("P2 release without re-verify", "sl_pt_001i/lifecycle.py", '        if not ok:\n            self.journal.append("RELEASE_ABSENT_REFUSED"', '        if False:\n            self.journal.append("RELEASE_ABSENT_REFUSED"'),
  ("P2 fill verification skipped", "sl_pt_001i/lifecycle.py", '(fills is None or seen < venue) and', 'False and'),
  ("P2 restart closes FOUND", "sl_pt_001i/lifecycle.py", '(r["type"] == "AMBIGUOUS_RESOLVED" and str(r["body"].get("finding", "")).startswith("NOT_FOUND"))', '(r["type"] == "AMBIGUOUS_RESOLVED")'),
  ("P2 non-marketable limits", "sl_pt_001i/lifecycle.py", 'return ceil_to(quote.ask, inc) if side == "BUY" else floor_to(quote.bid, inc)', 'return floor_to(quote.ask, inc) if side == "BUY" else ceil_to(quote.bid, inc)'),
@@ -45,9 +44,17 @@ M = [
  ("P2 broker read failure swallowed", "sl_pt_001i/lifecycle.py", '        except BrokerReadError as e:\n            return [f"broker read failed: {e}"]', '        except BrokerReadError as e:\n            return []'),
  ("P2 policy digest not required", "sl_pt_001i/mode_a.py", '    if not typed_digest or typed_digest != pp.get("digest"):', '    if False:'),
  ("P2 instrument identity on by-COID", "sl_pt_001i/order_transport.py", ' or r.get("symbol") not in BTC_SYMBOLS:', ':'),
+ ("I4-G01 disposition releases", "sl_pt_001i/lifecycle.py", '        return "HELD"\n', '        self.ambiguous.pop(coid); self.ledger.release(coid, "x"); return "HELD"\n'),
+ ("I4-G02 orphan orders ignored", "sl_pt_001i/lifecycle.py", '            if orphans:\n', '            if False:\n'),
+ ("I4-G02 account binding ignored", "sl_pt_001i/lifecycle.py", 'if bound and bound[0] != tag:', 'if False:'),
+ ("I4-G02 journal per invocation", "sl_pt_001i/mode_a.py", 'd = os.path.join(real, f"sl_pt_001i_state_{tag}")', 'd = os.path.join(real, f"sl_pt_001i_state_{tag}_{id(broker)}")'),
+ ("I4-G02 recovery without positive report", "sl_pt_001i/lifecycle.py", 'if isinstance(o, dict) and o.get("_http") == 200 and o.get("status") in TERMINAL:', 'if isinstance(o, dict) and o.get("_http") in (200, 404) and o.get("status", "canceled") in TERMINAL:'),
+ ("I4-G03 dust permits entry", "sl_pt_001i/ledger.py", 'return self.position_state(min_order_size, qty_increment) == "FLAT"', 'return self.position_state(min_order_size, qty_increment) in ("FLAT", "DUST")'),
+ ("I4-G03 dust reported as completed", "sl_pt_001i/operational.py", 'elif filled["EXIT"] > 0 and end == "FLAT" and not engine.ambiguous:', 'elif filled["EXIT"] > 0 and end in ("FLAT", "DUST") and not engine.ambiguous:'),
+ ("I5 economics single fee leg", "sl_pt_001i/economics.py", 'return ratio * (1 + T / N) / (1 - fee) ** 2 - 1', 'return ratio * (1 + T / N) / (1 - fee) - 1'),
  ("A scan uses incomplete batch", "sl_pt_001i/preflight.py", 'usable = pag == "COMPLETE" and st in', 'usable = st in'),
 ]
-out = [f"# Strike I-3 .. I-4 part 2 mutation check: each defect injected into a scratch copy; the I-3 suite must FAIL",
+out = [f"# Strike I-3 .. I-5 mutation check: each defect injected into a scratch copy; the I-3 suite must FAIL",
        f"# Python {sys.version.split()[0]}, {datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}"]
 bad = 0
 for name, f, a, b in M:

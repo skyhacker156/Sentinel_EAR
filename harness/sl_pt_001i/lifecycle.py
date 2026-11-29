@@ -20,7 +20,7 @@ from sl_pt_001.evidence import jcs_bytes, sha256_hex
 from sl_pt_001.exact import round_limit, floor_to, ceil_to, ceil_cent, to_decimal_string
 from .broker import TransportUncertain, TransportNotSent, TERMINAL, classify_submit, btc_position, BrokerReadError
 from .ledger import LedgerDiscrepancy
-import dataclasses, datetime as _dt
+import dataclasses, hashlib, datetime as _dt
 
 NS = 1_000_000_000
 DAY_NS = 86_400 * NS
@@ -279,8 +279,29 @@ class Engine:
         return f
 
     # ---------------- authority (I1-G05)
+    def _account_tag(self, acct):
+        return hashlib.sha256(str(acct.get("id", "")).encode()).hexdigest()[:16]
+
+    def _recover_unresolved(self):
+        """I4-G02: on a new invocation, every unresolved intent restored from the journal is queried by COID. A
+        POSITIVE terminal venue report is recorded (its cash/position effect arrives through the broker resync);
+        anything else stays AMBIGUOUS and authority is refused (fail-closed). Nothing is released on absence."""
+        for c in sorted(self.ambiguous):
+            o = self.broker.get_order_by_coid(c)
+            if isinstance(o, dict) and o.get("_http") == 200 and o.get("status") in TERMINAL:
+                side = "BUY" if self.ambiguous[c].get("side") == "buy" else "EXIT"
+                self.journal.append("AMBIGUOUS_RESOLVED", {"coid": c, "finding": "FOUND_ON_RECOVERY", "status": o["status"]})
+                self.journal.append("TERMINAL", {"coid": c, "side": side, "status": o["status"], "recovered": "yes",
+                                                 "outcome": "RECOVERED", "filled_qty": S(Fraction(o.get("filled_qty") or "0"))})
+                if side == "EXIT" and Fraction(o.get("filled_qty") or "0") > 0:
+                    self._recovered_exit = True
+                self.ambiguous.pop(c)
+
     def resume_authority(self):
         f = []
+        self._recovered_exit = False
+        if self.ambiguous and not self.ledger.halted:
+            self._recover_unresolved()
         if self.ledger.halted: f.append("ledger halted: " + self.ledger.halted)
         if self.ambiguous: f.append("unresolved AMBIGUOUS orders: " + ",".join(sorted(self.ambiguous)))
         if self.ledger.open_reservations(): f.append("unreleased reservation")
@@ -296,13 +317,32 @@ class Engine:
             f.append(f"broker read failed: {e}"); pos = None
         if not f and (not isinstance(hist, list) or len(hist) >= getattr(self.broker, "LISTING_LIMIT", 500)):
             f.append("order history listing unavailable or truncated (L-3 baseline)")
+        intents_all = {r["body"]["coid"] for r in self.journal.of_type("SEND_INTENT")}
+        if not f:
+            orphans = [o.get("client_order_id") for o in hist if str(o.get("client_order_id", "")).startswith("SL1I-")
+                       and not str(o.get("client_order_id", "")).startswith("SL1I-PREFLIGHT")
+                       and o.get("client_order_id") not in intents_all]
+            if orphans:
+                f.append(f"broker holds {len(orphans)} Sentinel order(s) absent from this journal: state from another "
+                         "or lost journal (I4-G02); use the account-bound journal")
+            bound = [r["body"]["account_tag"] for r in self.journal.of_type("ACCOUNT_BOUND")]
+            tag = self._account_tag(acct)
+            if bound and bound[0] != tag:
+                f.append("journal is bound to a different broker account (I4-G02)")
         if f:
             self.journal.append("AUTHORITY_REFUSED", {"failures": f}); raise GovernanceRefusal(f)
-        intents = {r["body"]["coid"] for r in self.journal.of_type("SEND_INTENT")}
-        self.l3_baseline = sorted(str(o.get("id")) for o in hist if o.get("client_order_id") not in intents)
+        if not self.journal.of_type("ACCOUNT_BOUND"):
+            self.journal.append("ACCOUNT_BOUND", {"account_tag": self._account_tag(acct)})
+        self.l3_baseline = sorted(str(o.get("id")) for o in hist if o.get("client_order_id") not in intents_all)
         prev = self.ledger.resync(acct["cash"], pos, "broker account + BTC/USD position")
         if self._pending_dust_ack is not None and self._pending_dust_ack == self.ledger.held_btc:
             self.ledger.dust_ack = self._pending_dust_ack
+        if self._recovered_exit and self._round_open_cash is not None and \
+                self.ledger.position_state(self.policy.min_order_size, self.policy.qty_increment) != "SELLABLE":
+            pnl = self.ledger.cash - self._round_open_cash                 # broker-authoritative after resync
+            self.realized.append((self.clock(), pnl)); self._round_open_cash = None
+            self.journal.append("ROUND_CLOSED", {"t_ns": str(self.clock()), "pnl": S(pnl), "recovered": "yes",
+                                                 "residual_btc": S(self.ledger.held_btc)})
         self.authority = "ACTIVE"
         self.journal.append("AUTHORITY_ACTIVE", {"ledger_before": [S(prev[0]), S(prev[1])], "broker": [S(acct["cash"]), S(pos)],
                                                  "foreign_positions": self.foreign_positions,
@@ -481,8 +521,8 @@ class Engine:
     def resolve_ambiguous(self, coid):
         """FOUND -> settle. Absence NEVER releases by itself (Strike I-4 §3): when ALL of >= not_found_queries
         CONSECUTIVE 404s spanning >= not_found_span_s, absence from a COMPLETE (untruncated) listing since the intent,
-        and unchanged broker cash/position hold, the result is ABSENCE_EVIDENCED: the order stays AMBIGUOUS and its
-        reservation stays held until the Founder records release_absent(). Otherwise PENDING."""
+        and unchanged broker cash/position hold, the result is ABSENCE_EVIDENCED: recorded, but the order stays
+        AMBIGUOUS and its reservation stays held (I4-G01): only a positive venue report resolves it. Otherwise PENDING."""
         o = self.broker.get_order_by_coid(coid)
         if not isinstance(o, dict):
             o = {"_http": None}
@@ -507,7 +547,7 @@ class Engine:
             return "PENDING"
         self.absence[coid] = {"t_ns": str(now), "queries": len(hits), "listing_rows": detail["listing_rows"]}
         self.journal.append("ABSENCE_EVIDENCED", {"coid": coid, "queries": len(hits), "listing_rows": detail["listing_rows"],
-                                                  "reservation": "HELD", "release": "requires Founder release_absent()"})
+                                                  "reservation": "HELD", "release": "only on positive venue report (FOUND)"})
         return "ABSENCE_EVIDENCED"
 
     def _absence_evidence(self, coid, now):
@@ -524,27 +564,19 @@ class Engine:
         return ok, {"truncated": "yes" if truncated else "no", "listed": "yes" if listed else "no",
                     "state_ok": "yes" if state_ok else "no", "listing_rows": len(rows)}
 
-    def release_absent(self, coid, founder_ack):
-        """Founder-recorded release of an AMBIGUOUS reservation after ABSENCE_EVIDENCED. Re-verifies at the moment of
-        release (fresh 404, complete listing without the COID, unchanged broker state); any doubt keeps it held."""
-        if coid not in self.ambiguous or coid not in self.absence:
-            raise GovernanceRefusal(["no ABSENCE_EVIDENCED finding for this order"])
-        if not founder_ack or not str(founder_ack).strip():
-            raise GovernanceRefusal(["release_absent requires a recorded Founder acknowledgement"])
-        o = self.broker.get_order_by_coid(coid)
-        if isinstance(o, dict) and o.get("_http") == 200:
-            return self.resolve_ambiguous(coid)                             # it exists after all: settle it
-        now = self.clock()
-        ok, detail = self._absence_evidence(coid, now) if isinstance(o, dict) and o.get("_http") == 404 else (False, {})
-        if not ok:
-            self.journal.append("RELEASE_ABSENT_REFUSED", dict(detail, coid=coid, http=str((o or {}).get("_http"))))
-            raise GovernanceRefusal(["absence not re-verified at release; reservation stays held"])
-        self.journal.append("AMBIGUOUS_RESOLVED", {"coid": coid, "finding": "NOT_FOUND_RELEASED_BY_FOUNDER",
-                                                   "founder_ack": str(founder_ack), "evidence": self.absence[coid],
-                                                   "residual": "remote acceptance race not bounded locally"})
-        self.ambiguous.pop(coid); self.absence.pop(coid); self.orders[coid]["state"] = "NOT_FOUND"; self.nf.pop(coid, None)
-        self.ledger.release(coid, "NOT_FOUND_RELEASED_BY_FOUNDER")
-        return "NOT_FOUND"
+    def record_incident_disposition(self, coid, disposition):
+        """I4-G01: a Founder disposition of an unresolved order is RECORDED, never treated as evidence. Absence
+        observations plus human acknowledgement do not establish broker non-acceptance: the reservation stays held,
+        the order stays AMBIGUOUS and exposure stays UNRESOLVED (entries blocked) until the venue POSITIVELY reports
+        the order (resolve_ambiguous -> FOUND -> terminal settlement)."""
+        if coid not in self.ambiguous:
+            raise GovernanceRefusal(["order is not unresolved"])
+        if not disposition or not str(disposition).strip():
+            raise GovernanceRefusal(["a disposition must state something"])
+        self.journal.append("INCIDENT_DISPOSITION", {"coid": coid, "disposition": str(disposition),
+                                                     "absence_evidence": self.absence.get(coid, {}),
+                                                     "reservation": "HELD", "evidence_of_nonacceptance": "NONE"})
+        return "HELD"
 
     # ---------------- settlement (I1-G02)
     def settle(self, coid):
@@ -612,7 +644,18 @@ class Engine:
         rec = self.reconcile()
         st = self.exposure_state()
         pol = self.policy
+        term = [r["body"] for r in self.journal.of_type("TERMINAL")]
+        fb = sum((Fraction(t["filled_qty"]) for t in term if t["side"] == "BUY"), Fraction(0))
+        fe = sum((Fraction(t["filled_qty"]) for t in term if t["side"] == "EXIT"), Fraction(0))
+        econ = {"FLAT": "EXACT_FLAT", "DUST": "RESIDUAL_DUST_NOT_ECONOMICALLY_CLOSED",
+                "SELLABLE": "OPEN_EXPOSURE", "UNRESOLVED": "UNRESOLVED_EXPOSURE"}[st]
         status = {"exposure_state": st, "position_state": self.ledger.position_state(pol.min_order_size, pol.qty_increment),
+                  "positive_entry_fill": "yes" if fb > 0 else "no", "positive_exit_fill": "yes" if fe > 0 else "no",
+                  "filled_entry_btc": S(fb), "filled_exit_btc": S(fe),
+                  "execution_sequence": ("COMPLETED_EXACT_FLAT" if fb > 0 and fe > 0 and st == "FLAT" else
+                                         "COMPLETED_WITH_RESIDUAL_DUST" if fb > 0 and fe > 0 and st == "DUST" else
+                                         "NO_ENTRY" if fb == 0 and st == "FLAT" else "INCOMPLETE"),
+                  "economic_closure": econ, "entries_permitted": "yes" if st == "FLAT" else "no",
                   "operationally_closed": "yes" if (not rec and st == "FLAT") else "no",
                   "dust_btc": S(self.ledger.held_btc) if st == "DUST" else "0",
                   "residual_below_increment": S(self.ledger.residual_below_increment(pol.qty_increment)),

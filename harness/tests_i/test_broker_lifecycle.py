@@ -109,8 +109,8 @@ class G01_NoReleaseOnSingle404(unittest.TestCase):
         clk.sleep(61)
         self.assertEqual(eng.resolve_ambiguous(c), "ABSENCE_EVIDENCED")
         self.assertGreater(eng.ledger.reserved_usd, 0); self.assertIn(c, eng.ambiguous)       # absence alone: held
-        self.assertEqual(eng.release_absent(c, "founder: absence reviewed"), "NOT_FOUND")
-        self.assertEqual(eng.ledger.reserved_usd, 0)
+        self.assertEqual(eng.record_incident_disposition(c, "founder: absence reviewed"), "HELD")   # I4-G01
+        self.assertGreater(eng.ledger.reserved_usd, 0); self.assertEqual(eng.exposure_state(), "UNRESOLVED")
 
     def test_count_requirement_independent_of_span(self):
         eng, br, clk, mkt, _ = make(default="timeout_lost")
@@ -163,9 +163,9 @@ class G03_DustIsNotFlat(unittest.TestCase):
         go(eng, mkt, entry(eng, mkt)); clk.sleep(60); go(eng, mkt, exitp(eng, mkt))
         p = entry(eng, mkt); a = eng.approve(p, p.approval_token)
         kills(self, eng, p, a, mkt.quote, "not flat before entry (DUST)")
-        eng.ledger.acknowledge_dust(eng.ledger.held_btc, "founder DUST_ACK")
-        p2 = entry(eng, mkt); c, _ = go(eng, mkt, p2)
-        self.assertEqual(eng.orders[c]["outcome"], "FULL")
+        eng.acknowledge_dust("founder DUST_ACK")                              # recorded ...
+        p2 = entry(eng, mkt); a2 = eng.approve(p2, p2.approval_token)
+        kills(self, eng, p2, a2, mkt.quote, "not flat before entry (DUST)")    # ... but entries stay blocked (I4-G03)
 
     def test_minimum_entry_is_exitable_after_btc_fee(self):
         pol = Policy()
@@ -234,7 +234,7 @@ class G05_RestartRequiresReconciliation(unittest.TestCase):
         kills(self, eng, p, a, mkt.quote, "SUSPENDED"); self.assertEqual(br.calls, [])
 
     def test_restart_with_unresolved_intent_refuses_authority_until_resolved(self):
-        eng, br, clk, mkt, d = make(default="timeout_accepted")
+        eng, br, clk, mkt, d = make(default="timeout_lost")                  # never positively reported
         go(eng, mkt, entry(eng, mkt))
         path = os.path.join(d, "journal.jsonl")
         eng2 = Engine(Ledger(F(0)), Journal(path), br, eng.policy, clk, mkt.bar_t)

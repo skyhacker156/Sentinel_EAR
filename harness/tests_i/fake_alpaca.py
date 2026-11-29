@@ -4,7 +4,7 @@ Alpaca docs [OBS docs; UNV on paper]; values are synthetic. No socket is ever op
 Behaviour: IOC limit orders fill fully at the limit when marketable at the configured touch, else cancel with 0
 filled. Positions report symbol BTCUSD / asset_class crypto. FILL activities carry order_id (not client_order_id).
 Knobs: fill_lag (first n activity reads omit the newest fill), over_report (order filled_qty doubled),
-submit_fault ('connect' | 'send' | 'garbled' | None), history (pre-existing unrelated orders).
+submit_fault ('connect' | 'send' | 'lost' | 'garbled' | None), history (pre-existing unrelated orders).
 """
 import json
 from fractions import Fraction
@@ -12,7 +12,9 @@ from urllib.parse import urlsplit, parse_qs
 
 
 class FakeAlpaca:
-    def __init__(self, cash="500", bid="90000.10", ask="90010.55", fill_lag=0, over_report=False, submit_fault=None):
+    def __init__(self, cash="500", bid="90000.10", ask="90010.55", fill_lag=0, over_report=False, submit_fault=None,
+                 account_id="fake"):
+        self.account_id = account_id
         self.cash, self.btc = Fraction(cash), Fraction(0)
         self.bid, self.ask = Fraction(bid), Fraction(ask)
         self.orders, self.fills, self.requests = [], [], []
@@ -38,7 +40,7 @@ class FakeAlpaca:
                 rows = [o for o in rows if o["status"] in ("new", "accepted", "partially_filled")]
             return 200, rows[-int(q.get("limit", 50)):]
         if method == "GET" and p == "/v2/account":
-            return 200, {"id": "fake", "account_number": "PAFAKE", "status": "ACTIVE", "crypto_status": "ACTIVE",
+            return 200, {"id": self.account_id, "account_number": "PAFAKE", "status": "ACTIVE", "crypto_status": "ACTIVE",
                          "currency": "USD", "cash": str(self._dec(self.cash)), "equity": str(self._dec(self.cash + self.btc * self.bid)),
                          "multiplier": "1", "trading_blocked": False, "account_blocked": False, "shorting_enabled": False}
         if method == "GET" and p == "/v2/positions":
@@ -101,6 +103,8 @@ class _Conn:
 
     def request(self, method, target, body=None, headers=None):
         self.v.requests.append({"method": method, "target": target, "headers": dict(headers or {}), "body": body})
+        if method == "POST" and self.v.submit_fault == "lost":
+            raise TimeoutError("read timed out")                       # never reached the venue: truly lost
         if method == "POST" and self.v.submit_fault == "send":
             self.v.handle(method, target, body)                        # the venue accepted it ...
             raise TimeoutError("read timed out")                       # ... the client never saw the answer

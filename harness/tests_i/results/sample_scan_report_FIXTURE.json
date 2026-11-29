@@ -428,7 +428,7 @@
     {
       "bytes": 2106,
       "class": "OK",
-      "elapsed_ms": 0.2,
+      "elapsed_ms": 0.1,
       "error": "",
       "headers": {
         "content-length": "2106",
@@ -441,7 +441,7 @@
     {
       "bytes": 226517,
       "class": "OK",
-      "elapsed_ms": 12.9,
+      "elapsed_ms": 5.0,
       "error": "",
       "headers": {
         "content-length": "226517",
@@ -454,7 +454,7 @@
     {
       "bytes": 226088,
       "class": "OK",
-      "elapsed_ms": 13.0,
+      "elapsed_ms": 4.9,
       "error": "",
       "headers": {
         "content-length": "226088",
@@ -467,7 +467,7 @@
     {
       "bytes": 1036,
       "class": "OK",
-      "elapsed_ms": 0.2,
+      "elapsed_ms": 0.1,
       "error": "",
       "headers": {
         "content-length": "1036",
@@ -1036,12 +1036,12 @@
   "source": "OFFLINE_FIXTURE",
   "timing": {
     "latency_ms": {
-      "max": 13.0,
-      "median": 12.9,
-      "min": 0.2
+      "max": 5.0,
+      "median": 4.9,
+      "min": 0.1
     },
     "requests": 4,
-    "scan_wall_s": 0.06
+    "scan_wall_s": 0.023
   },
   "version": "sl_pt_001i-preflight-1"
 }

@@ -47,7 +47,7 @@ class I2G01_AmbiguousResolution(unittest.TestCase):
         self.assertTrue(q and q[-1]["truncated"] == "yes")
         br.padding_orders = []
         self.assertEqual(eng.resolve_ambiguous(c), "ABSENCE_EVIDENCED"); self.assertNotEqual(eng.ledger.reserved_usd, 0)
-        self.assertEqual(eng.release_absent(c, "founder ack"), "NOT_FOUND"); self.assertEqual(eng.ledger.reserved_usd, 0)
+        eng.record_incident_disposition(c, "founder ack"); self.assertNotEqual(eng.ledger.reserved_usd, 0)
 
 
 # ---------------------------------------------------------------- I2-G02 durable state across restart
@@ -64,7 +64,7 @@ class I2G02_DurableState(unittest.TestCase):
         self.assertEqual((len(e3.entries), e3.session_entries), (1, 0))
 
     def test_unresolved_intent_restores_as_ambiguous_and_blocks_authority(self):
-        eng, br, clk, mkt, _ = make(default="timeout_accepted")
+        eng, br, clk, mkt, _ = make(default="timeout_lost")
         c, _ = go(eng, mkt, entry(eng, mkt))
         e2 = restart(eng, resume=False)
         self.assertIn(c, e2.ambiguous)
@@ -93,8 +93,8 @@ class I2G02_DurableState(unittest.TestCase):
         go(eng, mkt, entry(eng, mkt)); clk.sleep(60); go(eng, mkt, exitp(eng, mkt))
         self.assertEqual(eng.exposure_state(), "DUST")
         eng.acknowledge_dust("founder DUST_ACK"); e2 = restart(eng)
-        self.assertEqual(e2.ledger.dust_ack, e2.ledger.held_btc)
-        self.assertTrue(e2.ledger.entry_permitted_position(e2.policy.min_order_size, e2.policy.qty_increment))
+        self.assertEqual(e2.ledger.dust_ack, e2.ledger.held_btc)                         # the record survives
+        self.assertFalse(e2.ledger.entry_permitted_position(e2.policy.min_order_size, e2.policy.qty_increment))
 
 
 # ---------------------------------------------------------------- I2-G03 authorization identity
@@ -204,7 +204,9 @@ class I2G06_Milestone(unittest.TestCase):
     def test_dust_after_exit_counts_as_completed(self):
         eng, br, clk, mkt, _ = make(fee_rate=F("0.0025"), fee_in_btc=True)
         r = run_mode_a(eng, mkt, self.approve)
-        self.assertEqual((r["milestone"], r["closure"]["exposure_state"]), ("ROUND_TRIP_COMPLETED", "DUST"))
+        self.assertEqual((r["milestone"], r["closure"]["exposure_state"]), ("ROUND_TRIP_EXECUTED_RESIDUAL_DUST", "DUST"))
+        self.assertEqual((r["closure"]["execution_sequence"], r["closure"]["economic_closure"], r["closure"]["entries_permitted"]),
+                         ("COMPLETED_WITH_RESIDUAL_DUST", "RESIDUAL_DUST_NOT_ECONOMICALLY_CLOSED", "no"))
 
     def test_partial_entry_left_as_dust_is_incomplete(self):
         eng, br, clk, mkt, _ = make(default=("partial", "0.4"))                   # 0.00008 BTC: below the minimum

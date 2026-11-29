@@ -69,11 +69,27 @@ def readonly_broker(ro):
     return AlpacaPaperBroker(AlpacaPaperClient(transport=_readonly_client_transport(ro)))
 
 
-def build_engine(pol, broker, market, journal_dir):
-    j = Journal(os.path.join(journal_dir, "journal.jsonl"))
+def state_dir_for(state_root, broker):
+    """I4-G02: ONE durable journal per broker account, reused by every invocation (smoke and run alike), so a new
+    terminal cannot reset risk counters, lose unresolved orders or bypass reservations. Outside the repository."""
+    real = os.path.realpath(state_root)
+    nr, root = os.path.normcase(real), os.path.normcase(PRE.REPO_ROOT)
+    if nr == root or nr.startswith(root + os.sep):
+        raise SystemExit("refused: the state folder must be OUTSIDE the repository")
+    acct = broker.get_account()
+    tag = PRE.hashlib.sha256(str(acct.get("id", "")).encode()).hexdigest()[:16]
+    d = os.path.join(real, f"sl_pt_001i_state_{tag}")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def build_engine(pol, broker, market, state_root, new_session=False):
+    d = state_dir_for(state_root, broker)
+    j = Journal(os.path.join(d, "journal.jsonl"))                     # restores everything this account has done
     eng = Engine(Ledger(Fraction(0)), j, broker, pol, market.clock, market.bar_t)
-    eng.resume_authority()
-    eng.open_session(None)
+    eng.resume_authority()                                             # recovers or refuses (fail-closed)
+    if new_session or not j.of_type("SESSION_OPEN"):
+        eng.open_session(None)                                         # a new session is an explicit, journaled act
     return eng
 
 
@@ -98,11 +114,14 @@ def main(argv=None):
     ap.add_argument("command", choices=("smoke", "run"))
     ap.add_argument("--preflight-report", required=True)
     ap.add_argument("--adopt-policy-digest", required=True, help="type the digest you adopt (Founder decision D2)")
-    ap.add_argument("--journal-dir", required=True, help="parent folder OUTSIDE the repository")
+    ap.add_argument("--journal-dir", required=True,
+                    help="parent folder OUTSIDE the repository: holds the account-bound state journal (reused) and a "
+                         "new artifact folder per invocation")
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--live", action="store_true", help="real data and paper account")
     g.add_argument("--offline-fixture", metavar="FIXTURE.json", help="smoke only: fixture data and stub reads")
     ap.add_argument("--paper-orders-authorized", action="store_true", help="run only: Founder decision D13")
+    ap.add_argument("--new-session", action="store_true", help="journal a new session (daily caps still apply)")
     args = ap.parse_args(argv)
     pol, rep = load_policy(args.preflight_report, args.adopt_policy_digest, allow_fixture=bool(args.offline_fixture))
     if args.command == "run" and not (args.live and args.paper_orders_authorized):
@@ -129,7 +148,7 @@ def main(argv=None):
             from .order_transport import paper_broker                   # the ONLY order-capable construction
             broker, _ = paper_broker(cred)
     try:
-        eng = build_engine(pol, broker, market, d)
+        eng = build_engine(pol, broker, market, args.journal_dir, new_session=args.new_session)
     except GovernanceRefusal as e:
         raise SystemExit("refused: order authority not granted: " + "; ".join(e.failures)) from None
     eng.venue_label = ("OFFLINE FIXTURE (stub reads, no orders)" if args.offline_fixture else
@@ -145,7 +164,11 @@ def main(argv=None):
         res["journal_types"] = [r["type"] for r in eng.journal.records]; res["journal_verified"] = eng.journal.verify()
     with open(args.preflight_report, "rb") as f:
         res.update(policy_digest=pol.digest(), preflight_report_sha256=PRE.hashlib.sha256(f.read()).hexdigest())
-    sums = PRE.write_artifacts(d, {f"{args.command}_result.json": res, f"{args.command}_terminal.txt": "\n".join(lines) + "\n"})
+    with open(eng.journal.path, encoding="utf-8") as f:
+        snapshot = f.read()                                            # the account journal as of this invocation's end
+    res["state_journal"] = os.path.basename(os.path.dirname(eng.journal.path))
+    sums = PRE.write_artifacts(d, {f"{args.command}_result.json": res, f"{args.command}_terminal.txt": "\n".join(lines) + "\n",
+                                   "journal_snapshot.jsonl": snapshot})
     print(f"{res.get('milestone', 'SMOKE_DECLINED')}  folder={d}")
     for s in sums:
         print("  " + s)

@@ -1,0 +1,82 @@
+{
+  "actual_limits": "actual paper account (pre-flight): cash 500, proposed R7 25 (PROPOSED until D2 adoption)",
+  "caveats": [
+    "required move = favourable change of the bid from the scan bid; spread assumed unchanged",
+    "volatility is not expected favourable movement",
+    "a qualified candidate does not establish positive expectancy",
+    "minimum order size and increments ignored for hypothetical sizes",
+    "research reference capital ($3,000) is not the paper account balance or the adopted limits"
+  ],
+  "fee_per_leg": "1/400",
+  "kind": "ECONOMIC_LENS",
+  "rows": [
+    {
+      "cost_bps_roundtrip_scan": 52.000007,
+      "rank": 1,
+      "required_bid_move_bps": {
+        "actual_paper_R7_25": {
+          "0": 52.2,
+          "1": 454.3,
+          "2": 856.4,
+          "3": 1258.5
+        },
+        "research_draft_R7_cap_150": {
+          "0": 52.2,
+          "1": 119.2,
+          "2": 186.2,
+          "3": 253.2
+        },
+        "research_reference_3000": {
+          "0": 52.2,
+          "1": 55.5,
+          "2": 58.9,
+          "3": 62.3
+        }
+      },
+      "rv30_bps_for_scale_only": 90.187162,
+      "spread_bps": 2.000007,
+      "status": "RANKED",
+      "symbol": "AVAX/USD"
+    },
+    {
+      "cost_bps_roundtrip_scan": 51.999965,
+      "rank": 2,
+      "required_bid_move_bps": {
+        "actual_paper_R7_25": {
+          "0": 52.2,
+          "1": 454.3,
+          "2": 856.4,
+          "3": 1258.5
+        },
+        "research_draft_R7_cap_150": {
+          "0": 52.2,
+          "1": 119.2,
+          "2": 186.2,
+          "3": 253.2
+        },
+        "research_reference_3000": {
+          "0": 52.2,
+          "1": 55.5,
+          "2": 58.9,
+          "3": 62.3
+        }
+      },
+      "rv30_bps_for_scale_only": 80.58449,
+      "spread_bps": 1.999965,
+      "status": "RANKED",
+      "symbol": "SOL/USD"
+    }
+  ],
+  "selection": "shortlist",
+  "sizes_usd": {
+    "actual_paper_R7_25": "25",
+    "research_draft_R7_cap_150": "150",
+    "research_reference_3000": "3000"
+  },
+  "targets_usd": [
+    0,
+    1,
+    2,
+    3
+  ]
+}

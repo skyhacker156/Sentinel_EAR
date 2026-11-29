@@ -63,8 +63,9 @@ class Ledger:
         return self.held_btc - floor_to(self.held_btc, Fraction(qty_increment))
 
     def entry_permitted_position(self, min_order_size, qty_increment):
-        st = self.position_state(min_order_size, qty_increment)
-        return st == "FLAT" or (st == "DUST" and self.dust_ack == self.held_btc)
+        # I4-G03 (and D8, conservative default): new entries only from EXACT flatness. Acknowledged dust is
+        # recorded (DUST_ACK) but does not permit an entry.
+        return self.position_state(min_order_size, qty_increment) == "FLAT"
 
     # ---- internals
     def _guard(self):
