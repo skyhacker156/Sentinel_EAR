@@ -1,0 +1,33 @@
+# Codex EAR-0023 runners (8fad951) applied by Claude (author run, not independent), 2026-12-02T02:34:05Z, Python Python 3.13.18
+# V-blocks of codex_reproduce_baseline.py executed one at a time; HOLDS = the counterexample's assertions all held
+== pin 9b2b5a4
+V1: HOLDS (counterexample reproduced)
+V2: HOLDS (counterexample reproduced)
+V3: HOLDS (counterexample reproduced)
+V4: HOLDS (counterexample reproduced)
+V5: HOLDS (counterexample reproduced)
+V6: HOLDS (counterexample reproduced)
+V7: HOLDS (counterexample reproduced)
+V8: HOLDS (counterexample reproduced)
+-- codex_reproduce_ear0022.py (stops at first failed assertion)
+N1: normal ACK anchor refuses substituted account on restart
+N2: positive same-invocation recovery creates no anchor; another account resumes as GENESIS
+N3: two different state roots on the same account both acquire GENESIS locks
+N4: window-filter mutant changes invalid evidence count from 1 to 2; still refuses
+-- N3 isolated (N2 block removed)
+N3: two different state roots on the same account both acquire GENESIS locks
+== pin 5b36b84
+V1: ELIMINATED (AssertionError: [])
+V2: ELIMINATED (SystemExit: refused: pre-flight report lacks the operator account attestation (CX-02); pre-flight report older than 24 h o)
+V3: ELIMINATED (AssertionError: )
+V4: ELIMINATED (AssertionError: )
+V5: ELIMINATED (AssertionError: )
+V6: HOLDS (counterexample reproduced)
+V7: HOLDS (counterexample reproduced)
+V8: ELIMINATED (GovernanceRefusal: proposal was declined: a decline is terminal)
+-- codex_reproduce_ear0022.py (stops at first failed assertion)
+N1: normal ACK anchor refuses substituted account on restart
+  File "/home/claude/cx/n.py", line 41, in main
+AssertionError
+-- N3 isolated (N2 block removed)
+sl_pt_001i.lifecycle.GovernanceRefusal: operator account attestation required (CX-02)

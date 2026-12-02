@@ -1,0 +1,179 @@
+{
+  "dispatch": "EAR-0024",
+  "participant": "Claude",
+  "role": "Implementation Lead (author of the EAR-0024 corrections; not an independent verifier of them)",
+  "timestamp_utc": "2026-12-02T02:27:08Z",
+  "activation": "NONE",
+  "baseline_commit": "9b2b5a4fbb2d027546968d3436a61bb2b8b5fe65",
+  "reviewed_implementation_commit": "5b36b845f95f4130dc9e0bcea7f4fa007982326d",
+  "implementation_tree": "adaf53992bbe8339be6e1b3056a007c983f3bd59",
+  "codex_evidence_read": "8fad951904959d7458b53e9de8e7109d6c54f4bb",
+  "branch": "claude/ear-0024-closure (implementation pin pushed first; evidence and documents in the following commit)",
+  "evidence_classification_note": "All results are author runs (OBSERVED/COMPUTED). None is independent verification.",
+  "tests": [
+    {
+      "command": "py -3.12 -B -I -m unittest discover -s tests_i (cwd harness)",
+      "python": [
+        "3.12.3",
+        "3.13.18"
+      ],
+      "result": "328/328 OK",
+      "class": "OBSERVED"
+    },
+    {
+      "command": "py -3.12 -B -I -m unittest discover -s tests (cwd harness; frozen)",
+      "python": [
+        "3.12.3",
+        "3.13.18"
+      ],
+      "result": "214/214 OK",
+      "class": "OBSERVED"
+    },
+    {
+      "command": "py -3.12 -B tests_i/mutate_i5.py <harness>",
+      "python": [
+        "3.12.3",
+        "3.13.18"
+      ],
+      "result": "150/151 detected on both, clean control 328 OK. The former I-9 miss (I8R window filter) is now detected. Single miss: 'EAR-0024 CX-05 off-grid minimum not sized', classified EQUIVALENT with proof (dead loop: q = ceil(base/keep) gives q*keep >= base = ceil_to(min, inc), so floor_to(q*keep, inc) >= base >= min in exact arithmetic); Codex invited to refute; removing the dead loop is a P2 cleanup deferred so the verified pin does not move",
+      "class": "OBSERVED"
+    },
+    {
+      "command": "Codex codex_reproduce_baseline.py V1-V8 (blocks run separately) and codex_reproduce_ear0022.py (N3 isolated) against 9b2b5a4 and 5b36b84",
+      "result": "9b2b5a4: V1-V8 and N1-N4 reproduce. 5b36b84: V1, V2, V3, V4, V5, V8, N2, N3 eliminated; V6 (R20 calculation) and V7 (D15 isolation) unchanged by design; N1 still refuses; N4 mutant now detected by a falsifier",
+      "class": "OBSERVED"
+    }
+  ],
+  "findings": [
+    {
+      "id": "CX-01",
+      "severity": "P0",
+      "status": "CORRECTED (author); independent verification pending",
+      "falsifiers": "test_ear0024_closure.CX01_SendGate (4)"
+    },
+    {
+      "id": "CX-02",
+      "severity": "P0",
+      "status": "CORRECTED (author) without account-derived persistence; residual disclosed; Optional Amendment A offered",
+      "falsifiers": "test_ear0024_closure.CX02_AccountContinuity (7)"
+    },
+    {
+      "id": "CX-03",
+      "severity": "P0",
+      "status": "CORRECTED (author)",
+      "falsifiers": "test_ear0024_closure.CX03_Reconciliation (2)"
+    },
+    {
+      "id": "CX-04",
+      "severity": "P1",
+      "status": "CORRECTED (author)",
+      "falsifiers": "test_ear0024_closure.CX04_Approval (3)"
+    },
+    {
+      "id": "CX-05",
+      "severity": "P1",
+      "status": "CORRECTED (author)",
+      "falsifiers": "test_ear0024_closure.CX05_FillEvidenceAndSize (3)"
+    },
+    {
+      "id": "CX-06",
+      "severity": "P1 / Founder decision",
+      "status": "PRESENTED: (a) 3% of equity, $90 at $3,000; (b) min($15, 3%) via R20_OPTION_B_min15.patch (not applied). Realised-loss/fee evidence for later entries remains open (not binding on the first round trip)."
+    },
+    {
+      "id": "CX-07",
+      "severity": "P2",
+      "status": "Author's equivalence claim WITHDRAWN (Codex correct); falsifier added; no production change",
+      "falsifiers": "test_ear0024_closure.CX07_DescriptiveEvidence"
+    },
+    {
+      "id": "NEG-CTRL",
+      "severity": "evidence",
+      "status": "8-row deterministic refusal matrix on the fake HTTP venue: zero order requests, journaled refusal",
+      "falsifiers": "test_ear0024_closure.NegativeControlMatrix"
+    },
+    {
+      "id": "GEMINI-EAR-0023-G",
+      "severity": "provenance",
+      "status": "NOT PRESERVED: text not supplied to Claude; not reconstructed"
+    },
+    {
+      "id": "CX02-RESIDUAL",
+      "severity": "P2 (author view)",
+      "status": "At GENESIS, identity rests on operator attestation at each step plus balance equality; Amendment A (HMAC binding) would close it",
+      "class": "INFERRED"
+    },
+    {
+      "id": "BACKLOG",
+      "severity": "P2",
+      "status": "D15 report scoping; R17 no session end; transport path-prefix tightening; I9-G06/G07; F09"
+    },
+    {
+      "id": "MUT-EQ-1",
+      "severity": "P2",
+      "status": "Equivalent mutant (author proof in mutation entry); open to Codex challenge given the CX-07 precedent"
+    }
+  ],
+  "gates": {
+    "F01": {
+      "disposition": "CONDITIONAL",
+      "why": "corrected (CX-02) and author-tested; PASS requires Codex closure"
+    },
+    "F03": {
+      "disposition": "CONDITIONAL",
+      "why": "Founder option A; Codex recorded a bounded source PASS at 9b2b5a4; re-verification at 5b36b84 pending"
+    },
+    "D11": {
+      "disposition": "HOLD",
+      "why": "needs Codex closure, the R20 decision and a separate release"
+    },
+    "D2": {
+      "disposition": "HOLD",
+      "why": "needs D11 PASS, the R20 decision, Codex digest recompute and explicit adoption"
+    },
+    "D15": {
+      "disposition": "HOLD",
+      "why": "needs D2 and separate authorization"
+    },
+    "D13": {
+      "disposition": "HOLD",
+      "why": "separate written authorization after D15"
+    }
+  },
+  "remaining_blockers": [
+    "Codex independent closure of CX-01..CX-05 at 5b36b84",
+    "R20 decision",
+    "Amendment A decision (optional)",
+    "D11",
+    "D2",
+    "D15",
+    "D13"
+  ],
+  "founder_decisions_required": [
+    "R20 option (a) or (b)",
+    "Optional Amendment A (HMAC account binding)",
+    "Tier 2 export of policy fields at D11 (yes/no)",
+    "D2 adoption",
+    "D15 authorization",
+    "D13 authorization"
+  ],
+  "policy_amendment_required": "None for the implemented CX-02 mechanism. Optional Amendment A is required only if the Founder prefers Codex's HMAC binding.",
+  "next_executable_action": "Codex: closure verification of 5b36b84. Founder: stages A and B of FOUNDER_COMMANDS.md (offline), then the R20 decision.",
+  "artifact_references": {
+    "return": "experiments/sl-pt-001/state_collector/EAR-0024/CLAUDE_RETURN.md",
+    "founder_commands": "experiments/sl-pt-001/state_collector/EAR-0024/FOUNDER_COMMANDS.md",
+    "r20_option_b_patch": "experiments/sl-pt-001/state_collector/EAR-0024/R20_OPTION_B_min15.patch",
+    "falsifiers": "harness/tests_i/test_ear0024_closure.py",
+    "mutation_transcripts": [
+      "harness/tests_i/results/mutation_EAR0024_py3.12.txt",
+      "harness/tests_i/results/mutation_EAR0024_py3.13.txt"
+    ],
+    "test_transcripts": [
+      "harness/tests_i/results/sandbox_EAR0024_py3.12.txt",
+      "harness/tests_i/results/sandbox_EAR0024_py3.13.txt",
+      "harness/tests_i/results/sandbox_EAR0024_frozen214_py3.12.txt",
+      "harness/tests_i/results/sandbox_EAR0024_frozen214_py3.13.txt"
+    ],
+    "codex_counterexample_reruns": "experiments/sl-pt-001/state_collector/EAR-0024/CODEX_COUNTEREXAMPLE_RERUN_BY_CLAUDE.txt"
+  }
+}

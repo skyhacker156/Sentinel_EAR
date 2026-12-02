@@ -1,0 +1,43 @@
+diff --git a/harness/sl_pt_001i/lifecycle.py b/harness/sl_pt_001i/lifecycle.py
+index 38b76a4..36b9721 100644
+--- a/harness/sl_pt_001i/lifecycle.py
++++ b/harness/sl_pt_001i/lifecycle.py
+@@ -66,7 +66,7 @@ def freeze_policy_from_account(account_cash, account_equity, asset, research_cap
+     """Strike I-3 §5 [PROP]: research reference capital stays $3,000 for research; EXECUTION limits are derived from
+     the VERIFIED paper account and frozen before any order:
+       R7 = min($150, 5% of equity); R8 = min($300, 10% of equity); R12 gate = 90% of equity at freeze;
+-      R20 daily stop = 3% of equity; increments and minimum from the verified asset metadata."""
++      R20 daily stop = min($15, 3% of equity) (EAR-0024 R20 option B, Founder-adopted); increments and minimum from the verified asset metadata."""
+     eq = Fraction(account_equity)
+     if eq <= 0 or Fraction(account_cash) < 0:
+         raise ValueError("verified account equity must be positive")
+@@ -75,7 +75,7 @@ def freeze_policy_from_account(account_cash, account_equity, asset, research_cap
+             raise ValueError(f"asset {k} must be positive")
+     kw = dict(reference_capital=Fraction(research_capital), max_buy_reservation=min(Fraction(150), eq * Fraction(5, 100)),
+               max_btc_notional=min(Fraction(300), eq * Fraction(10, 100)), equity_buy_gate=eq * Fraction(9, 10),
+-              daily_loss_stop=eq * Fraction(3, 100), min_order_size=Fraction(asset["min_order_size"]),
++              daily_loss_stop=min(Fraction(15), eq * Fraction(3, 100)), min_order_size=Fraction(asset["min_order_size"]),
+               qty_increment=Fraction(asset["min_trade_increment"]), price_increment=Fraction(asset["price_increment"]),
+               frozen_from=f"verified account equity {S(eq)} and asset metadata")
+     kw.update(overrides)
+diff --git a/harness/tests_i/test_ear0024_r20_option_b.py b/harness/tests_i/test_ear0024_r20_option_b.py
+new file mode 100644
+index 0000000..2611b4e
+--- /dev/null
++++ b/harness/tests_i/test_ear0024_r20_option_b.py
+@@ -0,0 +1,15 @@
++"""R20 option B (Founder decision required before this patch applies): daily loss stop = min($15, 3% of equity)."""
++import unittest
++from fractions import Fraction as F
++from test_i4_execution import ASSET
++from sl_pt_001i.lifecycle import freeze_policy_from_account
++
++
++class R20OptionB(unittest.TestCase):
++    def test_ceiling(self):
++        for eq, want in (("500", "15"), ("3000", "15"), ("400", "12"), ("100", "3")):
++            self.assertEqual(freeze_policy_from_account(eq, eq, ASSET).daily_loss_stop, F(want), eq)
++
++
++if __name__ == "__main__":
++    unittest.main()

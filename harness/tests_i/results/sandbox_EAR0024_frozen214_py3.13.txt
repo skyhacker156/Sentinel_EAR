@@ -1,0 +1,29 @@
+............................................................................................................../home/claude/sentinel_ear/harness/tests/test_evidence.py:108: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpl3ctzv3n/artifacts/ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'>
+  open(os.path.join(root, "artifacts", h), "wb").write(b"tampered")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/claude/sentinel_ear/harness/tests/test_evidence.py:91: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpj0s6jprg/chain/events.jsonl'>
+  open(p, "ab").write(b'{"x":1}\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/claude/sentinel_ear/harness/tests/test_evidence.py:81: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpeu750wax/chain/events.jsonl'>
+  lines = open(p, "rb").read().split(b"\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/claude/sentinel_ear/harness/tests/test_evidence.py:82: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpeu750wax/chain/events.jsonl'>
+  open(p, "wb").write(b"\n".join(lines[:2] + lines[3:]))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/claude/sentinel_ear/harness/tests/test_evidence.py:70: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmp1mw7sgoh/chain/events.jsonl'>
+  data = bytearray(open(p, "rb").read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/claude/sentinel_ear/harness/tests/test_evidence.py:72: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp1mw7sgoh/chain/events.jsonl'>
+  open(p, "wb").write(bytes(data))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.....................................................................................................
+----------------------------------------------------------------------
+Ran 214 tests in 1.973s
+
+OK
+
+[U10] cross-process digest: a7a178f2cea94a004852798f2e5c03fe7cf410f1c1adf005d1eb6a1d1701e19a
+
+[U53] property seed recorded: 20261126
+
+[X8] BOUNDARY_VIOLATION_ATTEMPT (retained test output, E-1): trading-host requests refused before I/O
