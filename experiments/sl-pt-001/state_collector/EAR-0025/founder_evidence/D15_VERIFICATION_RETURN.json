@@ -1,0 +1,162 @@
+{
+ "adopted_digest": "e4f5a774b47e8de1444f208f8f3daddcf01094a283c8505097f86946cc1b602b",
+ "artifact_sha256": {
+  "journal_snapshot.jsonl": "03587b71227469f24148c25111a4638c3a243e83b19f7d7ebaa703c129c873d8",
+  "smoke_result.json": "8a6dce2cfa4479e26784db6ef23f57c19cb505d99e89dff92de29937f27b21ba",
+  "smoke_terminal.txt": "d17ab3fef5c6eceb2cc4d56f67b3c4684663c91636ee3605f705cf75aa0a8d53"
+ },
+ "checks": [
+  {
+   "check": "no network module loaded by this verifier",
+   "detail": "none",
+   "result": "PASS"
+  },
+  {
+   "check": "exactly one preserved D15 smoke folder",
+   "detail": "1 found",
+   "result": "PASS"
+  },
+  {
+   "check": "no D13 run folder yet",
+   "detail": "0 found",
+   "result": "PASS"
+  },
+  {
+   "check": "smoke manifest lists exactly the three artifacts",
+   "detail": "journal_snapshot.jsonl,smoke_result.json,smoke_terminal.txt",
+   "result": "PASS"
+  },
+  {
+   "check": "recomputed sha256 equals manifest: journal_snapshot.jsonl",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "recomputed sha256 equals manifest: smoke_result.json",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "recomputed sha256 equals manifest: smoke_terminal.txt",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "journal snapshot hash chain recomputed",
+   "detail": "8 records",
+   "result": "PASS"
+  },
+  {
+   "check": "exactly one PROPOSAL and one DECLINED",
+   "detail": "1/1",
+   "result": "PASS"
+  },
+  {
+   "check": "proposal side BUY, mode OPERATIONAL_TEST, policy digest adopted",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "proposal id is the canonical hash of the journaled proposal body",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "DECLINED proposal id == PROPOSAL id == smoke_result proposal id",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "terminal shows the same proposal id and its approval token",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "decline recorded after the proposal",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "D11 report bytes == D11 manifest == smoke_result.preflight_report_sha256",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "D11 report proposes the adopted digest",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "zero SEND_INTENT records",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "no order, authorization, halt or refusal record of any kind",
+   "detail": "none",
+   "result": "PASS"
+  },
+  {
+   "check": "smoke_result: SMOKE_TEST, declined, orders_sent 0, journal verified",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "smoke_result policy digest == adopted digest",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "smoke_result journal_types == recomputed snapshot types",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "account binding check outcome PASS",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "closure: operationally closed, FLAT, no reconciliation failure",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "operational-test banner on screen",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "live account journal begins with the D15 snapshot (continuity)",
+   "detail": "records appended since D15: 0",
+   "result": "PASS"
+  },
+  {
+   "check": "no record appended to the account journal since D15",
+   "detail": "0",
+   "result": "PASS"
+  }
+ ],
+ "excluded": "proposal/authorization ids, D11 report hash, balances, raw journal and terminal text, account data, binding key/registry/lock",
+ "implementation": "1f157ece60dc231979ee00f596b97c7dc17f2cc7",
+ "journal_records": 8,
+ "journal_types": [
+  "ENGINE_START",
+  "ACCOUNT_BINDING_CHECK",
+  "CONTINUITY",
+  "SESSION_OPEN",
+  "PROPOSAL",
+  "DECLINED",
+  "RECONCILE",
+  "CLOSURE"
+ ],
+ "kind": "SL-PT-001 OFC-006B D15 EVIDENCE VERIFICATION (sanitized; outcomes only)",
+ "offline": true,
+ "proposal_limit_usd": "60039.73",
+ "proposal_q_btc": "0.000016803",
+ "records_appended_since_d15": 0,
+ "smoke_folder": "mode_a_smoke_2026-12-02T042615Z_733179",
+ "typed_token_matched": false,
+ "verdict": "D15 EVIDENCE VERIFIED",
+ "verifier": "ofc006b_d15_verify.py"
+}
