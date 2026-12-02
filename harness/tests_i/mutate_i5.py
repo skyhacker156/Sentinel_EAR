@@ -128,19 +128,17 @@ M = [
  ("EAR-0022 any source accepted", "sl_pt_001i/mode_a.py", "    if source not in STATE_SOURCES:\n        raise ValueError(source)\n", ""),
  ("EAR-0022 signal statement altered", "sl_pt_001i/terminal.py", '"SIGNAL: NONE \\u2014 OPERATIONAL TEST"', '"SIGNAL: NONE - OPERATIONAL TEST"'),
  ("EAR-0022 account id hash persisted", "sl_pt_001i/lifecycle.py", '"anchors_verified": len(anchors)})', '"anchors_verified": len(anchors), "tag": hashlib.sha256(str(acct.get("id", "")).encode()).hexdigest()[:16]})'),
- ("EAR-0024 CX-01 transport gate skipped", "sl_pt_001i/order_transport.py", "            if send_gate is not None:                                  # EAR-0024", "            if False:                                  # EAR-0024"),
+ ("EAR-0024 CX-01 socketless gate skipped", "sl_pt_001i/order_transport.py", '                    if why:\n                        raise TransportNotSent("send gate: "', '                    if False:\n                        raise TransportNotSent("send gate: "'),
  ("EAR-0024 CX-01 expiry not checked at send", "sl_pt_001i/lifecycle.py", 'if now3 > a.deadline_ns: g.append("authorization expired at send")', 'pass'),
  ("EAR-0024 CX-01 quote age not checked at send", "sl_pt_001i/lifecycle.py", 'if now3 - quote.t_ns > self.policy.freshness_s * NS: g.append("quote stale at send")', 'pass'),
  ("EAR-0024 CX-01 clock regression ignored", "sl_pt_001i/lifecycle.py", 'if now3 < t_intent: g.append', 'if False: g.append'),
  ("EAR-0024 CX-01 gate not passed by engine", "sl_pt_001i/lifecycle.py", "resp = self.broker.submit_order(body, send_gate=send_gate)", "resp = self.broker.submit_order(body)"),
  ("EAR-0024 CX-02 identity mismatch accepted", "sl_pt_001i/lifecycle.py", '        return ["broker account does not match the operator-attested account (CX-02)"]', '        return []'),
  ("EAR-0024 CX-02 missing identity accepted", "sl_pt_001i/lifecycle.py", '        return ["account identity unavailable from the broker (CX-02)"]', '        return []'),
- ("EAR-0024 CX-02 attestation skipped at build", "sl_pt_001i/mode_a.py", "        acct = attest_account(broker, attested_account)\n", "        acct = None\n"),
+ ("EAR-0024 CX-02 attestation skipped at build", "sl_pt_001i/mode_a.py", "            f = identity_failures(attested_account, acct)\n            if f:", "            f = []\n            if f:"),
  ("EAR-0024 CX-02 identity not before recovery", "sl_pt_001i/lifecycle.py", "                f += self.identity_failures(self.broker.get_account())", "                self.broker.get_account()"),
  ("EAR-0024 CX-02 identity not at pre-send", "sl_pt_001i/lifecycle.py", "        f += self.identity_failures(acct)                                  # EAR-0024 (CX-02): again at pre-send", "        pass"),
- ("EAR-0024 CX-02 second root accepted", "sl_pt_001i/mode_a.py", "    if cur is not None and not register:", "    if False:"),
  ("EAR-0024 CX-02 GENESIS balances ignored", "sl_pt_001i/mode_a.py", "if Fraction(str(eng.ledger.cash)) != Fraction(str(cash)) or", "if False and"),
- ("EAR-0024 CX-02 report attestation not required", "sl_pt_001i/mode_a.py", '.get("operator_account_attested") is not True:', '.get("operator_account_attested") is None and False:'),
  ("EAR-0024 CX-02 report age not checked", "sl_pt_001i/mode_a.py", "        if age is None or age < -120 or age > MAX_PREFLIGHT_AGE_S:", "        if False:"),
  ("EAR-0024 CX-02 same-invocation FOUND not an anchor", "sl_pt_001i/lifecycle.py", 'if str(r["body"].get("finding", "")).startswith("FOUND"):', 'if r["body"].get("finding") == "FOUND_ON_RECOVERY":'),
  ("EAR-0024 CX-03 invalid history reconciles", "sl_pt_001i/lifecycle.py", "        if not isinstance(rows, list) or not all(isinstance(o, dict) for o in rows):     # EAR-0024 (CX-03)", "        if False:"),
@@ -151,9 +149,33 @@ M = [
  ("EAR-0024 CX-04 prior-invocation proposal approvable", "sl_pt_001i/lifecycle.py", 'if r["seq"] >= self.invocation_start}', 'if True}'),
  ("EAR-0024 CX-04 unused approval survives restart", "sl_pt_001i/lifecycle.py", '            self.auth_state[aid] = "KILLED"', '            continue'),
  ("EAR-0024 CX-05 release after failed fill reads", "sl_pt_001i/lifecycle.py", "            if fills is None and self.settle_tries.get(coid, 0) + 1 >= self.policy.fill_verify_attempts:", "            if False:"),
- ("EAR-0024 CX-05 recovery without fill evidence", "sl_pt_001i/lifecycle.py", '                if fl is None or got != Fraction(o.get("filled_qty") or "0"):', "                if False:"),
+ ("EAR-0024 CX-05 recovery without fill evidence", "sl_pt_001i/lifecycle.py", 'if fl is None or bad or got != Fraction(o.get("filled_qty") or "0"):', "if False:"),
  ("EAR-0024 CX-05 off-grid minimum not sized", "sl_pt_001i/lifecycle.py", "    while floor_to(q * keep, inc) < mn:\n        q += inc\n", ""),
+ ("EAR-0025 CX-01 first-byte gate ignores refusal", "sl_pt_001i/order_transport.py", "            if why:\n                raise SendGateRefused", "            if False:\n                raise SendGateRefused"),
+ ("EAR-0025 CX-01 socket not wrapped", "sl_pt_001i/order_transport.py", "gated = conn.sock = _GatedSocket(conn.sock, send_gate)", "gated = None"),
+ ("EAR-0025 CX-01 pre-first-byte failure called uncertain", "sl_pt_001i/order_transport.py", "if gated is not None and not gated.bytes_attempted:", "if False:"),
+ ("EAR-0025 CX-02 missing D11 receipt accepted", "sl_pt_001i/binding.py", "    if rc is None:\n        f.append", "    if False:\n        f.append"),
+ ("EAR-0025 CX-02 D11 receipt of another account accepted", "sl_pt_001i/binding.py", "    elif not hmac.compare_digest(rc, c):", "    elif False:"),
+ ("EAR-0025 CX-02 registered commitment not compared", "sl_pt_001i/binding.py", '        if not hmac.compare_digest(str(paper.get("commitment", "")), c):', "        if False:"),
+ ("EAR-0025 CX-02 second registered root accepted", "sl_pt_001i/binding.py", '        if _norm(paper.get("root", "")) != _norm(state_root):', "        if False:"),
+ ("EAR-0025 CX-02 retired root accepted", "sl_pt_001i/binding.py", '    if any(_norm(r) == _norm(state_root) for r in reg["retired_roots"]):', "    if False:"),
+ ("EAR-0025 CX-02 domain authority lock skipped", "sl_pt_001i/mode_a.py", "                authority = BD.acquire_authority(home)", "                authority = None"),
+ ("EAR-0025 CX-02 engine ignores the binding verifier", "sl_pt_001i/lifecycle.py", "        return f + (self.account_verifier(acct) if self.account_verifier is not None else [])", "        return f"),
+ ("EAR-0025 CX-02 re-registration accepted", "sl_pt_001i/mode_a.py", "    if register_root:\n        raise", "    if False:\n        raise"),
+ ("EAR-0025 CX-02 handover with unresolved state", "sl_pt_001i/binding.py", "        if u:\n            raise BindingRefused", "        if False:\n            raise BindingRefused"),
+ ("EAR-0025 CX-02 handover without confirmation", "sl_pt_001i/binding.py", '    if confirm != "HANDOVER":', "    if False:"),
+ ("EAR-0025 CX-02 malformed registry accepted", "sl_pt_001i/binding.py", '    if not isinstance(r, dict) or r.get("version") != VERSION', '    if False and r.get("version") != VERSION'),
+ ("EAR-0025 CX-03 coverage not checked", "sl_pt_001i/lifecycle.py", "        f += self._coverage_failures(rows, intents)", "        pass"),
+ ("EAR-0025 CX-03 missing accepted order ignored", "sl_pt_001i/lifecycle.py", "            if not got:\n                f.append", "            if False:\n                f.append"),
+ ("EAR-0025 CX-03 duplicate rows ignored", "sl_pt_001i/lifecycle.py", "            if len({str(o.get(\"id\")) for o in got}) > 1 or len(got) > 1:", "            if False:"),
+ ("EAR-0025 CX-03 terms not compared", "sl_pt_001i/lifecycle.py", "            if not same:", "            if False:"),
+ ("EAR-0025 CX-05 conflicting fill ids accepted", "sl_pt_001i/lifecycle.py", "            if seen[fid] != key:", "            if False:"),
+ ("EAR-0025 CX-05 recovery sums raw rows", "sl_pt_001i/lifecycle.py", 'uniq, bad, _ = unique_fills(fl, c, side) if fl is not None else ([], ["fills unreadable"], [])', 'uniq, bad = [x for x in fl or [] if x.get("client_order_id") == c], ([] if fl is not None else ["unreadable"])'),
+ ("EAR-0025 CX-05 invalid fills settle", "sl_pt_001i/lifecycle.py", "            if bad:                                                     # EAR-0025 (CX-05)", "            if False:                                                   # EAR-0025 (CX-05)"),
+ ("EAR-0025 FD-1 R20 option A restored", "sl_pt_001i/lifecycle.py", "daily_loss_stop=min(Fraction(15), eq * Fraction(3, 100))", "daily_loss_stop=eq * Fraction(3, 100)"),
 ]
+FILTER = sys.argv[2] if len(sys.argv) > 2 else ""          # EAR-0025: optional name prefix for targeted runs
+M = [m for m in M if m[0].startswith(FILTER)]
 CMD = [sys.executable, "-B", "-m", "unittest", "-v"]
 FAIL_LINE = re.compile(r"^(ERROR|FAIL): (\S+) \(([^)]+)\)", re.M)
 
@@ -174,7 +196,7 @@ def run_suite(h):
     return r.returncode, failing, int(ran.group(1)) if ran else 0, (last[0] if last else str(r.returncode))
 
 
-out = [f"# Strike I-3 .. EAR-0024 mutation check: each defect injected into a scratch copy; DETECTED only if the clean",
+out = [f"# Strike I-3 .. EAR-0025 mutation check: each defect injected into a scratch copy; DETECTED only if the clean",
        f"# control passes and at least one named test fails that passed in the control (I8-G11)",
        f"# Python {sys.version.split()[0]}, {datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}",
        f"# command: python -B -m unittest -v (cwd = scratch harness/tests_i, stdin = DEVNULL)"]

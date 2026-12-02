@@ -66,7 +66,7 @@ def freeze_policy_from_account(account_cash, account_equity, asset, research_cap
     """Strike I-3 §5 [PROP]: research reference capital stays $3,000 for research; EXECUTION limits are derived from
     the VERIFIED paper account and frozen before any order:
       R7 = min($150, 5% of equity); R8 = min($300, 10% of equity); R12 gate = 90% of equity at freeze;
-      R20 daily stop = 3% of equity; increments and minimum from the verified asset metadata."""
+      R20 daily stop = min($15, 3% of equity) (EAR-0024 R20 option B, Founder-adopted); increments and minimum from the verified asset metadata."""
     eq = Fraction(account_equity)
     if eq <= 0 or Fraction(account_cash) < 0:
         raise ValueError("verified account equity must be positive")
@@ -75,7 +75,7 @@ def freeze_policy_from_account(account_cash, account_equity, asset, research_cap
             raise ValueError(f"asset {k} must be positive")
     kw = dict(reference_capital=Fraction(research_capital), max_buy_reservation=min(Fraction(150), eq * Fraction(5, 100)),
               max_btc_notional=min(Fraction(300), eq * Fraction(10, 100)), equity_buy_gate=eq * Fraction(9, 10),
-              daily_loss_stop=eq * Fraction(3, 100), min_order_size=Fraction(asset["min_order_size"]),
+              daily_loss_stop=min(Fraction(15), eq * Fraction(3, 100)), min_order_size=Fraction(asset["min_order_size"]),
               qty_increment=Fraction(asset["min_trade_increment"]), price_increment=Fraction(asset["price_increment"]),
               frozen_from=f"verified account equity {S(eq)} and asset metadata")
     kw.update(overrides)
@@ -176,6 +176,39 @@ def exit_reason(now_ns, entry_ns, avg_entry, bid, session_end_ns, signal, max_ho
     return None
 
 
+def unique_fills(fills, coid, side):
+    """EAR-0025 (CX-05): validated, de-duplicated fill evidence for one order. A fill needs a non-empty id, a positive
+    quantity and price, and a side equal to the order's side. Identical repeats of one id count once; two DIFFERENT
+    records sharing an id are a conflict. Returns (unique fills, failures, ignored identical repeat ids). Callers
+    never sum raw rows."""
+    want = {"BUY": "buy", "EXIT": "sell"}.get(side, side)
+    seen, out, f, dups = {}, [], [], []
+    for fl in fills or []:
+        if not isinstance(fl, dict) or fl.get("client_order_id") != coid:
+            continue
+        fid = fl.get("id")
+        try:
+            q, px = Fraction(str(fl.get("qty"))), Fraction(str(fl.get("price")))
+        except (ValueError, ZeroDivisionError, TypeError):
+            f.append(f"fill for {coid}: quantity or price not a decimal"); continue
+        if not isinstance(fid, str) or not fid.strip():
+            f.append(f"fill for {coid}: missing activity id"); continue
+        if q <= 0 or px <= 0:
+            f.append(f"fill {fid}: non-positive quantity or price"); continue
+        if fl.get("side") not in (None, want):
+            f.append(f"fill {fid}: side {fl.get('side')!r} differs from the order's {want!r}"); continue
+        key = (q, px, fl.get("side"), str(fl.get("order_id")))
+        if fid in seen:
+            if seen[fid] != key:
+                f.append(f"fill {fid}: conflicting records share one activity id")
+            else:
+                dups.append(fid)
+            continue
+        seen[fid] = key
+        out.append(fl)
+    return out, f, dups
+
+
 def identity_failures(attested, acct):
     """EAR-0024 (CX-02): the live broker account number must equal the operator's typed attestation. Compared in
     memory only; neither value is journaled, hashed or written. Missing identity fails closed."""
@@ -219,11 +252,13 @@ class Engine:
     (day and session), realised round-trip results, the open round's starting cash, dust acknowledgement, halts and
     every unresolved intent (AMBIGUOUS)."""
 
-    def __init__(self, ledger, journal, broker, policy, clock, latest_bar_t, session_end_ns=None, attested_account=None):
+    def __init__(self, ledger, journal, broker, policy, clock, latest_bar_t, session_end_ns=None, attested_account=None,
+                 account_verifier=None):
         self.ledger, self.journal, self.broker, self.policy = ledger, journal, broker, policy
         # EAR-0024 (CX-02): the operator-attested account number, held IN MEMORY ONLY for this invocation; it is
         # never journaled, hashed or written. None = no identity check (offline unit engines only; mode_a requires it).
         self.attested_account = attested_account
+        self.account_verifier = account_verifier                   # EAR-0025 (CX-02): private HMAC binding check
         self.clock, self.latest_bar_t, self.session_end_ns = clock, latest_bar_t, session_end_ns
         self.auths, self.auth_state, self.ambiguous, self.orders, self.nf = {}, {}, {}, {}, {}
         self.authority = "SUSPENDED"
@@ -329,7 +364,8 @@ class Engine:
 
     def identity_failures(self, acct):
         """EAR-0024 (CX-02): compare the live account number with the operator's attestation, in memory only."""
-        return [] if self.attested_account is None else identity_failures(self.attested_account, acct)
+        f = [] if self.attested_account is None else identity_failures(self.attested_account, acct)
+        return f + (self.account_verifier(acct) if self.account_verifier is not None else [])
 
     def _recover_unresolved(self):
         """I4-G02: on a new invocation, every unresolved intent restored from the journal is queried by COID. A
@@ -343,8 +379,9 @@ class Engine:
                     fl = self.broker.get_fills()                        # settle(): positive, complete evidence
                 except BrokerReadError:
                     fl = None
-                got = sum((Fraction(x["qty"]) for x in fl or [] if x.get("client_order_id") == c), Fraction(0))
-                if fl is None or got != Fraction(o.get("filled_qty") or "0"):
+                uniq, bad, _ = unique_fills(fl, c, side) if fl is not None else ([], ["fills unreadable"], [])
+                got = sum((Fraction(str(x["qty"])) for x in uniq), Fraction(0))
+                if fl is None or bad or got != Fraction(o.get("filled_qty") or "0"):
                     self.journal.append("RECOVERY_FILLS_UNVERIFIED", {"coid": c, "venue_filled_qty": str(o.get("filled_qty")),
                                                                       "fills_read": "failed" if fl is None else "ok",
                                                                       "reconstructed": S(got), "reservation": "HELD"})
@@ -692,7 +729,15 @@ class Engine:
                 fills = self.broker.get_fills()
             except BrokerReadError as e:
                 fills = None; self.journal.append("FILLS_READ_FAILED", {"coid": coid, "why": str(e)})
-            for fl in fills or []:
+            uniq, bad, dups = unique_fills(fills, coid, self.ledger.res[coid]["side"]) if fills is not None else ([], [], [])
+            for fid in dups:
+                if fid in self.ledger.seen_fills or any(x["id"] == fid for x in uniq):
+                    self.journal.append("FILL_DUPLICATE_IGNORED", {"coid": coid, "fill_id": fid})
+            if bad:                                                     # EAR-0025 (CX-05): invalid or conflicting
+                self.orders[coid]["state"] = "FILLS_UNVERIFIED"         # evidence never settles; reservation held
+                self.journal.append("FILLS_INVALID", {"coid": coid, "failures": bad, "reservation": "HELD"})
+                return "FILLS_UNVERIFIED"
+            for fl in uniq:
                 if fl.get("client_order_id") == coid:
                     applied = self.ledger.apply_fill(coid, fl["id"], fl["qty"], fl["price"],
                                                      fee_usd=fl.get("fee_usd", "0"), fee_btc=fl.get("fee_btc", "0"))
@@ -742,6 +787,7 @@ class Engine:
             rows = []
         if isinstance(rows, list) and len(rows) >= getattr(self.broker, "LISTING_LIMIT", 500):
             f.append("L-3 order listing truncated: unmediated-order check incomplete")
+        f += self._coverage_failures(rows, intents)                     # EAR-0025 (CX-03): positive coverage
         for o in rows if isinstance(rows, list) else []:
             if o.get("client_order_id") not in intents and str(o.get("id")) not in self.l3_baseline \
                     and not str(o.get("client_order_id", "")).startswith("HIST-"):
@@ -750,6 +796,42 @@ class Engine:
                                           "foreign_positions": self.foreign_positions,
                                           "ledger": {k: (S(v) if isinstance(v, Fraction) else str(v))
                                                      for k, v in self.ledger.snapshot().items()}})
+        return f
+
+    def _coverage_failures(self, rows, intents):
+        """EAR-0025 (CX-03): every accepted or recovered Sentinel order must appear in the listing exactly once, with
+        its venue id, and with the instrument, side, quantity and limit of its durable intent; a TERMINAL fill
+        quantity must match. A missing row, a duplicate or conflicting row, or differing terms fails L-3."""
+        f, by = [], {}
+        for o in rows:
+            if not isinstance(o, dict) or not isinstance(o.get("id"), str) or not o.get("id"):
+                f.append("L-3 listing row without a venue order id"); continue
+            by.setdefault(str(o.get("client_order_id")), []).append(o)
+        term = {r["body"]["coid"]: r["body"] for r in self.journal.of_type("TERMINAL")}
+        for coid, vid in sorted(self.continuity_anchors().items()):
+            got = by.get(coid, [])
+            if not got:
+                f.append(f"L-3 accepted order {coid[-8:]} missing from the venue history"); continue
+            if len({str(o.get("id")) for o in got}) > 1 or len(got) > 1:
+                f.append(f"L-3 accepted order {coid[-8:]} appears more than once or with conflicting ids"); continue
+            o, req = got[0], intents.get(coid) or {}
+            if vid is not None and str(o.get("id")) != vid:
+                f.append(f"L-3 accepted order {coid[-8:]} carries a different venue id")
+            try:
+                same = (str(o.get("symbol", "")).replace("/", "") == str(req.get("symbol", "")).replace("/", "")
+                        and o.get("side") == req.get("side") and Fraction(str(o.get("qty"))) == Fraction(str(req.get("qty")))
+                        and Fraction(str(o.get("limit_price"))) == Fraction(str(req.get("limit_price"))))
+            except (ValueError, ZeroDivisionError, TypeError):
+                same = False
+            if not same:
+                f.append(f"L-3 accepted order {coid[-8:]}: venue terms differ from the durable intent")
+            t = term.get(coid)
+            if t is not None:
+                try:
+                    if Fraction(str(o.get("filled_qty"))) != Fraction(str(t.get("filled_qty"))):
+                        f.append(f"L-3 accepted order {coid[-8:]}: filled quantity differs from the settled record")
+                except (ValueError, ZeroDivisionError, TypeError):
+                    f.append(f"L-3 accepted order {coid[-8:]}: filled quantity unreadable")
         return f
 
     def closure(self):

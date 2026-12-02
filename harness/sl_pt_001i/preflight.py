@@ -91,7 +91,7 @@ def _order_row(o):
 
 
 # ------------------------------------------------------------------ check
-def run_check(t, now_ns, probe_coid=None, clock=None, attested=None):
+def run_check(t, now_ns, probe_coid=None, clock=None, attested=None, account_sink=None):
     probe_coid = probe_coid or "SL1I-PREFLIGHT-" + secrets.token_hex(8)
     checks, data = [], {}
 
@@ -108,8 +108,8 @@ def run_check(t, now_ns, probe_coid=None, clock=None, attested=None):
     if attested is not None:                                       # EAR-0024 (CX-02): compared in memory only
         idf = identity_failures(attested, r_acct_body)
         chk("operator account attestation matches the broker account", not idf, idf or "ok")
-    else:
-        chk("operator account attestation matches the broker account", False, "not attested (offline)", required=False)
+    if account_sink is not None and isinstance(r_acct_body, dict):   # EAR-0025: the raw id goes to the caller in
+        account_sink.append(r_acct_body.get("id"))                   # memory only (for the private D11 receipt)
     chk("account multiplier 1 and shorting off", acct.get("multiplier") in ("1", 1) and acct.get("shorting_enabled") is False,
         {"multiplier": acct.get("multiplier"), "shorting_enabled": acct.get("shorting_enabled")})
 
@@ -678,12 +678,21 @@ def main(argv=None):
     t, now_ns, source, probe = build_transport(args)
     d = _out_dir(args.out, args.command, now_ns)
     if args.command == "check":
-        att = None if args.offline_fixture else input("Paper account number (compared in memory; never saved) > ")
-        rep = run_check(t, now_ns, probe, clock=None if args.offline_fixture else time.time_ns, attested=att)
+        sink = []
+        rep = run_check(t, now_ns, probe, clock=None if args.offline_fixture else time.time_ns, account_sink=sink)
         rep["clock_skew"] = clock_skew(t.responses)
         rep["source"] = source
         sums = write_artifacts(d, {"preflight_report.json": rep})
         print(f"{rep['verdict']}  source={source}  folder={d}")
+        if source == "LIVE_READ_ONLY_PAPER" and rep["verdict"] == "PREFLIGHT_PASS":
+            from . import binding as BD                               # EAR-0025 (CX-02, FD-2): private receipt
+            try:
+                BD.record_d11_receipt(BD.default_home(), os.path.join(d, "preflight_report.json"), sink[0] if sink else None)
+                print("  account binding receipt: RECORDED (private domain; outcome only)")
+            except BD.BindingRefused as e:
+                print("  account binding receipt: REFUSED: " + "; ".join(e.failures))
+                sink.clear(); return 3
+        sink.clear()
         for c in rep["checks"]:
             print(f"  {c['result']:<4} {c['check']}")
     elif args.command == "session":

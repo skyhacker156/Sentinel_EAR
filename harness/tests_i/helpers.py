@@ -45,3 +45,15 @@ def synth_bars(n, start, p0, drift=0.0, vol=0.0005, vol_units=10.0, seed=1, gap_
         out.append((t, o, h, l, c, vol_units * (1 + rnd.random())))
         t += 60 * NS
     return out
+
+
+def bound_domain(account_id, home=None):
+    """EAR-0025: a private OFFLINE test authority domain holding a D11 receipt for account_id.
+    Returns (home, report_path). The CLI never uses a test domain."""
+    from sl_pt_001i import binding as BD
+    home = home or tempfile.mkdtemp()
+    rp = os.path.join(tempfile.mkdtemp(), "preflight_report.json")
+    with open(rp, "w", encoding="utf-8") as f:
+        f.write('{"synthetic": "d11 report"}')
+    BD.record_d11_receipt(home, rp, account_id)
+    return home, rp

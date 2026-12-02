@@ -3,7 +3,7 @@ cannot be established). F03: the operational-test signal statement; the hold nev
 Offline: fake Alpaca HTTP venue, sockets disabled by construction of the fake."""
 import glob, hashlib, json, os, shutil, tempfile, unittest
 
-from helpers import Clock
+from helpers import Clock, bound_domain
 from fake_alpaca import FakeAlpaca
 from test_i4_execution import Mkt, CRED, ASSET
 from test_radar import universe, NOW
@@ -24,14 +24,15 @@ def venue(**kw):
 class Runs:
     def __init__(self, v=None, root=None):
         self.v = v or venue(); self.root = root or tempfile.mkdtemp(); self.clk = Clock()
-        self.registry = os.path.join(tempfile.mkdtemp(), "registry.json")       # EAR-0024: private per test
+        self.home, self.report = bound_domain(self.v.account_id)              # EAR-0025: private test domain
 
     def open(self, v=None, root=None, register=False):
         v = v or self.v
         broker, _ = OT.paper_broker(CRED, connection_factory=v.factory)
         mkt = Mkt(self.clk, v)
         return MA.build_engine(freeze_policy_from_account("500", "500", ASSET), broker, mkt, root or self.root,
-                               attested_account=ACCT_NO, registry=self.registry, register_root=register), mkt
+                               attested_account=ACCT_NO, home=self.home, report_path=self.report,
+                               register_root=register), mkt
 
     def round_trip(self, eng, mkt):
         return run_mode_a(eng, mkt, lambda p: p.approval_token, query_wait_s=1, fill_wait_s=1)
@@ -68,17 +69,17 @@ class Substitution(unittest.TestCase):
         self.r = Runs(); eng, mkt = self.r.open(); self.r.round_trip(eng, mkt)
         self.coid = eng.journal.of_type("ORDER_ACK")[0]["body"]["coid"]
 
-    def test_other_account_refused(self):
-        refused(self, lambda: self.r.open(v=venue(account_id="another")), "account continuity not established")
+    def test_other_account_refused(self):                                # EAR-0025: refused by the binding first
+        refused(self, lambda: self.r.open(v=venue(account_id="another")), "differs from the account bound")
 
-    def test_same_venue_id_other_coid_refused(self):
-        other = venue(account_id="another")
+    def test_same_venue_id_other_coid_refused(self):                     # same account id, different history:
+        other = venue()                                                  # isolates the continuity check
         other.history = [{"id": "ord-0001", "client_order_id": "someone-else", "symbol": "BTC/USD", "status": "filled"},
                          {"id": "ord-0002", "client_order_id": "someone-else-2", "symbol": "BTC/USD", "status": "filled"}]
         refused(self, lambda: self.r.open(v=other), "account continuity not established")
 
     def test_same_coid_other_venue_id_refused(self):
-        other = venue(account_id="another")
+        other = venue()
         other.history = [{"id": "ord-9999", "client_order_id": c, "symbol": "BTC/USD", "status": "filled"}
                          for c in (r["body"]["coid"] for r in Journal(self.journal_path()).of_type("ORDER_ACK"))]
         refused(self, lambda: self.r.open(v=other), "account continuity not established")
@@ -127,7 +128,7 @@ class JournalStates(unittest.TestCase):
         shutil.copytree(os.path.dirname(eng.journal.path), MA.state_dir_for(copy_root, "paper"), dirs_exist_ok=True)
         eng2, mkt2 = r.open(); r.round_trip(eng2, mkt2)                           # original journal moves on
         refused(self, lambda: r.open(root=copy_root), "another paper state root is registered")   # EAR-0024 registry
-        refused(self, lambda: r.open(root=copy_root, register=True), "absent from this journal")  # and its journal
+        refused(self, lambda: r.open(root=copy_root, register=True), "re-registration is not supported")
 
     def test_corrupted_journal_refused(self):
         r = Runs(); eng, mkt = r.open(); r.round_trip(eng, mkt)
@@ -166,7 +167,7 @@ class AmbiguousRestart(unittest.TestCase):
         r.v.submit_fault = None
         eng2, _ = r.open()                                                        # recovered by positive report
         self.assertEqual(eng2.continuity_anchors(), {coid: "ord-0001"})   # EAR-0024: venue id kept
-        refused(self, lambda: r.open(v=venue(account_id="another")), "account continuity not established")
+        refused(self, lambda: r.open(v=venue(account_id="another")), "differs from the account bound")   # EAR-0025
 
     def test_never_reached_venue_stays_refused(self):
         r = Runs(venue(submit_fault="lost")); eng, mkt = r.open(); coid = self._trade(eng, mkt)

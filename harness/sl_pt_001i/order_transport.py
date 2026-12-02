@@ -46,6 +46,35 @@ def adapt(status, raw, complete=True):
     return {"_http": status, "_malformed": True}
 
 
+class SendGateRefused(Exception):
+    """Raised by _GatedSocket BEFORE any application byte is written: zero-byte transmission is established."""
+
+
+class _GatedSocket:
+    """EAR-0025 (CX-01): wraps the connected (TLS) socket. The FIRST application-byte write (sendall/send), which
+    http.client performs only after serializing the request, runs the one-shot gate; a refusal raises before any
+    byte reaches the socket. Every other attribute is delegated unchanged (makefile, close, settimeout, ...)."""
+
+    def __init__(self, sock, gate):
+        self._sock, self._gate, self.bytes_attempted = sock, gate, False
+
+    def _check(self):
+        if not self.bytes_attempted:
+            why = self._gate()
+            if why:
+                raise SendGateRefused("send gate: " + "; ".join(why))
+            self.bytes_attempted = True                                # from here on, bytes may have left
+
+    def sendall(self, data, *a, **k):
+        self._check(); return self._sock.sendall(data, *a, **k)
+
+    def send(self, data, *a, **k):
+        self._check(); return self._sock.send(data, *a, **k)
+
+    def __getattr__(self, name):
+        return getattr(self._sock, name)
+
+
 class PaperOrderTransport:
     """transport(method, url, headers, body) as used by AlpacaPaperClient. Records redacted request logs."""
 
@@ -69,15 +98,23 @@ class PaperOrderTransport:
                 conn.connect()
             except (OSError, ssl.SSLError, socket.timeout, http.client.HTTPException) as e:
                 raise TransportNotSent(f"connect failed: {type(e).__name__}") from None
-            if send_gate is not None:                                  # EAR-0024 (CX-01): one-shot, no I/O, after
-                why = send_gate()                                      # connection setup and before request bytes
-                if why:
-                    raise TransportNotSent("send gate: " + "; ".join(why))
+            gated = None
+            if send_gate is not None:                                  # EAR-0025 (CX-01): the gate sits at the
+                if getattr(conn, "sock", None) is not None:            # FIRST application-byte write (after TLS
+                    gated = conn.sock = _GatedSocket(conn.sock, send_gate)   # setup and request serialization)
+                else:                                                  # socketless test doubles: gate now, before
+                    why = send_gate()                                  # request() is called at all
+                    if why:
+                        raise TransportNotSent("send gate: " + "; ".join(why))
             try:
                 conn.request(method, target, body=body, headers=headers)
                 r = conn.getresponse()
                 raw = r.read(self.max_bytes + 1)
+            except SendGateRefused as e:                               # zero bytes written: NOT_SENT
+                raise TransportNotSent(str(e)) from None
             except (OSError, ssl.SSLError, socket.timeout, http.client.HTTPException) as e:
+                if gated is not None and not gated.bytes_attempted:    # failed before the first byte: still zero
+                    raise TransportNotSent(f"before first byte: {type(e).__name__}") from None
                 raise TransportUncertain(f"after send began: {type(e).__name__}") from None
             complete = len(raw) <= self.max_bytes
             cl = r.getheader("Content-Length")

@@ -4,7 +4,7 @@ import dataclasses, json, os, tempfile, time, unittest
 from fractions import Fraction as F
 from types import SimpleNamespace
 
-from helpers import make, Clock, NS
+from helpers import make, Clock, NS, bound_domain
 from fake_alpaca import FakeAlpaca
 from test_i4_execution import Mkt, CRED, ASSET, fake_engine, go
 from sl_pt_001i import order_transport as OT, mode_a as MA, operational, preflight as PRE
@@ -37,6 +37,14 @@ def attested_engine(**venue_kw):
                  freeze_policy_from_account("500", "500", ASSET), clk, mkt.bar_t, attested_account=ACCT_NO)
     eng.resume_authority()
     return eng, v, broker, t, clk, mkt
+
+
+class _Receipts(dict):
+    """registry(home) -> a D11 report path holding a receipt for the default fake account."""
+    def __missing__(self, home):
+        _, rp = bound_domain("fake", home=home)
+        self[home] = rp
+        return rp
 
 
 def refused(test, fn, text):
@@ -130,6 +138,9 @@ class CX01_SendGate(unittest.TestCase):
 
 
 class CX02_AccountContinuity(unittest.TestCase):
+    def setUp(self):
+        self._receipt = _Receipts()
+
     def _report(self, d, attested=True, age_s=60):
         pol = freeze_policy_from_account("500", "500", ASSET)
         obs = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - age_s))
@@ -142,21 +153,20 @@ class CX02_AccountContinuity(unittest.TestCase):
             json.dump(rep, f)
         return path, pol.digest()
 
-    def test_report_without_attestation_or_stale_is_refused(self):     # Codex V2 (report side)
-        d = tempfile.mkdtemp()
-        for kw, text in (({"attested": None}, "attestation"), ({"attested": False}, "attestation"),
-                         ({"age_s": 25 * 3600}, "older than 24 h")):
-            path, dig = self._report(d, **kw)
-            with self.assertRaises(SystemExit) as e:
-                MA.load_policy(path, dig)
-            self.assertIn(text, str(e.exception))
+    def test_stale_report_is_refused(self):                              # EAR-0025: the account binding of a live
+        d = tempfile.mkdtemp()                                           # report is the private receipt (build_engine)
+        path, dig = self._report(d, age_s=25 * 3600)
+        with self.assertRaises(SystemExit) as e:
+            MA.load_policy(path, dig)
+        self.assertIn("older than 24 h", str(e.exception))
         path, dig = self._report(d)
-        MA.load_policy(path, dig)                                       # attested and fresh: accepted
+        MA.load_policy(path, dig)
 
     def _build(self, v, root, registry, attested=ACCT_NO, genesis=None):
         broker, _ = OT.paper_broker(CRED, connection_factory=v.factory)
+        rp = self._receipt[registry]                                     # EAR-0025: receipt for the fake account
         return MA.build_engine(freeze_policy_from_account("500", "500", ASSET), broker, Mkt(Clock(), v), root,
-                               attested_account=attested, registry=registry, genesis=genesis)
+                               attested_account=attested, home=registry, genesis=genesis, report_path=rp)
 
     def test_wrong_or_missing_identity_refused_before_state(self):      # Codex V2 (account side)
         root, reg = tempfile.mkdtemp(), os.path.join(tempfile.mkdtemp(), "r.json")
@@ -167,7 +177,7 @@ class CX02_AccountContinuity(unittest.TestCase):
                                      if tg.startswith("/v2/account") and m == "GET" and "activities" not in tg else orig(m, tg, b))
         refused(self, lambda: self._build(v, root, reg), "identity unavailable")
         self.assertEqual(os.listdir(root), [])                          # no state selected, created or recovered
-        self.assertFalse(os.path.exists(reg))
+        self.assertIsNone(json.load(open(os.path.join(reg, "registry", "registry.json")))["paper"])   # nothing bound
 
     def test_identity_rechecked_at_presend(self):
         eng, v, broker, t, clk, mkt = attested_engine()
@@ -194,8 +204,8 @@ class CX02_AccountContinuity(unittest.TestCase):
         one = self._build(v, tempfile.mkdtemp(), reg)
         self.assertEqual(one.authority, "ACTIVE")
         refused(self, lambda: self._build(v, tempfile.mkdtemp(), reg), "another paper state root is registered")
-        with open(reg, encoding="utf-8") as f:
-            self.assertEqual(set(json.load(f)), {"paper"})                # a path only: no account data
+        with open(os.path.join(reg, "registry", "registry.json"), encoding="utf-8") as f:
+            self.assertNotIn('"fake"', f.read())                        # EAR-0025: a commitment, never the raw id
 
     def test_genesis_balances_must_match_report(self):
         reg = os.path.join(tempfile.mkdtemp(), "r.json")
