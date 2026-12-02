@@ -358,5 +358,32 @@
       "step_F": "PASS 2026-12-02T04:49:18Z (founder-reported; lines not seen by Claude)",
       "D13": "RELEASED by founder (D13_FOUNDER_RELEASE_RECORD.md); no recovery clause; start before 2026-12-02T23:00Z"
     }
+  },
+  "ofc_009": {
+    "dispatch": "OFC-009 FIRST CONTACT REATTEMPT",
+    "timestamp_utc": "2026-12-02T05:00:00Z",
+    "activation": "NONE",
+    "attempt01": {
+      "outcome": "NO_ENTRY",
+      "cause": "founder typed 'BUY' instead of the APPROVE token; engine declined (fail-safe)",
+      "send_intent": 0,
+      "exposure": "FLAT",
+      "reconciliation_failures": 0,
+      "ambiguous": 0,
+      "ledger_halts": 0,
+      "journal_verified": true,
+      "authority_lock": "released",
+      "class": "OBSERVED (founder); locally recomputed by block A1 before attempt 02",
+      "assessment": "authorization gate behaved as designed; not a defect"
+    },
+    "artifacts": {
+      "OFC-009_D13_ATTEMPT_02.md": "attempt-01 record, token-entry guidance, attempt-02 release text and block",
+      "ofc009_attempt1_verify.py": "7d517404d47d31e44774e84af02b6d9c5cf35fd1af0963cb6363a5a038204315"
+    },
+    "author_tests": "simulated D15 + NO_ENTRY attempt: verifier 27/27 PASS; NO_ENTRY then token-approved invocation -> ROUND_TRIP_COMPLETED (1 buy, 1 sell)",
+    "gates": {
+      "attempt02": "NOT AUTHORIZED pending new written release; start before 2026-12-02T23:00Z"
+    },
+    "implementation_changed": false
   }
 }
