@@ -1,0 +1,118 @@
+{
+  "dispatch": "EAR-0024-FR",
+  "participant": "Codex",
+  "role": "Founder readiness and independent technical verification",
+  "activation": "NONE",
+  "recorded_utc": "2026-12-02T02:40:02Z",
+  "repository": "skyhacker156/Sentinel_EAR",
+  "publication_branch": "codex/ear-0024-founder-readiness",
+  "original_implementation_commit": "9b2b5a4fbb2d027546968d3436a61bb2b8b5fe65",
+  "claude_predecessor_state_commit": "5d5bea7099a0a7f3c713b3823011c7d8a896876b",
+  "codex_ear0023_commit": "8fad951904959d7458b53e9de8e7109d6c54f4bb",
+  "codex_ear0024_baseline_checks_commit": "152cc0130301daeb89fd04e238bcfac265a91db1",
+  "reviewed_claude_branch": "claude/ear-0024-closure",
+  "reviewed_candidate_commit": "5b36b845f95f4130dc9e0bcea7f4fa007982326d",
+  "reviewed_candidate_tree": "adaf53992bbe8339be6e1b3056a007c983f3bd59",
+  "accepted_execution_commit": null,
+  "reviewed_sources_sha256": {
+    "harness/sl_pt_001i/mode_a.py": "b2efe00e907e9b61be29fd12ac4a01f6e91442499db0e2797ae06d40fb1e6284",
+    "harness/sl_pt_001i/preflight.py": "d7b426b807e0099917f4060bd95aba03e159b5c56f1354707db012f12e002515",
+    "harness/sl_pt_001i/lifecycle.py": "96d855598461722bdb54896b1f775266512febb3990397e428e939d7beb18777",
+    "harness/sl_pt_001i/order_transport.py": "b3e3f336a51e7f1bb55b0773f38ed58a5a114b6db27de5d9bc35ae2009a48dac",
+    "harness/sl_pt_001i/operational.py": "4fe0dd4f30e9c20ed880f7919c3c51746eeb6629966407bbf23370d8d0efa607"
+  },
+  "test_evidence": {
+    "claim_basis": "COMPUTED",
+    "evidence_lifecycle": "REPRODUCED",
+    "environment": "Cloud Linux, socket-disabled offline tests and synthetic broker transports",
+    "python_versions": [
+      "3.12.14",
+      "3.13.5"
+    ],
+    "candidate_per_version": {
+      "legacy_passed": 214,
+      "intraday_passed": 328,
+      "original_strict_checks_passed": 10,
+      "synthetic_controls_passed": 5,
+      "followup_counterexamples_reproduced": 5
+    },
+    "windows": "UNVERIFIED",
+    "broker_behavior": "UNVERIFIED",
+    "gemini_F04_exposure": "Founder dispatch only. Original Gemini return unavailable.",
+    "runners": [
+      "../EAR-0023/codex_reproduce_baseline.py",
+      "codex_closure_checks.py",
+      "ear0024_fr_regressions.py"
+    ]
+  },
+  "dispositions": {
+    "CX-01": {
+      "severity": "P0",
+      "status": "OPEN",
+      "check": "send_at_socket_boundary"
+    },
+    "CX-02": {
+      "severity": "P0",
+      "status": "OPEN",
+      "checks": [
+        "equal_balance_cross_account",
+        "competing_roots_registration"
+      ]
+    },
+    "CX-03": {
+      "severity": "P0",
+      "status": "OPEN",
+      "check": "incomplete_history_hides_ack"
+    },
+    "CX-04": {
+      "severity": "P1",
+      "status": "CLOSED_FOR_REPRODUCED_CASES"
+    },
+    "CX-05": {
+      "severity": "P1",
+      "status": "OPEN_IN_RECOVERY",
+      "check": "recovery_duplicate_fill_masks_gap"
+    },
+    "CX-06": {
+      "status": "FOUNDER_DECISION_REQUIRED"
+    },
+    "CX-07": {
+      "severity": "P2",
+      "status": "BACKLOG"
+    }
+  },
+  "founder_stages": {
+    "offline_verification": "AVAILABLE",
+    "D11_read_only": "HOLD",
+    "D2_offline_adoption": "HOLD",
+    "D15_read_only": "HOLD",
+    "D13_order_capable": "HOLD"
+  },
+  "policy_changes": {
+    "R20": "PROPOSED_ALTERNATIVES",
+    "privacy": "CONDITIONAL_PROPOSAL",
+    "adopted_in_dispatch": false
+  },
+  "artifacts": [
+    {
+      "path": "FOUNDER_DECISIONS.md",
+      "role": "Decision register, R20 and conditional minimum privacy amendment"
+    },
+    {
+      "path": "FIRST_TRADE_EVIDENCE_CHECKLIST.md",
+      "role": "First-trade evidence checklist and private custody"
+    },
+    {
+      "path": "FOUNDER_READINESS_RETURN.md",
+      "role": "Independent closure findings and staged PowerShell handoff"
+    },
+    {
+      "path": "ear0024_fr_regressions.py",
+      "role": "Socket-disabled independent regression cases"
+    },
+    {
+      "path": "SHA256SUMS.txt",
+      "role": "Checksums for package and pinned helper files"
+    }
+  ]
+}
