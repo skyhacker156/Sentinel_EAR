@@ -1,0 +1,136 @@
+{
+  "dispatch": "EAR-0024-CX",
+  "participant": "Codex",
+  "role": "Independent technical closure",
+  "activation": "NONE",
+  "verdict": "HOLD",
+  "recorded_utc": "2026-12-02T03:02:24Z",
+  "repository": "skyhacker156/Sentinel_EAR",
+  "publication_branch": "codex/ear-0024-final-independent-closure",
+  "source_branch": "claude/ear-0024-closure",
+  "pins": {
+    "baseline": "9b2b5a4fbb2d027546968d3436a61bb2b8b5fe65",
+    "independent_acceptance": "152cc0130301daeb89fd04e238bcfac265a91db1",
+    "independent_founder_readiness": "36fc5667a2a41ce07d4d881f955f5df79b666b43",
+    "reviewed_implementation": "5b36b845f95f4130dc9e0bcea7f4fa007982326d",
+    "implementation_tree": "adaf53992bbe8339be6e1b3056a007c983f3bd59",
+    "claude_evidence": "e0e11b25c7645d75365ba88c89ba571736173780",
+    "claude_evidence_tree": "b89b52b670b33199fa7d8c5097b48f960a6be535",
+    "accepted_execution_implementation": null
+  },
+  "reproduction": {
+    "claim_basis": "COMPUTED",
+    "evidence_lifecycle": "REPRODUCED",
+    "scope": "Cloud Linux, offline synthetic venue, network connections blocked",
+    "python_versions": [
+      "3.12.14",
+      "3.13.5"
+    ],
+    "each_version": {
+      "implementation_legacy_passed": 214,
+      "implementation_intraday_passed": 328,
+      "baseline_defect_signatures_reproduced": 10,
+      "baseline_controls_passed": 5,
+      "candidate_original_strict_assertions_passed": 10,
+      "candidate_original_controls_passed": 5,
+      "fr_counterexamples_reproduced": 5,
+      "additional_cases_reproduced": 2,
+      "author_named_targeted_tests_passed": 3,
+      "option_b_legacy_passed": 214,
+      "option_b_intraday_passed": 329
+    },
+    "paper_only_and_d15": "PRESERVED_IN_TESTED_SCOPE",
+    "f04": {
+      "status": "DETERMINISTIC_REFUSALS_REPRODUCED_WITHIN_FOUNDER_RELAY",
+      "synthetic_matrix_cases": 8,
+      "original_gemini_text_examined": false
+    },
+    "windows": "UNVERIFIED",
+    "actual_paper_venue": "UNVERIFIED"
+  },
+  "findings": {
+    "CX-01": {
+      "severity": "P0",
+      "status": "OPEN",
+      "scope": "first send"
+    },
+    "CX-02": {
+      "severity": "P0",
+      "status": "OPEN",
+      "scope": "first GENESIS, recovery and competing roots",
+      "cases": [
+        "distinct equal-balance accounts",
+        "explicit re-registration with active root",
+        "parallel registry scopes from environment override"
+      ]
+    },
+    "CX-03": {
+      "severity": "P0",
+      "status": "OPEN",
+      "scope": "first-round reconciliation and subsequent entry"
+    },
+    "CX-04": {
+      "severity": "P1",
+      "status": "CLOSED_IN_TESTED_SCOPE",
+      "scope": "same authority domain, single-use approval and recovery without POST replay"
+    },
+    "CX-05": {
+      "severity": "P1",
+      "status": "OPEN_IN_RECOVERY",
+      "scope": "duplicate activity can falsely corroborate a fill, including during a first-round incident"
+    },
+    "CX-06": {
+      "status": "FOUNDER_DECISION_PENDING",
+      "scope": "preflight freeze and prospective new entry gates"
+    },
+    "CX-07": {
+      "severity": "P2",
+      "status": "PRIOR_MUTANT_NOW_DETECTED"
+    }
+  },
+  "mutation_review": {
+    "author_campaign_detected": 150,
+    "author_campaign_total": 151,
+    "full_campaign_independently_rerun": false,
+    "remaining_mutation": "EAR-0024 CX-05 off-grid minimum not sized",
+    "disposition": "EQUIVALENT_ON_VALID_FROZEN_POLICIES_P2",
+    "sizing_mutant_python": "3.12.14",
+    "sizing_mutant_legacy_passed": 214,
+    "sizing_mutant_intraday_passed": 328,
+    "prior_window_filter_mutation": "DETECTED_BY_NEW_COUNT_FALSIFIER"
+  },
+  "r20": {
+    "option_a": "3% of verified equity",
+    "option_b": "min(USD 15, 3% of verified equity)",
+    "status": "NEITHER_ADOPTED",
+    "review_patch_path": "R20_OPTION_B_min15.patch",
+    "review_patch_sha256": "9c96fdadc1cb00390ae1561e44f2784b84a4bf17604ff90eef18fb9e9ae722f7",
+    "patched_source_tree": "76de7e6df75b4abae26c4ed25d3663cb50430edb",
+    "policy_release_commit": null,
+    "patched_tree_remains_blocked": true
+  },
+  "privacy_exception": "CONDITIONAL_PROPOSAL_IF_PERSISTENT_ACCOUNT_DERIVED_COMMITMENT_USED",
+  "stage_dispositions": {
+    "offline": "AVAILABLE",
+    "D11": "HOLD",
+    "D2": "HOLD",
+    "D15": "HOLD",
+    "D13": "HOLD"
+  },
+  "artifacts": [
+    "CODEX_CLOSURE_RETURN.md",
+    "CODEX_CLOSURE_STATE.json",
+    "CODEX_CLOSURE_FOUNDER_DECISIONS.md",
+    "CODEX_CLOSURE_FOUNDER_COMMANDS.md",
+    "CODEX_CLOSURE_SHA256SUMS.txt",
+    "ear0024_cx_targeted.py",
+    "ear0024_cx_prepare_mutants.py",
+    "transcripts/ear-0024-cx/mutation_preparation.txt",
+    "transcripts/ear-0024-cx/mutation_prior_count_python312.txt",
+    "transcripts/ear-0024-cx/mutation_sizing_python312.txt",
+    "transcripts/ear-0024-cx/offline_python312.txt",
+    "transcripts/ear-0024-cx/offline_python313.txt",
+    "transcripts/ear-0024-cx/targeted_python312.txt",
+    "transcripts/ear-0024-cx/targeted_python313.txt"
+  ]
+}

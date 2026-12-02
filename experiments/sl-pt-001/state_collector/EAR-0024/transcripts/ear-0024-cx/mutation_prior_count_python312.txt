@@ -1,0 +1,35 @@
+Python 3.12.14
+Clean candidate, isolated prior-survivor falsifier
+test_invalid_retrieval_reports_in_window_count (test_ear0024_closure.CX07_DescriptiveEvidence.test_invalid_retrieval_reports_in_window_count) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK
+Exact earlier I8R window-filter mutation, expected targeted failure
+test_invalid_retrieval_reports_in_window_count (test_ear0024_closure.CX07_DescriptiveEvidence.test_invalid_retrieval_reports_in_window_count) ... FAIL
+
+======================================================================
+FAIL: test_invalid_retrieval_reports_in_window_count (test_ear0024_closure.CX07_DescriptiveEvidence.test_invalid_retrieval_reports_in_window_count)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/ear0024-cx-final.J71SLE/mutants/prior_count/harness/tests_i/test_ear0024_closure.py", line 317, in test_invalid_retrieval_reports_in_window_count
+    self.assertEqual((r["result"], r["bars_retrieved"]), ("RETRIEVAL_INVALID", 1))
+AssertionError: Tuples differ: ('RETRIEVAL_INVALID', 2) != ('RETRIEVAL_INVALID', 1)
+
+First differing element 1:
+2
+1
+
+- ('RETRIEVAL_INVALID', 2)
+?                       ^
+
++ ('RETRIEVAL_INVALID', 1)
+?                       ^
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+FAILED (failures=1)
+Prior mutant exit 1 as expected

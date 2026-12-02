@@ -1,0 +1,98 @@
+Python 3.13.5
+Candidate 5b36b845f95f4130dc9e0bcea7f4fa007982326d tree adaf53992bbe8339be6e1b3056a007c983f3bd59
+......................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 214 tests in 2.732s
+
+OK
+........................................................................................................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 328 tests in 13.200s
+
+OK
+
+[U10] cross-process digest: a7a178f2cea94a004852798f2e5c03fe7cf410f1c1adf005d1eb6a1d1701e19a
+
+[U53] property seed recorded: 20261126
+
+[X8] BOUNDARY_VIOLATION_ATTEMPT (retained test output, E-1): trading-host requests refused before I/O
+
+Original runner at 152cc01, baseline expected-defect mode
+BASELINE DEFECT REPRODUCED CX01_send_after_connect: expired synthetic POST reached transport
+BASELINE DEFECT REPRODUCED CX02_genesis_binding: unbound report started a different synthetic account
+BASELINE DEFECT REPRODUCED CX02_recovered_anchor: same-invocation positive recovery lost continuity anchor
+BASELINE DEFECT REPRODUCED CX02_competing_roots: two independent state roots obtained authority
+BASELINE DEFECT REPRODUCED CX03_unavailable_history: unavailable order history allowed completed closure
+BASELINE DEFECT REPRODUCED CX03_truncated_history: truncated order history allowed completed milestone
+BASELINE DEFECT REPRODUCED CX04_decline: declined proposal acquired an authorization
+BASELINE DEFECT REPRODUCED CX04_restart: unused authorization retained authority across restart
+BASELINE DEFECT REPRODUCED CX05_terminal_fill_evidence: missing fill evidence released terminal zero
+BASELINE DEFECT REPRODUCED CX05_minimum_exitable: grossed-up minimum left no grid-valid exit
+PASS NC01_declined_entry
+PASS NC02_hold_is_not_exit_approval
+PASS NC03_positive_operational_control
+PASS NC04_wrong_and_expired_tokens
+PASS NC05_paper_only_and_d15
+
+Original runner at 152cc01, candidate strict mode
+PASS CX01_send_after_connect
+PASS CX02_genesis_binding
+PASS CX02_recovered_anchor
+PASS CX02_competing_roots
+PASS CX03_unavailable_history
+PASS CX03_truncated_history
+PASS CX04_decline
+PASS CX04_restart
+PASS CX05_terminal_fill_evidence
+PASS CX05_minimum_exitable
+PASS NC01_declined_entry
+PASS NC02_hold_is_not_exit_approval
+PASS NC03_positive_operational_control
+PASS NC04_wrong_and_expired_tokens
+PASS NC05_paper_only_and_d15
+
+FR challenge cases at 36fc566, expected candidate signatures
+REPRODUCED send_at_socket_boundary: expired POST reached synthetic socket
+REPRODUCED equal_balance_cross_account: account A report granted GENESIS to account B with equal balances
+REPRODUCED competing_roots_registration: re-registration left two roots ACTIVE with locks
+REPRODUCED incomplete_history_hides_ack: HTTP 200 history missing a known ACK still reconciled
+REPRODUCED recovery_duplicate_fill_masks_gap: duplicate half fill satisfied full cumulative recovery
+
+Option B tree 76de7e6df75b4abae26c4ed25d3663cb50430edb (synthetic review only)
+......................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 214 tests in 2.651s
+
+OK
+.........................................................................................................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 329 tests in 12.690s
+
+OK
+
+[U10] cross-process digest: a7a178f2cea94a004852798f2e5c03fe7cf410f1c1adf005d1eb6a1d1701e19a
+
+[U53] property seed recorded: 20261126
+
+[X8] BOUNDARY_VIOLATION_ATTEMPT (retained test output, E-1): trading-host requests refused before I/O
+PASS CX01_send_after_connect
+PASS CX02_genesis_binding
+PASS CX02_recovered_anchor
+PASS CX02_competing_roots
+PASS CX03_unavailable_history
+PASS CX03_truncated_history
+PASS CX04_decline
+PASS CX04_restart
+PASS CX05_terminal_fill_evidence
+PASS CX05_minimum_exitable
+PASS NC01_declined_entry
+PASS NC02_hold_is_not_exit_approval
+PASS NC03_positive_operational_control
+PASS NC04_wrong_and_expired_tokens
+PASS NC05_paper_only_and_d15
+REPRODUCED send_at_socket_boundary: expired POST reached synthetic socket
+REPRODUCED equal_balance_cross_account: account A report granted GENESIS to account B with equal balances
+REPRODUCED competing_roots_registration: re-registration left two roots ACTIVE with locks
+REPRODUCED incomplete_history_hides_ack: HTTP 200 history missing a known ACK still reconciled
+REPRODUCED recovery_duplicate_fill_masks_gap: duplicate half fill satisfied full cumulative recovery
+Review exited 0 on Python 3.13

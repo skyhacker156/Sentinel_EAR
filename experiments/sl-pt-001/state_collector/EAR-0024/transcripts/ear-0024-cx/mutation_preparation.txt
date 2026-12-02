@@ -1,0 +1,2 @@
+Prepared sizing: EAR-0024 CX-05 off-grid minimum not sized in sl_pt_001i/lifecycle.py
+Prepared prior_count: I8R window filter removed in sl_pt_001i/preflight.py
