@@ -328,5 +328,19 @@
       "D15": "awaiting founder return + Codex acceptance",
       "D13": "NOT AUTHORIZED; awaiting Codex READY and founder written release; start before 2026-12-02T23:00Z"
     }
+  },
+  "ofc_006b": {
+    "dispatch": "OFC-006B",
+    "timestamp_utc": "2026-12-02T05:05:00Z",
+    "activation": "NONE",
+    "codex_hold": "ea698d1d0019ff87fcd24d79e40e16cab3e8f9d0 (CODEX_OFC_006_RETURN.md)",
+    "disposition": "HOLD - D15 evidence acceptance requires founder block V + P and Codex acceptance",
+    "artifacts": {
+      "OFC-006B_D15_VERIFICATION.md": "blocks V (offline verify), P (publish), F (separately released feasibility)",
+      "ofc006b_d15_verify.py": "c8ed6949cc835bb3db2a062f286a2ab427222843493de94f1c00c4f86e584138"
+    },
+    "author_tests": "simulated D15 (pinned smoke + write_artifacts): clean PASS; terminal tamper, report tamper, proposal-id tamper, live-journal append each FAIL",
+    "d15_repeated": false,
+    "implementation_changed": false
   }
 }
