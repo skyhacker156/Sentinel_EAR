@@ -82,8 +82,10 @@ def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_atte
         disp = "NO_ENTRY"
     elif filled["BUY"] == 0:
         disp = "ENTRY_UNRESOLVED"
+    elif filled["EXIT"] > 0 and end in ("FLAT", "DUST") and not engine.ambiguous and status["reconciliation_failures"]:
+        disp = "ROUND_TRIP_EXECUTED_UNRECONCILED"                     # EAR-0024 (CX-03): never "completed" unreconciled
     elif filled["EXIT"] > 0 and end == "FLAT" and not engine.ambiguous:
-        disp = "ROUND_TRIP_COMPLETED"                                 # exact flatness (I4-G03)
+        disp = "ROUND_TRIP_COMPLETED"                                 # exact flatness (I4-G03), reconciliation passed
     elif filled["EXIT"] > 0 and end == "DUST" and not engine.ambiguous:
         disp = "ROUND_TRIP_EXECUTED_RESIDUAL_DUST"                    # executed, NOT economically closed
     else:

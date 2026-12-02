@@ -14,7 +14,8 @@ a new folder outside the repository. No strategy-performance claim is made by ei
 import argparse, json, os, sys, time
 from fractions import Fraction
 
-from .lifecycle import Engine, freeze_policy_from_account, propose_entry, GovernanceRefusal, NS, S
+from .lifecycle import Engine, freeze_policy_from_account, propose_entry, GovernanceRefusal, NS, S, identity_failures
+from .broker import BrokerReadError
 from .ledger import Ledger
 from .journal import Journal
 from .terminal import render, run_terminal_mode_a
@@ -29,6 +30,55 @@ PLACEHOLDER_SCAN = {"coverage": {"eligible": 1, "valid": 1, "fraction": 1.0, "re
                     "shortlist": [], "population": []}
 
 
+MAX_PREFLIGHT_AGE_S = 24 * 3600
+REGISTRY_ENV = "SL_PT_001I_STATE_REGISTRY"
+
+
+def registry_path():
+    return os.environ.get(REGISTRY_ENV) or os.path.join(os.path.expanduser("~"), ".sl_pt_001i_state_registry.json")
+
+
+def check_registry(state_root, register=False, path=None):
+    """EAR-0024 (CX-02, competing roots): ONE registered paper state root per machine user, so two folders cannot
+    both claim GENESIS for the same account. The registry holds a folder PATH only, never account data. A change
+    of root is refused unless re-registered deliberately (--register-state-root), which the new journal records.
+    Returns the previously registered root when it changed, else None. Unreadable registry -> refused."""
+    path = path or registry_path()
+    real = os.path.realpath(state_root)
+    cur = None
+    if os.path.exists(path):
+        try:
+            with open(path, encoding="utf-8") as f:
+                cur = json.load(f)["paper"]
+        except (OSError, ValueError, KeyError, TypeError):
+            raise GovernanceRefusal([f"state-root registry {path} unreadable: repair or remove it deliberately (CX-02)"]) from None
+    if cur is not None and os.path.normcase(cur) == os.path.normcase(real):
+        return None
+    if cur is not None and not register:
+        raise GovernanceRefusal([f"another paper state root is registered ({cur}); use that --journal-dir, or "
+                                 "re-register deliberately with --register-state-root (CX-02)"])
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump({"paper": real}, f); f.flush(); os.fsync(f.fileno())
+    os.replace(tmp, path)
+    return cur or ""
+
+
+def attest_account(broker, attested):
+    """EAR-0024 (CX-02): before any state is selected, the live account number must equal what the operator typed.
+    Compared in memory; neither value is written anywhere."""
+    if not attested or not str(attested).strip():
+        raise GovernanceRefusal(["operator account attestation required (CX-02)"])
+    try:
+        acct = broker.get_account()
+    except BrokerReadError as e:
+        raise GovernanceRefusal([f"broker read failed: {e}"]) from None
+    f = identity_failures(attested, acct)
+    if f:
+        raise GovernanceRefusal(f)
+    return acct
+
+
 def load_policy(report_path, typed_digest, allow_fixture=False):
     with open(report_path, encoding="utf-8") as f:
         rep = json.load(f)
@@ -41,6 +91,15 @@ def load_policy(report_path, typed_digest, allow_fixture=False):
     if not typed_digest or typed_digest != pp.get("digest"):
         why.append("typed --adopt-policy-digest does not equal the report's proposed policy digest")
     d = rep.get("data", {})
+    if rep.get("source") == "LIVE_READ_ONLY_PAPER":                    # EAR-0024 (CX-02): a live report must carry
+        if (d.get("execution_readiness") or {}).get("operator_account_attested") is not True:   # the operator's
+            why.append("pre-flight report lacks the operator account attestation (CX-02)")     # in-memory match
+        try:
+            age = time.time() - PRE.parse_rfc3339_ns(rep["observed_utc"]) / 1e9
+        except (KeyError, TypeError, ValueError):
+            age = None
+        if age is None or age < -120 or age > MAX_PREFLIGHT_AGE_S:
+            why.append(f"pre-flight report older than {MAX_PREFLIGHT_AGE_S // 3600} h or undated: run D11 again (F06)")
     pol = None
     if not why:
         pol = freeze_policy_from_account(d["account"]["cash"], d["account"]["equity"], d["asset"])
@@ -53,7 +112,7 @@ def load_policy(report_path, typed_digest, allow_fixture=False):
 
 def _readonly_client_transport(ro):
     """AlpacaPaperClient transport over the GET-only ReadOnlyTransport: anything but GET is NOT SENT."""
-    def call(method, url, headers, body):
+    def call(method, url, headers, body, **kw):
         if method != "GET":
             raise TransportNotSent("read-only process: no order can be sent")
         r = ro.get(url)
@@ -113,13 +172,30 @@ def release_lock(path):
         pass
 
 
-def build_engine(pol, broker, market, state_root, new_session=False, lock=False, source="paper"):
+def build_engine(pol, broker, market, state_root, new_session=False, lock=False, source="paper",
+                 attested_account=None, register_root=False, registry=None, genesis=None):
+    """EAR-0024 order: (1) attest the live account (paper), (2) the single registered state root, (3) select and lock
+    state, (4) resume authority (identity and continuity before any recovery), (5) GENESIS consistency with the
+    pre-flight report's balances when the journal holds no anchor yet."""
+    acct, prev = None, None
+    if source == "paper":
+        acct = attest_account(broker, attested_account)
+        prev = check_registry(state_root, register_root, registry)
     d = state_dir_for(state_root, source)
     lock_path = acquire_lock(d) if lock else None
     j = Journal(os.path.join(d, "journal.jsonl"))                     # restores everything this account has done
-    eng = Engine(Ledger(Fraction(0)), j, broker, pol, market.clock, market.bar_t)
+    eng = Engine(Ledger(Fraction(0)), j, broker, pol, market.clock, market.bar_t,
+                 attested_account=attested_account if source == "paper" else None)
     try:
+        if prev is not None:
+            j.append("STATE_ROOT_REGISTERED", {"previous_root": prev, "deliberate": "yes" if register_root else "first use"})
         eng.resume_authority()                                         # recovers or refuses (fail-closed)
+        if genesis is not None and not eng.continuity_anchors():
+            cash, btc = genesis                                         # CX-02: GENESIS must be the reported account
+            if Fraction(str(eng.ledger.cash)) != Fraction(str(cash)) or eng.ledger.held_btc != Fraction(str(btc)):
+                eng.journal.append("AUTHORITY_REFUSED", {"failures": ["GENESIS balances differ from the pre-flight report"]})
+                raise GovernanceRefusal(["GENESIS: broker cash/BTC differ from the pre-flight report: run D11 again on "
+                                         "this account (CX-02)"])
     except BaseException:
         if lock_path:
             release_lock(lock_path)
@@ -159,6 +235,8 @@ def main(argv=None):
     g.add_argument("--offline-fixture", metavar="FIXTURE.json", help="smoke only: fixture data and stub reads")
     ap.add_argument("--paper-orders-authorized", action="store_true", help="run only: Founder decision D13")
     ap.add_argument("--new-session", action="store_true", help="journal a new session (daily caps still apply)")
+    ap.add_argument("--register-state-root", action="store_true",
+                    help="deliberately make --journal-dir the registered paper state root (recorded in its journal)")
     args = ap.parse_args(argv)
     pol, rep = load_policy(args.preflight_report, args.adopt_policy_digest, allow_fixture=bool(args.offline_fixture))
     if args.command == "run" and not (args.live and args.paper_orders_authorized):
@@ -184,9 +262,15 @@ def main(argv=None):
         else:
             from .order_transport import paper_broker                   # the ONLY order-capable construction
             broker, _ = paper_broker(cred)
+    attested = None
+    if not args.offline_fixture:                                       # EAR-0024 (CX-02): typed, compared in memory
+        attested = input("Paper account number (compared in memory with the broker; never saved) > ")
     try:
         eng = build_engine(pol, broker, market, args.journal_dir, new_session=args.new_session, lock=True,
-                           source="offline" if args.offline_fixture else "paper")
+                           source="offline" if args.offline_fixture else "paper", attested_account=attested,
+                           register_root=args.register_state_root,
+                           genesis=None if args.offline_fixture else (rep["data"]["account"]["cash"],
+                                                                      rep["data"]["positions"]["btc_qty"]))
     except GovernanceRefusal as e:
         raise SystemExit("refused: order authority not granted: " + "; ".join(e.failures)) from None
     eng.venue_label = ("OFFLINE FIXTURE (stub reads, no orders)" if args.offline_fixture else

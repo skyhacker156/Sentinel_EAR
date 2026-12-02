@@ -115,7 +115,7 @@ def redact(headers):
     return {k: ("<redacted>" if k.lower() in SECRET_HEADERS else v) for k, v in headers.items()}
 
 
-def refuse_transport(method, url, headers, body):
+def refuse_transport(method, url, headers, body, **kw):
     raise NotAuthorized("authenticated broker connectivity is not authorised (Strike I-1: offline only)")
 
 
@@ -126,11 +126,13 @@ class AlpacaPaperClient:
         self.transport = transport
         self._auth = auth_headers or {}
 
-    def _call(self, method, path, body=None):
+    def _call(self, method, path, body=None, send_gate=None):
         url = "https://" + PAPER_HOST + path
         guard(method, url)                                   # before any I/O
         headers = dict(self._auth, **{"Accept": "application/json", "Content-Type": "application/json"})
         payload = None if body is None else json.dumps(body, separators=(",", ":"), sort_keys=True).encode()
+        if send_gate is not None:                            # EAR-0024 (CX-01): checked after connect, before bytes
+            return self.transport(method, url, headers, payload, send_gate=send_gate)
         return self.transport(method, url, headers, payload)
 
     @staticmethod
@@ -140,8 +142,8 @@ class AlpacaPaperClient:
         return {"symbol": symbol, "qty": str(qty), "side": side, "type": "limit", "time_in_force": tif,
                 "limit_price": str(limit_price), "client_order_id": coid}
 
-    def submit_order(self, body):
-        return self._call("POST", "/v2/orders", body)
+    def submit_order(self, body, send_gate=None):
+        return self._call("POST", "/v2/orders", body, send_gate=send_gate)
 
     def get_order_by_coid(self, coid):
         return self._call("GET", "/v2/orders:by_client_order_id?client_order_id=" + coid)
@@ -204,7 +206,11 @@ class StubBroker:
         o["filled_qty"] = str(Fraction(o["filled_qty"]) + qf)
         return f
 
-    def submit_order(self, body):
+    def submit_order(self, body, send_gate=None):
+        if send_gate is not None:                                      # EAR-0024 (CX-01): the stub's "first byte"
+            why = send_gate()
+            if why:
+                raise TransportNotSent("send gate: " + "; ".join(why))
         self.calls.append(("submit", body["client_order_id"]))
         coid = body["client_order_id"]
         if any(o["client_order_id"] == coid for o in self.orders.values()):

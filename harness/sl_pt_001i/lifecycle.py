@@ -138,7 +138,13 @@ def marketable_limit(quote, side, price_increment):
 def smallest_exitable_q(policy):
     """BUY fees are charged in BTC (Alpaca docs): held = q(1 - f). The smallest entry whose post-fee holding is
     still >= the venue minimum, on the quantity increment."""
-    return ceil_to(policy.min_order_size / (1 - policy.f_res), policy.qty_increment)
+    # EAR-0024 (CX-05): size against the smallest ON-GRID SELLABLE quantity. A minimum off the quantity grid
+    # (e.g. min 0.0015, increment 0.001) must still leave floor_to(held) >= min after the BTC fee.
+    inc, mn, keep = policy.qty_increment, policy.min_order_size, 1 - policy.f_res
+    q = ceil_to(ceil_to(mn, inc) / keep, inc)
+    while floor_to(q * keep, inc) < mn:
+        q += inc
+    return q
 
 
 def propose_entry(mode, quote, bar_t_ns, now_ns, cash_available, policy, target_notional=None, reason="E0_ENTRY"):
@@ -168,6 +174,19 @@ def exit_reason(now_ns, entry_ns, avg_entry, bid, session_end_ns, signal, max_ho
     if Fraction(bid) <= Fraction(avg_entry) * (1 - soft_stop): return "E3_SOFT_STOP"
     if signal == "EXIT": return "E4_SIGNAL"
     return None
+
+
+def identity_failures(attested, acct):
+    """EAR-0024 (CX-02): the live broker account number must equal the operator's typed attestation. Compared in
+    memory only; neither value is journaled, hashed or written. Missing identity fails closed."""
+    n = acct.get("account_number") if isinstance(acct, dict) else None
+    if not attested or not str(attested).strip():
+        return ["operator account attestation required (CX-02)"]
+    if not isinstance(n, str) or not n.strip():
+        return ["account identity unavailable from the broker (CX-02)"]
+    if n.strip().upper() != str(attested).strip().upper():
+        return ["broker account does not match the operator-attested account (CX-02)"]
+    return []
 
 
 @dataclass(frozen=True)
@@ -200,8 +219,11 @@ class Engine:
     (day and session), realised round-trip results, the open round's starting cash, dust acknowledgement, halts and
     every unresolved intent (AMBIGUOUS)."""
 
-    def __init__(self, ledger, journal, broker, policy, clock, latest_bar_t, session_end_ns=None):
+    def __init__(self, ledger, journal, broker, policy, clock, latest_bar_t, session_end_ns=None, attested_account=None):
         self.ledger, self.journal, self.broker, self.policy = ledger, journal, broker, policy
+        # EAR-0024 (CX-02): the operator-attested account number, held IN MEMORY ONLY for this invocation; it is
+        # never journaled, hashed or written. None = no identity check (offline unit engines only; mode_a requires it).
+        self.attested_account = attested_account
         self.clock, self.latest_bar_t, self.session_end_ns = clock, latest_bar_t, session_end_ns
         self.auths, self.auth_state, self.ambiguous, self.orders, self.nf = {}, {}, {}, {}, {}
         self.authority = "SUSPENDED"
@@ -210,6 +232,11 @@ class Engine:
         self.l3_baseline, self.absence = [], {}
         self.settle_tries = {}
         self._restore()
+        for aid in sorted(a for a, st in self.auth_state.items() if st == "ACTIVE"):   # EAR-0024 (CX-04): an unused
+            self.auth_state[aid] = "KILLED"                                        # approval never outlives its
+            journal.append("AUTHORIZATION_KILLED", {"auth_id": aid, "proposal_id": self.auths[aid].proposal_id,
+                                                    "failures": ["unused at the end of a prior invocation (CX-04)"]})
+        self.invocation_start = len(journal.records)                    # proposals before this point are not approvable
         journal.append("ENGINE_START", {"authority": "SUSPENDED", "recovered_ambiguous": sorted(self.ambiguous),
                                         "journal_records": len(journal.records), "policy_digest": policy.digest()})
 
@@ -274,6 +301,7 @@ class Engine:
         except BrokerReadError as e:
             return [f"broker read failed: {e}"]
         if opn: f.append("broker has open orders (R11/R16)")
+        f += self.identity_failures(acct)                                  # EAR-0024 (CX-02): again at pre-send
         if Fraction(acct["cash"]) != self.ledger.cash: f.append("broker cash differs from ledger")
         if pos != self.ledger.held_btc: f.append("broker BTC/USD position differs from ledger")
         return f
@@ -288,10 +316,20 @@ class Engine:
         visible, and authority is refused. With no anchors yet (first use) continuity is GENESIS: the journal holds
         no venue state that another account could be confused with."""
         anchors = {r["body"]["coid"]: str(r["body"]["venue_id"]) for r in self.journal.of_type("ORDER_ACK")}
-        for r in self.journal.of_type("AMBIGUOUS_RESOLVED"):
-            if r["body"].get("finding") == "FOUND_ON_RECOVERY":
-                anchors.setdefault(r["body"]["coid"], None)
+        for r in self.journal.of_type("AMBIGUOUS_RESOLVED"):           # EAR-0024 (CX-02/N2): EVERY positive path
+            if str(r["body"].get("finding", "")).startswith("FOUND"):   # (same-invocation FOUND and recovery)
+                anchors.setdefault(r["body"]["coid"], r["body"].get("venue_id") or None)
         return anchors
+
+    def continuity_failures(self, hist):
+        seen = {str(o.get("client_order_id")): str(o.get("id")) for o in hist if isinstance(o, dict)}
+        lost = sorted(c for c, v in self.continuity_anchors().items() if c not in seen or (v is not None and seen[c] != v))
+        return ([f"account continuity not established: {len(lost)} acknowledged Sentinel order(s) of this journal "
+                 "are absent from this account's order history (EAR-0022)"] if lost else [])
+
+    def identity_failures(self, acct):
+        """EAR-0024 (CX-02): compare the live account number with the operator's attestation, in memory only."""
+        return [] if self.attested_account is None else identity_failures(self.attested_account, acct)
 
     def _recover_unresolved(self):
         """I4-G02: on a new invocation, every unresolved intent restored from the journal is queried by COID. A
@@ -301,7 +339,18 @@ class Engine:
             o = self.broker.get_order_by_coid(c)
             if isinstance(o, dict) and o.get("_http") == 200 and o.get("status") in TERMINAL:
                 side = "BUY" if self.ambiguous[c].get("side") == "buy" else "EXIT"
-                self.journal.append("AMBIGUOUS_RESOLVED", {"coid": c, "finding": "FOUND_ON_RECOVERY", "status": o["status"]})
+                try:                                                    # EAR-0024 (CX-05): the same fill rule as
+                    fl = self.broker.get_fills()                        # settle(): positive, complete evidence
+                except BrokerReadError:
+                    fl = None
+                got = sum((Fraction(x["qty"]) for x in fl or [] if x.get("client_order_id") == c), Fraction(0))
+                if fl is None or got != Fraction(o.get("filled_qty") or "0"):
+                    self.journal.append("RECOVERY_FILLS_UNVERIFIED", {"coid": c, "venue_filled_qty": str(o.get("filled_qty")),
+                                                                      "fills_read": "failed" if fl is None else "ok",
+                                                                      "reconstructed": S(got), "reservation": "HELD"})
+                    continue
+                self.journal.append("AMBIGUOUS_RESOLVED", {"coid": c, "finding": "FOUND_ON_RECOVERY", "status": o["status"],
+                                                           "venue_id": str(o.get("id") or "")})
                 self.journal.append("TERMINAL", {"coid": c, "side": side, "status": o["status"], "recovered": "yes",
                                                  "outcome": "RECOVERED", "filled_qty": S(Fraction(o.get("filled_qty") or "0"))})
                 if side == "EXIT" and Fraction(o.get("filled_qty") or "0") > 0:
@@ -314,6 +363,21 @@ class Engine:
         if self.journal.of_type("ACCOUNT_BOUND"):                          # EAR-0022: pre-EAR-0022 journals carry an
             f.append("journal carries a legacy account-derived tag (ACCOUNT_BOUND); it is not used: start a new "
                      "state folder (EAR-0022)")                             # account-derived hash; never resumed
+        # EAR-0024 (CX-02): identity and continuity are established BEFORE any recovery query or journal finding
+        if not f:
+            try:
+                f += self.identity_failures(self.broker.get_account())
+            except BrokerReadError as e:
+                f.append(f"broker read failed: {e}")
+        if not f:
+            h0 = self.broker.list_all_orders()
+            if not isinstance(h0, list) or len(h0) >= getattr(self.broker, "LISTING_LIMIT", 500) or \
+                    not all(isinstance(o, dict) for o in h0):
+                f.append("order history listing unavailable or truncated (L-3 baseline)")
+            else:
+                f += self.continuity_failures(h0)
+        if f:
+            self.journal.append("AUTHORITY_REFUSED", {"failures": f}); raise GovernanceRefusal(f)
         if self.ambiguous and not self.ledger.halted:
             self._recover_unresolved()
         if self.ledger.halted: f.append("ledger halted: " + self.ledger.halted)
@@ -339,12 +403,8 @@ class Engine:
             if orphans:
                 f.append(f"broker holds {len(orphans)} Sentinel order(s) absent from this journal: state from another "
                          "or lost journal (I4-G02); use the account-bound journal")
-            seen = {str(o.get("client_order_id")): str(o.get("id")) for o in hist if isinstance(o, dict)}
-            anchors = self.continuity_anchors()
-            lost = sorted(c for c, v in anchors.items() if c not in seen or (v is not None and seen[c] != v))
-            if lost:                                                       # EAR-0022: substitution, copy or hidden
-                f.append(f"account continuity not established: {len(lost)} acknowledged Sentinel order(s) of this "
-                         "journal are absent from this account's order history (EAR-0022)")
+            f += self.continuity_failures(hist)                           # re-checked after recovery
+            f += self.identity_failures(acct)
         if f:
             self.journal.append("AUTHORITY_REFUSED", {"failures": f}); raise GovernanceRefusal(f)
         anchors = self.continuity_anchors()
@@ -393,6 +453,11 @@ class Engine:
         now = self.clock()
         if p.proposal_id not in {r["body"]["proposal_id"] for r in self.journal.of_type("PROPOSAL")}:
             raise GovernanceRefusal(["proposal not recorded"])
+        if p.proposal_id not in {r["body"]["proposal_id"] for r in self.journal.of_type("PROPOSAL")
+                                 if r["seq"] >= self.invocation_start}:            # EAR-0024 (CX-04)
+            raise GovernanceRefusal(["proposal was recorded by a prior invocation: propose again"])
+        if any(r["body"]["proposal_id"] == p.proposal_id for r in self.journal.of_type("DECLINED")):
+            raise GovernanceRefusal(["proposal was declined: a decline is terminal"])      # EAR-0024 (CX-04)
         if p.policy_digest != self.policy.digest():
             raise GovernanceRefusal(["proposal built under a different policy"])
         if typed.strip() != p.approval_token:
@@ -456,6 +521,8 @@ class Engine:
             if self.session_entries >= pol.max_entries_per_session: f.append("session entry cap (R19)")
             if sum((x for t, x in self.realized if t > now - DAY_NS), Fraction(0)) <= -pol.daily_loss_stop:
                 f.append("daily loss stop (R20)")
+            recs = self.journal.of_type("RECONCILE")
+            if recs and recs[-1]["body"].get("ok") != "yes": f.append("last reconciliation did not pass (CX-03)")
             if self.session_end_ns is not None and now >= self.session_end_ns - pol.entry_cutoff_s * NS:
                 f.append("entry cutoff before session end (R17)")
         else:
@@ -513,8 +580,17 @@ class Engine:
             return self._not_sent(coid, late)
         if p.side == "BUY":
             self.entries.append(t_intent); self.session_entries += 1; self._round_open_cash = round_cash
+        def send_gate():                                               # EAR-0024 (CX-01): runs in the transport
+            now3 = self.clock(); g = []                                 # after connect, before any request byte
+            if now3 < t_intent: g.append("clock moved backwards before send")
+            if now3 > a.deadline_ns: g.append("authorization expired at send")
+            if now3 - quote.t_ns > self.policy.freshness_s * NS: g.append("quote stale at send")
+            if now3 - t_intent > self.policy.delta_send_s * NS: g.append("delta_send exceeded at send")
+            if g:
+                self.journal.append("SEND_GATE_REFUSED", {"coid": coid, "why": g})
+            return g
         try:
-            resp = self.broker.submit_order(body)
+            resp = self.broker.submit_order(body, send_gate=send_gate)
         except TransportNotSent as e:
             if p.side == "BUY":
                 self.entries.pop(); self.session_entries -= 1; self._round_open_cash = None
@@ -555,7 +631,8 @@ class Engine:
             o = {"_http": None}
         if o.get("_http") == 200:
             self.nf.pop(coid, None); self.absence.pop(coid, None)
-            self.journal.append("AMBIGUOUS_RESOLVED", {"coid": coid, "finding": "FOUND", "status": o.get("status", "")})
+            self.journal.append("AMBIGUOUS_RESOLVED", {"coid": coid, "finding": "FOUND", "status": o.get("status", ""),
+                                                       "venue_id": str(o.get("id") or "")})
             self.ambiguous.pop(coid)
             self.settle(coid)
             return "FOUND"
@@ -622,6 +699,11 @@ class Engine:
                     self.journal.append("FILL" if applied else "FILL_DUPLICATE_IGNORED",
                                         {"coid": coid, "fill_id": fl["id"], "qty": fl["qty"], "price": fl["price"]})
             seen = self.ledger.res[coid]["Q_f"]; venue = Fraction(o["filled_qty"])
+            if fills is None and self.settle_tries.get(coid, 0) + 1 >= self.policy.fill_verify_attempts:
+                self.orders[coid]["state"] = "FILLS_UNVERIFIED"          # EAR-0024 (CX-05): never release on a
+                self.journal.append("FILLS_UNVERIFIED", {"coid": coid, "venue_filled_qty": S(venue),   # failed read
+                                                         "reconstructed": S(seen), "reservation": "HELD"})
+                return "FILLS_UNVERIFIED"
             if (fills is None or seen < venue) and self.settle_tries.get(coid, 0) + 1 < self.policy.fill_verify_attempts:
                 n = self.settle_tries[coid] = self.settle_tries.get(coid, 0) + 1
                 self.orders[coid]["state"] = "SETTLING"
@@ -655,6 +737,9 @@ class Engine:
                 f.append(f"L-1 {coid}: request differs from intent")
         f += ["L-2 " + x for x in self._broker_state_failures()]
         rows = self.broker.list_all_orders()
+        if not isinstance(rows, list) or not all(isinstance(o, dict) for o in rows):     # EAR-0024 (CX-03)
+            f.append("L-3 order history unavailable or invalid: reconciliation cannot pass")
+            rows = []
         if isinstance(rows, list) and len(rows) >= getattr(self.broker, "LISTING_LIMIT", 500):
             f.append("L-3 order listing truncated: unmediated-order check incomplete")
         for o in rows if isinstance(rows, list) else []:
@@ -682,7 +767,7 @@ class Engine:
                   "execution_sequence": ("COMPLETED_EXACT_FLAT" if fb > 0 and fe > 0 and st == "FLAT" else
                                          "COMPLETED_WITH_RESIDUAL_DUST" if fb > 0 and fe > 0 and st == "DUST" else
                                          "NO_ENTRY" if fb == 0 and st == "FLAT" else "INCOMPLETE"),
-                  "economic_closure": econ, "entries_permitted": "yes" if st == "FLAT" else "no",
+                  "economic_closure": econ, "entries_permitted": "yes" if (st == "FLAT" and not rec) else "no",
                   "operationally_closed": "yes" if (not rec and st == "FLAT") else "no",
                   "dust_btc": S(self.ledger.held_btc) if st == "DUST" else "0",
                   "residual_below_increment": S(self.ledger.residual_below_increment(pol.qty_increment)),

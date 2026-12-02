@@ -190,6 +190,11 @@ class ClosureReview(unittest.TestCase):
         self.assertEqual(eng.resolve_ambiguous(c), "FOUND"); self.assertEqual(eng.orders[c]["state"], "SETTLING")
         e2 = Engine(Ledger(F(0)), Journal(eng.journal.path), broker, eng.policy, clk, mkt.bar_t)
         self.assertIn(c, e2.ambiguous)                                     # not silently closed by restart
+        with self.assertRaises(GovernanceRefusal):                         # EAR-0024 (CX-05): the fill feed still
+            e2.resume_authority()                                          # lags: no recovery without fill evidence
+        self.assertTrue(e2.journal.of_type("RECOVERY_FILLS_UNVERIFIED"))
+        v.fill_lag = 0
+        e2 = Engine(Ledger(F(0)), Journal(eng.journal.path), broker, eng.policy, clk, mkt.bar_t)
         e2.resume_authority()                                              # recovered only by a POSITIVE venue report
         self.assertEqual(e2.journal.of_type("AMBIGUOUS_RESOLVED")[-1]["body"]["finding"], "FOUND_ON_RECOVERY")
         self.assertEqual((e2.ledger.cash, e2.ledger.held_btc), (v.cash, v.btc))

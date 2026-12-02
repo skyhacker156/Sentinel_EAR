@@ -19,7 +19,7 @@ from sl_pt_001.exact import parse_rfc3339_ns
 
 from .transport import ReadOnlyTransport, fixture_factory, DATA_HOST, PoliteTransport
 from .broker import PAPER_HOST, btc_position
-from .lifecycle import freeze_policy_from_account, smallest_exitable_q, reservation_for, NS, S
+from .lifecycle import freeze_policy_from_account, smallest_exitable_q, reservation_for, NS, S, identity_failures
 from . import acquisition as AQ
 from . import radar as RD
 from .opportunity import population_record, observe_outcomes, ReplayFeed
@@ -91,7 +91,7 @@ def _order_row(o):
 
 
 # ------------------------------------------------------------------ check
-def run_check(t, now_ns, probe_coid=None, clock=None):
+def run_check(t, now_ns, probe_coid=None, clock=None, attested=None):
     probe_coid = probe_coid or "SL1I-PREFLIGHT-" + secrets.token_hex(8)
     checks, data = [], {}
 
@@ -105,6 +105,11 @@ def run_check(t, now_ns, probe_coid=None, clock=None):
     acct, f = validate_account(r.body) if r.cls == "OK" else ({}, [f"response {r.cls}"])   # is not recorded either
     r_acct_body = r.body if r.cls == "OK" else None
     chk("account", r.cls == "OK" and not f, f or "ok"); data["account"] = acct
+    if attested is not None:                                       # EAR-0024 (CX-02): compared in memory only
+        idf = identity_failures(attested, r_acct_body)
+        chk("operator account attestation matches the broker account", not idf, idf or "ok")
+    else:
+        chk("operator account attestation matches the broker account", False, "not attested (offline)", required=False)
     chk("account multiplier 1 and shorting off", acct.get("multiplier") in ("1", 1) and acct.get("shorting_enabled") is False,
         {"multiplier": acct.get("multiplier"), "shorting_enabled": acct.get("shorting_enabled")})
 
@@ -178,8 +183,11 @@ def run_check(t, now_ns, probe_coid=None, clock=None):
                  "account_binding_available": bool(r_acct_body.get("id")) if isinstance(r_acct_body, dict) else False,
                  "policy_digest": (proposed or {}).get("digest"),
                  "minimum_exitable_size_btc": (proposed or {}).get("mode_a_q_btc"),
-                 "fresh_quote_age_s": age, "bars_complete": comp["status"] == "COMPLETE"}
-    missing = [k for k, v in readiness.items() if k != "fresh_quote_age_s" and not v]
+                 "fresh_quote_age_s": age, "bars_complete": comp["status"] == "COMPLETE",
+                 "operator_account_attested": (not identity_failures(attested, r_acct_body)) if attested is not None else None}
+    missing = [k for k, v in readiness.items() if k not in ("fresh_quote_age_s", "operator_account_attested") and not v]
+    if attested is not None and not readiness["operator_account_attested"]:
+        missing.append("operator_account_attested")
     if age is None or not (-2 <= age <= RD.LIMITS["max_quote_age_s"]):
         missing.append("fresh_quote")                        # I9-G03: freshness is part of readiness evidence
     chk("execution-readiness evidence present", not missing, {"evidence": readiness, "missing": missing})
@@ -670,7 +678,8 @@ def main(argv=None):
     t, now_ns, source, probe = build_transport(args)
     d = _out_dir(args.out, args.command, now_ns)
     if args.command == "check":
-        rep = run_check(t, now_ns, probe, clock=None if args.offline_fixture else time.time_ns)
+        att = None if args.offline_fixture else input("Paper account number (compared in memory; never saved) > ")
+        rep = run_check(t, now_ns, probe, clock=None if args.offline_fixture else time.time_ns, attested=att)
         rep["clock_skew"] = clock_skew(t.responses)
         rep["source"] = source
         sums = write_artifacts(d, {"preflight_report.json": rep})

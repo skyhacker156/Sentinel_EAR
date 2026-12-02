@@ -24,12 +24,14 @@ def venue(**kw):
 class Runs:
     def __init__(self, v=None, root=None):
         self.v = v or venue(); self.root = root or tempfile.mkdtemp(); self.clk = Clock()
+        self.registry = os.path.join(tempfile.mkdtemp(), "registry.json")       # EAR-0024: private per test
 
-    def open(self, v=None, root=None):
+    def open(self, v=None, root=None, register=False):
         v = v or self.v
         broker, _ = OT.paper_broker(CRED, connection_factory=v.factory)
         mkt = Mkt(self.clk, v)
-        return MA.build_engine(freeze_policy_from_account("500", "500", ASSET), broker, mkt, root or self.root), mkt
+        return MA.build_engine(freeze_policy_from_account("500", "500", ASSET), broker, mkt, root or self.root,
+                               attested_account=ACCT_NO, registry=self.registry, register_root=register), mkt
 
     def round_trip(self, eng, mkt):
         return run_mode_a(eng, mkt, lambda p: p.approval_token, query_wait_s=1, fill_wait_s=1)
@@ -124,7 +126,8 @@ class JournalStates(unittest.TestCase):
         copy_root = tempfile.mkdtemp()
         shutil.copytree(os.path.dirname(eng.journal.path), MA.state_dir_for(copy_root, "paper"), dirs_exist_ok=True)
         eng2, mkt2 = r.open(); r.round_trip(eng2, mkt2)                           # original journal moves on
-        refused(self, lambda: r.open(root=copy_root), "absent from this journal")  # the stale copy cannot
+        refused(self, lambda: r.open(root=copy_root), "another paper state root is registered")   # EAR-0024 registry
+        refused(self, lambda: r.open(root=copy_root, register=True), "absent from this journal")  # and its journal
 
     def test_corrupted_journal_refused(self):
         r = Runs(); eng, mkt = r.open(); r.round_trip(eng, mkt)
@@ -162,7 +165,7 @@ class AmbiguousRestart(unittest.TestCase):
         self.assertIn(coid, eng.ambiguous)
         r.v.submit_fault = None
         eng2, _ = r.open()                                                        # recovered by positive report
-        self.assertEqual(eng2.continuity_anchors(), {coid: None})
+        self.assertEqual(eng2.continuity_anchors(), {coid: "ord-0001"})   # EAR-0024: venue id kept
         refused(self, lambda: r.open(v=venue(account_id="another")), "account continuity not established")
 
     def test_never_reached_venue_stays_refused(self):

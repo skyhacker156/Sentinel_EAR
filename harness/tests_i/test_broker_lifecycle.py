@@ -344,7 +344,7 @@ class G07_RejectionVsUncertainty(unittest.TestCase):
         eng, br, clk, mkt, _ = make()
         p = entry(eng, mkt); a = eng.approve(p, p.approval_token)
         coid = "SL1I-" + a.auth_id[:32]
-        br.submit_order = lambda body: {"_http": 422, "message": "client_order_id must be unique"}
+        br.submit_order = lambda body, **kw: {"_http": 422, "message": "client_order_id must be unique"}
         eng.execute(p, a, mkt.quote)
         self.assertIn(coid, eng.ambiguous); self.assertGreater(eng.ledger.reserved_usd, 0)
 
@@ -374,7 +374,7 @@ class Lifecycle(unittest.TestCase):
     def test_intent_durable_before_submit_and_delta_send(self):
         eng, br, clk, mkt, d = make()
         seen = {}; orig = br.submit_order
-        def spy(body):
+        def spy(body, **kw):
             with open(os.path.join(d, "journal.jsonl")) as fh: seen["on_disk"] = body["client_order_id"] in fh.read()
             return orig(body)
         br.submit_order = spy
@@ -408,7 +408,7 @@ class ModeA(unittest.TestCase):
     def test_every_exit_attempt_needs_approval_and_exposure_not_abandoned(self):
         eng, br, clk, mkt, _ = make()
         orig = br.submit_order; n = {"zero": 0}; asked = []
-        def sub(body):
+        def sub(body, **kw):
             if body["side"] == "sell" and n["zero"] < 2:
                 n["zero"] += 1; br.script[body["client_order_id"]] = "zero"
             return orig(body)

@@ -53,7 +53,7 @@ class PaperOrderTransport:
         self.timeout, self._factory, self.max_bytes = timeout, connection_factory, max_bytes
         self.log = []
 
-    def __call__(self, method, url, headers, body):
+    def __call__(self, method, url, headers, body, send_gate=None):
         if method not in ORDER_METHODS:
             raise EndpointRefused(f"{method!r} refused: order transport is GET/POST only (no cancel)")
         guard(method, url)                                             # before any connection object exists
@@ -69,6 +69,10 @@ class PaperOrderTransport:
                 conn.connect()
             except (OSError, ssl.SSLError, socket.timeout, http.client.HTTPException) as e:
                 raise TransportNotSent(f"connect failed: {type(e).__name__}") from None
+            if send_gate is not None:                                  # EAR-0024 (CX-01): one-shot, no I/O, after
+                why = send_gate()                                      # connection setup and before request bytes
+                if why:
+                    raise TransportNotSent("send gate: " + "; ".join(why))
             try:
                 conn.request(method, target, body=body, headers=headers)
                 r = conn.getresponse()
@@ -110,8 +114,8 @@ class AlpacaPaperBroker:
             return r
         raise BrokerReadError(f"{what}: HTTP {r.get('_http') if isinstance(r, dict) else '?'}")
 
-    def submit_order(self, body):
-        r = self.c.submit_order(body)                                  # Transport* exceptions propagate to the engine
+    def submit_order(self, body, send_gate=None):
+        r = self.c.submit_order(body, send_gate=send_gate)                                  # Transport* exceptions propagate to the engine
         self._note(r)
         return r
 

@@ -16,13 +16,15 @@ class Invocations:
     """Separate 'terminal invocations' against ONE venue and ONE state root, as the Founder would run them."""
     def __init__(self, **venue_kw):
         self.v = FakeAlpaca(**venue_kw); self.root = tempfile.mkdtemp(); self.clk = Clock()
+        self.registry = os.path.join(tempfile.mkdtemp(), "registry.json")       # EAR-0024: private per test
 
     def open(self, pol=None, new_session=False, venue=None):
         v = venue or self.v
         broker, _ = OT.paper_broker(CRED, connection_factory=v.factory)
         mkt = Mkt(self.clk, v)
         pol = pol or freeze_policy_from_account("500", "500", ASSET)
-        return MA.build_engine(pol, broker, mkt, self.root, new_session=new_session), mkt
+        return MA.build_engine(pol, broker, mkt, self.root, new_session=new_session, attested_account="PAFAKE",
+                               registry=self.registry), mkt
 
 
 def trade(eng, mkt, side="BUY"):
@@ -72,6 +74,8 @@ class G02_CrossInvocation(unittest.TestCase):
         eng, mkt = inv.open()
         p, a = trade(eng, mkt); c = eng.execute(p, a, mkt.quote)
         self.assertEqual(eng.orders[c]["state"], "SETTLING")
+        with self.assertRaises(GovernanceRefusal): inv.open()                           # EAR-0024: fills still lag
+        inv.v.fill_lag = 0
         eng2, _ = inv.open()                                                             # recovers by positive report
         self.assertEqual(eng2.journal.of_type("AMBIGUOUS_RESOLVED")[-1]["body"]["finding"], "FOUND_ON_RECOVERY")
         self.assertEqual((eng2.ledger.cash, eng2.ledger.held_btc), (inv.v.cash, inv.v.btc))
@@ -134,11 +138,11 @@ class Step9_TargetedVerification(unittest.TestCase):
         inv = Invocations()
         broker, _ = OT.paper_broker(CRED, connection_factory=inv.v.factory)
         pol = freeze_policy_from_account("500", "500", ASSET)
-        e1 = MA.build_engine(pol, broker, Mkt(inv.clk, inv.v), inv.root, lock=True)
+        e1 = MA.build_engine(pol, broker, Mkt(inv.clk, inv.v), inv.root, lock=True, attested_account="PAFAKE", registry=inv.registry)
         with self.assertRaises(MA.StateLocked):
-            MA.build_engine(pol, broker, Mkt(inv.clk, inv.v), inv.root, lock=True)     # second terminal
+            MA.build_engine(pol, broker, Mkt(inv.clk, inv.v), inv.root, lock=True, attested_account="PAFAKE", registry=inv.registry)     # second terminal
         MA.release_lock(e1.lock_path)
-        e2 = MA.build_engine(pol, broker, Mkt(inv.clk, inv.v), inv.root, lock=True)
+        e2 = MA.build_engine(pol, broker, Mkt(inv.clk, inv.v), inv.root, lock=True, attested_account="PAFAKE", registry=inv.registry)
         MA.release_lock(e2.lock_path)
 
     def test_lock_released_when_authority_refused(self):
@@ -148,13 +152,18 @@ class Step9_TargetedVerification(unittest.TestCase):
         pol = freeze_policy_from_account("500", "500", ASSET)
         for _ in range(2):                                                               # refused, not locked out
             with self.assertRaises(GovernanceRefusal):
-                MA.build_engine(pol, broker, Mkt(inv.clk, inv.v), inv.root, lock=True)
+                MA.build_engine(pol, broker, Mkt(inv.clk, inv.v), inv.root, lock=True, attested_account="PAFAKE", registry=inv.registry)
 
     def test_alternate_journal_directory_cannot_bypass(self):
         inv = Invocations(); eng, mkt = inv.open()
         run_mode_a(eng, mkt, lambda p: p.approval_token, query_wait_s=1, fill_wait_s=1)
         inv.root = tempfile.mkdtemp()                                                    # Founder points elsewhere
         with self.assertRaises(GovernanceRefusal) as e: inv.open()
+        self.assertTrue(any("another paper state root is registered" in f for f in e.exception.failures))  # EAR-0024
+        broker, _ = OT.paper_broker(CRED, connection_factory=inv.v.factory)              # even when re-registered,
+        with self.assertRaises(GovernanceRefusal) as e:                                  # the new journal lacks the
+            MA.build_engine(freeze_policy_from_account("500", "500", ASSET), broker, Mkt(inv.clk, inv.v), inv.root,
+                            attested_account="PAFAKE", registry=inv.registry, register_root=True)   # orders
         self.assertTrue(any("absent from this journal" in f for f in e.exception.failures))
 
     def test_delayed_fee_posting_is_recorded_as_drift(self):
