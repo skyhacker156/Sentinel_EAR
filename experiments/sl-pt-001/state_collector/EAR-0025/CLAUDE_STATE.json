@@ -295,9 +295,20 @@
       "verified": "diff vs populated record = 4 expected changes; manifests intact"
     },
     "d15": {
-      "execution_return": "NOT RECEIVED",
-      "codex_acceptance": "NOT RECEIVED",
-      "closure_record": "NOT RECORDED (D15_CLOSURE_RECORD.md after Codex acceptance)"
+      "execution_return": "RECEIVED (founder-reported, OBSERVED by founder; not yet independently accepted)",
+      "return_lines": [
+        "D15 PASS: SMOKE_DECLINED  orders_sent 0  journal verified  digest e4f5a774b47e8de1444f208f8f3daddcf01094a283c8505097f86946cc1b602b  proposal 0.000016803 @ 60039.73 (notional 1.008848)  UTC 2026-12-02T04:27:00Z",
+        "journal types: ENGINE_START,ACCOUNT_BINDING_CHECK,CONTINUITY,SESSION_OPEN,PROPOSAL,DECLINED,RECONCILE,CLOSURE"
+      ],
+      "claude_consistency_check": {
+        "notional_recomputed": "0.000016803 x 60039.73 = 1.00884758 (matches 1.008848)",
+        "limit_vs_go_floor": "60039.73 >= 59691.73",
+        "journal_types": "required present; none of SEND_INTENT/ORDER_ACK/TERMINAL/NOT_SENT/REJECTED/AMBIGUOUS/LEDGER_HALT/AUTHORITY_REFUSED",
+        "ordering": "D2 signed 04:23:53Z before D15 04:27:00Z",
+        "time": "before 23:00Z cut-off"
+      },
+      "codex_acceptance": "NOT RECEIVED (codex branch tip e08c188 at check)",
+      "closure_record": "NOT RECORDED - awaiting Codex acceptance"
     },
     "artifacts": {
       "OFC-006_D13_PREPARATION.md": "D13 block, interaction sequence, stop conditions T1-T8, recovery F1-F6, stage H export",
