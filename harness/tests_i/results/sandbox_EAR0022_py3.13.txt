@@ -1,0 +1,8 @@
+.................................................................../home/claude/sentinel_ear/harness/tests_i/test_ear0022_continuity.py:200: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpxuq3huas/sl_pt_001i_state_paper/journal.jsonl' mode='r' encoding='utf-8'>
+  blob = p if os.path.isdir(p) else p + open(p, encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 307 tests in 9.445s
+
+OK

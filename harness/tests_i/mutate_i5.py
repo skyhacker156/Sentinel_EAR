@@ -46,8 +46,8 @@ M = [
  ("P2 instrument identity on by-COID", "sl_pt_001i/order_transport.py", ' or r.get("symbol") not in BTC_SYMBOLS:', ':'),
  ("I4-G01 disposition releases", "sl_pt_001i/lifecycle.py", '        return "HELD"\n', '        self.ambiguous.pop(coid); self.ledger.release(coid, "x"); return "HELD"\n'),
  ("I4-G02 orphan orders ignored", "sl_pt_001i/lifecycle.py", '            if orphans:\n', '            if False:\n'),
- ("I4-G02 account binding ignored", "sl_pt_001i/lifecycle.py", 'if bound and bound[0] != tag:', 'if False:'),
- ("I4-G02 journal per invocation", "sl_pt_001i/mode_a.py", 'd = os.path.join(real, f"sl_pt_001i_state_{tag}")', 'd = os.path.join(real, f"sl_pt_001i_state_{tag}_{id(broker)}")'),
+ ("I4-G02/EAR-0022 continuity ignored", "sl_pt_001i/lifecycle.py", "            if lost:  ", "            if False:  "),
+ ("I4-G02 journal per invocation", "sl_pt_001i/mode_a.py", 'd = os.path.join(real, f"sl_pt_001i_state_{source}")', 'd = os.path.join(real, f"sl_pt_001i_state_{source}_{id(object())}")'),
  ("I4-G02 recovery without positive report", "sl_pt_001i/lifecycle.py", 'if isinstance(o, dict) and o.get("_http") == 200 and o.get("status") in TERMINAL:', 'if isinstance(o, dict) and o.get("_http") in (200, 404) and o.get("status", "canceled") in TERMINAL:'),
  ("I4-G03 dust permits entry", "sl_pt_001i/ledger.py", 'return self.position_state(min_order_size, qty_increment) == "FLAT"', 'return self.position_state(min_order_size, qty_increment) in ("FLAT", "DUST")'),
  ("I4-G03 dust reported as completed", "sl_pt_001i/operational.py", 'elif filled["EXIT"] > 0 and end == "FLAT" and not engine.ambiguous:', 'elif filled["EXIT"] > 0 and end in ("FLAT", "DUST") and not engine.ambiguous:'),
@@ -117,6 +117,17 @@ M = [
  ("I9-G05 invalid retrieval decomposed", "sl_pt_001i/preflight.py", 'if comp["status"] == "INVALID" or res["conflicts"] or res["invalid"]:', 'if False:'),
  ("I9-G05 terminal bar unchecked", "sl_pt_001i/preflight.py", 'if rec_last is not None and int(rec_last) != bars[-1][0]:', 'if False:'),
  ("I9-G03 stale quote passes", "sl_pt_001i/preflight.py", 'age is not None and -2 <= age <= RD.LIMITS["max_quote_age_s"], {"age_s": age})   # I9-G03', 'True, {"age_s": age})   # I9-G03'),
+ ("EAR-0021 F02 transfer guard removed", "sl_pt_001i/lifecycle.py", '        if a.proposal_id != p.proposal_id:\n            self._kill(a, p, ["authorization bound to a different proposal"])\n', ''),
+ ("EAR-0021 F02 digest not shown", "sl_pt_001i/terminal.py", 'out.append(_line(f"[POLICY]   digest {pol.digest()}"))', 'pass'),
+ ("EAR-0021 F02 R8 cap not shown", "sl_pt_001i/terminal.py", ' (R8 cap ${S(pol.max_btc_notional)})', ''),
+ ("EAR-0021 F05 account body hash kept", "sl_pt_001i/preflight.py", 't.responses[-1]["sha256"] = "OMITTED (account body carries identifiers)"', 'pass'),
+ ("EAR-0022 venue id not compared", "sl_pt_001i/lifecycle.py", "(v is not None and seen[c] != v)", "False"),
+ ("EAR-0022 recovered order not an anchor", "sl_pt_001i/lifecycle.py", 'anchors.setdefault(r["body"]["coid"], None)', 'pass'),
+ ("EAR-0022 legacy tag journal accepted", "sl_pt_001i/lifecycle.py", 'if self.journal.of_type("ACCOUNT_BOUND"):', 'if False:'),
+ ("EAR-0022 offline shares paper state", "sl_pt_001i/mode_a.py", 'f"sl_pt_001i_state_{source}"', 'f"sl_pt_001i_state_paper"'),
+ ("EAR-0022 any source accepted", "sl_pt_001i/mode_a.py", "    if source not in STATE_SOURCES:\n        raise ValueError(source)\n", ""),
+ ("EAR-0022 signal statement altered", "sl_pt_001i/terminal.py", '"SIGNAL: NONE \\u2014 OPERATIONAL TEST"', '"SIGNAL: NONE - OPERATIONAL TEST"'),
+ ("EAR-0022 account id hash persisted", "sl_pt_001i/lifecycle.py", '"anchors_verified": len(anchors)})', '"anchors_verified": len(anchors), "tag": hashlib.sha256(str(acct.get("id", "")).encode()).hexdigest()[:16]})'),
 ]
 CMD = [sys.executable, "-B", "-m", "unittest", "-v"]
 FAIL_LINE = re.compile(r"^(ERROR|FAIL): (\S+) \(([^)]+)\)", re.M)
@@ -138,7 +149,7 @@ def run_suite(h):
     return r.returncode, failing, int(ran.group(1)) if ran else 0, (last[0] if last else str(r.returncode))
 
 
-out = [f"# Strike I-3 .. I-8 mutation check: each defect injected into a scratch copy; DETECTED only if the clean",
+out = [f"# Strike I-3 .. EAR-0022 mutation check: each defect injected into a scratch copy; DETECTED only if the clean",
        f"# control passes and at least one named test fails that passed in the control (I8-G11)",
        f"# Python {sys.version.split()[0]}, {datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}",
        f"# command: python -B -m unittest -v (cwd = scratch harness/tests_i, stdin = DEVNULL)"]

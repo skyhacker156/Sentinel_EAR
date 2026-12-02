@@ -69,16 +69,22 @@ def readonly_broker(ro):
     return AlpacaPaperBroker(AlpacaPaperClient(transport=_readonly_client_transport(ro)))
 
 
-def state_dir_for(state_root, broker):
-    """I4-G02: ONE durable journal per broker account, reused by every invocation (smoke and run alike), so a new
-    terminal cannot reset risk counters, lose unresolved orders or bypass reservations. Outside the repository."""
+STATE_SOURCES = ("paper", "offline")
+
+
+def state_dir_for(state_root, source):
+    """I4-G02 / EAR-0022: ONE durable journal per --journal-dir and source, reused by every invocation (smoke and
+    run alike), so a new terminal cannot reset risk counters, lose unresolved orders or bypass reservations. The
+    folder name carries NO account-derived value (EAR-0022, F01): which account the journal belongs to is proven
+    at every start by the continuity anchors (Engine.continuity_anchors) and fails closed otherwise. Offline-fixture
+    state never shares a folder with paper state. Outside the repository. Use one --journal-dir per paper account."""
+    if source not in STATE_SOURCES:
+        raise ValueError(source)
     real = os.path.realpath(state_root)
     nr, root = os.path.normcase(real), os.path.normcase(PRE.REPO_ROOT)
     if nr == root or nr.startswith(root + os.sep):
         raise SystemExit("refused: the state folder must be OUTSIDE the repository")
-    acct = broker.get_account()
-    tag = PRE.hashlib.sha256(str(acct.get("id", "")).encode()).hexdigest()[:16]
-    d = os.path.join(real, f"sl_pt_001i_state_{tag}")
+    d = os.path.join(real, f"sl_pt_001i_state_{source}")
     os.makedirs(d, exist_ok=True)
     return d
 
@@ -107,8 +113,8 @@ def release_lock(path):
         pass
 
 
-def build_engine(pol, broker, market, state_root, new_session=False, lock=False):
-    d = state_dir_for(state_root, broker)
+def build_engine(pol, broker, market, state_root, new_session=False, lock=False, source="paper"):
+    d = state_dir_for(state_root, source)
     lock_path = acquire_lock(d) if lock else None
     j = Journal(os.path.join(d, "journal.jsonl"))                     # restores everything this account has done
     eng = Engine(Ledger(Fraction(0)), j, broker, pol, market.clock, market.bar_t)
@@ -179,7 +185,8 @@ def main(argv=None):
             from .order_transport import paper_broker                   # the ONLY order-capable construction
             broker, _ = paper_broker(cred)
     try:
-        eng = build_engine(pol, broker, market, args.journal_dir, new_session=args.new_session, lock=True)
+        eng = build_engine(pol, broker, market, args.journal_dir, new_session=args.new_session, lock=True,
+                           source="offline" if args.offline_fixture else "paper")
     except GovernanceRefusal as e:
         raise SystemExit("refused: order authority not granted: " + "; ".join(e.failures)) from None
     eng.venue_label = ("OFFLINE FIXTURE (stub reads, no orders)" if args.offline_fixture else
@@ -187,7 +194,12 @@ def main(argv=None):
     lines = []
 
     def write(x):
-        print(x); lines.append(x)
+        try:
+            print(x)
+        except UnicodeEncodeError:                                     # a console that cannot show the em dash
+            enc = sys.stdout.encoding or "ascii"
+            print(x.encode(enc, "replace").decode(enc))
+        lines.append(x)                                                # the artifact keeps the exact text (UTF-8)
     try:
         if args.command == "smoke":
             res = smoke(eng, market, input, write)

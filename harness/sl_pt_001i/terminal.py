@@ -101,7 +101,9 @@ def render(engine, scan, proposal=None, mode="OPERATIONAL_TEST", sitf_status="ob
                              f"  reservation ${S(p.R)} (R7 cap ${S(pol.max_buy_reservation)})  leverage none, long only"))
         else:
             out.append(_line(f"[EXPOSURE] reduces held BTC {S(led.held_btc)} by {S(p.q)}  no new exposure"))
-        sig = ("NONE - operational test (no strategy signal)" if p.mode == "OPERATIONAL_TEST" else p.mode)
+        # EAR-0022 (F03, Founder: option A): the exact operational-test statement. No predictive, economic or
+        # profitability claim follows from a Mode A order; the elapsed hold never authorizes an exit by itself.
+        sig = ("SIGNAL: NONE \u2014 OPERATIONAL TEST" if p.mode == "OPERATIONAL_TEST" else f"SIGNAL: {p.mode}")
         out.append(_line(f"[SIGNAL]   {sig}  reason {p.reason}  decision bar {_ts(p.bar_t_ns)} (completed 1-min)"
                          f"  quote age at proposal {(p.created_ns - q.t_ns) / NS:.1f}s"))
         out.append(_line(f"[EXPIRY]   approval expires {_ts(p.created_ns + pol.approval_window_s * NS)}; void earlier if the decision"

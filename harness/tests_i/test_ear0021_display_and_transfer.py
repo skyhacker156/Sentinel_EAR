@@ -21,7 +21,7 @@ class ApprovalScreen(unittest.TestCase):
         f = self.flat(s)
         for want in ("[PROPOSAL] BUY", "BTC/USD @ limit", "est. taker fee", "half-spread",          # instrument, side, q, L, cost
                      f"R8 cap ${eng.policy.max_btc_notional}", f"R7 cap ${eng.policy.max_buy_reservation}",  # max exposure
-                     "NONE - operational test", "decision bar",                                      # signal and evidence
+                     "SIGNAL: NONE \u2014 OPERATIONAL TEST", "decision bar",                                      # signal and evidence
                      "approval expires", "(R21)",                                                    # expiry
                      p.proposal_id, "single use",                                                    # identity
                      eng.policy.digest(),                                                            # policy digest
