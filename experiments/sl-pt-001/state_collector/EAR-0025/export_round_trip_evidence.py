@@ -57,7 +57,9 @@ def main(argv):
             elif k in KEEP_T1 or (tier2 and k in KEEP_T2):
                 out[k] = v
         return out
-    events = [{"seq": r["seq"], "type": r["type"], **clean(r["body"])} for r in recs]
+    # OFC-006 fix: a body field named "type" (the order type, e.g. "limit") must not overwrite the record type
+    events = [dict({("order_type" if k == "type" else k): v for k, v in clean(r["body"]).items()},
+                   seq=r["seq"], type=r["type"]) for r in recs]
     export = {"kind": "EAR-0025 FIRST ROUND TRIP EVIDENCE (whitelisted)", "tier": 2 if tier2 else 1,
               "journal_records": len(recs), "journal_chain_verified": True,
               "milestone": res.get("milestone"), "claim": res.get("claim"),

@@ -279,5 +279,43 @@
       "D15": "ready, conditional on separate written founder release; start before 23:00Z",
       "D13": "NOT AUTHORIZED"
     }
+  },
+  "ofc_006": {
+    "dispatch": "OFC-006",
+    "timestamp_utc": "2026-12-02T04:50:00Z",
+    "activation": "NONE",
+    "disposition": "D13 PREPARED FOR CODEX REVIEW; D15 CLOSURE NOT RECORDED (no D15 return, no Codex acceptance)",
+    "implementation_commit": "1f157ece60dc231979ee00f596b97c7dc17f2cc7",
+    "implementation_changed": false,
+    "d2": {
+      "status": "ADOPTED by founder",
+      "commit": "cc71b5ddcd061d2ce0a3781ee4c14769ac2f99fa",
+      "signed_sha256": "8e8111bdc7122dba76c75b84252f201d424b0645affd56eb7b773023e656cabc",
+      "signed_utc": "2026-12-02T04:23:53Z",
+      "verified": "diff vs populated record = 4 expected changes; manifests intact"
+    },
+    "d15": {
+      "execution_return": "NOT RECEIVED",
+      "codex_acceptance": "NOT RECEIVED",
+      "closure_record": "NOT RECORDED (D15_CLOSURE_RECORD.md after Codex acceptance)"
+    },
+    "artifacts": {
+      "OFC-006_D13_PREPARATION.md": "D13 block, interaction sequence, stop conditions T1-T8, recovery F1-F6, stage H export",
+      "export_round_trip_evidence.py": "bb36ecb61eedecb84f98a543e3c30d35394ea70fd6132e8e28ee24f9cb58ec66 (OFC6-F1 fix)",
+      "ofc006_export_sanitize_check.py": "5903dbad423ce862abf3412aa1f90f8814376c2efd38abaace4546e494d4bd98"
+    },
+    "findings": [
+      "OFC6-F1 exporter type overwrite (fixed, tooling)",
+      "OFC6-F2 free-text id leak (sanitizer)",
+      "OFC6-F3 effective approval window = next UTC minute (R21)",
+      "OFC6-F4 intraday BTC fee -> exit kill loop, recovery re-run (simulated; UNVERIFIED venue)",
+      "OFC6-F5 engine permits entry after completion (procedural bar)",
+      "OFC6-F6 per-invocation milestone label"
+    ],
+    "gates": {
+      "D2": "ADOPTED",
+      "D15": "awaiting founder return + Codex acceptance",
+      "D13": "NOT AUTHORIZED; awaiting Codex READY and founder written release; start before 2026-12-02T23:00Z"
+    }
   }
 }
