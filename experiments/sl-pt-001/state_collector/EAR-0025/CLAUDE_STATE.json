@@ -140,7 +140,7 @@
     },
     "D11": {
       "disposition": "HOLD",
-      "why": "needs Codex READY FOR FOUNDER PREFLIGHT and a separate release"
+      "why": "READY FOR FOUNDER D11 RELEASE; executes only on the Founder's separate written release"
     },
     "D2": {
       "disposition": "HOLD",
@@ -169,7 +169,7 @@
     "D15 authorization",
     "D13 authorization"
   ],
-  "next_executable_action": "Codex: independent closure of 1f157ec. Founder (after READY): C0, then D11 release and stage C, per FOUNDER_EXECUTION_RECORD.md section 4.",
+  "next_executable_action": "Founder: D11 release, then OFC-003_D11_FOUNDER_COMMANDS.md section 4. Codex: independent verification of the D11 sequence (OFC-003).",
   "remote_publication": "implementation pin pushed and verified before evidence; evidence commit verified after push (see receipt)",
   "artifact_references": {
     "return": "experiments/sl-pt-001/state_collector/EAR-0025/CLAUDE_RETURN.md",
@@ -179,7 +179,16 @@
     "codex_scripts_rerun": "experiments/sl-pt-001/state_collector/EAR-0025/CODEX_SCRIPTS_RERUN_BY_CLAUDE.txt",
     "falsifiers": "harness/tests_i/test_ear0025_closure.py",
     "transcripts": "harness/tests_i/results/sandbox_EAR0025_*, harness/tests_i/results/mutation_EAR0025_targeted_*",
-    "founder_execution_record": "experiments/sl-pt-001/state_collector/EAR-0025/FOUNDER_EXECUTION_RECORD.md"
+    "founder_execution_record": "experiments/sl-pt-001/state_collector/EAR-0025/FOUNDER_EXECUTION_RECORD.md",
+    "ofc_003_d11_commands": "experiments/sl-pt-001/state_collector/EAR-0025/OFC-003_D11_FOUNDER_COMMANDS.md"
   },
-  "timestamp_utc_fr_update": "EAR-0025-FR update 2026-12-02 (documentation only)"
+  "timestamp_utc_fr_update": "EAR-0025-FR update 2026-12-02 (documentation only)",
+  "ofc_003": {
+    "founder_c0_return": "OFC-002 operational C0 PASS (Founder-reported; Codex corrected C0 @ 0b67cfef, supersedes Claude's C0)",
+    "codex_disposition_read": "READY FOR FOUNDER PREFLIGHT (CODEX_CLOSURE_STATE.json @ codex/ear-0025-independent-closure 0b67cfef), subject to C0 and a separate D11 release",
+    "claude_return": "READY FOR FOUNDER D11 RELEASE",
+    "d11_commands": "experiments/sl-pt-001/state_collector/EAR-0025/OFC-003_D11_FOUNDER_COMMANDS.md",
+    "read_only_boundary": "ReadOnlyTransport GET-only, paper/data hosts allowlisted, live host refused before connection; preflight never imports order transport (AST tests); D11 block verifies post_or_delete_capability and that every recorded request is GET",
+    "unverified": "live Alpaca paper field semantics and quote freshness on the day; each fails closed"
+  }
 }

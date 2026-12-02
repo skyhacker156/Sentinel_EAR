@@ -64,6 +64,8 @@ if ($T -notmatch 'Ran 25 tests' -or $T -match 'FAILED \(') { $T; throw 'STOP: ta
 
 ## C0. One-time protection of the private domain (offline)
 
+> **Superseded (OFC-003):** use Codex's corrected C0 (`FOUNDER_C0_VERIFIED.md` @ `0b67cfef`), which also pre-creates `key\` and `registry\`. The Founder reported `OFC-002 operational C0 PASS`. For D11, use the self-contained block in `OFC-003_D11_FOUNDER_COMMANDS.md`.
+
 ```powershell
 $Dom = Join-Path $env:LOCALAPPDATA 'SentinelEAR'
 New-Item -ItemType Directory -Force -Path $Dom | Out-Null
