@@ -1,0 +1,79 @@
+{
+  "dispatch": "EAR-0023",
+  "participant": "Claude",
+  "role": "Implementation Lead (author of EAR-0021 and EAR-0022; not an independent verifier of them)",
+  "timestamp_utc": "2026-12-02T01:57:55Z",
+  "activation": "NONE",
+  "baseline_commit": "49b9715fde2775fcf2ef51d81892c44a04d0056a",
+  "implementation_commits": {
+    "EAR-0021": "707f17f98abd2147011f9724cc56f81324f8e97f",
+    "EAR-0022": "9b2b5a4fbb2d027546968d3436a61bb2b8b5fe65",
+    "EAR-0022_tree": "63931f9554fba5b333abe5e2243255cb4a932b26",
+    "EAR-0022_documents": "8b737dc0c681ccde59062c5d08e1c6ce324f1d03"
+  },
+  "reviewed_implementation_commit": "9b2b5a4fbb2d027546968d3436a61bb2b8b5fe65",
+  "branches": {
+    "implementation": "claude/ear-0022-final-preparation (PR #2, draft; contains EAR-0021)",
+    "state_collector": "claude/ear-0023-state-collector (this record)"
+  },
+  "evidence_classification": {
+    "OBSERVED": "seen in an artifact or a run made by Claude",
+    "COMPUTED": "calculated by Claude from recorded values",
+    "VERIFIED": "checked against code or data by a method not relying on the author's claim",
+    "DOCUMENTED": "stated in a committed record, not re-checked",
+    "INFERRED": "reasoned, not observed",
+    "UNVERIFIED": "not established",
+    "note": "Every result in this record was produced by the implementation author. None is independent verification."
+  },
+  "tests": [
+    {"command": "py -3.12 -B -I -m unittest discover -s tests_i  (cwd harness)", "python": ["3.12.3", "3.13.18"], "result": "307/307 OK", "class": "OBSERVED", "transcripts": ["harness/tests_i/results/sandbox_EAR0022_py3.12.txt", "harness/tests_i/results/sandbox_EAR0022_py3.13.txt"]},
+    {"command": "py -3.12 -B -I -m unittest discover -s tests  (cwd harness; frozen Stage A)", "python": ["3.12.3", "3.13.18"], "result": "214/214 OK", "class": "OBSERVED", "transcripts": ["harness/tests_i/results/sandbox_EAR0022_frozen214_py3.12.txt", "harness/tests_i/results/sandbox_EAR0022_frozen214_py3.13.txt"]},
+    {"command": "py -3.12 -B tests_i/mutate_i5.py <harness path>", "python": ["3.12.3", "3.13.18"], "result": "125/126 detected; clean control 307 OK; single miss = 'I8R window filter removed' (equivalent, P2)", "class": "OBSERVED", "transcripts": ["harness/tests_i/results/mutation_EAR0022_py3.12.txt", "harness/tests_i/results/mutation_EAR0022_py3.13.txt"]},
+    {"command": "Founder Windows run after EAR-0020/0021/0022", "result": "not reported", "class": "UNVERIFIED"}
+  ],
+  "findings": [
+    {"id": "F01", "title": "Hashed account id persisted in account-bound journal, state folder name and smoke result", "severity": "P1 execution-critical", "status": "RESOLVED_BY_AUTHOR (EAR-0022); independent verification pending", "evidence": "harness/tests_i/test_ear0022_continuity.py (22 tests); mutation transcripts"},
+    {"id": "F02", "title": "Approval screen lacked policy digest, exposure caps, signal, absolute expiry, identity, reconciliation; no transfer falsifier", "severity": "P1", "status": "RESOLVED_BY_AUTHOR (EAR-0021); independent verification pending", "evidence": "harness/tests_i/test_ear0021_display_and_transfer.py"},
+    {"id": "F03", "title": "First-order trigger: Mode A operational test vs SMA-20/50", "severity": "P0 (authorization)", "status": "FOUNDER_DECIDED option A (EAR-0022 dispatch); implemented by author", "evidence": "harness/sl_pt_001i/terminal.py; OperationalTestStatement tests"},
+    {"id": "F04", "title": "Effective approval window can be shorter than 90 s (R21 decision-bar supersession)", "severity": "P1 operational", "status": "DISCLOSED; shown on screen; no code change", "class": "INFERRED"},
+    {"id": "F05", "title": "Pre-flight recorded SHA-256 of the /v2/account body", "severity": "P1", "status": "RESOLVED_BY_AUTHOR (EAR-0021)"},
+    {"id": "F06", "title": "No maximum age for the pre-flight report used by mode_a", "severity": "P2", "status": "OPEN; procedural mitigation (run D11, D15, D13 the same day)"},
+    {"id": "F07", "title": "I-9 return says 15 pre-flight checks; there are 14", "severity": "P2", "status": "RECORDED"},
+    {"id": "F08", "title": "Pre-flight does not check 5-minute candle integrity", "severity": "P2", "status": "MOOT under F03 option A"},
+    {"id": "F09", "title": "Research backlog: I9-G06, I9-G07, I8-G04, TRUMP decomposition, second observation, D9, D14", "severity": "P2", "status": "DEFERRED"},
+    {"id": "F10", "title": "Live paper behaviour unobserved: IOC terminal statuses, FILL fields and lag, fee posting, paper fees", "severity": "known", "status": "OPEN until D13; designed to refuse or halt", "class": "UNVERIFIED"},
+    {"id": "F11", "title": "GENESIS continuity is vacuous: before the first acknowledged order a journal pointed at another account resumes there", "severity": "P2 residual (author view)", "status": "DISCLOSED; Codex asked to challenge", "class": "INFERRED"},
+    {"id": "F12", "title": "positions and FILL-activity response body hashes are still recorded; whether those bodies carry an account id on paper is unknown", "severity": "P2", "status": "OPEN; Codex asked to assess", "class": "UNVERIFIED"},
+    {"id": "I9-MUT", "title": "Surviving mutant 'I8R window filter removed'", "severity": "P2", "status": "EQUIVALENT by code inspection (author); confirmation requested from Codex"},
+    {"id": "R20", "title": "Daily loss stop: $15 (supersession plan FD-I5, $500 account) vs $90 (3% of $3,000 equity, freeze_policy_from_account)", "severity": "Founder decision", "status": "OPEN; neither selected; no adopted source exists", "class": "COMPUTED"}
+  ],
+  "gates": {
+    "F01": {"disposition": "CONDITIONAL", "why": "implemented and author-tested; PASS requires Codex verification"},
+    "F03": {"disposition": "CONDITIONAL", "why": "Founder chose option A; implemented and author-tested; PASS requires Codex verification"},
+    "D11": {"disposition": "HOLD", "why": "ready to run; no live read-only pre-flight has been executed (no report exists)"},
+    "D2":  {"disposition": "HOLD", "why": "needs D11 PREFLIGHT_PASS, the R20 decision, Codex digest recompute and explicit Founder adoption"},
+    "D15": {"disposition": "HOLD", "why": "needs D11, D2, Codex review of EAR-0021/0022 and separate authorization"},
+    "D13": {"disposition": "HOLD", "why": "separate Founder authorization after D15; no order is authorized"}
+  },
+  "remaining_blockers": [
+    "R20 Founder decision ($90 = 3% of equity, no code change; or $15 = EAR-0023 one-line change)",
+    "D11 live read-only pre-flight PREFLIGHT_PASS (Founder-operated)",
+    "Codex independent verification of EAR-0021 and EAR-0022",
+    "Codex recompute of the D2 digest from the D11 evidence",
+    "D2 explicit adoption",
+    "D15 separate authorization and run",
+    "D13 separate authorization"
+  ],
+  "founder_decisions_required": ["R20 daily loss stop value", "D2 adoption", "D15 authorization", "D13 authorization"],
+  "next_executable_action": "Founder: decide R20, then run FOUNDER_COMMANDS.md stages A-D (sync, tests, D11 pre-flight, sanitized evidence publication).",
+  "artifact_references": {
+    "return": "experiments/sl-pt-001/state_collector/EAR-0023/CLAUDE_RETURN.md",
+    "founder_commands": "experiments/sl-pt-001/state_collector/EAR-0023/FOUNDER_COMMANDS.md",
+    "index": "experiments/sl-pt-001/state_collector/EAR-0023/INDEX.md",
+    "ear0022_return": "experiments/sl-pt-001/SL-PT-001_EAR-0022_Final_Preparation_Return_Claude_2026-12-01.md",
+    "codex_review_package": "experiments/sl-pt-001/SL-PT-001_EAR-0022_Codex_Review_Package_2026-12-01.md",
+    "ear0021_return": "experiments/sl-pt-001/SL-PT-001_EAR-0021_First_Governed_Trade_Return_Claude_2026-12-01.md",
+    "file_hashes": "harness/SHA256SUMS_EAR0021.txt, harness/SHA256SUMS_EAR0022.txt",
+    "falsifiers": ["harness/tests_i/test_ear0021_display_and_transfer.py", "harness/tests_i/test_ear0022_continuity.py"]
+  }
+}
