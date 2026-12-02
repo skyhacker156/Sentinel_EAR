@@ -1,0 +1,126 @@
+{
+  "dispatch": "EAR-0024",
+  "participant": "Codex",
+  "role": "Independent Technical Verification",
+  "activation": "NONE",
+  "timestamp_utc": "2026-12-02T02:10:08Z",
+  "baseline_commit": "9b2b5a4fbb2d027546968d3436a61bb2b8b5fe65",
+  "reviewed_implementation_commit": "9b2b5a4fbb2d027546968d3436a61bb2b8b5fe65",
+  "corrected_implementation_commit": null,
+  "preserved_independent_evidence": "8fad951904959d7458b53e9de8e7109d6c54f4bb",
+  "claude_predecessor_state": "5d5bea7099a0a7f3c713b3823011c7d8a896876b",
+  "evidence_classification": {
+    "baseline_suite_and_falsifiers": "COMPUTED, independently reproduced offline",
+    "gemini_F04": "DOCUMENTED via founder dispatch; original return not examined",
+    "corrected_candidate": "UNVERIFIED",
+    "venue_behavior": "UNVERIFIED"
+  },
+  "test_commands": [
+    "python3 -B <EAR-0023/codex_reproduce_baseline.py> <baseline> --suites",
+    "python3.13 -B <EAR-0023/codex_reproduce_baseline.py> <baseline> --suites",
+    "python3 -B <EAR-0024/codex_closure_checks.py> <baseline> --expect-baseline",
+    "python3.13 -B <EAR-0024/codex_closure_checks.py> <baseline> --expect-baseline"
+  ],
+  "test_results": {
+    "python_versions": [
+      "3.12.14",
+      "3.13.5"
+    ],
+    "per_version": {
+      "legacy_passed": 214,
+      "intraday_passed": 307,
+      "baseline_defect_signatures": 10,
+      "synthetic_controls_passed": 5
+    },
+    "strict_baseline": "FAILED as intended; contains unclosed baseline counterexamples",
+    "corrected_candidate": "NOT EVALUATED",
+    "windows": "NOT EVALUATED"
+  },
+  "findings": [
+    {
+      "id": "CX-01",
+      "severity": "P0",
+      "closure_status": "HOLD"
+    },
+    {
+      "id": "CX-02",
+      "severity": "P0",
+      "closure_status": "HOLD"
+    },
+    {
+      "id": "CX-03",
+      "severity": "P0",
+      "closure_status": "HOLD"
+    },
+    {
+      "id": "CX-04",
+      "severity": "P1",
+      "closure_status": "OPEN"
+    },
+    {
+      "id": "CX-05",
+      "severity": "P1",
+      "closure_status": "OPEN"
+    },
+    {
+      "id": "CX-06",
+      "severity": "P1",
+      "closure_status": "HOLD D2"
+    },
+    {
+      "id": "CX-07",
+      "severity": "P2",
+      "closure_status": "BACKLOG"
+    }
+  ],
+  "gates": {
+    "F01": {
+      "disposition": "HOLD",
+      "scope": "no live release"
+    },
+    "F03": {
+      "disposition": "PASS",
+      "scope": "baseline operational trigger only"
+    },
+    "D11": {
+      "disposition": "HOLD",
+      "scope": "no live release"
+    },
+    "D2": {
+      "disposition": "HOLD",
+      "scope": "no live release"
+    },
+    "D15": {
+      "disposition": "HOLD",
+      "scope": "no live release"
+    },
+    "D13": {
+      "disposition": "HOLD",
+      "scope": "no live release"
+    }
+  },
+  "closure_status": "HOLD",
+  "remaining_blockers": [
+    "Publish and reconcile exact corrected candidate",
+    "Independently reproduce closure, positive paths and controls",
+    "Confirm necessary privacy amendment",
+    "Founder R20 decision and verified D2 inputs",
+    "Separate D11, D15 and D13 authorizations"
+  ],
+  "founder_decisions_required": [
+    "Private continuity persistence policy if proposed mechanism needs it",
+    "R20 basis, including approval or rejection of $15 ceiling",
+    "D2 explicit adoption",
+    "Separate live D11, D15 and D13 authorization"
+  ],
+  "next_executable_action": "Offline baseline suite and falsifier reproduction, then obtain exact corrected pin.",
+  "artifact_references": [
+    "experiments/sl-pt-001/state_collector/EAR-0024/CODEX_RETURN.md",
+    "experiments/sl-pt-001/state_collector/EAR-0024/CODEX_STATE.json",
+    "experiments/sl-pt-001/state_collector/EAR-0024/CODEX_FOUNDER_COMMANDS.md",
+    "experiments/sl-pt-001/state_collector/EAR-0024/codex_closure_checks.py",
+    "experiments/sl-pt-001/state_collector/EAR-0024/CODEX_BASELINE_TRANSCRIPT.txt",
+    "experiments/sl-pt-001/state_collector/EAR-0024/CODEX_INDEX.md",
+    "experiments/sl-pt-001/state_collector/EAR-0024/CODEX_SHA256SUMS.txt"
+  ]
+}

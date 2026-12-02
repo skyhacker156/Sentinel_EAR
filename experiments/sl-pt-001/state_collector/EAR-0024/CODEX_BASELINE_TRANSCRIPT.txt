@@ -1,0 +1,41 @@
+Implementation 9b2b5a4fbb2d027546968d3436a61bb2b8b5fe65
+Python 3.12.14
+Ran 214 tests in 3.893s
+OK
+Ran 307 tests in 13.413s
+OK
+BASELINE DEFECT REPRODUCED CX01_send_after_connect: expired synthetic POST reached transport
+BASELINE DEFECT REPRODUCED CX02_genesis_binding: unbound report started a different synthetic account
+BASELINE DEFECT REPRODUCED CX02_recovered_anchor: same-invocation positive recovery lost continuity anchor
+BASELINE DEFECT REPRODUCED CX02_competing_roots: two independent state roots obtained authority
+BASELINE DEFECT REPRODUCED CX03_unavailable_history: unavailable order history allowed completed closure
+BASELINE DEFECT REPRODUCED CX03_truncated_history: truncated order history allowed completed milestone
+BASELINE DEFECT REPRODUCED CX04_decline: declined proposal acquired an authorization
+BASELINE DEFECT REPRODUCED CX04_restart: unused authorization retained authority across restart
+BASELINE DEFECT REPRODUCED CX05_terminal_fill_evidence: missing fill evidence released terminal zero
+BASELINE DEFECT REPRODUCED CX05_minimum_exitable: grossed-up minimum left no grid-valid exit
+PASS NC01_declined_entry
+PASS NC02_hold_is_not_exit_approval
+PASS NC03_positive_operational_control
+PASS NC04_wrong_and_expired_tokens
+PASS NC05_paper_only_and_d15
+Python 3.13.5
+Ran 214 tests in 3.782s
+OK
+Ran 307 tests in 13.894s
+OK
+BASELINE DEFECT REPRODUCED CX01_send_after_connect: expired synthetic POST reached transport
+BASELINE DEFECT REPRODUCED CX02_genesis_binding: unbound report started a different synthetic account
+BASELINE DEFECT REPRODUCED CX02_recovered_anchor: same-invocation positive recovery lost continuity anchor
+BASELINE DEFECT REPRODUCED CX02_competing_roots: two independent state roots obtained authority
+BASELINE DEFECT REPRODUCED CX03_unavailable_history: unavailable order history allowed completed closure
+BASELINE DEFECT REPRODUCED CX03_truncated_history: truncated order history allowed completed milestone
+BASELINE DEFECT REPRODUCED CX04_decline: declined proposal acquired an authorization
+BASELINE DEFECT REPRODUCED CX04_restart: unused authorization retained authority across restart
+BASELINE DEFECT REPRODUCED CX05_terminal_fill_evidence: missing fill evidence released terminal zero
+BASELINE DEFECT REPRODUCED CX05_minimum_exitable: grossed-up minimum left no grid-valid exit
+PASS NC01_declined_entry
+PASS NC02_hold_is_not_exit_approval
+PASS NC03_positive_operational_control
+PASS NC04_wrong_and_expired_tokens
+PASS NC05_paper_only_and_d15
