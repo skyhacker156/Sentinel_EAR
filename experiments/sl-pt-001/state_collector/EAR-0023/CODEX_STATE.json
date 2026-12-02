@@ -1,0 +1,155 @@
+{
+  "dispatch": "EAR-0023",
+  "participant": "Codex",
+  "role": "Independent Technical Verification",
+  "timestamp_utc": "2026-12-02T02:00:56Z",
+  "baseline_commit": "49b9715fde2775fcf2ef51d81892c44a04d0056a",
+  "reviewed_implementation_commit": "9b2b5a4fbb2d027546968d3436a61bb2b8b5fe65",
+  "reviewed_commits": [
+    "49b9715fde2775fcf2ef51d81892c44a04d0056a",
+    "707f17f98abd2147011f9724cc56f81324f8e97f",
+    "9b2b5a4fbb2d027546968d3436a61bb2b8b5fe65"
+  ],
+  "author_return_commit": "8b737dc0c681ccde59062c5d08e1c6ce324f1d03",
+  "baseline_evidence_commit": "4a71e9a111f4ff4cd1ccd2c8c3383b373ae889ed",
+  "evidence_classification": {
+    "source": "SOURCE-REVIEWED",
+    "tests": "COMPUTED; independently reproduced offline",
+    "external_broker": "UNVERIFIED",
+    "author_claims": "DOCUMENTED, not treated as independent",
+    "disagreements": [
+      "F01 GENESIS does not establish account continuity",
+      "Window-filter mutation changes invalid report count"
+    ]
+  },
+  "test_commands": [
+    "python3 -B codex_reproduce_baseline.py <pinned-checkout> --suites",
+    "python3.13 -B codex_reproduce_baseline.py <pinned-checkout> --suites",
+    "python3 -B codex_reproduce_baseline.py <EAR-0022-checkout>",
+    "python3 -B codex_reproduce_ear0022.py <EAR-0022-checkout>"
+  ],
+  "test_results": {
+    "python_versions": [
+      "3.12.14",
+      "3.13.5"
+    ],
+    "suite_results_by_commit": {
+      "49b9715fde2775fcf2ef51d81892c44a04d0056a": {
+        "legacy_passed": 214,
+        "intraday_passed": 280,
+        "failures": 0
+      },
+      "707f17f98abd2147011f9724cc56f81324f8e97f": {
+        "legacy_passed": 214,
+        "intraday_passed": 285,
+        "failures": 0
+      },
+      "9b2b5a4fbb2d027546968d3436a61bb2b8b5fe65": {
+        "legacy_passed": 214,
+        "intraday_passed": 307,
+        "failures": 0
+      }
+    },
+    "targeted_ear0022": [
+      "V1\u2013V8 reproduced",
+      "N1\u2013N4 reproduced"
+    ],
+    "full_mutation_suite": "NOT EVALUATED"
+  },
+  "findings": [
+    {
+      "id": "CX-01",
+      "severity": "P0",
+      "closure_status": "OPEN",
+      "description": "Authorization expiry after connection setup."
+    },
+    {
+      "id": "CX-02",
+      "severity": "P0",
+      "closure_status": "OPEN",
+      "description": "No verified preflight account binding; positive FOUND misses anchors."
+    },
+    {
+      "id": "CX-03",
+      "severity": "P0",
+      "closure_status": "OPEN",
+      "description": "Unavailable order history can yield completed closure."
+    },
+    {
+      "id": "CX-04",
+      "severity": "P1",
+      "closure_status": "OPEN",
+      "description": "Decline and restart authorization lifecycle limits."
+    },
+    {
+      "id": "CX-05",
+      "severity": "P1",
+      "closure_status": "OPEN",
+      "description": "Zero-fill evidence and off-grid minimum exit sizing."
+    },
+    {
+      "id": "CX-06",
+      "severity": "P1",
+      "closure_status": "OPEN",
+      "description": "R20 basis and provisional loss evidence."
+    },
+    {
+      "id": "CX-07",
+      "severity": "P2",
+      "closure_status": "OPEN",
+      "description": "Disputed equivalence of invalid-response evidence counter."
+    }
+  ],
+  "closure_status": "HOLD",
+  "gates": {
+    "F01": {
+      "disposition": "HOLD",
+      "basis": "Identifier removal and normal ACK continuity tested; GENESIS and same-invocation recovery gaps remain."
+    },
+    "F03": {
+      "disposition": "PASS",
+      "basis": "Pinned operational-test marker and manual approval/hold fixtures independently verified; source and offline scope."
+    },
+    "D11": {
+      "disposition": "HOLD",
+      "basis": "No founder-authorized current-account live preflight evidence was reviewed."
+    },
+    "D2": {
+      "disposition": "HOLD",
+      "basis": "Founder R20 basis decision, current-equity evidence and independently recomputed digest needed."
+    },
+    "D15": {
+      "disposition": "HOLD",
+      "basis": "Stock command read-only verified offline; real-account smoke needs separate authorization and continuity."
+    },
+    "D13": {
+      "disposition": "HOLD",
+      "basis": "CX-01, CX-02 and CX-03; separate founder release required."
+    }
+  },
+  "remaining_blockers": [
+    "CX-01",
+    "CX-02",
+    "CX-03",
+    "Verified account and asset inputs",
+    "R20 policy decision and D2 digest",
+    "Separate D15 and D13 releases"
+  ],
+  "founder_decisions_required": [
+    "Resolve R20 basis",
+    "Authorize D11 collection separately",
+    "Adopt the exact checked policy under D2",
+    "Authorize D15 and D13 separately"
+  ],
+  "next_executable_action": "Synchronize pinned checkouts and run offline founder stages A and B. GPT reconciles open code findings before live stages.",
+  "artifact_references": [
+    "experiments/sl-pt-001/state_collector/EAR-0023/CODEX_RETURN.md",
+    "experiments/sl-pt-001/state_collector/EAR-0023/CODEX_BASELINE_AUDIT.md",
+    "experiments/sl-pt-001/state_collector/EAR-0023/codex_reproduce_baseline.py",
+    "experiments/sl-pt-001/state_collector/EAR-0023/codex_reproduce_ear0022.py",
+    "experiments/sl-pt-001/state_collector/EAR-0023/CODEX_FOUNDER_COMMANDS.md",
+    "experiments/sl-pt-001/state_collector/EAR-0023/CODEX_INDEX.md",
+    "experiments/sl-pt-001/state_collector/EAR-0023/CODEX_SHA256SUMS.txt"
+  ],
+  "activation": "NONE"
+}
