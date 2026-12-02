@@ -1,0 +1,67 @@
+# Codex EAR-0024 scripts (d0b722d) run by Claude, the implementation author - NOT independent. 2026-12-02T03:35:35Z
+######## Python 3.12.3
+== ear0024_fr_regressions.py --expect-reviewed @ 5b36b84 (previous pin)
+REPRODUCED send_at_socket_boundary: expired POST reached synthetic socket
+REPRODUCED equal_balance_cross_account: account A report granted GENESIS to account B with equal balances
+REPRODUCED competing_roots_registration: re-registration left two roots ACTIVE with locks
+REPRODUCED incomplete_history_hides_ack: HTTP 200 history missing a known ACK still reconciled
+REPRODUCED recovery_duplicate_fill_masks_gap: duplicate half fill satisfied full cumulative recovery
+== ear0024_fr_regressions.py (invariant mode) @ 1f157ec (corrected pin)
+PASS send_at_socket_boundary: held
+PASS equal_balance_cross_account: held
+FAIL competing_roots_registration: GovernanceRefusal: private binding key missing: run the D11 pre-flight on this machine first; (CX-02 private account binding)
+PASS incomplete_history_hides_ack: held
+PASS recovery_duplicate_fill_masks_gap: held
+== codex_closure_checks.py (invariant mode) @ 1f157ec
+PASS CX01_send_after_connect
+PASS CX02_genesis_binding
+PASS CX02_recovered_anchor
+PASS CX02_competing_roots
+PASS CX03_unavailable_history
+PASS CX03_truncated_history
+PASS CX04_decline
+PASS CX04_restart
+PASS CX05_terminal_fill_evidence
+PASS CX05_minimum_exitable
+PASS NC01_declined_entry
+PASS NC02_hold_is_not_exit_approval
+PASS NC03_positive_operational_control
+PASS NC04_wrong_and_expired_tokens
+PASS NC05_paper_only_and_d15
+== ear0024_cx_targeted.py --option B @ 1f157ec
+Ran 3 tests in 0.052s
+OK
+AttributeError: module 'sl_pt_001i.mode_a' has no attribute 'REGISTRY_ENV'
+######## Python 3.13.18
+== ear0024_fr_regressions.py --expect-reviewed @ 5b36b84 (previous pin)
+REPRODUCED send_at_socket_boundary: expired POST reached synthetic socket
+REPRODUCED equal_balance_cross_account: account A report granted GENESIS to account B with equal balances
+REPRODUCED competing_roots_registration: re-registration left two roots ACTIVE with locks
+REPRODUCED incomplete_history_hides_ack: HTTP 200 history missing a known ACK still reconciled
+REPRODUCED recovery_duplicate_fill_masks_gap: duplicate half fill satisfied full cumulative recovery
+== ear0024_fr_regressions.py (invariant mode) @ 1f157ec (corrected pin)
+PASS send_at_socket_boundary: held
+PASS equal_balance_cross_account: held
+FAIL competing_roots_registration: GovernanceRefusal: private binding key missing: run the D11 pre-flight on this machine first; (CX-02 private account binding)
+PASS incomplete_history_hides_ack: held
+PASS recovery_duplicate_fill_masks_gap: held
+== codex_closure_checks.py (invariant mode) @ 1f157ec
+PASS CX01_send_after_connect
+PASS CX02_genesis_binding
+PASS CX02_recovered_anchor
+PASS CX02_competing_roots
+PASS CX03_unavailable_history
+PASS CX03_truncated_history
+PASS CX04_decline
+PASS CX04_restart
+PASS CX05_terminal_fill_evidence
+PASS CX05_minimum_exitable
+PASS NC01_declined_entry
+PASS NC02_hold_is_not_exit_approval
+PASS NC03_positive_operational_control
+PASS NC04_wrong_and_expired_tokens
+PASS NC05_paper_only_and_d15
+== ear0024_cx_targeted.py --option B @ 1f157ec
+Ran 3 tests in 0.051s
+OK
+AttributeError: module 'sl_pt_001i.mode_a' has no attribute 'REGISTRY_ENV'

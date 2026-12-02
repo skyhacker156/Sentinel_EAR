@@ -1,0 +1,62 @@
+# Strike I-3 .. EAR-0025 mutation check: each defect injected into a scratch copy; DETECTED only if the clean
+# control passes and at least one named test fails that passed in the control (I8-G11)
+# Python 3.13.18, 2026-12-02T03:23:36Z
+# command: python -B -m unittest -v (cwd = scratch harness/tests_i, stdin = DEVNULL)
+CONTROL   unmodified scratch copy: OK; ran 354; failing 0
+DETECTED  EAR-0021 F02 transfer guard removed          FAILED (failures=2)  by: AuthorizationTransfer.test_authorization_cannot_move_to_a_changed_proposal, NegativeControlMatrix.test_matrix
+DETECTED  EAR-0021 F02 digest not shown                FAILED (failures=1)  by: ApprovalScreen.test_buy_proposal_shows_required_fields
+DETECTED  EAR-0021 F02 R8 cap not shown                FAILED (failures=1)  by: ApprovalScreen.test_buy_proposal_shows_required_fields
+DETECTED  EAR-0021 F05 account body hash kept          FAILED (failures=1)  by: AccountBodyHash.test_account_response_hash_not_recorded
+DETECTED  EAR-0022 venue id not compared               FAILED (failures=1)  by: Substitution.test_same_coid_other_venue_id_refused
+DETECTED  EAR-0022 recovered order not an anchor       FAILED (failures=2)  by: AmbiguousRestart.test_accepted_but_unseen_becomes_an_anchor, CX02_AccountContinuity.test_same_invocation_found_creates_anchor
+DETECTED  EAR-0022 legacy tag journal accepted         FAILED (failures=1)  by: JournalStates.test_legacy_account_tag_journal_refused
+DETECTED  EAR-0022 offline shares paper state          FAILED (failures=1)  by: Privacy.test_offline_and_paper_state_never_share_a_folder
+DETECTED  EAR-0022 any source accepted                 FAILED (failures=1)  by: Privacy.test_offline_and_paper_state_never_share_a_folder
+DETECTED  EAR-0022 signal statement altered            FAILED (failures=2)  by: ApprovalScreen.test_buy_proposal_shows_required_fields, OperationalTestStatement.test_signal_line_exact_and_console_safe
+DETECTED  EAR-0022 account id hash persisted           FAILED (failures=4)  by: FirstUse.test_after_round_trip_continuity_is_established, FirstUse.test_no_orders_is_genesis, Privacy.test_no_account_identifier_persisted (+1)
+DETECTED  EAR-0024 CX-01 socketless gate skipped       FAILED (failures=3)  by: CX01_SendGate.test_clock_regression_at_send, CX01_SendGate.test_expiry_during_connect_is_not_sent, CX01_SendGate.test_quote_stale_and_send_budget_at_send
+DETECTED  EAR-0024 CX-01 expiry not checked at send    FAILED (failures=2)  by: CX01_SendGate.test_expiry_during_connect_is_not_sent, CX01_FirstApplicationByte.test_expiry_during_serialization_sends_zero_bytes
+DETECTED  EAR-0024 CX-01 quote age not checked at send FAILED (failures=2)  by: CX01_SendGate.test_quote_stale_and_send_budget_at_send, CX01_FirstApplicationByte.test_stale_quote_at_first_byte
+DETECTED  EAR-0024 CX-01 clock regression ignored      FAILED (failures=1)  by: CX01_SendGate.test_clock_regression_at_send
+DETECTED  EAR-0024 CX-01 gate not passed by engine     FAILED (failures=6)  by: CX01_SendGate.test_clock_regression_at_send, CX01_SendGate.test_expiry_during_connect_is_not_sent, CX01_SendGate.test_quote_stale_and_send_budget_at_send (+3)
+DETECTED  EAR-0024 CX-02 identity mismatch accepted    FAILED (failures=4)  by: CX02_AccountContinuity.test_identity_checked_before_any_recovery_query, CX02_AccountContinuity.test_identity_rechecked_at_presend, CX02_AccountContinuity.test_wrong_or_missing_identity_refused_before_state (+1)
+DETECTED  EAR-0024 CX-02 missing identity accepted     FAILED (failures=1)  by: CX02_AccountContinuity.test_wrong_or_missing_identity_refused_before_state
+DETECTED  EAR-0024 CX-02 attestation skipped at build  FAILED (failures=1)  by: CX02_AccountContinuity.test_wrong_or_missing_identity_refused_before_state
+DETECTED  EAR-0024 CX-02 identity not before recovery  FAILED (failures=1)  by: CX02_AccountContinuity.test_identity_checked_before_any_recovery_query
+DETECTED  EAR-0024 CX-02 identity not at pre-send      FAILED (failures=3)  by: CX02_AccountContinuity.test_identity_rechecked_at_presend, NegativeControlMatrix.test_matrix, CX02_PrivateBinding.test_binding_checked_before_recovery_and_at_presend
+DETECTED  EAR-0024 CX-02 GENESIS balances ignored      FAILED (failures=1)  by: CX02_AccountContinuity.test_genesis_balances_must_match_report
+DETECTED  EAR-0024 CX-02 report age not checked        FAILED (failures=1)  by: CX02_AccountContinuity.test_stale_report_is_refused
+DETECTED  EAR-0024 CX-02 same-invocation FOUND not an anchor FAILED (failures=1)  by: CX02_AccountContinuity.test_same_invocation_found_creates_anchor
+DETECTED  EAR-0024 CX-03 invalid history reconciles    FAILED (failures=1, errors=1)  by: CX03_Reconciliation.test_invalid_rows_fail_reconciliation, CX03_Reconciliation.test_unavailable_history_never_completes
+DETECTED  EAR-0024 CX-03 unreconciled reported completed FAILED (failures=2)  by: CX03_Reconciliation.test_unavailable_history_never_completes, CX03_PositiveCoverage.test_incomplete_history_during_first_round_trip
+DETECTED  EAR-0024 CX-03 entry after failed reconciliation FAILED (failures=2)  by: CX03_Reconciliation.test_unavailable_history_never_completes, NegativeControlMatrix.test_matrix
+DETECTED  EAR-0024 CX-03 entries permitted unreconciled FAILED (failures=2)  by: CX03_Reconciliation.test_unavailable_history_never_completes, CX03_PositiveCoverage.test_incomplete_history_during_first_round_trip
+DETECTED  EAR-0024 CX-04 declined approvable           FAILED (failures=2)  by: CX04_Approval.test_declined_proposal_cannot_be_approved, NegativeControlMatrix.test_matrix
+DETECTED  EAR-0024 CX-04 prior-invocation proposal approvable FAILED (failures=1)  by: CX04_Approval.test_unused_authorization_dies_with_its_invocation
+DETECTED  EAR-0024 CX-04 unused approval survives restart FAILED (failures=1)  by: CX04_Approval.test_unused_authorization_dies_with_its_invocation
+DETECTED  EAR-0024 CX-05 release after failed fill reads FAILED (failures=1)  by: CX05_FillEvidenceAndSize.test_terminal_zero_with_failed_fill_reads_stays_unresolved
+DETECTED  EAR-0024 CX-05 recovery without fill evidence FAILED (failures=4)  by: CX05_FillEvidenceAndSize.test_recovery_needs_fill_evidence, CX05_UniqueFills.test_duplicate_half_fill_does_not_satisfy_recovery, ClosureReview.test_found_but_unsettled_restores_as_ambiguous (+1)
+MISSED    EAR-0024 CX-05 off-grid minimum not sized    OK  by: -
+DETECTED  EAR-0025 CX-01 first-byte gate ignores refusal FAILED (failures=2)  by: CX01_FirstApplicationByte.test_expiry_during_serialization_sends_zero_bytes, CX01_FirstApplicationByte.test_stale_quote_at_first_byte
+DETECTED  EAR-0025 CX-01 socket not wrapped            FAILED (failures=3)  by: CX01_FirstApplicationByte.test_expiry_during_serialization_sends_zero_bytes, CX01_FirstApplicationByte.test_failure_before_first_write_is_not_sent, CX01_FirstApplicationByte.test_stale_quote_at_first_byte
+DETECTED  EAR-0025 CX-01 pre-first-byte failure called uncertain FAILED (failures=1)  by: CX01_FirstApplicationByte.test_failure_before_first_write_is_not_sent
+DETECTED  EAR-0025 CX-02 missing D11 receipt accepted  FAILED (errors=1)  by: CX02_PrivateBinding.test_report_without_receipt_refused
+DETECTED  EAR-0025 CX-02 D11 receipt of another account accepted FAILED (failures=2)  by: CX02_PrivateBinding.test_binding_checked_before_recovery_and_at_presend, CX02_PrivateBinding.test_equal_balances_different_account_refused
+DETECTED  EAR-0025 CX-02 registered commitment not compared FAILED (failures=3)  by: AmbiguousRestart.test_accepted_but_unseen_becomes_an_anchor, Substitution.test_other_account_refused, G02_CrossInvocation.test_journal_bound_to_one_account
+DETECTED  EAR-0025 CX-02 second registered root accepted FAILED (failures=4)  by: JournalStates.test_stale_copy_refused_after_divergence, CX02_AccountContinuity.test_competing_state_roots_refused, CX02_PrivateBinding.test_competing_roots_cannot_both_be_active (+1)
+DETECTED  EAR-0025 CX-02 retired root accepted         FAILED (failures=1)  by: CX02_PrivateBinding.test_governed_handover
+DETECTED  EAR-0025 CX-02 domain authority lock skipped FAILED (failures=2, errors=1)  by: CX02_PrivateBinding.test_competing_roots_cannot_both_be_active, CX02_PrivateBinding.test_governed_handover, Step9_TargetedVerification.test_concurrent_invocation_refused
+DETECTED  EAR-0025 CX-02 engine ignores the binding verifier FAILED (failures=1)  by: CX02_PrivateBinding.test_binding_checked_before_recovery_and_at_presend
+DETECTED  EAR-0025 CX-02 re-registration accepted      FAILED (failures=3)  by: JournalStates.test_stale_copy_refused_after_divergence, CX02_PrivateBinding.test_competing_roots_cannot_both_be_active, Step9_TargetedVerification.test_alternate_journal_directory_cannot_bypass
+DETECTED  EAR-0025 CX-02 handover with unresolved state FAILED (failures=1)  by: CX02_PrivateBinding.test_handover_refused_with_unresolved_order
+DETECTED  EAR-0025 CX-02 handover without confirmation FAILED (failures=1)  by: CX02_PrivateBinding.test_governed_handover
+DETECTED  EAR-0025 CX-02 malformed registry accepted   FAILED (failures=1)  by: CX02_PrivateBinding.test_missing_unreadable_or_malformed_domain_refused
+DETECTED  EAR-0025 CX-03 coverage not checked          FAILED (failures=3)  by: CX03_PositiveCoverage.test_duplicate_conflicting_or_altered_rows_fail, CX03_PositiveCoverage.test_incomplete_history_after_completion, CX03_PositiveCoverage.test_incomplete_history_during_first_round_trip
+DETECTED  EAR-0025 CX-03 missing accepted order ignored FAILED (errors=3)  by: CX03_Reconciliation.test_unavailable_history_never_completes, CX03_PositiveCoverage.test_incomplete_history_after_completion, CX03_PositiveCoverage.test_incomplete_history_during_first_round_trip
+DETECTED  EAR-0025 CX-03 duplicate rows ignored        FAILED (failures=1)  by: CX03_PositiveCoverage.test_duplicate_conflicting_or_altered_rows_fail
+DETECTED  EAR-0025 CX-03 terms not compared            FAILED (failures=1)  by: CX03_PositiveCoverage.test_duplicate_conflicting_or_altered_rows_fail
+DETECTED  EAR-0025 CX-05 conflicting fill ids accepted FAILED (failures=1)  by: CX05_UniqueFills.test_conflicting_records_sharing_an_id
+DETECTED  EAR-0025 CX-05 recovery sums raw rows        FAILED (failures=1)  by: CX05_UniqueFills.test_duplicate_half_fill_does_not_satisfy_recovery
+DETECTED  EAR-0025 CX-05 invalid fills settle          FAILED (failures=1)  by: CX05_UniqueFills.test_conflicting_records_sharing_an_id
+DETECTED  EAR-0025 FD-1 R20 option A restored          FAILED (failures=3)  by: R20OptionB.test_ceiling, R20_OptionB_Adopted.test_formula_and_digest_differs_from_option_a, R20_OptionB_Adopted.test_inclusive_buy_refusal_and_exit_still_allowed
+SUMMARY   55/56 detected against a clean control of 354 tests

@@ -1,0 +1,168 @@
+{
+  "dispatch": "EAR-0025",
+  "participant": "Claude",
+  "role": "Implementation Lead (author of the corrections; not an independent verifier of them)",
+  "timestamp_utc": "2026-12-02T03:36:12Z",
+  "activation": "NONE",
+  "previous_implementation": "5b36b845f95f4130dc9e0bcea7f4fa007982326d",
+  "implementation_commit": "1f157ece60dc231979ee00f596b97c7dc17f2cc7",
+  "implementation_tree": "283626bfb2f04bbd3648a37afb39dcaf36adf388",
+  "evidence_commit": "tip of claude/ear-0025-bounded-closure (documents and transcripts only; see receipt)",
+  "inputs_read": {
+    "codex_closure": "d0b722d70cb2ef0bd79ff3b30c3d19dabd37f8c3",
+    "codex_acceptance": "152cc0130301daeb89fd04e238bcfac265a91db1",
+    "r20_patch_sha256": "9c96fdadc1cb00390ae1561e44f2784b84a4bf17604ff90eef18fb9e9ae722f7",
+    "author_evidence_prev": "e0e11b25c7645d75365ba88c89ba571736173780"
+  },
+  "evidence_exposure": "Synthetic only: fake HTTP venue, fake sockets, temporary private domains. No credentials, network, broker, policy adoption or orders. No real account identifier exists anywhere in the evidence.",
+  "environments": [
+    "Linux sandbox, Python 3.12.3",
+    "Linux sandbox, Python 3.13.18",
+    "Windows: NOT exercised (UNVERIFIED)"
+  ],
+  "tests": [
+    {
+      "command": "py -3.12 -B -I -m unittest discover -s tests_i (cwd harness)",
+      "result": "354/354 OK on 3.12.3 and 3.13.18",
+      "class": "OBSERVED"
+    },
+    {
+      "command": "py -3.12 -B -I -m unittest discover -s tests (cwd harness)",
+      "result": "214/214 OK on 3.12.3 and 3.13.18",
+      "class": "OBSERVED"
+    },
+    {
+      "command": "py -3.12 -B tests_i/mutate_i5.py <harness> EAR-002",
+      "result": "55/56 detected on both (all 22 EAR-0025 guards detected; single miss = accepted equivalent sizing mutant P2)",
+      "class": "OBSERVED"
+    },
+    {
+      "command": "Codex ear0024_fr_regressions.py --expect-reviewed @ 5b36b84",
+      "result": "5/5 REPRODUCED",
+      "class": "OBSERVED"
+    },
+    {
+      "command": "Codex ear0024_fr_regressions.py @ 1f157ec",
+      "result": "4 PASS; competing_roots_registration FAIL because its fixture records no D11 receipt (receipt-aware equivalent passes); equal_balance passes via early no-receipt refusal (receipt-aware positive/negative pair passes)",
+      "class": "OBSERVED"
+    },
+    {
+      "command": "Codex codex_closure_checks.py @ 1f157ec",
+      "result": "15/15 PASS",
+      "class": "OBSERVED"
+    },
+    {
+      "command": "Codex ear0024_cx_targeted.py --option B @ 1f157ec",
+      "result": "AttributeError REGISTRY_ENV: the environment override was removed by design",
+      "class": "OBSERVED"
+    }
+  ],
+  "findings": [
+    {
+      "id": "CX-01",
+      "severity": "P0",
+      "status": "CORRECTED (author): gate at first application-byte write; zero-byte NOT_SENT; uncertainty kept after any byte",
+      "falsifiers": "test_ear0025_closure.CX01_FirstApplicationByte (4)"
+    },
+    {
+      "id": "CX-02",
+      "severity": "P0",
+      "status": "CORRECTED (author) under FD-2: HMAC binding of D11 receipt, root and account; one domain lock; no env override; re-registration removed; governed handover",
+      "falsifiers": "test_ear0025_closure.CX02_PrivateBinding (9)"
+    },
+    {
+      "id": "CX-03",
+      "severity": "P0",
+      "status": "CORRECTED (author): positive coverage at L-3",
+      "falsifiers": "test_ear0025_closure.CX03_PositiveCoverage (4)"
+    },
+    {
+      "id": "CX-05",
+      "severity": "P1",
+      "status": "CORRECTED (author): unique, validated fill evidence in settlement and recovery",
+      "falsifiers": "test_ear0025_closure.CX05_UniqueFills (5)"
+    },
+    {
+      "id": "FD-1",
+      "severity": "decision",
+      "status": "INTEGRATED: reviewed Option B patch verbatim",
+      "falsifiers": "test_ear0024_r20_option_b; test_ear0025_closure.R20_OptionB_Adopted (2)"
+    },
+    {
+      "id": "SUBSEQUENT-ENTRY-ACCOUNTING",
+      "severity": "P1",
+      "status": "OPEN, outside first-round authority (cash-delta realised loss, delayed fees)"
+    },
+    {
+      "id": "KEY-AT-REST",
+      "severity": "P2 / disclosed",
+      "status": "File-system protection only (profile ACL + icacls); no DPAPI"
+    },
+    {
+      "id": "WINDOWS-UNVERIFIED",
+      "severity": "external",
+      "status": "Private-domain behaviour on Windows not exercised by the author"
+    },
+    {
+      "id": "MUT-SIZING",
+      "severity": "P2",
+      "status": "Equivalent; accepted by the dispatch"
+    },
+    {
+      "id": "CODEX-SCRIPT-ADAPTATION",
+      "severity": "process",
+      "status": "Two Codex cases need a D11 receipt to reach the new positive paths; one references the removed REGISTRY_ENV"
+    }
+  ],
+  "gates": {
+    "F01": {
+      "disposition": "CONDITIONAL",
+      "why": "CX-02 corrected under FD-2; author-tested only"
+    },
+    "F03": {
+      "disposition": "CONDITIONAL",
+      "why": "unchanged; Codex bounded PASS previously; re-verification at 1f157ec pending"
+    },
+    "D11": {
+      "disposition": "HOLD",
+      "why": "needs Codex READY FOR FOUNDER PREFLIGHT and a separate release"
+    },
+    "D2": {
+      "disposition": "HOLD",
+      "why": "needs D11 PASS (Option B digest), Codex recompute and explicit adoption"
+    },
+    "D15": {
+      "disposition": "HOLD",
+      "why": "needs D2 and separate authorization"
+    },
+    "D13": {
+      "disposition": "HOLD",
+      "why": "separate written authorization after D15"
+    }
+  },
+  "remaining_blockers": [
+    "Codex independent closure of 1f157ec (CX-01, CX-02, CX-03, CX-05, FD-1)",
+    "D11",
+    "D2",
+    "D15",
+    "D13"
+  ],
+  "founder_decisions_required": [
+    "D11 release",
+    "Tier 2 export (yes/no)",
+    "D2 adoption",
+    "D15 authorization",
+    "D13 authorization"
+  ],
+  "next_executable_action": "Codex: closure verification of 1f157ec. Founder: FOUNDER_COMMANDS.md stages A and B (offline).",
+  "remote_publication": "implementation pin pushed and verified before evidence; evidence commit verified after push (see receipt)",
+  "artifact_references": {
+    "return": "experiments/sl-pt-001/state_collector/EAR-0025/CLAUDE_RETURN.md",
+    "decisions": "experiments/sl-pt-001/state_collector/EAR-0025/FOUNDER_DECISIONS_ADOPTED.md",
+    "founder_commands": "experiments/sl-pt-001/state_collector/EAR-0025/FOUNDER_COMMANDS.md",
+    "exporter": "experiments/sl-pt-001/state_collector/EAR-0025/export_round_trip_evidence.py",
+    "codex_scripts_rerun": "experiments/sl-pt-001/state_collector/EAR-0025/CODEX_SCRIPTS_RERUN_BY_CLAUDE.txt",
+    "falsifiers": "harness/tests_i/test_ear0025_closure.py",
+    "transcripts": "harness/tests_i/results/sandbox_EAR0025_*, harness/tests_i/results/mutation_EAR0025_targeted_*"
+  }
+}
