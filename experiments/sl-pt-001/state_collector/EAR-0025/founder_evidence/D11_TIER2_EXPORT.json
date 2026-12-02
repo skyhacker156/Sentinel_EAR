@@ -1,0 +1,122 @@
+{
+ "account_binding_receipt": "RECORDED (Founder-reported; private)",
+ "asset": {
+  "class": "crypto",
+  "exchange": "CRYPTO",
+  "fractionable": true,
+  "min_order_size": "0.00001676",
+  "min_trade_increment": "0.000000001",
+  "price_increment": "0.000000001",
+  "status": "active",
+  "symbol": "BTC/USD",
+  "tradable": true
+ },
+ "checks": [
+  {
+   "check": "account",
+   "result": "PASS"
+  },
+  {
+   "check": "account multiplier 1 and shorting off",
+   "result": "PASS"
+  },
+  {
+   "check": "asset BTC/USD metadata",
+   "result": "PASS"
+  },
+  {
+   "check": "positions identity",
+   "result": "PASS"
+  },
+  {
+   "check": "no open orders",
+   "result": "PASS"
+  },
+  {
+   "check": "order history listing",
+   "result": "PASS"
+  },
+  {
+   "check": "never-used COID returns NOT_FOUND",
+   "result": "PASS"
+  },
+  {
+   "check": "FILL activities readable",
+   "result": "PASS"
+  },
+  {
+   "check": "keyless BTC/USD latest quote",
+   "result": "PASS"
+  },
+  {
+   "check": "quote age <= 15 s",
+   "result": "PASS"
+  },
+  {
+   "check": "keyless BTC/USD 1-min bars, pagination explicit",
+   "result": "PASS"
+  },
+  {
+   "check": "BTC/USD 1-min bars complete and valid",
+   "result": "PASS"
+  },
+  {
+   "check": "Mode A size fits proposed R7/R8",
+   "result": "PASS"
+  },
+  {
+   "check": "execution-readiness evidence present",
+   "result": "PASS"
+  }
+ ],
+ "excluded": "account identifiers, cash, positions, open-order rows, requests/responses and their hashes, clock data, the raw report and its hash, and every private binding artefact",
+ "founder_side_checks": {
+  "Mode A notional (< reservation) <= R8": "PASS",
+  "Mode A q >= venue minimum": "PASS",
+  "Mode A q on the quantity grid": "PASS",
+  "Mode A reservation <= R7": "PASS",
+  "R20 equals min(15, 3% of equity)": "PASS",
+  "R7 equals min(150, 5% of equity)": "PASS",
+  "R8 equals min(300, 10% of equity)": "PASS",
+  "asset increments equal policy increments": "PASS",
+  "post-fee holding still sellable (floor(q*(1-f)) >= minimum)": "PASS"
+ },
+ "implementation": "1f157ece60dc231979ee00f596b97c7dc17f2cc7",
+ "kind": "OFC-004 D11 TIER 2 EXPORT (whitelisted)",
+ "mode_a": {
+  "q_btc": "0.000016803",
+  "reservation_usd_at_ask": "1.01"
+ },
+ "observed_utc": "2026-12-02T04:01:31Z",
+ "policy": {
+  "digest": "e4f5a774b47e8de1444f208f8f3daddcf01094a283c8505097f86946cc1b602b",
+  "fields": {
+   "approval_window_s": 90,
+   "band": "0.01",
+   "daily_loss_stop": "15",
+   "delta_send_s": 10,
+   "entry_cutoff_s": 1800,
+   "equity_buy_gate": "2700",
+   "f_res": "0.0025",
+   "fill_verify_attempts": 6,
+   "freshness_s": 15,
+   "frozen_from": "verified account equity 3000 and asset metadata",
+   "max_btc_notional": "300",
+   "max_buy_reservation": "150",
+   "max_entries_per_day": 6,
+   "max_entries_per_session": 3,
+   "min_order_size": "0.00001676",
+   "not_found_queries": 3,
+   "not_found_span_s": 60,
+   "price_increment": "0.000000001",
+   "qty_increment": "0.000000001",
+   "reference_capital": "3000",
+   "symbol": "BTC/USD"
+  },
+  "status": "PROPOSED - requires Founder adoption before any order"
+ },
+ "report_manifest_verified": true,
+ "source": "LIVE_READ_ONLY_PAPER",
+ "tree": "283626bfb2f04bbd3648a37afb39dcaf36adf388",
+ "verdict": "PREFLIGHT_PASS"
+}
