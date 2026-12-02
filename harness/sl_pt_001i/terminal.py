@@ -94,6 +94,25 @@ def render(engine, scan, proposal=None, mode="OPERATIONAL_TEST", sitf_status="ob
         out.append(_line(f"           notional ${float(notional):.2f}  est. taker fee ${float(fee):.4f}  half-spread ${float(hs):.4f}"
                          + (f"  reservation ${S(p.R)}" if p.side == "BUY" else "")))
         out.append(_line(f"           quote bid {S(q.bid)} ask {S(q.ask)}  approval window {left}s  id {p.proposal_id[:12]}"))
+        # EAR-0021 (F02): everything the Founder approves is on screen. Display only; no gate reads these lines.
+        held_n = led.held_btc * q.bid
+        if p.side == "BUY":
+            out.append(_line(f"[EXPOSURE] BTC notional after fill <= ${float(held_n + notional):.2f} (R8 cap ${S(pol.max_btc_notional)})"
+                             f"  reservation ${S(p.R)} (R7 cap ${S(pol.max_buy_reservation)})  leverage none, long only"))
+        else:
+            out.append(_line(f"[EXPOSURE] reduces held BTC {S(led.held_btc)} by {S(p.q)}  no new exposure"))
+        sig = ("NONE - operational test (no strategy signal)" if p.mode == "OPERATIONAL_TEST" else p.mode)
+        out.append(_line(f"[SIGNAL]   {sig}  reason {p.reason}  decision bar {_ts(p.bar_t_ns)} (completed 1-min)"
+                         f"  quote age at proposal {(p.created_ns - q.t_ns) / NS:.1f}s"))
+        out.append(_line(f"[EXPIRY]   approval expires {_ts(p.created_ns + pol.approval_window_s * NS)}; void earlier if the decision"
+                         f" bar is superseded (R21) or the send-time quote is older than {pol.freshness_s}s (R4)"))
+        out.append(_line(f"[IDENTITY] proposal {p.proposal_id}"))
+        out.append(_line("           order id assigned at approval: SL1I-<authorization id, 32 hex>; single use"))
+        out.append(_line(f"[POLICY]   digest {pol.digest()}"))
+        rec = engine.journal.of_type("RECONCILE")
+        out.append(_line(f"[RECONCILE] authority {engine.authority}  AMBIGUOUS {len(engine.ambiguous)}  open reservations "
+                         f"{len(led.open_reservations())}  halted: {led.halted or 'no'}  last reconciliation: "
+                         + (("ok" if rec[-1]["body"].get("ok") == "yes" else "FAILED") if rec else "none yet (authority from broker resync)")))
         out.append(_line(f"[CONTROLS] type '{p.approval_token}' to approve; anything else declines"))
     st = engine.journal.of_type("CLOSURE")
     if st:
