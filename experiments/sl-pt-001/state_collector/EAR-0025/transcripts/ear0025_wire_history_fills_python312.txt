@@ -1,0 +1,50 @@
+Python 3.12.14
+ear0025_order_falsifiers.py <previous checkout> --expect-predecessor
+PASS CX-01 authorized first write, uncertain after write: True
+PREDECESSOR_DIFFERENCE CX-01 expired first write after serialization: True
+PASS CX-03 final first-round history complete: True
+PREDECESSOR_DIFFERENCE CX-03 final first-round history missing: True
+PREDECESSOR_DIFFERENCE CX-03 final first-round history wrong_venue_id: True
+PREDECESSOR_DIFFERENCE CX-03 final first-round history conflicting_anchor: True
+PASS CX-05 normal unique_full: True
+PASS CX-05 normal identical_full: True
+PASS CX-05 normal distinct_halves: True
+PASS CX-05 normal verified_zero: True
+PREDECESSOR_DIFFERENCE CX-05 normal missing_identity: True
+PASS CX-05 normal twice_half: False
+PASS CX-05 normal conflicting_halves: False
+PREDECESSOR_DIFFERENCE CX-05 normal conflicting_full: True
+PASS CX-05 recovery unique_full: True
+PREDECESSOR_DIFFERENCE CX-05 recovery identical_full: False
+PASS CX-05 recovery distinct_halves: True
+PASS CX-05 recovery verified_zero: True
+PREDECESSOR_DIFFERENCE CX-05 recovery missing_identity: True
+PREDECESSOR_DIFFERENCE CX-05 recovery twice_half: True
+PREDECESSOR_DIFFERENCE CX-05 recovery conflicting_halves: True
+PASS CX-05 recovery conflicting_full: False
+Failed assertions: 0
+ear0025_order_falsifiers.py <previous checkout> — corrected expectations, must fail
+PASS CX-01 authorized first write, uncertain after write: True
+FAIL CX-01 expired first write after serialization: AssertionError: observed True, expected False
+PASS CX-03 final first-round history complete: True
+FAIL CX-03 final first-round history missing: AssertionError: observed True, expected False
+FAIL CX-03 final first-round history wrong_venue_id: AssertionError: observed True, expected False
+FAIL CX-03 final first-round history conflicting_anchor: AssertionError: observed True, expected False
+PASS CX-05 normal unique_full: True
+PASS CX-05 normal identical_full: True
+PASS CX-05 normal distinct_halves: True
+PASS CX-05 normal verified_zero: True
+FAIL CX-05 normal missing_identity: AssertionError: observed True, expected False
+PASS CX-05 normal twice_half: False
+PASS CX-05 normal conflicting_halves: False
+FAIL CX-05 normal conflicting_full: AssertionError: observed True, expected False
+PASS CX-05 recovery unique_full: True
+FAIL CX-05 recovery identical_full: AssertionError: observed False, expected True
+PASS CX-05 recovery distinct_halves: True
+PASS CX-05 recovery verified_zero: True
+FAIL CX-05 recovery missing_identity: AssertionError: observed True, expected False
+FAIL CX-05 recovery twice_half: AssertionError: observed True, expected False
+FAIL CX-05 recovery conflicting_halves: AssertionError: observed True, expected False
+PASS CX-05 recovery conflicting_full: False
+Failed assertions: 10
+Strict run exited 1 as expected

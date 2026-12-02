@@ -1,0 +1,112 @@
+{
+  "dispatch": "EAR-0025",
+  "participant": "Codex",
+  "role": "Independent verification lead",
+  "activation": "NONE",
+  "disposition": "HOLD",
+  "recorded_utc": "2026-12-02T03:14:46Z",
+  "repository": "skyhacker156/Sentinel_EAR",
+  "codex_publication_branch": "codex/ear-0025-independent-closure",
+  "claude_expected_publication_branch": "claude/ear-0025-bounded-closure",
+  "pins": {
+    "predecessor_implementation": "5b36b845f95f4130dc9e0bcea7f4fa007982326d",
+    "predecessor_tree": "adaf53992bbe8339be6e1b3056a007c983f3bd59",
+    "claude_ear0024_evidence": "e0e11b25c7645d75365ba88c89ba571736173780",
+    "codex_ear0024_evidence": "d0b722d70cb2ef0bd79ff3b30c3d19dabd37f8c3",
+    "original_acceptance": "152cc0130301daeb89fd04e238bcfac265a91db1",
+    "r20_option_b_patch_sha256": "9c96fdadc1cb00390ae1561e44f2784b84a4bf17604ff90eef18fb9e9ae722f7",
+    "ear0025_implementation": null,
+    "ear0025_implementation_tree": null,
+    "ear0025_claude_evidence": null
+  },
+  "evidence_exposure": {
+    "examined": [
+      "founder EAR-0025 dispatch",
+      "pinned EAR-0024 source and evidence",
+      "new independent predecessor runs"
+    ],
+    "pending": [
+      "EAR-0025 author source and evidence",
+      "native Windows OS protection",
+      "Windows PowerShell reproduction"
+    ],
+    "gemini_original_return_examined": false,
+    "broker_contact": false
+  },
+  "predecessor_reproduction": {
+    "claim_basis": "COMPUTED",
+    "evidence_lifecycle": "REPRODUCED",
+    "environment": "Cloud Linux, synthetic venues, socket connections blocked",
+    "python_versions": [
+      "3.12.14",
+      "3.13.5"
+    ],
+    "per_version": {
+      "legacy_passed": 214,
+      "intraday_passed": 328,
+      "original_closure_and_control_passed": 15,
+      "ear0024_fr_counterexamples_reproduced": 5,
+      "ear0024_additional_targeted_counterexamples_reproduced": 2,
+      "targeted_governance_tests_passed": 3,
+      "ear0025_expected_predecessor_outcomes_matched": 22,
+      "ear0025_strict_predecessor_expected_failures": 10,
+      "ear0025_strict_predecessor_controls_passed": 12
+    }
+  },
+  "outstanding": {
+    "CX-01": {
+      "severity": "P0",
+      "previous": "REPRODUCED",
+      "candidate": "UNVERIFIED"
+    },
+    "CX-02": {
+      "severity": "P0",
+      "previous": "REPRODUCED",
+      "candidate": "UNVERIFIED"
+    },
+    "CX-03": {
+      "severity": "P0",
+      "previous": "REPRODUCED",
+      "candidate": "UNVERIFIED"
+    },
+    "CX-05": {
+      "severity": "P1",
+      "previous": "REPRODUCED",
+      "candidate": "UNVERIFIED"
+    }
+  },
+  "founder_decisions": {
+    "FD-1": {
+      "status": "ADOPTED",
+      "formula": "min(USD 15, 3% of verified equity)",
+      "integration": "UNVERIFIED",
+      "D2": "PENDING"
+    },
+    "FD-2": {
+      "status": "ADOPTED",
+      "policy": "Bounded private HMAC exception as quoted in the founder dispatch",
+      "implementation": "UNVERIFIED"
+    },
+    "F03": "ADOPTED"
+  },
+  "observed_candidate_publication": "Expected Claude branch absent from GitHub during preparation",
+  "founder_gates": {
+    "predecessor_offline": "AVAILABLE",
+    "corrected_offline": "HOLD",
+    "D11": "HOLD",
+    "D2": "HOLD",
+    "D15": "HOLD",
+    "D13": "HOLD"
+  },
+  "artifacts": [
+    "CODEX_CLOSURE_RETURN.md",
+    "FOUNDER_COMMANDS_VERIFIED.md",
+    "FIRST_TRADE_GATE_MATRIX.md",
+    "ear0025_order_falsifiers.py",
+    "CODEX_SHA256SUMS.txt",
+    "transcripts/ear0024_previous_python312.txt",
+    "transcripts/ear0024_previous_python313.txt",
+    "transcripts/ear0025_wire_history_fills_python312.txt",
+    "transcripts/ear0025_wire_history_fills_python313.txt"
+  ]
+}
