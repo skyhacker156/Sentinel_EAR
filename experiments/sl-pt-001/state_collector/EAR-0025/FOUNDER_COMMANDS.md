@@ -44,10 +44,23 @@ py -3.12 -B -I -m unittest discover -s tests_i      # expect: Ran 354 tests ... 
 if ($LASTEXITCODE -ne 0) { throw 'STOP: intraday suite failed.' }
 py -3.12 -B -I -m unittest discover -s tests        # expect: Ran 214 tests ... OK
 if ($LASTEXITCODE -ne 0) { throw 'STOP: frozen suite failed.' }
-py -3.12 -B -I -m unittest discover -s tests_i -p "test_ear0025*" -v 2>&1 | Select-String -Pattern ' ok$|FAIL|ERROR'   # expect: 24 "ok"
+$T = (py -3.12 -B -I -m unittest discover -s tests_i -p "test_ear0025*" 2>&1 | Out-String)
+if ($T -notmatch 'Ran 25 tests' -or $T -match 'FAILED \(') { $T; throw 'STOP: targeted EAR-0025 tests did not report Ran 25 without FAILED.' }   # PS 5.1 may decorate stderr lines; these two tests survive that
+'targeted EAR-0025: 25/25'
 ```
 
+**Expected:** `Ran 354 … OK`, `Ran 214 … OK`, `targeted EAR-0025: 25/25`.
+
+**Correction (EAR-0025-FR):**
+- The earlier line counted `... ok` lines and stated **24**. The file has **25** tests (`CX01` 4, `CX02` 10, `CX03` 4, `CX05` 5, `R20` 2).
+- One test's `ok` is printed after a `ResourceWarning` from its own fixture, so a line count misses it.
+- The check now reads unittest's own summary: `Ran 25 tests` and no `FAILED (`.
+
+**Nonfatal `ResourceWarning`s** come from unclosed files in test fixtures; they are not product behaviour (P2 test hygiene, unchanged to keep the pin).
+
 **Stop on** any FAIL, ERROR or a different count.
+
+**Founder record (2026-12-01, Windows PowerShell 5.1 / Python 3.12):** A PASS; 354/354; 214/214; targeted 25/25; B PASS. This is author-written tests run by the Founder. It is **not** independent adversarial closure (see `FOUNDER_EXECUTION_RECORD.md`).
 
 ## C0. One-time protection of the private domain (offline)
 
@@ -58,6 +71,13 @@ icacls $Dom /inheritance:r /grant:r "${env:USERDOMAIN}\${env:USERNAME}:(OI)(CI)F
 if ($LASTEXITCODE -ne 0) { throw 'STOP: icacls failed.' }
 icacls $Dom                                          # expect: only your user, (OI)(CI)(F)
 ```
+
+**Expected:** `processed file: C:\Users\<you>\AppData\Local\SentinelEAR`, then `Successfully processed 1 files; Failed processing 0 files`. The listing shows one line, `<DOMAIN>\<you>:(OI)(CI)(F)`.
+
+**Prerequisites:**
+- Your Windows user, the same one that will run C to H.
+- No other tool needs access to that folder.
+- Run it before the first C, because C creates the key inside it, and the `(OI)(CI)` entry is inherited by the `key\` and `registry\` folders created later.
 
 **Effect:** removes inherited SYSTEM and Administrators entries; only your user keeps access. The key is still **not encrypted at rest** (see `FOUNDER_DECISIONS_ADOPTED.md`).
 
@@ -85,6 +105,19 @@ function Invoke-EarPaperCommand ([string[]]$ChildArguments) {
 
 ## C. D11 read-only paper pre-flight (READ-ONLY; D11 release)
 
+**Prerequisites, all required:**
+1. Codex has published READY FOR FOUNDER PREFLIGHT for `1f157ec`.
+2. A and B passed on this pin.
+3. C0 is done.
+4. Your D11 release.
+5. The **$3,000 paper account's** keys only. The first smoke binds the root to the account of the report it uses; a report from another account can never be used with that root.
+6. This same Windows user and machine for C through H, because the receipt and key live only in this machine's `%LOCALAPPDATA%\SentinelEAR`.
+7. No Sentinel process running.
+8. The account flat, with no open orders. Open orders fail the pre-flight. A BTC position passes it but blocks the Mode A entry.
+9. Clock synchronised (Windows time service). Quote age and the 24 h report limit use it.
+
+**The 24 h window:** `mode_a` refuses a report older than 24 h, so F and G must complete within 24 h of the accepted C.
+
 ```powershell
 Set-Location -LiteralPath (Join-Path $Repo 'harness') -ErrorAction Stop
 $D11Root = Join-Path $HOME ('EAR-D11-' + [guid]::NewGuid()); New-Item -ItemType Directory -Path $D11Root | Out-Null
@@ -96,10 +129,32 @@ if ($Report.proposed_policy.fields.daily_loss_stop -ne '15') { "R20 is $($Report
 py -3.12 -B -m sl_pt_001i.binding status            # expect: key present: yes; d11 receipts: >= 1; registered root: none
 ```
 
-**Expected console:**
-- `PREFLIGHT_PASS  source=LIVE_READ_ONLY_PAPER`;
-- 14 `PASS` lines;
-- `account binding receipt: RECORDED`.
+**Expected console, in this order:**
+
+```
+PREFLIGHT_PASS  source=LIVE_READ_ONLY_PAPER  folder=...\EAR-D11-...\check_<UTC>_<id>
+  account binding receipt: RECORDED (private domain; outcome only)
+  PASS account
+  PASS account multiplier 1 and shorting off
+  PASS asset BTC/USD metadata
+  PASS positions identity
+  PASS no open orders
+  PASS order history listing
+  PASS never-used COID returns NOT_FOUND
+  PASS FILL activities readable
+  PASS keyless BTC/USD latest quote
+  PASS quote age <= 15 s
+  PASS keyless BTC/USD 1-min bars, pagination explicit
+  PASS BTC/USD 1-min bars complete and valid
+  PASS Mode A size fits proposed R7/R8
+  PASS execution-readiness evidence present
+  <64 hex>  preflight_report.json
+```
+
+**What else to check:**
+- No prompt appears: the account number is no longer typed.
+- `binding status` then shows `key present: yes; registered root: none; d11 receipts: 1` (more after retries).
+- If the receipt is refused, the process exits with code 3 **before** printing the check lines, and the helper throws. The report stays in the folder for review.
 
 **Freshness-only failure:** if only `quote age <= 15 s` and the readiness check (`fresh_quote`) fail, wait 60 s or more and repeat in a **new** `$D11Root`. Make at most 3 attempts and keep all of them.
 
@@ -172,6 +227,10 @@ py -3.12 -B -m sl_pt_001i.binding status            # expect: registered root: .
 
 **The first use registers the root.**
 
+The smoke prompts `smoke test: this proposal will be DECLINED whatever you type >`. Press Enter: any text is declined.
+
+Use the **same `$ReportPath`** in F and G. The receipt belongs to that exact report file.
+
 **Stop on:** any `refused:`, any Alpaca order activity, or "another paper state root is registered".
 
 ## G. D13 attended paper round trip: ORDER-CAPABLE, DOCUMENTED, NOT AUTHORIZED
@@ -184,6 +243,7 @@ Invoke-EarPaperCommand @('-B','-m','sl_pt_001i.mode_a','run','--preflight-report
 ```
 
 **During the run:**
+- Each leg prompts `approve BUY? >` or `approve EXIT? >`. Type exactly the `APPROVE <12 hex>` shown in `[CONTROLS]`.
 - Approve the BUY, then **each** EXIT separately, within the same clock minute as its proposal.
 - A decline is final.
 - If interrupted, re-run the same command: it recovers by COID **without resending**, or it refuses.

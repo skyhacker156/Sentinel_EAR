@@ -16,9 +16,9 @@
   },
   "evidence_exposure": "Synthetic only: fake HTTP venue, fake sockets, temporary private domains. No credentials, network, broker, policy adoption or orders. No real account identifier exists anywhere in the evidence.",
   "environments": [
-    "Linux sandbox, Python 3.12.3",
-    "Linux sandbox, Python 3.13.18",
-    "Windows: NOT exercised (UNVERIFIED)"
+    "Linux sandbox, Python 3.12.3 (author)",
+    "Linux sandbox, Python 3.13.18 (author)",
+    "Windows PowerShell 5.1 / Python 3.12 (Founder-reported: A PASS, 354/354, 214/214, targeted 25/25, B PASS; author-written tests, NOT independent closure)"
   ],
   "tests": [
     {
@@ -55,6 +55,11 @@
       "command": "Codex ear0024_cx_targeted.py --option B @ 1f157ec",
       "result": "AttributeError REGISTRY_ENV: the environment override was removed by design",
       "class": "OBSERVED"
+    },
+    {
+      "command": "Founder Windows run of stages A and B",
+      "result": "A PASS; tests_i 354/354; tests 214/214; test_ear0025_closure 25/25; B PASS; nonfatal ResourceWarnings",
+      "class": "DOCUMENTED (Founder-reported); author-written tests"
     }
   ],
   "findings": [
@@ -68,7 +73,7 @@
       "id": "CX-02",
       "severity": "P0",
       "status": "CORRECTED (author) under FD-2: HMAC binding of D11 receipt, root and account; one domain lock; no env override; re-registration removed; governed handover",
-      "falsifiers": "test_ear0025_closure.CX02_PrivateBinding (9)"
+      "falsifiers": "test_ear0025_closure.CX02_PrivateBinding (10) [corrected from 9 in EAR-0025-FR]"
     },
     {
       "id": "CX-03",
@@ -112,6 +117,16 @@
       "id": "CODEX-SCRIPT-ADAPTATION",
       "severity": "process",
       "status": "Two Codex cases need a D11 receipt to reach the new positive paths; one references the removed REGISTRY_ENV"
+    },
+    {
+      "id": "DOC-COUNT",
+      "severity": "documentation",
+      "status": "CORRECTED: targeted EAR-0025 count is 25 (CX02 10), not 24 (CX02 9); cause: a ResourceWarning split one test's ok line; Stage B now checks unittest's summary"
+    },
+    {
+      "id": "TEST-RESOURCEWARNINGS",
+      "severity": "P2",
+      "status": "Unclosed files in test fixtures (ear0025 privacy test, frozen test_evidence); not fixed to keep the reviewed tree"
     }
   ],
   "gates": {
@@ -154,7 +169,7 @@
     "D15 authorization",
     "D13 authorization"
   ],
-  "next_executable_action": "Codex: closure verification of 1f157ec. Founder: FOUNDER_COMMANDS.md stages A and B (offline).",
+  "next_executable_action": "Codex: independent closure of 1f157ec. Founder (after READY): C0, then D11 release and stage C, per FOUNDER_EXECUTION_RECORD.md section 4.",
   "remote_publication": "implementation pin pushed and verified before evidence; evidence commit verified after push (see receipt)",
   "artifact_references": {
     "return": "experiments/sl-pt-001/state_collector/EAR-0025/CLAUDE_RETURN.md",
@@ -163,6 +178,8 @@
     "exporter": "experiments/sl-pt-001/state_collector/EAR-0025/export_round_trip_evidence.py",
     "codex_scripts_rerun": "experiments/sl-pt-001/state_collector/EAR-0025/CODEX_SCRIPTS_RERUN_BY_CLAUDE.txt",
     "falsifiers": "harness/tests_i/test_ear0025_closure.py",
-    "transcripts": "harness/tests_i/results/sandbox_EAR0025_*, harness/tests_i/results/mutation_EAR0025_targeted_*"
-  }
+    "transcripts": "harness/tests_i/results/sandbox_EAR0025_*, harness/tests_i/results/mutation_EAR0025_targeted_*",
+    "founder_execution_record": "experiments/sl-pt-001/state_collector/EAR-0025/FOUNDER_EXECUTION_RECORD.md"
+  },
+  "timestamp_utc_fr_update": "EAR-0025-FR update 2026-12-02 (documentation only)"
 }

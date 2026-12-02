@@ -80,3 +80,10 @@ build_engine(..., home=home, report_path=report_path)
 - A second terminal is refused by the domain lock, before the state lock.
 - Re-registration (`--register-state-root`) is gone. Use `python -m sl_pt_001i.binding handover`.
 - `python -m sl_pt_001i.binding status` prints outcomes only.
+
+## 7. EAR-0025-FR addendum (documentation only)
+
+- **Founder's Windows execution:** A PASS; 354/354; 214/214; targeted 25/25; B PASS. It is recorded in `FOUNDER_EXECUTION_RECORD.md` as Founder-run **author-written** tests, not independent closure.
+- **Count correction:** the targeted file has **25** tests, with `CX02` at 10. My earlier "24" was a line-count artefact, explained there.
+- **Founder commands:** operational corrections, plus the exact C0 and D11 prerequisites and expected output, are in `FOUNDER_COMMANDS.md`.
+- **No production code changed.** The implementation pin is still `1f157ec`.
