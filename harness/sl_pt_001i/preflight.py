@@ -7,7 +7,7 @@
 This module imports no order-capable client: it uses transport.ReadOnlyTransport, whose only method is GET
 (AST-tested). Keys are read from APCA_API_KEY_ID / APCA_API_SECRET_KEY, sent only to paper-api.alpaca.markets, and
 never printed or written. Artifacts go to a new timestamped folder that must be OUTSIDE the repository; account
-identifiers are hashed. Nothing here creates, changes or cancels an order; nothing adopts a policy: the frozen
+identifiers are never recorded, not even hashed (EAR-0020), nor is the hash of the account response body (EAR-0021). Nothing here creates, changes or cancels an order; nothing adopts a policy: the frozen
 policy is reported as PROPOSED for Founder adoption.
 """
 import argparse, datetime as dt, hashlib, json, os, secrets, sys, time
@@ -100,7 +100,9 @@ def run_check(t, now_ns, probe_coid=None, clock=None):
                        "required": "yes" if required else "no"})
 
     r = t.get(PAPER + "/v2/account")
-    acct, f = validate_account(r.body) if r.cls == "OK" else ({}, [f"response {r.cls}"])
+    if t.responses and t.responses[-1].get("url", "").endswith("/v2/account"):   # EAR-0021 (F05): the account body
+        t.responses[-1]["sha256"] = "OMITTED (account body carries identifiers)"   # holds id and number; its hash
+    acct, f = validate_account(r.body) if r.cls == "OK" else ({}, [f"response {r.cls}"])   # is not recorded either
     r_acct_body = r.body if r.cls == "OK" else None
     chk("account", r.cls == "OK" and not f, f or "ok"); data["account"] = acct
     chk("account multiplier 1 and shorting off", acct.get("multiplier") in ("1", 1) and acct.get("shorting_enabled") is False,
