@@ -382,7 +382,7 @@
     },
     "author_tests": "simulated D15 + NO_ENTRY attempt: verifier 27/27 PASS; NO_ENTRY then token-approved invocation -> ROUND_TRIP_COMPLETED (1 buy, 1 sell)",
     "gates": {
-      "attempt02": "NOT AUTHORIZED pending new written release; start before 2026-12-02T23:00Z"
+      "attempt02": "RELEASED by founder (D13_ATTEMPT02_RELEASE_RECORD.md); no recovery clause; start before 2026-12-02T23:00Z"
     },
     "implementation_changed": false
   }
