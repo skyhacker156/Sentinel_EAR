@@ -1,0 +1,14 @@
+...................................................................<checkout>/harness/tests_i/test_ear0022_continuity.py:204: ResourceWarning: unclosed file <_io.TextIOWrapper name='<temporary>/sl_pt_001i_state_paper/journal.jsonl' mode='r' encoding='utf-8'>
+  blob = p if os.path.isdir(p) else p + open(p, encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+...............<checkout>/harness/tests_i/test_ear0024_closure.py:180: ResourceWarning: unclosed file <_io.TextIOWrapper name='<temporary>/r.json/registry/registry.json' mode='r' encoding='UTF-8'>
+  self.assertIsNone(json.load(open(os.path.join(reg, "registry", "registry.json")))["paper"])   # nothing bound
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.......................<checkout>/harness/tests_i/test_ear0025_closure.py:216: ResourceWarning: unclosed file <_io.TextIOWrapper name='<temporary>/sl_pt_001i_state_paper/journal.jsonl' mode='r' encoding='utf-8'>
+  text = open(os.path.join(dp, fn), encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.........................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 354 tests in 11.351s
+
+OK

@@ -1,6 +1,6 @@
 # EAR-0025 first-trade gate matrix
 
-**HOLD. Activation NONE.** The predecessor is verified at `5b36b845f95f4130dc9e0bcea7f4fa007982326d`. EAR-0025 implementation, tree and author evidence await publication. Each row below is an assertion or a separate authorization boundary.
+**HOLD. Activation NONE.** The candidate pin and Linux results are recorded in [the OFC-001 return](CODEX_OFC_001_RETURN.md). Native Windows private-domain verification remains open. Each row below is an assertion or a separate authorization boundary.
 
 ## Corrected-candidate acceptance
 

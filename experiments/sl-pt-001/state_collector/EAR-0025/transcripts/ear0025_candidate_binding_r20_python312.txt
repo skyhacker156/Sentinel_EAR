@@ -1,0 +1,6 @@
+PASS equal-balance substitution, competing process, alternate root, and same-root restart
+PASS option B freeze at seven equity inputs including the cap boundary; $3000 -> $15
+PASS private synthetic D11 digest independently reproduced; stale alternative refused
+PASS inclusive R20 BUY threshold and exclusive 24-hour lookback cutoff
+PASS empty realized history allows one approved BUY and one separately approved EXIT
+PASS R20 is an entry fence; it does not block an already authorized EXIT

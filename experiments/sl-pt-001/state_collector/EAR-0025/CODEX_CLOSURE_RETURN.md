@@ -1,5 +1,7 @@
 # EAR-0025 independent closure return
 
+Current disposition and verified candidate pins are in [the OFC-001 return](CODEX_OFC_001_RETURN.md). This document preserves the earlier predecessor review.
+
 **HOLD. Activation NONE.** The predecessor's four outstanding findings reproduced. The corrected implementation and Claude evidence pins are pending remote publication. This return publishes the independently executed predecessor evidence and the assertions for the corrected-candidate review. It does not establish EAR-0025 closure.
 
 ## Verified inputs

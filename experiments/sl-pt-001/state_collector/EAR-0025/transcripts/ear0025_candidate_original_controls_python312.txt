@@ -1,0 +1,15 @@
+PASS CX01_send_after_connect
+PASS CX02_genesis_binding
+PASS CX02_recovered_anchor
+PASS CX02_competing_roots
+PASS CX03_unavailable_history
+PASS CX03_truncated_history
+PASS CX04_decline
+PASS CX04_restart
+PASS CX05_terminal_fill_evidence
+PASS CX05_minimum_exitable
+PASS NC01_declined_entry
+PASS NC02_hold_is_not_exit_approval
+PASS NC03_positive_operational_control
+PASS NC04_wrong_and_expired_tokens
+PASS NC05_paper_only_and_d15

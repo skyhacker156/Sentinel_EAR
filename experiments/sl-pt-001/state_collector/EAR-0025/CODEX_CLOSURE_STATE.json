@@ -15,20 +15,21 @@
     "codex_ear0024_evidence": "d0b722d70cb2ef0bd79ff3b30c3d19dabd37f8c3",
     "original_acceptance": "152cc0130301daeb89fd04e238bcfac265a91db1",
     "r20_option_b_patch_sha256": "9c96fdadc1cb00390ae1561e44f2784b84a4bf17604ff90eef18fb9e9ae722f7",
-    "ear0025_implementation": null,
-    "ear0025_implementation_tree": null,
-    "ear0025_claude_evidence": null
+    "ear0025_implementation": "1f157ece60dc231979ee00f596b97c7dc17f2cc7",
+    "ear0025_implementation_tree": "283626bfb2f04bbd3648a37afb39dcaf36adf388",
+    "ear0025_claude_evidence": "f17d79c7a851ccbb1603aa197e242c9d9e58c723",
+    "ear0025_claude_founder_readiness": "f82d975349dd282d3ad8b5fb8653cb678c732df0"
   },
   "evidence_exposure": {
     "examined": [
       "founder EAR-0025 dispatch",
       "pinned EAR-0024 source and evidence",
-      "new independent predecessor runs"
+      "new independent predecessor runs",
+      "EAR-0025 candidate source and author evidence",
+      "independent candidate checks on Linux"
     ],
     "pending": [
-      "EAR-0025 author source and evidence",
-      "native Windows OS protection",
-      "Windows PowerShell reproduction"
+      "independent native Windows private-domain protection and reopen"
     ],
     "gemini_original_return_examined": false,
     "broker_contact": false
@@ -57,42 +58,42 @@
     "CX-01": {
       "severity": "P0",
       "previous": "REPRODUCED",
-      "candidate": "UNVERIFIED"
+      "candidate": "INDEPENDENT_LINUX_PASS"
     },
     "CX-02": {
       "severity": "P0",
       "previous": "REPRODUCED",
-      "candidate": "UNVERIFIED"
+      "candidate": "LINUX_PASS_WINDOWS_PENDING"
     },
     "CX-03": {
       "severity": "P0",
       "previous": "REPRODUCED",
-      "candidate": "UNVERIFIED"
+      "candidate": "INDEPENDENT_LINUX_PASS"
     },
     "CX-05": {
       "severity": "P1",
       "previous": "REPRODUCED",
-      "candidate": "UNVERIFIED"
+      "candidate": "INDEPENDENT_LINUX_PASS"
     }
   },
   "founder_decisions": {
     "FD-1": {
       "status": "ADOPTED",
       "formula": "min(USD 15, 3% of verified equity)",
-      "integration": "UNVERIFIED",
+      "integration": "SYNTHETIC_OPTION_B_VERIFIED",
       "D2": "PENDING"
     },
     "FD-2": {
       "status": "ADOPTED",
       "policy": "Bounded private HMAC exception as quoted in the founder dispatch",
-      "implementation": "UNVERIFIED"
+      "implementation": "LINUX_PASS_WINDOWS_PENDING"
     },
     "F03": "ADOPTED"
   },
-  "observed_candidate_publication": "Expected Claude branch absent from GitHub during preparation",
+  "observed_candidate_publication": "Author branch present; implementation/tree and 6/6 author manifest entries verified; founder readiness update fetched and 7/7 manifest entries verified",
   "founder_gates": {
     "predecessor_offline": "AVAILABLE",
-    "corrected_offline": "HOLD",
+    "corrected_offline": "LINUX_PASS_WINDOWS_PENDING",
     "D11": "HOLD",
     "D2": "HOLD",
     "D15": "HOLD",
@@ -107,6 +108,26 @@
     "transcripts/ear0024_previous_python312.txt",
     "transcripts/ear0024_previous_python313.txt",
     "transcripts/ear0025_wire_history_fills_python312.txt",
-    "transcripts/ear0025_wire_history_fills_python313.txt"
-  ]
+    "transcripts/ear0025_wire_history_fills_python313.txt",
+    "CODEX_OFC_001_RETURN.md",
+    "ear0025_binding_r20_checks.py",
+    "transcripts/ear0025_candidate_binding_r20_python312.txt",
+    "transcripts/ear0025_candidate_intraday_python312.txt",
+    "transcripts/ear0025_candidate_legacy_python312.txt",
+    "transcripts/ear0025_candidate_original_controls_python312.txt",
+    "transcripts/ear0025_candidate_target_python312.txt",
+    "transcripts/ear0025_candidate_wire_history_fills_python312.txt",
+    "FOUNDER_NEXT_STAGE_OFC_002.md"
+  ],
+  "candidate_reproduction": {
+    "environment": "Linux Python 3.12.16",
+    "legacy_passed": 214,
+    "intraday_passed": 354,
+    "targeted_subset_passed": 25,
+    "original_checks_passed": 15,
+    "strict_independent_assertions_passed": 22,
+    "return": "CODEX_OFC_001_RETURN.md"
+  },
+  "handoff": "OFC-002",
+  "next_offline_step": "FOUNDER_NEXT_STAGE_OFC_002.md"
 }
