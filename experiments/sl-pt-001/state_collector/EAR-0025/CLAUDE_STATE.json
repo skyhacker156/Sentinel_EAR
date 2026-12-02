@@ -355,8 +355,8 @@
     "codex_d13_ready": "NOT ISSUED (ea698d1 HOLD; blockers: D15 resolved, feasibility pending step F); release without Codex READY is an explicit founder decision in the release text",
     "independent_post_execution_reconciliation": "DEFERRED",
     "gates": {
-      "step_F": "awaiting founder read-only release",
-      "D13": "NOT AUTHORIZED; start before 2026-12-02T23:00Z"
+      "step_F": "PASS 2026-12-02T04:49:18Z (founder-reported; lines not seen by Claude)",
+      "D13": "RELEASED by founder (D13_FOUNDER_RELEASE_RECORD.md); no recovery clause; start before 2026-12-02T23:00Z"
     }
   }
 }
