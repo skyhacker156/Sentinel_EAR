@@ -382,8 +382,21 @@
     },
     "author_tests": "simulated D15 + NO_ENTRY attempt: verifier 27/27 PASS; NO_ENTRY then token-approved invocation -> ROUND_TRIP_COMPLETED (1 buy, 1 sell)",
     "gates": {
-      "attempt02": "RELEASED by founder (D13_ATTEMPT02_RELEASE_RECORD.md); no recovery clause; start before 2026-12-02T23:00Z"
+      "attempt02": "EXECUTED - NO_ENTRY; STOP",
+      "further_attempt": "NOT AUTHORIZED; requires diagnosis + new release"
     },
-    "implementation_changed": false
+    "implementation_changed": false,
+    "attempt02": {
+      "outcome": "NO_ENTRY",
+      "stop": "T3",
+      "send_intent": 1,
+      "terminal": 0,
+      "authorization_killed": 1,
+      "ambiguous": 0,
+      "exposure": "FLAT",
+      "reconciliation_failures": 0,
+      "open_question": "outcome of the single SEND_INTENT (NOT_SENT vs REJECTED) - offline journal read required",
+      "record": "D13_ATTEMPT02_RESULT_RECORD.md"
+    }
   }
 }
