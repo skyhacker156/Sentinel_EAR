@@ -279,8 +279,19 @@ class Engine:
         return f
 
     # ---------------- authority (I1-G05)
-    def _account_tag(self, acct):
-        return hashlib.sha256(str(acct.get("id", "")).encode()).hexdigest()[:16]
+    def continuity_anchors(self):
+        """EAR-0022 (F01): account continuity WITHOUT any account-derived value. The anchors are the Sentinel orders
+        this journal knows the venue accepted: COID -> venue order id from ORDER_ACK, and COID -> None for orders
+        found only on recovery (FOUND_ON_RECOVERY). An order that was never acknowledged (NOT_SENT, REJECTED) is
+        not an anchor. On every resume each anchor must be present in THIS account's order history (same COID and,
+        where known, the same venue id); otherwise the journal belongs to another account, or history is not
+        visible, and authority is refused. With no anchors yet (first use) continuity is GENESIS: the journal holds
+        no venue state that another account could be confused with."""
+        anchors = {r["body"]["coid"]: str(r["body"]["venue_id"]) for r in self.journal.of_type("ORDER_ACK")}
+        for r in self.journal.of_type("AMBIGUOUS_RESOLVED"):
+            if r["body"].get("finding") == "FOUND_ON_RECOVERY":
+                anchors.setdefault(r["body"]["coid"], None)
+        return anchors
 
     def _recover_unresolved(self):
         """I4-G02: on a new invocation, every unresolved intent restored from the journal is queried by COID. A
@@ -300,6 +311,9 @@ class Engine:
     def resume_authority(self):
         f = []
         self._recovered_exit = False
+        if self.journal.of_type("ACCOUNT_BOUND"):                          # EAR-0022: pre-EAR-0022 journals carry an
+            f.append("journal carries a legacy account-derived tag (ACCOUNT_BOUND); it is not used: start a new "
+                     "state folder (EAR-0022)")                             # account-derived hash; never resumed
         if self.ambiguous and not self.ledger.halted:
             self._recover_unresolved()
         if self.ledger.halted: f.append("ledger halted: " + self.ledger.halted)
@@ -325,14 +339,17 @@ class Engine:
             if orphans:
                 f.append(f"broker holds {len(orphans)} Sentinel order(s) absent from this journal: state from another "
                          "or lost journal (I4-G02); use the account-bound journal")
-            bound = [r["body"]["account_tag"] for r in self.journal.of_type("ACCOUNT_BOUND")]
-            tag = self._account_tag(acct)
-            if bound and bound[0] != tag:
-                f.append("journal is bound to a different broker account (I4-G02)")
+            seen = {str(o.get("client_order_id")): str(o.get("id")) for o in hist if isinstance(o, dict)}
+            anchors = self.continuity_anchors()
+            lost = sorted(c for c, v in anchors.items() if c not in seen or (v is not None and seen[c] != v))
+            if lost:                                                       # EAR-0022: substitution, copy or hidden
+                f.append(f"account continuity not established: {len(lost)} acknowledged Sentinel order(s) of this "
+                         "journal are absent from this account's order history (EAR-0022)")
         if f:
             self.journal.append("AUTHORITY_REFUSED", {"failures": f}); raise GovernanceRefusal(f)
-        if not self.journal.of_type("ACCOUNT_BOUND"):
-            self.journal.append("ACCOUNT_BOUND", {"account_tag": self._account_tag(acct)})
+        anchors = self.continuity_anchors()
+        self.journal.append("CONTINUITY", {"status": "ESTABLISHED" if anchors else "GENESIS",
+                                           "anchors_verified": len(anchors)})   # counts only: no identifiers
         self.l3_baseline = sorted(str(o.get("id")) for o in hist if o.get("client_order_id") not in intents_all)
         prev = self.ledger.resync(acct["cash"], pos, "broker account + BTC/USD position")
         if self._pending_dust_ack is not None and self._pending_dust_ack == self.ledger.held_btc:

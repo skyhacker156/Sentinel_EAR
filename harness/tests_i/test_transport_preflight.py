@@ -316,7 +316,8 @@ class ResumeFromRecordedPreflight(unittest.TestCase):
         eng.resume_authority()
         self.assertEqual((eng.authority, eng.ledger.cash), ("ACTIVE", F("500")))
         self.assertEqual(len(rep["responses"]), len(rep["requests"]))
-        self.assertTrue(all(len(x["sha256"]) == 64 for x in rep["responses"] if x["class"] not in ("UNREACHABLE",)))
+        self.assertTrue(all(len(x["sha256"]) == 64 for x in rep["responses"] if x["class"] not in ("UNREACHABLE",)
+                            and not x["url"].endswith("/v2/account")))     # EAR-0021 F05: account body hash omitted
 
 
 class FirstScanCutoffDefect(unittest.TestCase):

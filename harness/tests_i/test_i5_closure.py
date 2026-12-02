@@ -85,14 +85,13 @@ class G02_CrossInvocation(unittest.TestCase):
         with self.assertRaises(GovernanceRefusal) as e: inv.open()
         self.assertTrue(any("absent from this journal" in f for f in e.exception.failures))
 
-    def test_journal_bound_to_one_account(self):
+    def test_journal_bound_to_one_account(self):                         # EAR-0022: by continuity, not by id hash
         inv = Invocations()
-        eng, _ = inv.open()
-        other = FakeAlpaca(account_id="another-account")
-        d_other = MA.state_dir_for(inv.root, OT.paper_broker(CRED, connection_factory=other.factory)[0])
-        shutil.copy(eng.journal.path, os.path.join(d_other, "journal.jsonl"))            # wrong journal for account
+        eng, mkt = inv.open()
+        run_mode_a(eng, mkt, lambda p: p.approval_token, query_wait_s=1, fill_wait_s=1)
+        other = FakeAlpaca(account_id="another-account")                 # same folder, different account
         with self.assertRaises(GovernanceRefusal) as e: inv.open(venue=other)
-        self.assertTrue(any("different broker account" in f for f in e.exception.failures))
+        self.assertTrue(any("account continuity not established" in f for f in e.exception.failures))
 
 
 class G03_DustAndClosure(unittest.TestCase):
