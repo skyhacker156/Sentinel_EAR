@@ -342,5 +342,21 @@
     "author_tests": "simulated D15 (pinned smoke + write_artifacts): clean PASS; terminal tamper, report tamper, proposal-id tamper, live-journal append each FAIL",
     "d15_repeated": false,
     "implementation_changed": false
+  },
+  "ofc_008": {
+    "dispatch": "OFC-008 EXECUTE FIRST CONTACT",
+    "timestamp_utc": "2026-12-02T05:00:00Z",
+    "activation": "NONE",
+    "d15": "CLOSED (Codex a0cbbae20df90a16e7ff4d412052d16eb9bffe49; founder 91d82fd45dbea3625965dbc5e1cbde5c184de342; return sha 5b6009fe... 26/26 PASS)",
+    "artifacts": {
+      "D15_CLOSURE_RECORD.md": "D15 CLOSED",
+      "OFC-008_D13_HANDOFF.md": "step F (read-only, separate release), D13 block with second probe, release text, run guide"
+    },
+    "codex_d13_ready": "NOT ISSUED (ea698d1 HOLD; blockers: D15 resolved, feasibility pending step F); release without Codex READY is an explicit founder decision in the release text",
+    "independent_post_execution_reconciliation": "DEFERRED",
+    "gates": {
+      "step_F": "awaiting founder read-only release",
+      "D13": "NOT AUTHORIZED; start before 2026-12-02T23:00Z"
+    }
   }
 }
