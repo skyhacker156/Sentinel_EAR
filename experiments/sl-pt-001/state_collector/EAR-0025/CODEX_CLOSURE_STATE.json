@@ -3,7 +3,7 @@
   "participant": "Codex",
   "role": "Independent verification lead",
   "activation": "NONE",
-  "disposition": "HOLD",
+  "disposition": "READY FOR FOUNDER PREFLIGHT",
   "recorded_utc": "2026-12-02T03:14:46Z",
   "repository": "skyhacker156/Sentinel_EAR",
   "codex_publication_branch": "codex/ear-0025-independent-closure",
@@ -26,11 +26,10 @@
       "pinned EAR-0024 source and evidence",
       "new independent predecessor runs",
       "EAR-0025 candidate source and author evidence",
-      "independent candidate checks on Linux"
+      "independent candidate checks on Linux",
+      "Founder-reported native Windows scratch probe failure diagnostics and precreated-directory PASS"
     ],
-    "pending": [
-      "independent native Windows private-domain protection and reopen"
-    ],
+    "pending": [],
     "gemini_original_return_examined": false,
     "broker_contact": false
   },
@@ -63,7 +62,7 @@
     "CX-02": {
       "severity": "P0",
       "previous": "REPRODUCED",
-      "candidate": "LINUX_PASS_WINDOWS_PENDING"
+      "candidate": "INDEPENDENT_LINUX_PASS_WITH_FOUNDER_NATIVE_WINDOWS_PROBE_PASS"
     },
     "CX-03": {
       "severity": "P0",
@@ -86,18 +85,19 @@
     "FD-2": {
       "status": "ADOPTED",
       "policy": "Bounded private HMAC exception as quoted in the founder dispatch",
-      "implementation": "LINUX_PASS_WINDOWS_PENDING"
+      "implementation": "VERIFIED_WITH_C0_PRECREATED_CHILDREN"
     },
     "F03": "ADOPTED"
   },
   "observed_candidate_publication": "Author branch present; implementation/tree and 6/6 author manifest entries verified; founder readiness update fetched and 7/7 manifest entries verified",
   "founder_gates": {
     "predecessor_offline": "AVAILABLE",
-    "corrected_offline": "LINUX_PASS_WINDOWS_PENDING",
-    "D11": "HOLD",
+    "corrected_offline": "PASS",
+    "D11": "HOLD_PENDING_C0_AND_FOUNDER_RELEASE",
     "D2": "HOLD",
     "D15": "HOLD",
-    "D13": "HOLD"
+    "D13": "HOLD",
+    "C0": "READY_OFFLINE"
   },
   "artifacts": [
     "CODEX_CLOSURE_RETURN.md",
@@ -117,7 +117,8 @@
     "transcripts/ear0025_candidate_original_controls_python312.txt",
     "transcripts/ear0025_candidate_target_python312.txt",
     "transcripts/ear0025_candidate_wire_history_fills_python312.txt",
-    "FOUNDER_NEXT_STAGE_OFC_002.md"
+    "FOUNDER_NEXT_STAGE_OFC_002.md",
+    "FOUNDER_C0_VERIFIED.md"
   ],
   "candidate_reproduction": {
     "environment": "Linux Python 3.12.16",
@@ -129,5 +130,5 @@
     "return": "CODEX_OFC_001_RETURN.md"
   },
   "handoff": "OFC-002",
-  "next_offline_step": "FOUNDER_NEXT_STAGE_OFC_002.md"
+  "next_offline_step": "FOUNDER_C0_VERIFIED.md"
 }
