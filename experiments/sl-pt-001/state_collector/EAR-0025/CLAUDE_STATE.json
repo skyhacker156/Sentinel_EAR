@@ -398,5 +398,26 @@
       "open_question": "outcome of the single SEND_INTENT (NOT_SENT vs REJECTED) - offline journal read required",
       "record": "D13_ATTEMPT02_RESULT_RECORD.md"
     }
+  },
+  "ofc_010": {
+    "dispatch": "OFC-010 RESUMPTION",
+    "timestamp_utc": "2026-12-03T01:50:00Z",
+    "activation": "NONE",
+    "attempt02": "UNRESOLVED - SEND_INTENT outcome narrowed to NOT_SENT or REJECTED (reservation released at 04:58:56Z render); founder block DX resolves",
+    "artifacts": {
+      "OFC-010_RESUMPTION.md": "DX diagnostic + DX-P publish; fixed decision rule; OFC10-F1; renewal plan for 2026-12-03 UTC",
+      "HANDOFF.md": "living succession handoff for Codex",
+      "ofc010_attempt02_diagnose.py": "7a8d23e62a67cd3e0331ffc266ac2405641d6c3a5b382aca77da1c9bbebefa58",
+      "ofc010_venue_probe.py": "52aacf8c85a9e02c1c5cd5775b6814369781f3edac15e1ad5eec4101d89c3992"
+    },
+    "findings": {
+      "OFC10-F1": "OPEN-after-ack never re-read in run_mode_a; simulated ENTRY_UNRESOLVED then recovery by re-run COMPLETED_EXACT_FLAT; recommend operational recovery clause; CX-09 optional"
+    },
+    "author_tests": "diagnostic: simulated REJECTED and NOT_SENT variants -> correct boundary, DIAGNOSIS COMPLETE; probe v2: PASS and wrong-day STOP",
+    "gates": {
+      "order_capable": "NOT AUTHORIZED (attempt 02 unresolved)",
+      "renewal_deadline": "2026-12-03T23:00:00Z"
+    },
+    "implementation_changed": false
   }
 }
