@@ -9,7 +9,8 @@ NO_ENTRY / ENTRY_UNRESOLVED / ROUND_TRIP_COMPLETED (exact flat) / ROUND_TRIP_EXE
 ROUND_TRIP_INCOMPLETE (I4-G03).
 """
 from fractions import Fraction
-from .lifecycle import propose_entry, propose_exit, GovernanceRefusal, NS
+from .broker import BrokerReadError
+from .lifecycle import FirstContactPolicy, propose_entry, propose_exit, GovernanceRefusal, NS
 
 
 def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_attempts=10, query_wait_s=30,
@@ -19,7 +20,7 @@ def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_atte
         raise GovernanceRefusal(["order authority SUSPENDED: run resume_authority() (authoritative reconciliation)"])
     pol, led, clk = engine.policy, engine.ledger, engine.clock
     start = clk(); log = []; filled = {"BUY": Fraction(0), "EXIT": Fraction(0)}
-    mos, inc = pol.min_order_size, pol.qty_increment
+    first_contact = isinstance(pol, FirstContactPolicy)
 
     def resolve_all():
         """AMBIGUOUS orders are queried by COID; absence evidence is reported, never acted on (reservation held until
@@ -31,6 +32,20 @@ def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_atte
                     break
                 market.sleep(query_wait_s)
         for c, st in list(engine.orders.items()):
+            if first_contact:
+                for _ in range(pol.fill_verify_attempts):
+                    if st.get("state") not in ("OPEN", "SETTLING"):
+                        break
+                    market.sleep(fill_wait_s)
+                    try:
+                        result = engine.settle(c)
+                    except BrokerReadError:
+                        log.append(("ORDER_READ_PENDING", c[-8:]))
+                    else:
+                        log.append(("ACK_RECHECK", c[-8:], result))
+                if st.get("state") in ("OPEN", "SETTLING"):
+                    log.append(("ACK_RECHECK_EXHAUSTED", c[-8:], st["state"]))
+                continue
             while st.get("state") == "SETTLING":
                 market.sleep(fill_wait_s)
                 r = engine.settle(c); log.append(("FILL_VERIFY", c[-8:], r))
@@ -60,7 +75,7 @@ def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_atte
             log.append(("BUY", "NO_PROPOSAL", f"{type(e).__name__}: {e}")); market.sleep(10); continue
         st = attempt(p)
         entered = filled["BUY"] > 0
-        if st is None and log and log[-1][1] == "DECLINED":
+        if first_contact or (st is None and log and log[-1][1] == "DECLINED"):
             break                                                     # a Founder decline ends the entry phase
     if entered:
         market.sleep(hold_s)
@@ -72,13 +87,22 @@ def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_atte
                               "OPERATIONAL_EXIT")
         except Exception as e:                                        # data invalid: retry, exposure not abandoned
             log.append(("EXIT", "NO_PROPOSAL", f"{type(e).__name__}: {e}")); market.sleep(30); continue
+        if first_contact and px.q * px.L < pol.exit_cost_floor:
+            log.append(("EXIT", "RESIDUAL_BELOW_COST_FLOOR"))
+            break
         attempt(px)
+        if first_contact:
+            break
         if engine.exposure_state() == "SELLABLE":
             market.sleep(30)
     status = engine.closure()
     elapsed = (clk() - start) / NS
     end = status["exposure_state"]
-    if filled["BUY"] == 0 and end != "UNRESOLVED":
+    if first_contact and filled["BUY"] == 0 and filled["EXIT"] > 0:
+        disp = "RECOVERY_EXIT_RECONCILED" if end == "FLAT" and not status["reconciliation_failures"] else "RECOVERY_EXIT_INCOMPLETE"
+    elif first_contact and filled["BUY"] == 0 and end in ("DUST", "SELLABLE"):
+        disp = "ROUND_TRIP_INCOMPLETE"
+    elif filled["BUY"] == 0 and end != "UNRESOLVED":
         disp = "NO_ENTRY"
     elif filled["BUY"] == 0:
         disp = "ENTRY_UNRESOLVED"

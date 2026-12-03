@@ -62,7 +62,20 @@ class Policy:
                                      for k, v in self.__dict__.items()}))
 
 
-def freeze_policy_from_account(account_cash, account_equity, asset, research_capital=Fraction(3000), **overrides):
+CONSERVATIVE_PROFILE = "OFC-014-B"
+
+
+@dataclass(frozen=True)
+class FirstContactPolicy(Policy):
+    minimum_profile: str = CONSERVATIVE_PROFILE
+    buy_cost_floor: Fraction = Fraction("10.03")
+    exit_cost_floor: Fraction = Fraction("10.03")
+    adverse_bid_fraction: Fraction = Fraction("0.01")
+    cost_basis: str = "submitted limit times quantity (unverified venue assumption)"
+
+
+def freeze_policy_from_account(account_cash, account_equity, asset, research_capital=Fraction(3000),
+                               *, minimum_profile=None, **overrides):
     """Strike I-3 §5 [PROP]: research reference capital stays $3,000 for research; EXECUTION limits are derived from
     the VERIFIED paper account and frozen before any order:
       R7 = min($150, 5% of equity); R8 = min($300, 10% of equity); R12 gate = 90% of equity at freeze;
@@ -79,6 +92,10 @@ def freeze_policy_from_account(account_cash, account_equity, asset, research_cap
               qty_increment=Fraction(asset["min_trade_increment"]), price_increment=Fraction(asset["price_increment"]),
               frozen_from=f"verified account equity {S(eq)} and asset metadata")
     kw.update(overrides)
+    if minimum_profile == CONSERVATIVE_PROFILE:
+        return FirstContactPolicy(**kw)
+    if minimum_profile is not None:
+        raise ValueError("unknown minimum profile")
     return Policy(**kw)
 
 
@@ -147,12 +164,26 @@ def smallest_exitable_q(policy):
     return q
 
 
+def modeled_exit_minimum(quote, policy):
+    limit = floor_to(quote.bid * (1 - policy.adverse_bid_fraction), policy.price_increment)
+    if limit <= 0:
+        raise ValueError("stressed EXIT limit must be positive")
+    return ceil_to(max(policy.min_order_size, policy.exit_cost_floor / limit), policy.qty_increment)
+
+
+def first_contact_quantity(quote, buy_limit, policy):
+    exit_min = modeled_exit_minimum(quote, policy)
+    return ceil_to(max(policy.min_order_size, policy.buy_cost_floor / buy_limit,
+                       exit_min / (1 - policy.f_res)), policy.qty_increment)
+
+
 def propose_entry(mode, quote, bar_t_ns, now_ns, cash_available, policy, target_notional=None, reason="E0_ENTRY"):
     if mode not in MODES:
         raise ValueError(mode)
     L = marketable_limit(quote, "BUY", policy.price_increment)
     if mode == "OPERATIONAL_TEST" and target_notional is None:
-        q = smallest_exitable_q(policy)
+        q = (first_contact_quantity(quote, L, policy) if isinstance(policy, FirstContactPolicy)
+             else smallest_exitable_q(policy))
     else:
         budget = min(policy.max_buy_reservation, Fraction(cash_available),
                      Fraction(target_notional) if target_notional is not None else policy.max_buy_reservation)
@@ -546,6 +577,18 @@ class Engine:
         if p.q < pol.min_order_size: f.append("q below minimum (R10)")
         if p.q % pol.qty_increment != 0: f.append("q off increment (R10)")
         if p.L % pol.price_increment != 0: f.append("L off increment (R10)")
+        if isinstance(pol, FirstContactPolicy):
+            floor = pol.buy_cost_floor if p.side == "BUY" else pol.exit_cost_floor
+            if p.q * p.L < floor:
+                f.append("below adopted cost-basis floor")
+            if p.side == "BUY":
+                if quote.bid <= 0 or floor_to(quote.bid * (1 - pol.adverse_bid_fraction), pol.price_increment) <= 0:
+                    f.append("stressed EXIT limit invalid")
+                elif floor_to(p.q * (1 - pol.f_res), pol.qty_increment) < modeled_exit_minimum(quote, pol):
+                    f.append("modeled post-fee EXIT below adopted floor")
+                if any(r["body"]["side"] == "BUY" and Fraction(r["body"]["filled_qty"]) > 0
+                       for r in self.journal.of_type("TERMINAL")):
+                    f.append("first-contact BUY already filled")
         if p.side == "BUY":
             if not led.entry_permitted_position(pol.min_order_size, pol.qty_increment):
                 f.append(f"not flat before entry ({led.position_state(pol.min_order_size, pol.qty_increment)})")
@@ -643,7 +686,13 @@ class Engine:
         if kind == "UNCERTAIN":
             return self._ambiguous(coid, f"uncertain response: {str(resp)[:120]}")
         self.journal.append("ORDER_ACK", {"coid": coid, "status": resp["status"], "venue_id": resp["id"]})
-        self.settle(coid)
+        try:
+            self.settle(coid)
+        except BrokerReadError:
+            if not isinstance(self.policy, FirstContactPolicy):
+                raise
+            self.orders[coid]["state"] = "OPEN"
+            self.journal.append("ACK_READ_PENDING", {"coid": coid})
         return coid
 
     def _not_sent(self, coid, why):
@@ -722,6 +771,22 @@ class Engine:
     # ---------------- settlement (I1-G02)
     def settle(self, coid):
         o = self.broker.get_order_by_coid(coid)
+        if isinstance(self.policy, FirstContactPolicy):
+            anchor = self.continuity_anchors().get(coid)
+            req = self.orders[coid]["body"]
+            try:
+                matches = (o.get("_http") == 200 and o.get("client_order_id") == coid
+                           and bool(anchor) and o.get("id") == anchor
+                           and o.get("side") == req["side"] and o.get("type") == req["type"]
+                           and o.get("time_in_force") == req["time_in_force"]
+                           and o.get("symbol", "").replace("/", "") == "BTCUSD"
+                           and all(Fraction(o[k]) == Fraction(req[k]) for k in ("qty", "limit_price")))
+            except (AttributeError, KeyError, TypeError, ValueError, ZeroDivisionError):
+                matches = False
+            if not matches:
+                self.orders[coid]["state"] = "OPEN"
+                self.journal.append("ACK_READ_PENDING", {"coid": coid})
+                return "OPEN"
         if o.get("status") not in TERMINAL:
             self.orders[coid]["state"] = "OPEN"; return "OPEN"
         try:
@@ -857,5 +922,10 @@ class Engine:
                   "unresolved_exposure": "yes" if st in ("SELLABLE", "UNRESOLVED") else "no",
                   "reconciliation_failures": rec, "ambiguous": sorted(self.ambiguous),
                   "accounting_final": "no", "accounting_pending": "fee posting (end of day) and L-2 fee check"}
+        if isinstance(pol, FirstContactPolicy):
+            if fb > 0:
+                status["entries_permitted"] = "no"
+            if st == "DUST":
+                status["unresolved_exposure"] = "yes"
         self.journal.append("CLOSURE", status)
         return status

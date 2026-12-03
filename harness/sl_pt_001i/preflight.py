@@ -19,7 +19,8 @@ from sl_pt_001.exact import parse_rfc3339_ns
 
 from .transport import ReadOnlyTransport, fixture_factory, DATA_HOST, PoliteTransport
 from .broker import PAPER_HOST, btc_position
-from .lifecycle import freeze_policy_from_account, smallest_exitable_q, reservation_for, NS, S, identity_failures
+from .lifecycle import (CONSERVATIVE_PROFILE, Quote, first_contact_quantity, freeze_policy_from_account,
+                        identity_failures, marketable_limit, reservation_for, smallest_exitable_q, NS, S)
 from . import acquisition as AQ
 from . import radar as RD
 from .opportunity import population_record, observe_outcomes, ReplayFeed
@@ -91,7 +92,7 @@ def _order_row(o):
 
 
 # ------------------------------------------------------------------ check
-def run_check(t, now_ns, probe_coid=None, clock=None, attested=None, account_sink=None):
+def run_check(t, now_ns, probe_coid=None, clock=None, attested=None, account_sink=None, minimum_profile=None):
     probe_coid = probe_coid or "SL1I-PREFLIGHT-" + secrets.token_hex(8)
     checks, data = [], {}
 
@@ -167,14 +168,22 @@ def run_check(t, now_ns, probe_coid=None, clock=None, attested=None, account_sin
 
     proposed = None
     if acct and asset and not [c for c in checks if c["check"] in ("account", "asset BTC/USD metadata") and c["result"] != "PASS"]:
-        pol = freeze_policy_from_account(acct["cash"], acct["equity"], asset)
+        pol = freeze_policy_from_account(acct["cash"], acct["equity"], asset, minimum_profile=minimum_profile)
         q = smallest_exitable_q(pol)
         L = Fraction(str(qt["ask"])) if qt else None
+        if minimum_profile is not None and qt and 0 < qt["bid"] < qt["ask"]:
+            quote = Quote(Fraction(str(qt["bid"])), L, qt["t_ns"])
+            L = marketable_limit(quote, "BUY", pol.price_increment)
+            try:
+                q = first_contact_quantity(quote, L, pol)
+            except ValueError:
+                L = None
         R = reservation_for(q, L, pol) if L else None
         proposed = {"status": "PROPOSED - requires Founder adoption before any order", "digest": pol.digest(),
                     "fields": {k: (S(v) if isinstance(v, Fraction) else v) for k, v in pol.__dict__.items()},
                     "mode_a_q_btc": S(q), "mode_a_reservation_usd_at_ask": S(R) if R is not None else None}
-        chk("Mode A size fits proposed R7/R8", R is not None and R <= pol.max_buy_reservation and q * L <= pol.max_btc_notional,
+        chk("Mode A size fits proposed R7/R8", R is not None and R <= pol.max_buy_reservation and q * L <= pol.max_btc_notional
+            and (minimum_profile is None or (R <= Fraction(acct["cash"]) and Fraction(acct["equity"]) >= pol.equity_buy_gate)),
             {"reservation": S(R) if R is not None else None, "R7": S(pol.max_buy_reservation), "R8": S(pol.max_btc_notional)})
     # I8-G09: a PASS must not conceal missing execution-readiness evidence. Each item is reported, and any that is
     # absent is a required failure. (Freshness at execution time is enforced again by LiveMarket in Mode A.)
@@ -674,12 +683,15 @@ def main(argv=None):
     g.add_argument("--offline-fixture", metavar="FIXTURE.json")
     g.add_argument("--live-read-only", action="store_true", help="real GET requests (requires Founder authorization)")
     ap.add_argument("--out", required=True, help="artifact folder OUTSIDE the repository")
+    ap.add_argument("--minimum-profile", choices=(CONSERVATIVE_PROFILE,), help="check only; conditional Paper sizing model")
     args = ap.parse_args(argv)
+    if args.minimum_profile and args.command != "check":
+        ap.error("--minimum-profile requires check")
     t, now_ns, source, probe = build_transport(args)
     d = _out_dir(args.out, args.command, now_ns)
     if args.command == "check":
         sink = []
-        rep = run_check(t, now_ns, probe, clock=None if args.offline_fixture else time.time_ns, account_sink=sink)
+        rep = run_check(t, now_ns, probe, clock=None if args.offline_fixture else time.time_ns, account_sink=sink, minimum_profile=args.minimum_profile)
         rep["clock_skew"] = clock_skew(t.responses)
         rep["source"] = source
         sums = write_artifacts(d, {"preflight_report.json": rep})

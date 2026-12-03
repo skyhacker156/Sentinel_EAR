@@ -1,0 +1,180 @@
+"""Author tests for the opt-in, conditional OFC-014-B candidate."""
+import json
+from dataclasses import replace
+from fractions import Fraction as F
+from pathlib import Path
+import tempfile
+import unittest
+
+from sl_pt_001i import lifecycle as lc, mode_a, preflight
+from sl_pt_001i.operational import run_mode_a
+from sl_pt_001i.transport import ReadOnlyTransport, fixture_factory
+from preflight_fixture import build
+from test_i4_execution import CRED, fake_engine
+
+ASSET = {"min_order_size": "0.00001676", "min_trade_increment": "0.000000001",
+         "price_increment": "0.000000001"}
+
+
+def policy():
+    return lc.freeze_policy_from_account("3000", "3000", ASSET, minimum_profile=lc.CONSERVATIVE_PROFILE)
+
+
+def posts(venue):
+    return [r for r in venue.requests if r["method"] == "POST"]
+
+
+class FirstContact(unittest.TestCase):
+    def test_exact_minimum_and_previous_tick(self):
+        p = policy()
+        quote = lc.Quote(F(60000), F("60118.31"), 0)
+        q = lc.first_contact_quantity(quote, quote.ask, p)
+        self.assertEqual(q, F("0.000169280"))
+        self.assertEqual(lc.reservation_for(q, quote.ask, p), F("10.21"))
+        self.assertEqual(lc.floor_to(q * (1 - p.f_res), p.qty_increment), F("0.000168856"))
+        self.assertLess(lc.floor_to((q - p.qty_increment) * (1 - p.f_res), p.qty_increment),
+                        lc.modeled_exit_minimum(quote, p))
+
+    def test_preflight_builds_and_rebuilds_opt_in_digest(self):
+        fx = build()
+        account = fx["fixtures"]["paper-api.alpaca.markets/v2/account"]["json"]
+        for field in ("cash", "equity", "buying_power", "non_marginable_buying_power"):
+            account[field] = "3000"
+        t = ReadOnlyTransport(CRED, connection_factory=fixture_factory(fx["fixtures"], []))
+        report = preflight.run_check(t, int(fx["now_ns"]), fx["probe_coid"], minimum_profile=lc.CONSERVATIVE_PROFILE)
+        self.assertEqual(report["verdict"], "PREFLIGHT_PASS", report["failed"])
+        report["source"] = "OFFLINE_FIXTURE"
+        digest = report["proposed_policy"]["digest"]
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "report.json"
+            path.write_text(json.dumps(report), encoding="utf-8")
+            self.assertIsInstance(mode_a.load_policy(path, digest, allow_fixture=True)[0], lc.FirstContactPolicy)
+            report["proposed_policy"]["fields"]["exit_cost_floor"] = "1"
+            path.write_text(json.dumps(report), encoding="utf-8")
+            with self.assertRaisesRegex(SystemExit, "proposed fields differ"):
+                mode_a.load_policy(path, digest, allow_fixture=True)
+
+    def venue(self):
+        engine, venue, _, _, _, market = fake_engine(cash="3000", bid="60000", ask="60118.31")
+        engine.policy = policy()
+        return engine, venue, market
+
+    def test_old_size_cannot_send(self):
+        engine, venue, market = self.venue()
+        p = lc.propose_entry("OPERATIONAL_TEST", market.quote(), market.bar_t(), engine.clock(),
+                             engine.ledger.cash_available, engine.policy)
+        qty = F("0.000016803")
+        p = replace(p, q=qty, R=lc.reservation_for(qty, p.L, engine.policy))
+        engine.record_proposal(p)
+        a = engine.approve(p, p.approval_token)
+        with self.assertRaisesRegex(lc.GovernanceRefusal, "cost-basis"):
+            engine.execute(p, a, market.quote)
+        self.assertEqual(posts(venue), [])
+
+    def test_exit_cost_floor_has_exact_inclusive_boundary(self):
+        engine, _, market = self.venue()
+        q = F("0.0002")
+        p = lc.propose_exit("OPERATIONAL_TEST", market.quote(), market.bar_t(), engine.clock(), q, engine.policy,
+                            "OPERATIONAL_EXIT")
+        engine.ledger.btc = q
+        at = replace(p, L=engine.policy.exit_cost_floor / q)
+        below = replace(at, L=at.L - engine.policy.price_increment)
+        approval = type("Approval", (), {"deadline_ns": engine.clock() + lc.NS, "policy_digest": p.policy_digest})()
+        for candidate, fails in ((at, False), (below, True)):
+            reasons = engine._rule_failures(candidate, approval, market.quote(), engine.clock())
+            self.assertEqual("below adopted cost-basis floor" in reasons, fails)
+
+    def test_stale_and_exposure_limits_keep_post_count_zero(self):
+        for field, value, expected in (
+            ("max_buy_reservation", F(1), "per-BUY cap"),
+            ("max_btc_notional", F(1), "BTC notional cap"),
+            ("equity_buy_gate", F(3001), "equity below"),
+            ("daily_loss_stop", F(15), "daily loss stop"),
+            ("freshness_s", 1, "quote stale"),
+        ):
+            with self.subTest(field=field):
+                engine, venue, market = self.venue()
+                engine.policy = replace(engine.policy, **{field: value})
+                if field == "daily_loss_stop":
+                    engine.realized.append((engine.clock(), F(-15)))
+                p = lc.propose_entry("OPERATIONAL_TEST", market.quote(), market.bar_t(), engine.clock(),
+                                     engine.ledger.cash_available, engine.policy)
+                engine.record_proposal(p)
+                a = engine.approve(p, p.approval_token)
+                with self.assertRaisesRegex(lc.GovernanceRefusal, expected):
+                    engine.execute(p, a, market.quote)
+                self.assertEqual(posts(venue), [])
+
+    def test_nonterminal_ack_resolves_and_requires_separate_exit_approval(self):
+        engine, venue, market = self.venue()
+        original = venue.handle
+        pending = []
+
+        def handle(method, target, body):
+            code, row = original(method, target, body)
+            if method == "GET" and target.startswith("/v2/orders:") and code == 200 and row["side"] == "buy" and not pending:
+                pending.append(True)
+                return code, dict(row, status="accepted")
+            return code, row
+
+        venue.handle = handle
+        approvals = []
+
+        def approve(p):
+            approvals.append((p.side, p.approval_token))
+            return p.approval_token
+
+        result = run_mode_a(engine, market, approve, fill_wait_s=1)
+        self.assertEqual(result["milestone"], "ROUND_TRIP_COMPLETED", result)
+        self.assertTrue(any(row[0] == "ACK_RECHECK" for row in result["log"]))
+        self.assertEqual([side for side, _ in approvals], ["BUY", "EXIT"])
+        self.assertEqual(len({token for _, token in approvals}), 2)
+        self.assertEqual(len(posts(venue)), 2)
+        again = run_mode_a(engine, market, lambda p: p.approval_token)
+        self.assertEqual(again["milestone"], "NO_ENTRY")
+        self.assertEqual(len(posts(venue)), 2)
+
+    def test_persistent_ack_holds_reservation_without_resend(self):
+        engine, venue, market = self.venue()
+        original = venue.handle
+        reads = []
+
+        def handle(method, target, body):
+            code, row = original(method, target, body)
+            if method == "GET" and target.startswith("/v2/orders:") and code == 200:
+                reads.append(target)
+                return code, dict(row, status="accepted")
+            return code, row
+
+        venue.handle = handle
+        result = run_mode_a(engine, market, lambda p: p.approval_token, fill_wait_s=1)
+        self.assertEqual(result["milestone"], "ENTRY_UNRESOLVED")
+        self.assertEqual(len(reads), 1 + engine.policy.fill_verify_attempts)
+        self.assertEqual(len(set(reads)), 1)
+        self.assertEqual(len(posts(venue)), 1)
+        self.assertTrue(engine.ledger.open_reservations())
+
+    def test_partial_buy_or_exit_never_claims_flatness(self):
+        for side in ("buy", "sell"):
+            with self.subTest(side=side):
+                engine, venue, market = self.venue()
+                original = venue._submit
+
+                def submit(body):
+                    code, order = original(body)
+                    if body["side"] == side:
+                        qty = lc.floor_to(F(order["qty"]) / 2, engine.policy.qty_increment)
+                        remainder = F(order["qty"]) - qty
+                        cash = remainder * F(order["limit_price"])
+                        venue.btc += -remainder if side == "buy" else remainder
+                        venue.cash += cash if side == "buy" else -cash
+                        order.update(filled_qty=lc.S(qty), status="canceled")
+                        venue.fills[-1].update(qty=lc.S(qty), cum_qty=lc.S(qty))
+                    return code, order
+
+                venue._submit = submit
+                result = run_mode_a(engine, market, lambda p: p.approval_token, fill_wait_s=1)
+                self.assertEqual(result["milestone"], "ROUND_TRIP_INCOMPLETE", result)
+                self.assertEqual(result["closure"]["operationally_closed"], "no")
+                self.assertGreater(venue.btc, 0)
+                self.assertEqual(len(posts(venue)), 1 if side == "buy" else 2)

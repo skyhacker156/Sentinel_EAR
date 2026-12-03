@@ -14,7 +14,7 @@ a new folder outside the repository. No strategy-performance claim is made by ei
 import argparse, json, os, sys, time
 from fractions import Fraction
 
-from .lifecycle import Engine, freeze_policy_from_account, propose_entry, GovernanceRefusal, NS, S, identity_failures
+from .lifecycle import CONSERVATIVE_PROFILE, FirstContactPolicy, Engine, freeze_policy_from_account, propose_entry, GovernanceRefusal, NS, S, identity_failures
 from .broker import BrokerReadError
 from . import binding as BD
 from .ledger import Ledger
@@ -56,9 +56,17 @@ def load_policy(report_path, typed_digest, allow_fixture=False):
             why.append(f"pre-flight report older than {MAX_PREFLIGHT_AGE_S // 3600} h or undated: run D11 again (F06)")
     pol = None
     if not why:
-        pol = freeze_policy_from_account(d["account"]["cash"], d["account"]["equity"], d["asset"])
+        try:
+            pol = freeze_policy_from_account(d["account"]["cash"], d["account"]["equity"], d["asset"],
+                                             minimum_profile=(pp.get("fields") or {}).get("minimum_profile"))
+        except (ValueError, TypeError, KeyError, AttributeError):
+            raise SystemExit("refused: invalid recorded policy inputs") from None
         if pol.digest() != pp["digest"]:
             why.append("policy rebuilt from the recorded account/asset does not match the proposed digest")
+        if isinstance(pol, FirstContactPolicy) and pp.get("fields") != {
+            key: S(value) if isinstance(value, Fraction) else value for key, value in vars(pol).items()
+        }:
+            why.append("proposed fields differ from rebuilt first-contact policy")
     if why:
         raise SystemExit("refused: " + "; ".join(why))
     return pol, rep
@@ -220,6 +228,8 @@ def main(argv=None):
     pol, rep = load_policy(args.preflight_report, args.adopt_policy_digest, allow_fixture=bool(args.offline_fixture))
     if args.command == "run" and not (args.live and args.paper_orders_authorized):
         raise SystemExit("refused: run requires --live and --paper-orders-authorized (Founder decision D13)")
+    if args.command == "run" and not isinstance(pol, FirstContactPolicy):
+        raise SystemExit(f"refused: order-capable Mode A requires adopted {CONSERVATIVE_PROFILE} policy")
     now = time.time_ns()
     d = PRE._out_dir(args.journal_dir, f"mode_a_{args.command}", now)
     if args.offline_fixture:
