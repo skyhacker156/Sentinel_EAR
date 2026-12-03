@@ -99,3 +99,7 @@ Founder authorized one read-only deliberate-decline rehearsal on the adopted can
 ## Run 03 D15R closure
 
 **D15R CLOSED. Activation NONE. D13 HOLD.** [D15R acceptance and unsigned Step F release](https://github.com/skyhacker156/Sentinel_EAR/blob/56fa23f630cfb74f3f21ce2ed26e3a0212b74479/experiments/sl-pt-001/state_collector/EAR-0025/RUN03_D15R_CLOSURE.md). Founder returned all offline verification outcomes PASS. Codex accepted against the pinned GET-only path and reported evidence. Step F is next after a separate written read-only release. D13, pre-START refresh and recovery remain separate.
+
+## Run 03 Step F return
+
+**Step F PASS, founder-observed. Activation NONE. D13 HOLD.** Under written release `5227343d319fb4c3aa0579e0866d28e1ac8e0303`, founder reported 2026-12-03T03:31:56Z PREFLIGHT_PASS, LIVE_READ_ONLY_PAPER, receipt RECORDED, all 14 checks PASS and RUN03 FEASIBILITY PASS. Digest matches adopted D2R `e7eb4458530098207099b610b392b08a0df2e630c0b6a2dfebf8ffea53cc5fab`. Keep fresh report and original D11R private; use the original for the governed run. This is modeled feasibility at the observed snapshot. D13 written release and immediate pre-START read-only release remain separate and pending. No broker contact or order by Codex.
