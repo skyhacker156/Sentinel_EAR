@@ -1,0 +1,7 @@
+# Run 03 D2R independent reconstruction
+
+**READY FOR FOUNDER D2R ADOPTION. Activation NONE. D13 HOLD.** Candidate `f0dd74c6d1404c7d9e1f70a7e3cc1c810c1b2263`. Attached founder Stage D bytes match their manifest, SHA-256 `0bda73cdc6eee76d6de2e47abdd8de8341048e80f53e67349ce62be3326f7243`. Codex used Python standard-library exact rational arithmetic without importing the harness or its exporter. Rebuilt all 26 policy fields from pinned definitions and exported inputs, matched the fields, and independently hashed canonical JSON. Digest: `e7eb4458530098207099b610b392b08a0df2e630c0b6a2dfebf8ffea53cc5fab`.
+
+Recomputed BUY 0.000171182 BTC, BUY notional $10.1593778088, reservation $10.19 (R7 $150, R8 $300), and modeled post-fee grid-rounded quantity 0.000170754 BTC, worth $10.03003986589902 at the stressed EXIT limit. One fewer BUY tick fails the modeled EXIT threshold. R12 $2700 and R20 Option B $15 match. This is exact arithmetic on the exported inputs, with Path B assumptions still unverified. Private report verification and account observations are founder-reported.
+
+Unsigned decision for the founder: adopt the exact digest above for one governed BTC/USD Alpaca Paper round trip at the candidate pin, referencing the manifest and this independent return. Signature and UTC time: __________________. D15R, feasibility, D13 and recovery each retain their separate authorizations. No broker connection, adoption or order was performed by Codex.
