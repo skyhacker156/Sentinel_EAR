@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 from sl_pt_001i import lifecycle as lc, mode_a, preflight
+from sl_pt_001i.ledger import Ledger
 from sl_pt_001i.operational import run_mode_a
 from sl_pt_001i.transport import ReadOnlyTransport, fixture_factory
 from preflight_fixture import build
@@ -178,3 +179,128 @@ class FirstContact(unittest.TestCase):
                 self.assertEqual(result["closure"]["operationally_closed"], "no")
                 self.assertGreater(venue.btc, 0)
                 self.assertEqual(len(posts(venue)), 1 if side == "buy" else 2)
+
+    def pending(self, acknowledged):
+        from test_i4_execution import go
+
+        engine, venue, market = self.venue()
+        if acknowledged:
+            original = engine.broker.get_order_by_coid
+
+            def nonterminal(coid):
+                return dict(original(coid), status="accepted")
+
+            engine.broker.get_order_by_coid = nonterminal
+            coid, _, _ = go(engine, market)
+            engine.broker.get_order_by_coid = original
+        else:
+            venue.submit_fault = "send"
+            coid, _, _ = go(engine, market)
+            venue.submit_fault = None
+        return engine, venue, market, coid
+
+    def test_restart_and_ambiguous_resolution_refuse_mismatches(self):
+        mutations = {"client_order_id": "foreign", "id": "foreign", "symbol": "ETH/USD",
+                     "side": "sell", "qty": "1", "limit_price": "1", "time_in_force": "gtc",
+                     "type": "market", "filled_qty": "-1", "status": "unknown"}
+        for field, value in mutations.items():
+            for restart in (False, True):
+                with self.subTest(field=field, restart=restart):
+                    engine, venue, market, coid = self.pending(acknowledged=restart)
+                    valid = engine.broker.get_order_by_coid(coid)
+                    engine.broker.get_order_by_coid = lambda _: dict(valid, **{field: value})
+                    if restart:
+                        engine = lc.Engine(Ledger(F(0)), engine.journal, engine.broker,
+                                           engine.policy, engine.clock, market.bar_t, recovery=True)
+                        with self.assertRaisesRegex(lc.GovernanceRefusal, "unresolved AMBIGUOUS"):
+                            engine.resume_authority()
+                    else:
+                        self.assertEqual(engine.resolve_ambiguous(coid), "PENDING")
+                        self.assertTrue(engine.ledger.open_reservations())
+                    self.assertIn(coid, engine.ambiguous)
+                    self.assertFalse(engine.journal.of_type("AMBIGUOUS_RESOLVED"))
+                    self.assertFalse(engine.journal.of_type("TERMINAL"))
+                    self.assertEqual(len(posts(venue)), 1)
+
+    def test_valid_unanchored_identity_uses_history_and_settles(self):
+        engine, venue, _, coid = self.pending(acknowledged=False)
+        self.assertEqual(engine.resolve_ambiguous(coid), "FOUND")
+        self.assertNotIn(coid, engine.ambiguous)
+        self.assertEqual(engine.orders[coid]["state"], "TERMINAL")
+        self.assertEqual(len(posts(venue)), 1)
+
+    def test_restart_requires_recovery_scope_then_prompts_only_for_exit(self):
+        engine, venue, market, coid = self.pending(acknowledged=True)
+        original = engine.broker.get_order_by_coid
+        reads = []
+
+        def read(order_id):
+            reads.append(order_id)
+            return original(order_id)
+
+        engine.broker.get_order_by_coid = read
+        ordinary = lc.Engine(Ledger(F(0)), engine.journal, engine.broker, engine.policy, engine.clock, market.bar_t)
+        with self.assertRaisesRegex(lc.GovernanceRefusal, "separately authorized recovery"):
+            ordinary.resume_authority()
+        self.assertEqual(reads, [])
+        recovery = lc.Engine(Ledger(F(0)), engine.journal, engine.broker, engine.policy,
+                             engine.clock, market.bar_t, recovery=True)
+        recovery.resume_authority()
+        self.assertEqual(reads, [coid])
+        with self.assertRaisesRegex(lc.GovernanceRefusal, "starting state"):
+            ordinary.ledger.resync(venue.cash, venue.btc, "fixture")
+            ordinary.authority = "ACTIVE"
+            ordinary.ambiguous.clear()
+            run_mode_a(ordinary, market, lambda _: self.fail("ordinary run prompted"))
+        prompts = []
+
+        def decline(p):
+            prompts.append(p.side)
+            return ""
+
+        run_mode_a(recovery, market, decline)
+        self.assertEqual(prompts, ["EXIT"])
+        self.assertEqual(len(posts(venue)), 1)
+        recovery.clock.sleep(1)
+        recovery = lc.Engine(Ledger(F(0)), recovery.journal, recovery.broker, recovery.policy,
+                             recovery.clock, market.bar_t, recovery=True)
+        recovery.resume_authority()
+        result = run_mode_a(recovery, market, lambda p: p.approval_token)
+        self.assertEqual(result["milestone"], "RECOVERY_EXIT_RECONCILED")
+        self.assertEqual(len(posts(venue)), 2)
+
+    def test_stage_d_and_fresh_check_with_synthetic_data(self):
+        from datetime import datetime, timedelta, timezone
+        import hashlib
+        import runpy
+
+        tool = (Path(__file__).resolve().parents[2] / "experiments" / "sl-pt-001" / "state_collector" /
+                "EAR-0025" / "ofc018_run03_evidence.py")
+        validate = runpy.run_path(str(tool))["validate"]
+        fx = build()
+        account = fx["fixtures"]["paper-api.alpaca.markets/v2/account"]["json"]
+        for field in ("cash", "equity", "buying_power", "non_marginable_buying_power"):
+            account[field] = "3000"
+        transport = ReadOnlyTransport(CRED, connection_factory=fixture_factory(fx["fixtures"], []))
+        report = preflight.run_check(transport, int(fx["now_ns"]), fx["probe_coid"],
+                                     minimum_profile=lc.CONSERVATIVE_PROFILE)
+        report.update(source="LIVE_READ_ONLY_PAPER", observed_utc="2026-12-02T12:00:00Z")
+        now = datetime(2026, 12, 2, 12, 0, tzinfo=timezone.utc)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "preflight_report.json"
+            raw = json.dumps(report).encode()
+            path.write_bytes(raw)
+            digest = report["proposed_policy"]["digest"]
+            path.with_name("SHA256SUMS.txt").write_text(
+                hashlib.sha256(raw).hexdigest() + "  preflight_report.json\n", encoding="utf-8")
+            result = validate(path, now)
+            self.assertEqual(result["policy_digest"], digest)
+            self.assertNotIn("account", result)
+            self.assertEqual(validate(path, now, digest), result)
+            with self.assertRaisesRegex(ValueError, "differs from signed"):
+                validate(path, now, "0" * 64)
+            with self.assertRaisesRegex(ValueError, "too old"):
+                validate(path, now + timedelta(seconds=16), digest)
+            path.write_bytes(raw + b"\n")
+            with self.assertRaisesRegex(ValueError, "manifest mismatch"):
+                validate(path, now)

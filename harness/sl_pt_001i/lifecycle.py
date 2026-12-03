@@ -284,11 +284,12 @@ class Engine:
     every unresolved intent (AMBIGUOUS)."""
 
     def __init__(self, ledger, journal, broker, policy, clock, latest_bar_t, session_end_ns=None, attested_account=None,
-                 account_verifier=None):
+                 account_verifier=None, recovery=False):
         self.ledger, self.journal, self.broker, self.policy = ledger, journal, broker, policy
         # EAR-0024 (CX-02): the operator-attested account number, held IN MEMORY ONLY for this invocation; it is
         # never journaled, hashed or written. None = no identity check (offline unit engines only; mode_a requires it).
         self.attested_account = attested_account
+        self.recovery = recovery
         self.account_verifier = account_verifier                   # EAR-0025 (CX-02): private HMAC binding check
         self.clock, self.latest_bar_t, self.session_end_ns = clock, latest_bar_t, session_end_ns
         self.auths, self.auth_state, self.ambiguous, self.orders, self.nf = {}, {}, {}, {}, {}
@@ -304,7 +305,8 @@ class Engine:
                                                     "failures": ["unused at the end of a prior invocation (CX-04)"]})
         self.invocation_start = len(journal.records)                    # proposals before this point are not approvable
         journal.append("ENGINE_START", {"authority": "SUSPENDED", "recovered_ambiguous": sorted(self.ambiguous),
-                                        "journal_records": len(journal.records), "policy_digest": policy.digest()})
+                                        "journal_records": len(journal.records), "policy_digest": policy.digest(),
+                                        **({"scope": "EXIT_ONLY" if recovery else "ORDINARY"} if isinstance(policy, FirstContactPolicy) else {})})
 
     # ---------------- durable state (I2-G02)
     def _restore(self):
@@ -398,13 +400,46 @@ class Engine:
         f = [] if self.attested_account is None else identity_failures(self.attested_account, acct)
         return f + (self.account_verifier(acct) if self.account_verifier is not None else [])
 
-    def _recover_unresolved(self):
+    def _matches_venue_order(self, coid, order, venue_id):
+        """Require identity, immutable terms and a usable cumulative quantity before trusting a read."""
+        req = self.orders[coid]["body"]
+        try:
+            filled = Fraction(order["filled_qty"])
+            return (order.get("_http") == 200 and order.get("client_order_id") == coid
+                    and isinstance(venue_id, str) and bool(venue_id) and order.get("id") == venue_id
+                    and order.get("symbol", "").replace("/", "") == "BTCUSD"
+                    and all(order[k] == req[k] for k in ("side", "type", "time_in_force"))
+                    and all(Fraction(order[k]) == Fraction(req[k]) for k in ("qty", "limit_price"))
+                    and 0 <= filled <= Fraction(req["qty"])
+                    and (order["status"] in TERMINAL | {"new", "accepted", "pending_new", "partially_filled"})
+                    and (order["status"] != "filled" or filled == Fraction(req["qty"])))
+        except (AttributeError, KeyError, TypeError, ValueError, ZeroDivisionError):
+            return False
+
+    def _validated_venue_read(self, coid, order, history=None):
+        anchor = self.continuity_anchors().get(coid)
+        if anchor is not None:
+            return self._matches_venue_order(coid, order, anchor)
+        if not isinstance(order, dict) or not self._matches_venue_order(coid, order, order.get("id")):
+            return False
+        if history is None:
+            history = self.broker.list_all_orders()
+        if not isinstance(history, list) or len(history) >= getattr(self.broker, "LISTING_LIMIT", 500):
+            return False
+        rows = [r for r in history if isinstance(r, dict) and r.get("client_order_id") == coid]
+        return len(rows) == 1 and self._matches_venue_order(coid, dict(rows[0], _http=200), order["id"])
+
+    def _recover_unresolved(self, history=None):
         """I4-G02: on a new invocation, every unresolved intent restored from the journal is queried by COID. A
         POSITIVE terminal venue report is recorded (its cash/position effect arrives through the broker resync);
         anything else stays AMBIGUOUS and authority is refused (fail-closed). Nothing is released on absence."""
         for c in sorted(self.ambiguous):
             o = self.broker.get_order_by_coid(c)
-            if isinstance(o, dict) and o.get("_http") == 200 and o.get("status") in TERMINAL:
+            if (isinstance(o, dict) and o.get("_http") == 200
+                    and isinstance(o.get("status"), str) and o["status"] in TERMINAL):
+                if isinstance(self.policy, FirstContactPolicy) and not self._validated_venue_read(c, o, history):
+                    self.journal.append("RECOVERY_READ_INCOMPATIBLE", {"coid": c, "reservation": "HELD"})
+                    continue
                 side = "BUY" if self.ambiguous[c].get("side") == "buy" else "EXIT"
                 try:                                                    # EAR-0024 (CX-05): the same fill rule as
                     fl = self.broker.get_fills()                        # settle(): positive, complete evidence
@@ -447,7 +482,10 @@ class Engine:
         if f:
             self.journal.append("AUTHORITY_REFUSED", {"failures": f}); raise GovernanceRefusal(f)
         if self.ambiguous and not self.ledger.halted:
-            self._recover_unresolved()
+            if isinstance(self.policy, FirstContactPolicy) and not self.recovery:
+                f.append("unresolved prior intent requires separately authorized recovery")
+            else:
+                self._recover_unresolved(h0)
         if self.ledger.halted: f.append("ledger halted: " + self.ledger.halted)
         if self.ambiguous: f.append("unresolved AMBIGUOUS orders: " + ",".join(sorted(self.ambiguous)))
         if self.ledger.open_reservations(): f.append("unreleased reservation")
@@ -475,6 +513,13 @@ class Engine:
             f += self.identity_failures(acct)
         if f:
             self.journal.append("AUTHORITY_REFUSED", {"failures": f}); raise GovernanceRefusal(f)
+        if isinstance(self.policy, FirstContactPolicy) and pos:
+            terms = [r["body"] for r in self.journal.of_type("TERMINAL")]
+            attributable = sum((Fraction(t["filled_qty"]) * (1 if t["side"] == "BUY" else -1) for t in terms), Fraction(0))
+            if not self.recovery or pos > attributable:
+                failure = "existing exposure requires separately authorized, journal-attributable recovery"
+                self.journal.append("AUTHORITY_REFUSED", {"failures": [failure]})
+                raise GovernanceRefusal([failure])
         anchors = self.continuity_anchors()
         self.journal.append("CONTINUITY", {"status": "ESTABLISHED" if anchors else "GENESIS",
                                            "anchors_verified": len(anchors)})   # counts only: no identifiers
@@ -590,6 +635,8 @@ class Engine:
                        for r in self.journal.of_type("TERMINAL")):
                     f.append("first-contact BUY already filled")
         if p.side == "BUY":
+            if self.recovery:
+                f.append("recovery scope forbids BUY")
             if not led.entry_permitted_position(pol.min_order_size, pol.qty_increment):
                 f.append(f"not flat before entry ({led.position_state(pol.min_order_size, pol.qty_increment)})")
             if p.R != reservation_for(p.q, p.L, pol): f.append("R does not equal the request-derived reservation")
@@ -715,12 +762,21 @@ class Engine:
         o = self.broker.get_order_by_coid(coid)
         if not isinstance(o, dict):
             o = {"_http": None}
+        if o.get("_http") == 200 and isinstance(self.policy, FirstContactPolicy):
+            try:
+                valid = self._validated_venue_read(coid, o)
+            except BrokerReadError:
+                valid = False
+            if not valid:
+                self.nf.pop(coid, None)
+                self.journal.append("AMBIGUOUS_QUERY", {"coid": coid, "result": "incompatible"})
+                return "PENDING"
         if o.get("_http") == 200:
             self.nf.pop(coid, None); self.absence.pop(coid, None)
             self.journal.append("AMBIGUOUS_RESOLVED", {"coid": coid, "finding": "FOUND", "status": o.get("status", ""),
                                                        "venue_id": str(o.get("id") or "")})
             self.ambiguous.pop(coid)
-            self.settle(coid)
+            self.settle(coid, verified_read=o if isinstance(self.policy, FirstContactPolicy) else None)
             return "FOUND"
         if o.get("_http") != 404:
             self.nf.pop(coid, None)                                         # consecutive count resets
@@ -769,21 +825,10 @@ class Engine:
         return "HELD"
 
     # ---------------- settlement (I1-G02)
-    def settle(self, coid):
-        o = self.broker.get_order_by_coid(coid)
+    def settle(self, coid, *, verified_read=None):
+        o = self.broker.get_order_by_coid(coid) if verified_read is None else verified_read
         if isinstance(self.policy, FirstContactPolicy):
-            anchor = self.continuity_anchors().get(coid)
-            req = self.orders[coid]["body"]
-            try:
-                matches = (o.get("_http") == 200 and o.get("client_order_id") == coid
-                           and bool(anchor) and o.get("id") == anchor
-                           and o.get("side") == req["side"] and o.get("type") == req["type"]
-                           and o.get("time_in_force") == req["time_in_force"]
-                           and o.get("symbol", "").replace("/", "") == "BTCUSD"
-                           and all(Fraction(o[k]) == Fraction(req[k]) for k in ("qty", "limit_price")))
-            except (AttributeError, KeyError, TypeError, ValueError, ZeroDivisionError):
-                matches = False
-            if not matches:
+            if not self._matches_venue_order(coid, o, self.continuity_anchors().get(coid)):
                 self.orders[coid]["state"] = "OPEN"
                 self.journal.append("ACK_READ_PENDING", {"coid": coid})
                 return "OPEN"

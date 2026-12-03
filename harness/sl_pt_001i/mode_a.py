@@ -136,7 +136,7 @@ def release_lock(path):
 
 
 def build_engine(pol, broker, market, state_root, new_session=False, lock=False, source="paper",
-                 attested_account=None, register_root=False, registry=None, genesis=None, report_path=None, home=None):
+                 attested_account=None, register_root=False, registry=None, genesis=None, report_path=None, home=None, recovery=False):
     """EAR-0025 order: (1) private HMAC account binding: the accepted D11 report's receipt, the registered root and
     the live account must agree (CX-02, FD-2); (2) the exclusive execution-authority lock of the one private domain;
     (3) select and lock state; (4) resume authority (binding verified before any recovery query); (5) GENESIS
@@ -174,7 +174,7 @@ def build_engine(pol, broker, market, state_root, new_session=False, lock=False,
         _AUTHORITY_LOCKS[lock_path] = authority
     j = Journal(os.path.join(d, "journal.jsonl"))                     # restores everything this account has done
     eng = Engine(Ledger(Fraction(0)), j, broker, pol, market.clock, market.bar_t,
-                 attested_account=attested_account if source == "paper" else None, account_verifier=verifier)
+                 attested_account=attested_account if source == "paper" else None, account_verifier=verifier, recovery=recovery)
     try:
         if verifier is not None:
             j.append("ACCOUNT_BINDING_CHECK", {"outcome": "PASS"})      # outcome only (FD-2)
@@ -213,7 +213,7 @@ def smoke(eng, market, read_input, write):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="sl_pt_001i.mode_a")
-    ap.add_argument("command", choices=("smoke", "run"))
+    ap.add_argument("command", choices=("smoke", "run", "recover"))
     ap.add_argument("--preflight-report", required=True)
     ap.add_argument("--adopt-policy-digest", required=True, help="type the digest you adopt (Founder decision D2)")
     ap.add_argument("--journal-dir", required=True,
@@ -223,12 +223,18 @@ def main(argv=None):
     g.add_argument("--live", action="store_true", help="real data and paper account")
     g.add_argument("--offline-fixture", metavar="FIXTURE.json", help="smoke only: fixture data and stub reads")
     ap.add_argument("--paper-orders-authorized", action="store_true", help="run only: Founder decision D13")
+    ap.add_argument("--paper-recovery-authorized", action="store_true", help="recover only: separate Founder EXIT/reconciliation release")
     ap.add_argument("--new-session", action="store_true", help="journal a new session (daily caps still apply)")
     args = ap.parse_args(argv)
     pol, rep = load_policy(args.preflight_report, args.adopt_policy_digest, allow_fixture=bool(args.offline_fixture))
+    if args.command == "recover":
+        if not (args.live and args.paper_recovery_authorized) or args.paper_orders_authorized or args.new_session:
+            raise SystemExit("refused: recover requires a separate written recovery release and --paper-recovery-authorized")
+    elif args.paper_recovery_authorized:
+        raise SystemExit("refused: recovery authority cannot be used with smoke or run")
     if args.command == "run" and not (args.live and args.paper_orders_authorized):
         raise SystemExit("refused: run requires --live and --paper-orders-authorized (Founder decision D13)")
-    if args.command == "run" and not isinstance(pol, FirstContactPolicy):
+    if args.command in ("run", "recover") and not isinstance(pol, FirstContactPolicy):
         raise SystemExit(f"refused: order-capable Mode A requires adopted {CONSERVATIVE_PROFILE} policy")
     now = time.time_ns()
     d = PRE._out_dir(args.journal_dir, f"mode_a_{args.command}", now)
@@ -254,13 +260,14 @@ def main(argv=None):
     try:
         eng = build_engine(pol, broker, market, args.journal_dir, new_session=args.new_session, lock=True,
                            source="offline" if args.offline_fixture else "paper",
-                           report_path=args.preflight_report,
+                           report_path=args.preflight_report, recovery=args.command == "recover",
                            genesis=None if args.offline_fixture else (rep["data"]["account"]["cash"],
                                                                       rep["data"]["positions"]["btc_qty"]))
     except GovernanceRefusal as e:
         raise SystemExit("refused: order authority not granted: " + "; ".join(e.failures)) from None
     eng.venue_label = ("OFFLINE FIXTURE (stub reads, no orders)" if args.offline_fixture else
-                       "PAPER READS + LIVE DATA (no order client)" if args.command == "smoke" else "ALPACA PAPER ORDERS")
+                       "PAPER READS + LIVE DATA (no order client)" if args.command == "smoke" else
+                       "ALPACA PAPER RECOVERY (EXIT only)" if args.command == "recover" else "ALPACA PAPER ORDERS")
     lines = []
 
     def write(x):

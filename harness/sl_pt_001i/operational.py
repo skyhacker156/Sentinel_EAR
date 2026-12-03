@@ -21,6 +21,8 @@ def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_atte
     pol, led, clk = engine.policy, engine.ledger, engine.clock
     start = clk(); log = []; filled = {"BUY": Fraction(0), "EXIT": Fraction(0)}
     first_contact = isinstance(pol, FirstContactPolicy)
+    if first_contact and not engine.recovery and engine.exposure_state() != "FLAT":
+        raise GovernanceRefusal(["ordinary run requires flat, resolved starting state"])
 
     def resolve_all():
         """AMBIGUOUS orders are queried by COID; absence evidence is reported, never acted on (reservation held until
@@ -66,7 +68,7 @@ def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_atte
         return st
 
     entered, entry_tries = False, 0
-    while not entered and entry_tries < max_entry_attempts and clk() - start < timeout_s * NS \
+    while not engine.recovery and not entered and entry_tries < max_entry_attempts and clk() - start < timeout_s * NS \
             and engine.exposure_state() == "FLAT":
         entry_tries += 1
         try:
