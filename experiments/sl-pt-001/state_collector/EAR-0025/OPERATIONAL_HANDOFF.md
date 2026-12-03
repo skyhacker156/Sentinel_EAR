@@ -91,3 +91,7 @@ Written founder release recorded at [dd84188833b7e8afefb55636bce1bd1c41136c70](h
 ## Run 03 D2R founder adoption
 
 **D2R ADOPTED. Activation NONE. D13 HOLD.** Recorded receipt UTC `2026-12-03T03:20:47Z`. Founder adopted `e7eb4458530098207099b610b392b08a0df2e630c0b6a2dfebf8ffea53cc5fab` at accepted candidate, citing Stage D manifest and independent return `173c5dc83fc032d7843a6f45ae0d4da7dc23898e`. [Founder adoption and unsigned D15R release](https://github.com/skyhacker156/Sentinel_EAR/blob/e1ff2e11fbcb092185978ba41c1b74ea7a1a45b8/experiments/sl-pt-001/state_collector/EAR-0025/RUN03_D2R_FOUNDER_ADOPTION.md). The next authorization is a separate written founder D15R read-only release for deliberate-refusal smoke. No order, broker connection or additional gate release occurred.
+
+## OFC-029 D15R release
+
+Founder authorized one read-only deliberate-decline rehearsal on the adopted candidate and digest. [Written release](https://github.com/skyhacker156/Sentinel_EAR/blob/ec9523441bd0dca365ef8f8be106b0ddcd0583e1/experiments/sl-pt-001/state_collector/EAR-0025/FOUNDER_OFC029_D15R_RELEASE.md). Await founder execution and independent sanitized evidence acceptance. Activation NONE; D13 HOLD. No order, recovery or Step F authority.
