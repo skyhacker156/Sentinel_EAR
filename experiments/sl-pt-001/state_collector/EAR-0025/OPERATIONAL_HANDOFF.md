@@ -103,3 +103,7 @@ Founder authorized one read-only deliberate-decline rehearsal on the adopted can
 ## Run 03 Step F return
 
 **Step F PASS, founder-observed. Activation NONE. D13 HOLD.** Under written release `5227343d319fb4c3aa0579e0866d28e1ac8e0303`, founder reported 2026-12-03T03:31:56Z PREFLIGHT_PASS, LIVE_READ_ONLY_PAPER, receipt RECORDED, all 14 checks PASS and RUN03 FEASIBILITY PASS. Digest matches adopted D2R `e7eb4458530098207099b610b392b08a0df2e630c0b6a2dfebf8ffea53cc5fab`. Keep fresh report and original D11R private; use the original for the governed run. This is modeled feasibility at the observed snapshot. D13 written release and immediate pre-START read-only release remain separate and pending. No broker contact or order by Codex.
+
+## OFC-030 conditional D13 Run 03 release
+
+**D13 written release recorded. Activation NONE pending separately authorized immediate pre-START feasibility PASS.** [Founder release, unsigned pre-START authorization and exact PowerShell block](https://github.com/skyhacker156/Sentinel_EAR/blob/879878b522c9ea38b37bc1abf2bc9e59694c44b5/experiments/sl-pt-001/state_collector/EAR-0025/FOUNDER_OFC030_D13_RUN03_RELEASE.md). One attended BTC/USD Alpaca Paper limit IOC round trip only, at accepted pin and adopted digest, preserving original D11R and the bound journal. Explicit separate manual BUY and EXIT tokens. Stop on unresolved incident or after the first round trip. No order, broker connection or recovery by Codex.
