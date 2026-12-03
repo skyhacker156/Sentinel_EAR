@@ -107,3 +107,9 @@ Founder authorized one read-only deliberate-decline rehearsal on the adopted can
 ## OFC-030 conditional D13 Run 03 release
 
 **D13 written release recorded. Activation NONE pending separately authorized immediate pre-START feasibility PASS.** [Founder release, unsigned pre-START authorization and exact PowerShell block](https://github.com/skyhacker156/Sentinel_EAR/blob/879878b522c9ea38b37bc1abf2bc9e59694c44b5/experiments/sl-pt-001/state_collector/EAR-0025/FOUNDER_OFC030_D13_RUN03_RELEASE.md). One attended BTC/USD Alpaca Paper limit IOC round trip only, at accepted pin and adopted digest, preserving original D11R and the bound journal. Explicit separate manual BUY and EXIT tokens. Stop on unresolved incident or after the first round trip. No order, broker connection or recovery by Codex.
+
+## OFC-030 Run 03 founder return
+
+**NO_ENTRY, founder-observed. Activation NONE. Do not rerun.** Pre-START feasibility passed before and after START with adopted digest, and the console printed a BUY proposal at 03:36:53Z. The operator entered the illustrative token from the earlier instructions instead of the current proposal token. The console returned NO_ENTRY with exact flat exposure, zero reservations and no ambiguity. The pinned mismatch path records a decline before order execution. Live-run zero new SEND_INTENT, artifact hashes and lock release still require offline verification. The one-attempt release is consumed. No recovery or subsequent attempt authorized.
+
+Preserved Run 03 artifact hashes reported by founder: result `635f05103694f81c3d0edd7edcfadf5920ed4f3cece1d150e04ca9f50f6d4101`; terminal `eec41ac70486b203260c80cefe8cce4104175e27d1027caaec1a4a79973e388a`; snapshot `7cdd94538b4f05b0d4b40a5f6acf263db6389b46f46aa36db486f12f5164c302`. No private terminal or journal exported. Remove copyable example tokens from future live operator instructions. No broker action by Codex.
