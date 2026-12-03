@@ -143,3 +143,7 @@ The correct token produced an authorization at 03:50:46.784Z for the proposal cr
 ## OFC-035 Strike Run 05 preparation
 
 **READY FOR SEPARATE FOUNDER RELEASES. Activation NONE. D13 HOLD.** [Run 05 release drafts, historical guard and exact PowerShell](https://github.com/skyhacker156/Sentinel_EAR/blob/1a85f68ecc58019b4ce12250dba8f055b1ed1f1f/experiments/sl-pt-001/state_collector/EAR-0025/OFC-035_RUN05_RENEWAL_AND_TIMING.md). Historical guard includes verified Run 04. Carry forward eligible pin, report, adopted digest and D15R; renew Step F, D13 and immediate pre-START as separate releases. Time startup for an early-minute proposal; retain R21, R4 and freshness limits. No example tokens, architecture changes, connectivity or orders.
+
+## Run 05 Step F return
+
+**Step F PASS, founder-observed. Activation NONE. D13 HOLD.** Under release `e0921383ffffb3f60d8c36d1f85a07282145118f`, founder reported 2026-12-03T03:57:02Z read-only Paper PREFLIGHT_PASS, 14/14 PASS, private receipt RECORDED, and RUN03 FEASIBILITY PASS (pinned checker label). The digest matches adopted D2R `e7eb4458530098207099b610b392b08a0df2e630c0b6a2dfebf8ffea53cc5fab`. Preserve the original D11R and bound journal. Next are distinct written Run 05 D13 and immediate pre-START read-only releases. No broker contact or order by Codex.
