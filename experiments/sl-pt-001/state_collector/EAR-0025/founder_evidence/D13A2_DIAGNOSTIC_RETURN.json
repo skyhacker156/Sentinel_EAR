@@ -1,0 +1,273 @@
+{
+ "adopted_digest": "e4f5a774b47e8de1444f208f8f3daddcf01094a283c8505097f86946cc1b602b",
+ "attempt02_record_types": [
+  "ENGINE_START",
+  "ACCOUNT_BINDING_CHECK",
+  "CONTINUITY",
+  "PROPOSAL",
+  "AUTHORIZATION",
+  "SEND_INTENT",
+  "REJECTED",
+  "PROPOSAL",
+  "AUTHORIZATION",
+  "AUTHORIZATION_KILLED",
+  "PROPOSAL",
+  "DECLINED",
+  "RECONCILE",
+  "CLOSURE"
+ ],
+ "checks": [
+  {
+   "check": "no network module loaded by this diagnostic",
+   "detail": "none",
+   "result": "PASS"
+  },
+  {
+   "check": "state root holds exactly the D15 smoke and the two attempt folders",
+   "detail": "smoke 1 run 2",
+   "result": "PASS"
+  },
+  {
+   "check": "D15 artifact unchanged: journal_snapshot.jsonl",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "D15 artifact unchanged: smoke_result.json",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "D15 artifact unchanged: smoke_terminal.txt",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "attempt 01 artifacts equal their manifest",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "attempt 02 artifact equals manifest and the console hash: run_result.json",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "attempt 02 artifact equals manifest and the console hash: run_terminal.txt",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "attempt 02 artifact equals manifest and the console hash: journal_snapshot.jsonl",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "attempt 02 journal snapshot hash chain recomputed",
+   "detail": "29 records",
+   "result": "PASS"
+  },
+  {
+   "check": "continuity: D15 snapshot is a byte prefix of attempt 01",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "continuity: attempt 01 snapshot is a byte prefix of attempt 02",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "continuity: live account journal == attempt 02 snapshot (nothing appended since)",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "one typed input per proposal",
+   "detail": "3 inputs / 3 proposals",
+   "result": "PASS"
+  },
+  {
+   "check": "proposal 1: id is the canonical hash; BUY; adopted digest; terminal shows it",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "proposal 2: id is the canonical hash; BUY; adopted digest; terminal shows it",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "proposal 3: id is the canonical hash; BUY; adopted digest; terminal shows it",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "exactly one SEND_INTENT in the whole account journal, inside attempt 02",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "SEND_INTENT -> recorded proposal and its authorization",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "client order id == SL1I- + authorization id[:32]",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "request hash == canonical hash of the recorded request",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "request terms == proposal terms (BTC/USD buy limit IOC q L)",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "the intent has exactly one definitive local or venue outcome",
+   "detail": "REJECTED_BY_VENUE_AFTER_TRANSMISSION",
+   "result": "PASS"
+  },
+  {
+   "check": "no ack, fill, ambiguity, halt or authority refusal in attempt 02",
+   "detail": "none",
+   "result": "PASS"
+  },
+  {
+   "check": "attempt 02 binding check PASS",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "closure: FLAT, operationally closed, no reconciliation failure, no ambiguous",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "run_result: NO_ENTRY, filled 0/0, journal verified, types == recomputed",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "run_result policy digest == adopted",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "D11 report bytes == D11 manifest == attempt-02 recorded report hash",
+   "detail": "",
+   "result": "PASS"
+  }
+ ],
+ "entry_attempts": 3,
+ "excluded": "proposal/authorization/client-order ids, approval tokens, D11 report hash, raw journal and terminal text, account and binding data",
+ "implementation": "1f157ece60dc231979ee00f596b97c7dc17f2cc7",
+ "kind": "SL-PT-001 OFC-010 D13 ATTEMPT 02 DIAGNOSTIC (sanitized)",
+ "offline": true,
+ "proposals": [
+  {
+   "L": "60118.31",
+   "R": "1.02",
+   "approval_refused": [],
+   "approved_before_bar_superseded": true,
+   "approved_utc": "2026-12-02T04:58:55.509Z",
+   "authorization": true,
+   "authorization_policy_digest_ok": true,
+   "bar_superseded_from_utc": "2026-12-02T04:59:00.000Z",
+   "created_utc": "2026-12-02T04:58:38.927Z",
+   "decision_bar_utc": "2026-12-02T04:57:00.000Z",
+   "declined": false,
+   "id_is_canonical_hash": true,
+   "killed_failures": [],
+   "n": 1,
+   "q": "0.000016803",
+   "quote_ask": "60118.31",
+   "send_intents": 1,
+   "side": "BUY",
+   "typed_input_class": "OWN_TOKEN"
+  },
+  {
+   "L": "60120.773",
+   "R": "1.02",
+   "approval_refused": [],
+   "approved_before_bar_superseded": false,
+   "approved_utc": "2026-12-02T04:59:21.102Z",
+   "authorization": true,
+   "authorization_policy_digest_ok": true,
+   "bar_superseded_from_utc": "2026-12-02T04:59:00.000Z",
+   "created_utc": "2026-12-02T04:58:56.398Z",
+   "decision_bar_utc": "2026-12-02T04:57:00.000Z",
+   "declined": false,
+   "id_is_canonical_hash": true,
+   "killed_failures": [
+    "decision bar superseded or unavailable (R21)"
+   ],
+   "n": 2,
+   "q": "0.000016803",
+   "quote_ask": "60120.773",
+   "send_intents": 0,
+   "side": "BUY",
+   "typed_input_class": "OWN_TOKEN"
+  },
+  {
+   "L": "60092.52",
+   "R": "1.02",
+   "approval_refused": [],
+   "approved_before_bar_superseded": null,
+   "approved_utc": null,
+   "authorization": false,
+   "authorization_policy_digest_ok": null,
+   "bar_superseded_from_utc": "2026-12-02T05:00:00.000Z",
+   "created_utc": "2026-12-02T04:59:21.946Z",
+   "decision_bar_utc": "2026-12-02T04:58:00.000Z",
+   "declined": true,
+   "id_is_canonical_hash": true,
+   "killed_failures": [],
+   "n": 3,
+   "q": "0.000016803",
+   "quote_ask": "60092.52",
+   "send_intents": 0,
+   "side": "BUY",
+   "typed_input_class": "TOKEN_OF_EARLIER_PROPOSAL"
+  }
+ ],
+ "run_log": [
+  [
+   "BUY",
+   "REJECTED",
+   null
+  ],
+  [
+   "BUY",
+   "REFUSED",
+   [
+    "decision bar superseded or unavailable (R21)"
+   ]
+  ],
+  [
+   "BUY",
+   "DECLINED"
+  ]
+ ],
+ "send_intent": {
+  "intent_utc": "2026-12-02T04:58:56.088Z",
+  "proposal_n": 1,
+  "records_for_this_order": [
+   "REJECTED"
+  ],
+  "rejected": {
+   "code": 40310000,
+   "http": 403,
+   "message": "cost basis must be >= minimal amount of order 10"
+  },
+  "request_limit": "60118.31",
+  "request_qty": "0.000016803",
+  "request_tif": "ioc"
+ },
+ "transmission_boundary": "REJECTED_BY_VENUE_AFTER_TRANSMISSION",
+ "verdict": "DIAGNOSIS COMPLETE"
+}

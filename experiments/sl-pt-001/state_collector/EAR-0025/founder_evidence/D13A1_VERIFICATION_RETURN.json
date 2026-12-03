@@ -1,0 +1,166 @@
+{
+ "adopted_digest": "e4f5a774b47e8de1444f208f8f3daddcf01094a283c8505097f86946cc1b602b",
+ "attempt01_artifact_sha256": {
+  "journal_snapshot.jsonl": "a75ff73d55db165eb658b09a0e4529d1f44b1f4d40b10fe41d2cee1e6b98fca3",
+  "run_result.json": "7ac9b3e3e000e27ab3e44c2c5cbbaa8994ddd5db7df292d97061656bd83da843",
+  "run_terminal.txt": "355ffd9e82121d2535e71057f7376e02557f6bd58fe5dd71d47e39440eaf62bc"
+ },
+ "attempt01_folder": "mode_a_run_2026-12-02T045215Z_7d753a",
+ "attempt01_proposal_limit_usd": "60138.4",
+ "attempt01_proposal_q_btc": "0.000016803",
+ "attempt01_record_types": [
+  "ENGINE_START",
+  "ACCOUNT_BINDING_CHECK",
+  "CONTINUITY",
+  "PROPOSAL",
+  "DECLINED",
+  "RECONCILE",
+  "CLOSURE"
+ ],
+ "attempt01_typed_inputs": [
+  "BUY"
+ ],
+ "checks": [
+  {
+   "check": "no network module loaded by this verifier",
+   "detail": "none",
+   "result": "PASS"
+  },
+  {
+   "check": "D15 smoke folder is the only smoke folder",
+   "detail": "mode_a_smoke_2026-12-02T042615Z_733179",
+   "result": "PASS"
+  },
+  {
+   "check": "exactly one prior D13 run folder (attempt 01)",
+   "detail": "1 found",
+   "result": "PASS"
+  },
+  {
+   "check": "D15 artifact unchanged: journal_snapshot.jsonl",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "D15 artifact unchanged: smoke_result.json",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "D15 artifact unchanged: smoke_terminal.txt",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "attempt 01 manifest lists exactly the three run artifacts",
+   "detail": "journal_snapshot.jsonl,run_result.json,run_terminal.txt",
+   "result": "PASS"
+  },
+  {
+   "check": "attempt 01 recomputed sha256 equals manifest: journal_snapshot.jsonl",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "attempt 01 recomputed sha256 equals manifest: run_result.json",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "attempt 01 recomputed sha256 equals manifest: run_terminal.txt",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "attempt 01 journal snapshot hash chain recomputed",
+   "detail": "15 records",
+   "result": "PASS"
+  },
+  {
+   "check": "D15 journal snapshot is a byte prefix of the attempt-01 snapshot",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "live account journal == attempt-01 snapshot (nothing appended since)",
+   "detail": "equal",
+   "result": "PASS"
+  },
+  {
+   "check": "attempt 01: exactly one PROPOSAL and one DECLINED",
+   "detail": "1/1",
+   "result": "PASS"
+  },
+  {
+   "check": "attempt 01 proposal: BUY, OPERATIONAL_TEST, adopted digest",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "attempt 01 proposal id is the canonical hash of its body",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "attempt 01 DECLINED id == PROPOSAL id",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "attempt 01 terminal shows that proposal and its token",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "attempt 01 typed input was not the approval token",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "zero SEND_INTENT in the whole account journal",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "no order, authorization, halt or refusal record in the whole account journal",
+   "detail": "none",
+   "result": "PASS"
+  },
+  {
+   "check": "attempt 01 binding check PASS",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "attempt 01 closure: FLAT, operationally closed, no reconciliation failure, no ambiguous",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "run_result: NO_ENTRY, not entered, filled 0/0, journal verified",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "run_result journal_types == recomputed snapshot types",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "run_result policy digest == adopted",
+   "detail": "",
+   "result": "PASS"
+  },
+  {
+   "check": "D11 report bytes == D11 manifest == attempt-01 recorded report hash",
+   "detail": "",
+   "result": "PASS"
+  }
+ ],
+ "excluded": "proposal ids, approval tokens, D11 report hash, balances, raw journal/terminal text, account and binding data",
+ "implementation": "1f157ece60dc231979ee00f596b97c7dc17f2cc7",
+ "journal_records_total": 15,
+ "kind": "SL-PT-001 OFC-009 D13 ATTEMPT 01 VERIFICATION (sanitized; outcomes only)",
+ "offline": true,
+ "verdict": "ATTEMPT 01 VERIFIED CLEAN (NO_ENTRY)"
+}
