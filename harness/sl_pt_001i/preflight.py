@@ -19,7 +19,7 @@ from sl_pt_001.exact import parse_rfc3339_ns
 
 from .transport import ReadOnlyTransport, fixture_factory, DATA_HOST, PoliteTransport
 from .broker import PAPER_HOST, btc_position
-from .lifecycle import (CONSERVATIVE_PROFILE, Quote, first_contact_quantity, freeze_policy_from_account,
+from .lifecycle import (CONSERVATIVE_PROFILE, PROPOSAL_BID_HEADROOM_BPS, Quote, first_contact_quantity, freeze_policy_from_account,
                         identity_failures, marketable_limit, reservation_for, smallest_exitable_q, NS, S)
 from . import acquisition as AQ
 from . import radar as RD
@@ -92,7 +92,8 @@ def _order_row(o):
 
 
 # ------------------------------------------------------------------ check
-def run_check(t, now_ns, probe_coid=None, clock=None, attested=None, account_sink=None, minimum_profile=None):
+def run_check(t, now_ns, probe_coid=None, clock=None, attested=None, account_sink=None, minimum_profile=None,
+              proposal_bid_headroom_bps=None):
     probe_coid = probe_coid or "SL1I-PREFLIGHT-" + secrets.token_hex(8)
     checks, data = [], {}
 
@@ -168,7 +169,8 @@ def run_check(t, now_ns, probe_coid=None, clock=None, attested=None, account_sin
 
     proposed = None
     if acct and asset and not [c for c in checks if c["check"] in ("account", "asset BTC/USD metadata") and c["result"] != "PASS"]:
-        pol = freeze_policy_from_account(acct["cash"], acct["equity"], asset, minimum_profile=minimum_profile)
+        pol = freeze_policy_from_account(acct["cash"], acct["equity"], asset, minimum_profile=minimum_profile,
+                                         proposal_bid_headroom_bps=proposal_bid_headroom_bps)
         q = smallest_exitable_q(pol)
         L = Fraction(str(qt["ask"])) if qt else None
         if minimum_profile is not None and qt and 0 < qt["bid"] < qt["ask"]:
@@ -684,14 +686,19 @@ def main(argv=None):
     g.add_argument("--live-read-only", action="store_true", help="real GET requests (requires Founder authorization)")
     ap.add_argument("--out", required=True, help="artifact folder OUTSIDE the repository")
     ap.add_argument("--minimum-profile", choices=(CONSERVATIVE_PROFILE,), help="check only; conditional Paper sizing model")
+    ap.add_argument("--proposal-bid-headroom-bps", type=int, choices=PROPOSAL_BID_HEADROOM_BPS,
+                    help="check only; candidate proposal-to-send allowance, frozen in the proposed digest")
     args = ap.parse_args(argv)
+    if args.proposal_bid_headroom_bps is not None and args.minimum_profile != CONSERVATIVE_PROFILE:
+        ap.error("--proposal-bid-headroom-bps requires --minimum-profile " + CONSERVATIVE_PROFILE)
     if args.minimum_profile and args.command != "check":
         ap.error("--minimum-profile requires check")
     t, now_ns, source, probe = build_transport(args)
     d = _out_dir(args.out, args.command, now_ns)
     if args.command == "check":
         sink = []
-        rep = run_check(t, now_ns, probe, clock=None if args.offline_fixture else time.time_ns, account_sink=sink, minimum_profile=args.minimum_profile)
+        rep = run_check(t, now_ns, probe, clock=None if args.offline_fixture else time.time_ns, account_sink=sink,
+                        minimum_profile=args.minimum_profile, proposal_bid_headroom_bps=args.proposal_bid_headroom_bps)
         rep["clock_skew"] = clock_skew(t.responses)
         rep["source"] = source
         sums = write_artifacts(d, {"preflight_report.json": rep})

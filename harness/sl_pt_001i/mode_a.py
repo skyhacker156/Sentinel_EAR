@@ -57,8 +57,10 @@ def load_policy(report_path, typed_digest, allow_fixture=False):
     pol = None
     if not why:
         try:
+            fields = pp.get("fields") or {}
             pol = freeze_policy_from_account(d["account"]["cash"], d["account"]["equity"], d["asset"],
-                                             minimum_profile=(pp.get("fields") or {}).get("minimum_profile"))
+                                             minimum_profile=fields.get("minimum_profile"),
+                                             proposal_bid_headroom_bps=fields.get("proposal_bid_headroom_bps"))
         except (ValueError, TypeError, KeyError, AttributeError):
             raise SystemExit("refused: invalid recorded policy inputs") from None
         if pol.digest() != pp["digest"]:

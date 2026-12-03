@@ -34,7 +34,7 @@ class FirstContact(unittest.TestCase):
         self.assertEqual(lc.reservation_for(q, quote.ask, p), F("10.21"))
         self.assertEqual(lc.floor_to(q * (1 - p.f_res), p.qty_increment), F("0.000168856"))
         self.assertLess(lc.floor_to((q - p.qty_increment) * (1 - p.f_res), p.qty_increment),
-                        lc.modeled_exit_minimum(quote, p))
+                        lc.modeled_exit_minimum(quote.bid, p))
 
     def test_preflight_builds_and_rebuilds_opt_in_digest(self):
         fx = build()
@@ -283,7 +283,7 @@ class FirstContact(unittest.TestCase):
             account[field] = "3000"
         transport = ReadOnlyTransport(CRED, connection_factory=fixture_factory(fx["fixtures"], []))
         report = preflight.run_check(transport, int(fx["now_ns"]), fx["probe_coid"],
-                                     minimum_profile=lc.CONSERVATIVE_PROFILE)
+                                     minimum_profile=lc.CONSERVATIVE_PROFILE, proposal_bid_headroom_bps=10)
         report.update(source="LIVE_READ_ONLY_PAPER", observed_utc="2026-12-02T12:00:00Z")
         now = datetime(2026, 12, 2, 12, 0, tzinfo=timezone.utc)
         with tempfile.TemporaryDirectory() as temp:
@@ -295,6 +295,7 @@ class FirstContact(unittest.TestCase):
                 hashlib.sha256(raw).hexdigest() + "  preflight_report.json\n", encoding="utf-8")
             result = validate(path, now)
             self.assertEqual(result["policy_digest"], digest)
+            self.assertEqual(result["policy_fields"]["proposal_bid_headroom_bps"], "10")
             self.assertNotIn("account", result)
             self.assertEqual(validate(path, now, digest), result)
             with self.assertRaisesRegex(ValueError, "differs from signed"):
@@ -304,3 +305,78 @@ class FirstContact(unittest.TestCase):
             path.write_bytes(raw + b"\n")
             with self.assertRaisesRegex(ValueError, "manifest mismatch"):
                 validate(path, now)
+
+    def approved_buy(self, engine, market):
+        proposal = lc.propose_entry("OPERATIONAL_TEST", market.quote(), market.bar_t(), engine.clock(),
+                                    engine.ledger.cash_available, engine.policy)
+        engine.record_proposal(proposal)
+        return proposal, engine.approve(proposal, proposal.approval_token)
+
+    def test_run05_mechanism_reproduced_at_exact_immutable_quantity_boundary(self):
+        for below in (False, True):
+            with self.subTest(below=below):
+                engine, venue, market = self.venue()
+                p, auth = self.approved_buy(engine, market)
+                pol = engine.policy
+                net = lc.floor_to(p.q * (1 - pol.f_res), pol.qty_increment)
+                minimum_stressed_limit = lc.ceil_to(pol.exit_cost_floor / net, pol.price_increment)
+                threshold = minimum_stressed_limit / (1 - pol.adverse_bid_fraction)
+                venue.bid = threshold - pol.price_increment if below else threshold
+                if below:
+                    with self.assertRaisesRegex(lc.GovernanceRefusal, "modeled post-fee EXIT below adopted floor"):
+                        engine.execute(p, auth, market.quote)
+                    self.assertFalse(engine.journal.of_type("SEND_INTENT"))
+                    self.assertEqual(posts(venue), [])
+                else:
+                    engine.execute(p, auth, market.quote)
+                    self.assertEqual(len(posts(venue)), 1)
+
+    def test_explicit_headroom_accepts_boundary_and_refuses_beyond_it(self):
+        from dataclasses import asdict
+
+        for bps in lc.PROPOSAL_BID_HEADROOM_BPS:
+            for below in (False, True):
+                with self.subTest(bps=bps, below=below):
+                    engine, venue, market = self.venue()
+                    pol = lc.HeadroomPolicy(**asdict(engine.policy), proposal_bid_headroom_bps=bps)
+                    engine.policy = pol
+                    p, auth = self.approved_buy(engine, market)
+                    venue.bid = pol.minimum_send_bid(p.quote.bid)
+                    if below:
+                        venue.bid -= pol.price_increment
+                        with self.assertRaisesRegex(lc.GovernanceRefusal, "exceeds adopted proposal-to-send headroom"):
+                            engine.execute(p, auth, market.quote)
+                        self.assertFalse(engine.journal.of_type("SEND_INTENT"))
+                        self.assertEqual(posts(venue), [])
+                    else:
+                        engine.execute(p, auth, market.quote)
+                        request = json.loads(posts(venue)[0]["body"])
+                        self.assertEqual((F(request["qty"]), F(request["limit_price"])), (p.q, p.L))
+                        self.assertEqual(len(posts(venue)), 1)
+
+    def test_headroom_digest_roundtrip_and_tamper_refusal(self):
+        fx = build()
+        account = fx["fixtures"]["paper-api.alpaca.markets/v2/account"]["json"]
+        for field in ("cash", "equity", "buying_power", "non_marginable_buying_power"):
+            account[field] = "3000"
+        digests = set()
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "report.json"
+            for bps in (None, *lc.PROPOSAL_BID_HEADROOM_BPS):
+                t = ReadOnlyTransport(CRED, connection_factory=fixture_factory(fx["fixtures"], []))
+                report = preflight.run_check(t, int(fx["now_ns"]), fx["probe_coid"],
+                                             minimum_profile=lc.CONSERVATIVE_PROFILE,
+                                             proposal_bid_headroom_bps=bps)
+                self.assertEqual(report["verdict"], "PREFLIGHT_PASS")
+                report["source"] = "OFFLINE_FIXTURE"
+                digest = report["proposed_policy"]["digest"]
+                digests.add(digest)
+                path.write_text(json.dumps(report), encoding="utf-8")
+                rebuilt, _ = mode_a.load_policy(path, digest, allow_fixture=True)
+                self.assertEqual(getattr(rebuilt, "proposal_bid_headroom_bps", None), bps)
+            self.assertEqual(len(digests), 4)
+            for bad in (5, 99, 20.0, None):
+                report["proposed_policy"]["fields"]["proposal_bid_headroom_bps"] = bad
+                path.write_text(json.dumps(report), encoding="utf-8")
+                with self.assertRaises(SystemExit):
+                    mode_a.load_policy(path, digest, allow_fixture=True)

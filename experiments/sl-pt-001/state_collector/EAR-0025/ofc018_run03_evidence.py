@@ -64,6 +64,11 @@ def validate(path, now, adopted=None):
                   equity_buy_gate=decimal(r12), daily_loss_stop=decimal(r20),
                   frozen_from=f"verified account equity {decimal(equity)} and asset metadata")
     policy = report["proposed_policy"]
+    headroom_bps = policy["fields"].get("proposal_bid_headroom_bps")
+    if "proposal_bid_headroom_bps" in policy["fields"]:
+        require(type(headroom_bps) is int and headroom_bps in (5, 10, 20), "invalid bid headroom")
+        fields["proposal_bid_headroom_bps"] = str(headroom_bps)
+    headroom = F(headroom_bps or 0, 10_000)
     canon = json.dumps(fields, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     policy_digest = hashlib.sha256(canon.encode()).hexdigest()
     require({k: str(v) for k, v in policy["fields"].items()} == fields and policy["digest"] == policy_digest,
@@ -78,7 +83,7 @@ def validate(path, now, adopted=None):
     if adopted is not None:
         require(F((now - observed).total_seconds()) + max(F(0), age) <= 15, "report too old for final feasibility check")
     buy_limit = ceil(ask / price_tick) * price_tick
-    exit_limit = floor(bid * F(".99") / price_tick) * price_tick
+    exit_limit = floor(bid * (1 - headroom) * F(".99") / price_tick) * price_tick
     require(exit_limit > 0, "stressed EXIT limit is not positive")
     exit_qty = ceil(max(minimum, F("10.03") / exit_limit) / quantity_tick) * quantity_tick
     qty = ceil(max(minimum, F("10.03") / buy_limit, exit_qty / F(".9975")) / quantity_tick) * quantity_tick

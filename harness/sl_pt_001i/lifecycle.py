@@ -63,6 +63,7 @@ class Policy:
 
 
 CONSERVATIVE_PROFILE = "OFC-014-B"
+PROPOSAL_BID_HEADROOM_BPS = (5, 10, 20)
 
 
 @dataclass(frozen=True)
@@ -74,8 +75,20 @@ class FirstContactPolicy(Policy):
     cost_basis: str = "submitted limit times quantity (unverified venue assumption)"
 
 
+@dataclass(frozen=True)
+class HeadroomPolicy(FirstContactPolicy):
+    proposal_bid_headroom_bps: int = 0
+
+    def __post_init__(self):
+        if type(self.proposal_bid_headroom_bps) is not int or self.proposal_bid_headroom_bps not in PROPOSAL_BID_HEADROOM_BPS:
+            raise ValueError("unsupported proposal bid headroom")
+
+    def minimum_send_bid(self, proposal_bid):
+        return proposal_bid * (1 - Fraction(self.proposal_bid_headroom_bps, 10_000))
+
+
 def freeze_policy_from_account(account_cash, account_equity, asset, research_capital=Fraction(3000),
-                               *, minimum_profile=None, **overrides):
+                               *, minimum_profile=None, proposal_bid_headroom_bps=None, **overrides):
     """Strike I-3 §5 [PROP]: research reference capital stays $3,000 for research; EXECUTION limits are derived from
     the VERIFIED paper account and frozen before any order:
       R7 = min($150, 5% of equity); R8 = min($300, 10% of equity); R12 gate = 90% of equity at freeze;
@@ -92,6 +105,10 @@ def freeze_policy_from_account(account_cash, account_equity, asset, research_cap
               qty_increment=Fraction(asset["min_trade_increment"]), price_increment=Fraction(asset["price_increment"]),
               frozen_from=f"verified account equity {S(eq)} and asset metadata")
     kw.update(overrides)
+    if proposal_bid_headroom_bps is not None:
+        if minimum_profile != CONSERVATIVE_PROFILE:
+            raise ValueError("proposal bid headroom requires the first-contact profile")
+        return HeadroomPolicy(**kw, proposal_bid_headroom_bps=proposal_bid_headroom_bps)
     if minimum_profile == CONSERVATIVE_PROFILE:
         return FirstContactPolicy(**kw)
     if minimum_profile is not None:
@@ -164,15 +181,16 @@ def smallest_exitable_q(policy):
     return q
 
 
-def modeled_exit_minimum(quote, policy):
-    limit = floor_to(quote.bid * (1 - policy.adverse_bid_fraction), policy.price_increment)
+def modeled_exit_minimum(bid, policy):
+    limit = floor_to(bid * (1 - policy.adverse_bid_fraction), policy.price_increment)
     if limit <= 0:
         raise ValueError("stressed EXIT limit must be positive")
     return ceil_to(max(policy.min_order_size, policy.exit_cost_floor / limit), policy.qty_increment)
 
 
 def first_contact_quantity(quote, buy_limit, policy):
-    exit_min = modeled_exit_minimum(quote, policy)
+    bid = policy.minimum_send_bid(quote.bid) if isinstance(policy, HeadroomPolicy) else quote.bid
+    exit_min = modeled_exit_minimum(bid, policy)
     return ceil_to(max(policy.min_order_size, policy.buy_cost_floor / buy_limit,
                        exit_min / (1 - policy.f_res)), policy.qty_increment)
 
@@ -627,9 +645,11 @@ class Engine:
             if p.q * p.L < floor:
                 f.append("below adopted cost-basis floor")
             if p.side == "BUY":
+                if isinstance(pol, HeadroomPolicy) and quote.bid < pol.minimum_send_bid(p.quote.bid):
+                    f.append("adverse bid movement exceeds adopted proposal-to-send headroom")
                 if quote.bid <= 0 or floor_to(quote.bid * (1 - pol.adverse_bid_fraction), pol.price_increment) <= 0:
                     f.append("stressed EXIT limit invalid")
-                elif floor_to(p.q * (1 - pol.f_res), pol.qty_increment) < modeled_exit_minimum(quote, pol):
+                elif floor_to(p.q * (1 - pol.f_res), pol.qty_increment) < modeled_exit_minimum(quote.bid, pol):
                     f.append("modeled post-fee EXIT below adopted floor")
                 if any(r["body"]["side"] == "BUY" and Fraction(r["body"]["filled_qty"]) > 0
                        for r in self.journal.of_type("TERMINAL")):
