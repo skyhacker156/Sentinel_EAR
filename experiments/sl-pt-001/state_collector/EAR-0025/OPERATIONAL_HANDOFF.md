@@ -95,3 +95,7 @@ Written founder release recorded at [dd84188833b7e8afefb55636bce1bd1c41136c70](h
 ## OFC-029 D15R release
 
 Founder authorized one read-only deliberate-decline rehearsal on the adopted candidate and digest. [Written release](https://github.com/skyhacker156/Sentinel_EAR/blob/ec9523441bd0dca365ef8f8be106b0ddcd0583e1/experiments/sl-pt-001/state_collector/EAR-0025/FOUNDER_OFC029_D15R_RELEASE.md). Await founder execution and independent sanitized evidence acceptance. Activation NONE; D13 HOLD. No order, recovery or Step F authority.
+
+## Run 03 D15R closure
+
+**D15R CLOSED. Activation NONE. D13 HOLD.** [D15R acceptance and unsigned Step F release](https://github.com/skyhacker156/Sentinel_EAR/blob/56fa23f630cfb74f3f21ce2ed26e3a0212b74479/experiments/sl-pt-001/state_collector/EAR-0025/RUN03_D15R_CLOSURE.md). Founder returned all offline verification outcomes PASS. Codex accepted against the pinned GET-only path and reported evidence. Step F is next after a separate written read-only release. D13, pre-START refresh and recovery remain separate.
