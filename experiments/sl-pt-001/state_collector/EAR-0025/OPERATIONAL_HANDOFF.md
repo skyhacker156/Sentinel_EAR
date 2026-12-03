@@ -127,3 +127,7 @@ Run 03 remains NO_ENTRY, with its release consumed. No implementation or policy 
 ## OFC-032 Run 04 renewal
 
 **READY FOR SEPARATE FOUNDER RELEASES. Activation NONE. D13 HOLD.** [Renewed Step F, D13 and pre-START drafts and exact PowerShell](https://github.com/skyhacker156/Sentinel_EAR/blob/a7891e7ebecc121036d723a1ba07600a014a03fb/experiments/sl-pt-001/state_collector/EAR-0025/OFC-032_RUN04_RENEWAL_AND_EXECUTION.md). The historical run guard now includes the two earlier attempts and verified Run 03. The candidate and digest are unchanged; retain earlier evidence only as eligible. Step F written release is next, then the Step F return, distinct D13 and immediate pre-START releases. Copy the approval text from the current CONTROLS line, separately per leg. No broker connectivity, order or architecture change.
+
+## Run 04 Step F return
+
+**Step F PASS, founder-observed. Activation NONE. D13 HOLD.** Under release `7c290b43417fe0da0629ebedca6d2b3afa83f73e`, founder reported 2026-12-03T03:45:54Z read-only Paper PREFLIGHT_PASS, 14/14 PASS, private receipt RECORDED, and RUN03 FEASIBILITY PASS (pinned checker label). Digest matches adopted D2R `e7eb4458530098207099b610b392b08a0df2e630c0b6a2dfebf8ffea53cc5fab`. Preserve the original D11R and bound journal. Next are distinct written Run 04 D13 and immediate pre-START read-only releases. No order or broker contact by Codex.
