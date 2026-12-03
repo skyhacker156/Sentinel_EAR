@@ -1,4 +1,6 @@
-# SL-PT-001 FIRST CONTACT: LIVING HANDOFF (read this first)
+# SL-PT-001 FIRST CONTACT: HANDOFF (SUPERSEDED)
+
+**Superseded by `OPERATIONAL_HANDOFF.md` (OFC-011). Kept for history; read that file first.**
 
 **Maintained by:** Claude (Primary Operational Lead). **Last update:** OFC-010, 2026-12-03 ≈01:50Z.
 

@@ -419,5 +419,29 @@
       "renewal_deadline": "2026-12-03T23:00:00Z"
     },
     "implementation_changed": false
+  },
+  "ofc_011": {
+    "dispatch": "OFC-011 CONTINUITY OF COMMAND",
+    "timestamp_utc": "2026-12-03T01:55:00Z",
+    "activation": "NONE",
+    "primary_handoff": "OPERATIONAL_HANDOFF.md (supersedes HANDOFF.md)",
+    "successor": "Codex (on Claude unavailability)",
+    "operational_disposition": "HOLD - attempt 02 transmission boundary unresolved; no broker connectivity or order-capable execution authorized",
+    "next_founder_action": "Block DX (offline) per OPERATIONAL_HANDOFF.md C1; return printed lines",
+    "blockers": [
+      "ATT02 SEND_INTENT outcome (NOT_SENT vs REJECTED)",
+      "expired D11/D2 window -> renewal R1-R4 on 2026-12-03 UTC before 23:00Z",
+      "OFC10-F1 decision (recovery clause vs CX-09)",
+      "no independent review of ofc009/ofc010 tools"
+    ],
+    "rolling_rule": "update OPERATIONAL_HANDOFF.md after every material milestone, blocker, correction or authorization"
+  },
+  "current": {
+    "disposition": "HOLD - attempt 02 transmission boundary unresolved; no broker connectivity or order-capable execution authorized",
+    "handoff": "OPERATIONAL_HANDOFF.md",
+    "implementation": "1f157ece60dc231979ee00f596b97c7dc17f2cc7",
+    "policy": "e4f5a774b47e8de1444f208f8f3daddcf01094a283c8505097f86946cc1b602b (expires with report 2026-12-03T04:01:31Z)",
+    "exposure": "FLAT observed 2026-12-02T04:59:39Z (founder console, engine closure)",
+    "authorized": "nothing"
   }
 }
