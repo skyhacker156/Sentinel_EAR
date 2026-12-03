@@ -37,3 +37,11 @@ After resolution, follow the source handoff renewal gates and obtain separate fo
 ## OFC-015 correction review
 
 **REVIEW PACKAGE READY. Activation NONE. Implementation HOLD. D13 HOLD.** Gemini package at `f4588217cd4d3fe71e5f9d57b006721e7b216141` (`GEMINI_REVIEW_OFC015.md`) includes the exact OFC-014 proposal, sanitized rejection, policy definitions, arithmetic fixture and bounded CX-08/CX-09 specification. Corrections for review: rejected notional approximately $1.01; R20 $15 is a rolling realized-loss stop. Founder can relay file contents to Gemini without repository access. Await Gemini's disposition on D-OFC014-01 through D-OFC014-03 and founder selection of Path A or B. No broker contact, policy adoption, or harness changes.
+
+## OFC-017A continuity of operations
+
+**Activation NONE. Codex primary, Claude offline. Run 03 HOLD.** Last Claude handoff `3ae9e6d17de31d41ad418cf9915aa52bca37aea2`.
+
+Published CX-08 and CX-09 candidate on `codex/ofc-017-first-contact`: implementation `5d4ef0412b2b25632d245c857d547330a2c29b4d`, tree `9c934fe97d833e36125294930e9db40c2c0c00bd`. Codex AUTHOR results on Linux Python 3.12: 8 targeted, 362 intraday including targeted, 214 legacy pass. The [self-contained GPT review package](https://github.com/skyhacker156/Sentinel_EAR/blob/6b2e80f95d0c2329d5b17d83d74f0b3a7e8ac597/experiments/sl-pt-001/state_collector/EAR-0025/GPT_REVIEW_OFC017A.md) includes the complete diff, direct dependencies, test commands, residual specification, and Run 03 gates. Founder relays it to GPT for exact-pin technical review and to Gemini for bounded oversight of unresolved states and the unverified venue model.
+
+The current accepted execution pin and adopted historical digest are not replaced by the candidate. Run 03 requires reviewer disposition, explicit founder selection of the modeled assumptions and residual scope, adapted Stage D and feasibility wrappers, and renewed founder releases. No broker connection, order, or policy adoption occurred.
