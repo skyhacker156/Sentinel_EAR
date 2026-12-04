@@ -1,0 +1,7 @@
+Candidate: feed27281feeb524b082d7e1fba2af626c9a34d3
+Tree reconstructed: 4a9ce748666f0da507f6a5b9774bff2efe96a0ff
+Files: 728
+Archive SHA256: df0d3ae2d9ffba1eef65251a9b3fc00592cd10b50e1392250b1e6156be4e0225
+Linux Python 3.13.5 Git 2.47.3
+Commands from harness: python -B -m unittest discover -s tests_i -p test_ofc017_first_contact.py; python -B -m unittest discover -s tests_i; python -B -m unittest discover -s tests
+All three commands exited 0; APCA_API_KEY_ID and APCA_API_SECRET_KEY removed from test environment.

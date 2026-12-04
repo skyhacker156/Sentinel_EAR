@@ -1,0 +1,29 @@
+............................................................................................................../tmp/ofc045.YWK8/Sentinel_EAR-feed27281feeb524b082d7e1fba2af626c9a34d3/harness/tests/test_evidence.py:108: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmps9mnoq32/artifacts/ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'>
+  open(os.path.join(root, "artifacts", h), "wb").write(b"tampered")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./tmp/ofc045.YWK8/Sentinel_EAR-feed27281feeb524b082d7e1fba2af626c9a34d3/harness/tests/test_evidence.py:91: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpr89gyjgy/chain/events.jsonl'>
+  open(p, "ab").write(b'{"x":1}\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./tmp/ofc045.YWK8/Sentinel_EAR-feed27281feeb524b082d7e1fba2af626c9a34d3/harness/tests/test_evidence.py:81: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpzjo4fg_z/chain/events.jsonl'>
+  lines = open(p, "rb").read().split(b"\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/ofc045.YWK8/Sentinel_EAR-feed27281feeb524b082d7e1fba2af626c9a34d3/harness/tests/test_evidence.py:82: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpzjo4fg_z/chain/events.jsonl'>
+  open(p, "wb").write(b"\n".join(lines[:2] + lines[3:]))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./tmp/ofc045.YWK8/Sentinel_EAR-feed27281feeb524b082d7e1fba2af626c9a34d3/harness/tests/test_evidence.py:70: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpve902axq/chain/events.jsonl'>
+  data = bytearray(open(p, "rb").read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/ofc045.YWK8/Sentinel_EAR-feed27281feeb524b082d7e1fba2af626c9a34d3/harness/tests/test_evidence.py:72: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpve902axq/chain/events.jsonl'>
+  open(p, "wb").write(bytes(data))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.....................................................................................................
+----------------------------------------------------------------------
+Ran 214 tests in 5.483s
+
+OK
+
+[U10] cross-process digest: a7a178f2cea94a004852798f2e5c03fe7cf410f1c1adf005d1eb6a1d1701e19a
+
+[U53] property seed recorded: 20261126
+
+[X8] BOUNDARY_VIOLATION_ATTEMPT (retained test output, E-1): trading-host requests refused before I/O
