@@ -44,6 +44,12 @@ $Run06Export = Join-Path $HOME ('EAR-RUN06-STAGED-' + [guid]::NewGuid().ToString
     $ErrorActionPreference = 'Stop'
     & py -3.12 -I -B $Run06Tool $Run06Report --export $Run06Export
     if ($LASTEXITCODE -ne 0) { throw 'STOP: Stage D export failed.' }
+    $T2 = Get-Content -Raw -LiteralPath (Join-Path $Run06Export 'RUN03_D11_TIER2.json') | ConvertFrom-Json
+    if ($T2.policy_digest -cne '6e7a62045e18aa73eb60235883c59fbcb6b6ba11c05928af2ddd5acd963ada6b' -or
+        [string]$T2.policy_fields.proposal_bid_headroom_bps -cne '20' -or
+        [string]$T2.modeled.quantity -cne '0.000192119' -or [string]$T2.modeled.reservation -cne '10.21') {
+        throw 'STOP: export differs from the founder-observed D11R summary (OFC-048).'
+    }
     Get-ChildItem -LiteralPath $Run06Export | Select-Object -ExpandProperty Name
     Get-Content -Raw -LiteralPath (Join-Path $Run06Export 'RUN03_D11_TIER2.json')
     Get-Content -LiteralPath (Join-Path $Run06Export 'SHA256SUMS_RUN03_D11.txt')
@@ -140,3 +146,22 @@ Codex and GPT reconstruct from the published branch `founder/ofc-047-run06-stage
 ## Dry run (Claude, offline fixture, no live data)
 
 At `feed272`, Claude took the offline-fixture preflight report (20 bp, OFC-014-B), marked it live-sourced for a dry run only, re-manifested it and exported it. The result was `RUN03 STAGE D EXPORT PASS`, the two expected files, and digest `fe2ee6b98221422919f9f15d18ca0194fe7f057c1d24ac8a281fdcc669a362e8`, which equals the preflight's proposed digest. Codex's `ofc044/reconstruct_run06_stage_d.py` (branch `codex/ofc-044-stage-d`) then rebuilt the same digest from the exported bytes, with exit 0. So the export → independent reconstruction path is compatible end to end. Fixture values (reservation 27.13 on a 0.0001 grid) are not the live values. This is a tooling check, not evidence about the D11R report.
+
+## OFC-048 addendum: founder D11R sanitized summary received
+
+The founder-observed `RUN06 D11R SUMMARY` returned PASS. The values are:
+- observed 2026-12-04T01:04:33Z;
+- report SHA-256 `8824b5cb613ce0304202c5382acab16e5d6d1ede5d804e5b2d7f01ed6d432842`;
+- proposed digest `6e7a62045e18aa73eb60235883c59fbcb6b6ba11c05928af2ddd5acd963ada6b`;
+- OFC-014-B, 20 bp;
+- modeled BUY 0.000192119 BTC, reservation $10.21;
+- 14/14 PASS, receipt RECORDED.
+
+This closes the §1 gap. §3a now **stops** unless the export reproduces exactly that digest, 20 bp, quantity and reservation.
+
+Claude ran an arithmetic plausibility check on the relayed values only; it is not reconstruction. The values are consistent with 20 bp sizing:
+- exit-floor sizing dominates the $10.03 BUY floor;
+- q = 0.000192119 implies a proposal bid of about $52,972.9–52,974.2, with the exact range depending on the price tick;
+- a $10.21 reservation implies a BUY limit in ($52,959.7, $53,011.6].
+
+Codex and GPT reconstruct exactly from the published Tier 2 bytes.
