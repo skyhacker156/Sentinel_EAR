@@ -13,6 +13,13 @@ from .broker import BrokerReadError
 from .lifecycle import FirstContactPolicy, propose_entry, propose_exit, GovernanceRefusal, NS
 
 
+def _aligned_exit_delay(now_ns, minimum_s):
+    """Seconds until the first UTC minute's :05 at or after the minimum wait."""
+    earliest_ns = now_ns + minimum_s * NS
+    alignment_ns = (5 * NS - earliest_ns) % (60 * NS)
+    return minimum_s + alignment_ns / NS
+
+
 def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_attempts=10, query_wait_s=30,
                fill_wait_s=5, max_entry_attempts=3):
     """approve(proposal) -> typed text ('APPROVE <id12>' approves; anything else declines)."""
@@ -79,8 +86,10 @@ def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_atte
         entered = filled["BUY"] > 0
         if first_contact or (st is None and log and log[-1][1] == "DECLINED"):
             break                                                     # a Founder decline ends the entry phase
+    align_exit = (first_contact and entered and not engine.recovery
+                  and engine.exposure_state() == "SELLABLE" and not engine.ambiguous)
     if entered:
-        market.sleep(hold_s)
+        market.sleep(_aligned_exit_delay(clk(), hold_s) if align_exit else hold_s)
     tries = 0
     while engine.exposure_state() == "SELLABLE" and tries < max_exit_attempts and not engine.ambiguous:
         tries += 1
@@ -88,7 +97,12 @@ def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_atte
             px = propose_exit("OPERATIONAL_TEST", market.quote(), market.bar_t(), clk(), led.btc_available, pol,
                               "OPERATIONAL_EXIT")
         except Exception as e:                                        # data invalid: retry, exposure not abandoned
-            log.append(("EXIT", "NO_PROPOSAL", f"{type(e).__name__}: {e}")); market.sleep(30); continue
+            log.append(("EXIT", "NO_PROPOSAL", f"{type(e).__name__}: {e}"))
+            if not align_exit:
+                market.sleep(30)
+            elif tries < max_exit_attempts:
+                market.sleep(_aligned_exit_delay(clk(), 30))
+            continue
         if first_contact and px.q * px.L < pol.exit_cost_floor:
             log.append(("EXIT", "RESIDUAL_BELOW_COST_FLOOR"))
             break
