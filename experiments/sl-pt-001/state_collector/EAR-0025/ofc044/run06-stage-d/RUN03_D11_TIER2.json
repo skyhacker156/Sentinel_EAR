@@ -1,0 +1,53 @@
+{
+  "asset": {
+    "min_order_size": "0.000016867",
+    "min_trade_increment": "0.000000001",
+    "price_increment": "0.000000001",
+    "symbol": "BTC/USD"
+  },
+  "broker_reference": {
+    "ask": "52984.305",
+    "bid": "52973.13"
+  },
+  "flat_and_no_open_orders": true,
+  "kind": "RUN03_D11_TIER2",
+  "modeled": {
+    "buy_limit": "52984.305",
+    "exit_limit_floor": "52338.5119026",
+    "quantity": "0.000192119",
+    "reservation": "10.21"
+  },
+  "observed_utc": "2026-12-04T01:04:33Z",
+  "policy_digest": "6e7a62045e18aa73eb60235883c59fbcb6b6ba11c05928af2ddd5acd963ada6b",
+  "policy_fields": {
+    "adverse_bid_fraction": "0.01",
+    "approval_window_s": "90",
+    "band": "0.01",
+    "buy_cost_floor": "10.03",
+    "cost_basis": "submitted limit times quantity (unverified venue assumption)",
+    "daily_loss_stop": "15",
+    "delta_send_s": "10",
+    "entry_cutoff_s": "1800",
+    "equity_buy_gate": "2700",
+    "exit_cost_floor": "10.03",
+    "f_res": "0.0025",
+    "fill_verify_attempts": "6",
+    "freshness_s": "15",
+    "frozen_from": "verified account equity 3000 and asset metadata",
+    "max_btc_notional": "300",
+    "max_buy_reservation": "150",
+    "max_entries_per_day": "6",
+    "max_entries_per_session": "3",
+    "min_order_size": "0.000016867",
+    "minimum_profile": "OFC-014-B",
+    "not_found_queries": "3",
+    "not_found_span_s": "60",
+    "price_increment": "0.000000001",
+    "proposal_bid_headroom_bps": "20",
+    "qty_increment": "0.000000001",
+    "reference_capital": "3000",
+    "symbol": "BTC/USD"
+  },
+  "private_report_manifest_verified": true,
+  "source": "LIVE_READ_ONLY_PAPER"
+}
