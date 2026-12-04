@@ -380,3 +380,30 @@ class FirstContact(unittest.TestCase):
                 path.write_text(json.dumps(report), encoding="utf-8")
                 with self.assertRaises(SystemExit):
                     mode_a.load_policy(path, digest, allow_fixture=True)
+
+    def test_headroom_display_and_kill_evidence_preserve_exact_guard_inputs(self):
+        from dataclasses import asdict
+        from sl_pt_001i.terminal import render
+
+        engine, venue, market = self.venue()
+        pol = lc.HeadroomPolicy(**asdict(engine.policy), proposal_bid_headroom_bps=20)
+        engine.policy = pol
+        proposal, auth = self.approved_buy(engine, market)
+        threshold = pol.minimum_send_bid(proposal.quote.bid)
+        terminal = render(engine, mode_a.PLACEHOLDER_SCAN, proposal)
+        self.assertIn(f"[HEADROOM] 20 bp; minimum send bid {lc.S(threshold)} USD/BTC", terminal)
+        venue.bid = threshold - pol.price_increment
+        quote = market.quote()
+        with self.assertRaisesRegex(lc.GovernanceRefusal, "exceeds adopted proposal-to-send headroom"):
+            engine.execute(proposal, auth, lambda: quote)
+        evidence = engine.journal.of_type("AUTHORIZATION_KILLED")[-1]["body"]
+        self.assertEqual(F(evidence["minimum_send_bid"]), threshold)
+        self.assertEqual(evidence["refreshed_quote"], {"bid": str(quote.bid), "ask": str(quote.ask),
+                                                      "t_ns": str(quote.t_ns)})
+        self.assertEqual(evidence["checked_ns"], str(engine.clock()))
+        self.assertEqual(evidence["max_quote_age_s"], pol.freshness_s)
+        net = lc.floor_to(proposal.q * (1 - pol.f_res), pol.qty_increment)
+        self.assertEqual(F(evidence["minimum_bid_for_modeled_exit"]),
+                         lc.ceil_to(pol.exit_cost_floor / net, pol.price_increment) / (1 - pol.adverse_bid_fraction))
+        self.assertFalse(engine.journal.of_type("SEND_INTENT"))
+        self.assertEqual(posts(venue), [])

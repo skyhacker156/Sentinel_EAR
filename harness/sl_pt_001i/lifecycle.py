@@ -615,9 +615,23 @@ class Engine:
             raise GovernanceRefusal([f"illegal authorization transition {cur} -> {new}"])
         self.auth_state[auth_id] = new
 
-    def _kill(self, a, p, failures):
+    def _kill(self, a, p, failures, *, quote=None, checked_ns=None):
         self._transition(a.auth_id, "KILLED")
-        self.journal.append("AUTHORIZATION_KILLED", {"auth_id": a.auth_id, "proposal_id": p.proposal_id, "failures": failures})
+        evidence = {"auth_id": a.auth_id, "proposal_id": p.proposal_id, "failures": failures}
+        if quote is not None:
+            # Exact rational strings also represent non-terminating synthetic input without rounding.
+            evidence["refreshed_quote"] = {"bid": str(quote.bid), "ask": str(quote.ask), "t_ns": str(quote.t_ns)}
+            evidence["checked_ns"] = str(checked_ns)
+            evidence["max_quote_age_s"] = self.policy.freshness_s
+        pol = self.policy
+        if isinstance(pol, FirstContactPolicy) and p.side == "BUY" and a.proposal_id == p.proposal_id:
+            if isinstance(pol, HeadroomPolicy):
+                evidence["minimum_send_bid"] = S(pol.minimum_send_bid(p.quote.bid))
+            net = floor_to(p.q * (1 - pol.f_res), pol.qty_increment)
+            if net > 0 and net >= pol.min_order_size:
+                limit = ceil_to(pol.exit_cost_floor / net, pol.price_increment)
+                evidence["minimum_bid_for_modeled_exit"] = str(limit / (1 - pol.adverse_bid_fraction))
+        self.journal.append("AUTHORIZATION_KILLED", evidence)
         raise GovernanceRefusal(failures)
 
     def _recorded(self, a):
@@ -700,14 +714,14 @@ class Engine:
         now = self.clock()
         f += self._rule_failures(p, a, quote, now)
         if f:
-            self._kill(a, p, f)
+            self._kill(a, p, f, quote=quote, checked_ns=now)
         coid = "SL1I-" + a.auth_id[:32]
         side = "buy" if p.side == "BUY" else "sell"
         body = {"symbol": "BTC/USD", "qty": S(p.q), "side": side, "type": "limit", "time_in_force": "ioc",
                 "limit_price": S(p.L), "client_order_id": coid}
         if p.side == "BUY":
             if reservation_for(Fraction(body["qty"]), Fraction(body["limit_price"]), self.policy) != p.R:
-                self._kill(a, p, ["request-derived reservation differs from proposal R"])
+                self._kill(a, p, ["request-derived reservation differs from proposal R"], quote=quote, checked_ns=now)
             self.ledger.reserve_buy(coid, Fraction(body["qty"]), Fraction(body["limit_price"]))
         else:
             self.ledger.reserve_exit(coid, Fraction(body["qty"]))

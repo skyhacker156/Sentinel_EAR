@@ -7,7 +7,7 @@ shortlist is displayed as observation without execution authority.
 from fractions import Fraction
 import collections, datetime as dt, textwrap
 
-from .lifecycle import NS, S, propose_entry
+from .lifecycle import HeadroomPolicy, NS, S, propose_entry
 from .operational import run_mode_a
 
 W = 96
@@ -97,6 +97,9 @@ def render(engine, scan, proposal=None, mode="OPERATIONAL_TEST", sitf_status="ob
         # EAR-0021 (F02): everything the Founder approves is on screen. Display only; no gate reads these lines.
         held_n = led.held_btc * q.bid
         if p.side == "BUY":
+            if isinstance(pol, HeadroomPolicy):
+                out.append(_line(f"[HEADROOM] {pol.proposal_bid_headroom_bps} bp; "
+                                 f"minimum send bid {S(pol.minimum_send_bid(q.bid))} USD/BTC"))
             out.append(_line(f"[EXPOSURE] BTC notional after fill <= ${float(held_n + notional):.2f} (R8 cap ${S(pol.max_btc_notional)})"
                              f"  reservation ${S(p.R)} (R7 cap ${S(pol.max_buy_reservation)})  leverage none, long only"))
         else:
