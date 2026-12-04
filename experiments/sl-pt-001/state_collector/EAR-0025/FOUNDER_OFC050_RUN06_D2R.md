@@ -37,3 +37,11 @@ Activation NONE.
 **Status: POLICY ADOPTED for Run 06 (2026-12-04 UTC only).** Every cited reference resolves: `f0055da39fae…4b9e`, `e07c242a195f…bd61` and `cc42c3fc0ed6…f2` are present in the repository. The digest equals the Codex and GPT reconstructions and the D11R report.
 
 Next, offline: bind the digest in the PowerShell window ([OFC-048 binding block](FOUNDER_OFC048_RUN06_D2R_CONDITIONAL.md)) and expect `RUN06 D2R DIGEST BOUND`. Then the separate D15R release ([OFC-049](FOUNDER_OFC049_RUN06_D15R.md)).
+
+## Founder-observed binding — 2026-12-03 20:26 US Eastern (2026-12-04T01:26Z)
+
+The same PowerShell window shows `RUN03 STAGE D EXPORT PASS` with digest `6e7a62045e18aa73eb60235883c59fbcb6b6ba11c05928af2ddd5acd963ada6b`. The OFC-048 binding block (pin assertion, digest equal to the D11R report's proposed digest, report SHA-256 `8824b5cb…2842`, UTC day 2026-12-04) then returned **`RUN06 D2R DIGEST BOUND`**. `$Run06Digest` is set in that session.
+
+The prompt shows the session working directory as `C:\Windows\system32`, which usually means an elevated (Administrator) PowerShell. Continue every remaining Run 06 stage in **this same window**. That keeps the same Windows user, `$HOME` and private binding domain as D11R. Do not switch elevation part-way through.
+
+Next: the separate D15R release ([OFC-049](FOUNDER_OFC049_RUN06_D15R.md)).
