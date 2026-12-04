@@ -244,3 +244,66 @@ This differs from Run 05 in four ways: a new pin helper, the headroom flag on th
 ## G. What this does not do
 
 No broker connectivity, orders, policy adoption, recovery or Run 06 release. 20 bp is proposed, not adopted. The PowerShell was reviewed statically against the candidate source and the Run 05 block; it has not been executed. No fill, sellability after a partial fill, or venue rule is guaranteed.
+
+## H. Offline Run 06 closure: after the run, whatever the outcome
+
+This was prepared in parallel before Run 06 (Subutai directive). It is read-only and makes no network or broker contact. The verifier lives on the Claude branch, pinned by commit `5622777ae64c306da9ae6044c301d74f30a54ed1` and SHA-256 `4931e433c0798d84e0dd06c55efb75a003aceec62b976460b1daea72eed0ca48`. Its self-test, `ofc041_run06_closure_verifier_selftest.py` (SHA-256 `8072267f16b52ba282934f3c937452518c28bfaacc5e27ffb9948ed74b125aab`), drives the `feed272` engine through the synthetic venue and passes **11/11**. Its cases are: round trip; a headroom refusal with D-2 evidence; a decline; EXIT declined after a fill (incident); a tampered snapshot; wrong digest, report or console hashes; an extra run folder; and a missing D15R prefix. Separately, a fully re-chained and re-hashed forged request quantity was caught as `request differs from approved terms`.
+
+What it proves:
+- **Run history:** exactly the five historical runs plus one new one.
+- **Manifest:** matches, and optionally matches the console hashes.
+- **D15R order:** the newest earlier snapshot is a post-Run-05 D15R smoke under the same digest.
+- **Journal continuity:** the prefix, the snapshot and the live journal all line up, and every chain verifies.
+- **Report binding:** the D11R report SHA, the D2R digest and the 20 bp field all match.
+- **Binding:** the account-binding check is exactly one PASS.
+- **Scope:** every proposal is BTC/USD, limit, IOC, OPERATIONAL_TEST, under the adopted digest.
+- **Authorizations and orders:**
+  - each authorization matches its proposal, is used once, and came before its deadline;
+  - each request body equals the approved quantity and limit, and its hash matches;
+  - at most one BUY, and an EXIT only after a BUY fill;
+  - reported fills equal the journal.
+
+How it classifies the outcome:
+- **Exit 0, `RUN06 VERIFIED`:** a clean NO_ENTRY, or a ROUND_TRIP_COMPLETED that is exact flat and reconciled.
+- **Exit 2, `RUN06 INCIDENT CLASSIFIED`:** any other milestone, with evidence printed.
+- **Exit 1, `STOP`:** the artifacts' integrity could not be established.
+
+On a refusal it prints the D-2 evidence: the refreshed bid and ask, the bid move in bp from the proposal bid, the quote age at the check, and both thresholds. It never prints account identifiers, coids or venue order ids.
+
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+    Assert-Run06Pin
+    $VerifierCommit = '5622777ae64c306da9ae6044c301d74f30a54ed1'
+    $VerifierPath = 'experiments/sl-pt-001/state_collector/EAR-0025/ofc041_run06_closure_verifier.py'
+    $VerifierSha = '4931e433c0798d84e0dd06c55efb75a003aceec62b976460b1daea72eed0ca48'
+    $Tmp = Join-Path $HOME ('EAR-RUN06-VERIFY-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $Tmp | Out-Null
+    $Verifier = Join-Path $Tmp 'run06_verifier.py'
+    git -C $Run06Repo fetch origin claude/ofc-040-reconstitution
+    $Src = git -C $Run06Repo show "${VerifierCommit}:$VerifierPath" | Out-String
+    if ($LASTEXITCODE -ne 0) { throw 'STOP: verifier commit not available.' }
+    [IO.File]::WriteAllText($Verifier, $Src.TrimEnd("`r","`n").Replace("`r`n","`n") + "`n", (New-Object Text.UTF8Encoding $false))
+    if ((Get-FileHash -LiteralPath $Verifier -Algorithm SHA256).Hash.ToLowerInvariant() -cne $VerifierSha) {
+        throw 'STOP: verifier hash mismatch.'
+    }
+    & py -3.12 -I -B $Verifier --harness (Join-Path $Run06Repo 'harness') --root $Run06Root `
+        --report $Run06Report --digest $Run06Digest
+    $Code = $LASTEXITCODE
+    Push-Location -LiteralPath (Join-Path $Run06Repo 'harness')
+    try {
+        $Status = @(& py -3.12 -B -m sl_pt_001i.binding status)
+        if ($LASTEXITCODE -ne 0 -or -not ($Status -match 'authority held: no') -or
+            -not ($Status -match ('registered root: ' + [regex]::Escape($Run06Root) + ';'))) {
+            throw 'STOP: bound root or authority-lock release unverified.'
+        }
+    } finally { Pop-Location }
+    'RUN06 OFFLINE: correct bound root; authority lock released'
+    if ($Code -eq 2) { throw 'INCIDENT: preserve all evidence. No recovery, rerun or resend without a separate written release.' }
+    if ($Code -ne 0) { throw 'STOP: Run 06 closure not established. Preserve all evidence.' }
+}
+```
+
+Return the `RUN06 hashes`, `RUN06 evidence`, `RUN06 INTEGRITY VERIFIED` and `RUN06 VERIFIED` or `INCIDENT` lines, plus the lock line, or the first STOP. Review the evidence for private identifiers before relaying it. Independent closure (GPT) reconstructs from the sanitized return, separately.
+
+Rerun the self-test offline against the accepted pin with: `py -3.12 -I -B ofc041_run06_closure_verifier_selftest.py <pin>\harness`.
