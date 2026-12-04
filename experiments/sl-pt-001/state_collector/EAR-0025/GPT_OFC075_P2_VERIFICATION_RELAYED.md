@@ -57,3 +57,7 @@ R-2's condition ("GPT exact-pin independent verification … published") is met 
 2. GPT's acceptance is no longer conditional, which in practice means the publication-latency question is resolved.
 
 Signing earlier would adopt P2 for a run whose EXIT may land before its bar is reliably available. The records are preserved unchanged. The Pathway A cutoff (23:00 UTC 2026-12-04 / 18:00 US Eastern) is unchanged. A latency measurement needs its own written read-only data authorization, and the data host is network connectivity, so Pathway B (from 19:00 US Eastern Friday) may be the realistic route.
+
+## Update — 2026-12-04T03:01Z: package published
+
+Codex published the original GPT OFC-075 evidence archive byte for byte at `30dc36bada304fc1f1f766a4d8c112c839b7f594`, as `ofc077/OFC075_GPT_evidence.zip`, SHA-256 `d58a288bf93787a441bf9f8223e2879476e74327137364838ce0ebcfd08066e1`. Codex verified the archive's internal member manifest. Per Codex, the record leaves independent execution of the closure verifier pending. This upgrades the evidence class above to "GPT package published". Condition 1 of Claude's R-2/R-3 hold is met. Condition 2 (GPT acceptance no longer conditional, i.e. the publication-latency question) remains open.
