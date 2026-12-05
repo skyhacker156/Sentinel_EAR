@@ -21,7 +21,7 @@ def _aligned_exit_delay(now_ns, minimum_s):
 
 
 def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_attempts=10, query_wait_s=30,
-               fill_wait_s=5, max_entry_attempts=3):
+               fill_wait_s=5, max_entry_attempts=3, *, session=None):
     """approve(proposal) -> typed text ('APPROVE <id12>' approves; anything else declines)."""
     if engine.authority != "ACTIVE":
         raise GovernanceRefusal(["order authority SUSPENDED: run resume_authority() (authoritative reconciliation)"])
@@ -61,12 +61,16 @@ def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_atte
 
     def attempt(p):
         engine.record_proposal(p)
-        typed = approve(p)
-        if typed is None or typed.strip() != p.approval_token:
+        typed = approve(p) if session is None else None
+        if session is None and (typed is None or typed.strip() != p.approval_token):
             engine.decline(p); log.append((p.side, "DECLINED")); return None
         try:
-            a = engine.approve(p, typed)
-            coid = engine.execute(p, a, market.quote)
+            if session is None:
+                a = engine.approve(p, typed)
+                coid = engine.execute(p, a, market.quote)
+            else:
+                a = engine._authorize(p, session.approver, session=session)
+                coid = engine.execute(p, a, market.quote, session=session)
         except GovernanceRefusal as e:
             log.append((p.side, "REFUSED", e.failures)); return None
         resolve_all()

@@ -581,6 +581,9 @@ class Engine:
         return p.proposal_id
 
     def approve(self, p, typed, approver="founder"):
+        return self._authorize(p, approver, typed=typed)
+
+    def _authorize(self, p, approver, *, typed=None, session=None):
         now = self.clock()
         if p.proposal_id not in {r["body"]["proposal_id"] for r in self.journal.of_type("PROPOSAL")}:
             raise GovernanceRefusal(["proposal not recorded"])
@@ -591,9 +594,11 @@ class Engine:
             raise GovernanceRefusal(["proposal was declined: a decline is terminal"])      # EAR-0024 (CX-04)
         if p.policy_digest != self.policy.digest():
             raise GovernanceRefusal(["proposal built under a different policy"])
-        if typed.strip() != p.approval_token:
+        if session is None and (typed is None or typed.strip() != p.approval_token):
             self.journal.append("APPROVAL_REFUSED", {"proposal_id": p.proposal_id, "why": "token mismatch"})
             raise GovernanceRefusal(["approval token does not match proposal"])
+        if session is not None:
+            session.check(p)
         deadline = p.created_ns + self.policy.approval_window_s * NS
         if now > deadline:
             self.journal.append("APPROVAL_REFUSED", {"proposal_id": p.proposal_id, "why": "late"})
@@ -692,7 +697,10 @@ class Engine:
         return f
 
     # ---------------- send
-    def execute(self, p, a, quote_source):
+    def execute(self, p, a, quote_source, *, session=None):
+        if (session is not None and (session.engine is not self or a.approver != session.approver)) or (
+                session is None and a.approver.startswith("session:")):
+            raise GovernanceRefusal(["session authorization requires its original session guard"])
         if not self._recorded(a):
             raise GovernanceRefusal(["authorization not recorded by this engine or altered (I1-G04/I2-G03)"])
         if self.auth_state[a.auth_id] != "ACTIVE":
@@ -719,6 +727,12 @@ class Engine:
         side = "buy" if p.side == "BUY" else "sell"
         body = {"symbol": "BTC/USD", "qty": S(p.q), "side": side, "type": "limit", "time_in_force": "ioc",
                 "limit_price": S(p.L), "client_order_id": coid}
+        session_evidence = {}
+        if session is not None:
+            try:
+                session_evidence = session.check(p)
+            except GovernanceRefusal as e:
+                self._kill(a, p, e.failures, quote=quote, checked_ns=now)
         if p.side == "BUY":
             if reservation_for(Fraction(body["qty"]), Fraction(body["limit_price"]), self.policy) != p.R:
                 self._kill(a, p, ["request-derived reservation differs from proposal R"], quote=quote, checked_ns=now)
@@ -729,7 +743,7 @@ class Engine:
         round_cash = self.ledger.cash if p.side == "BUY" else (self._round_open_cash or self.ledger.cash)
         self.journal.append("SEND_INTENT", {"coid": coid, "proposal_id": p.proposal_id, "auth_id": a.auth_id,
                                             "request_sha256": sha256_hex(jcs_bytes(body)), "request": body,
-                                            "t_intent_ns": str(t_intent), "round_open_cash": S(round_cash)})
+                                            "t_intent_ns": str(t_intent), "round_open_cash": S(round_cash), **session_evidence})
         self._transition(a.auth_id, "CONSUMED")
         self.orders[coid] = {"state": "SENDING", "proposal": p, "body": body, "t_intent": t_intent}
         now2 = self.clock()
@@ -742,7 +756,15 @@ class Engine:
         if p.side == "BUY":
             self.entries.append(t_intent); self.session_entries += 1; self._round_open_cash = round_cash
         def send_gate():                                               # EAR-0024 (CX-01): runs in the transport
-            now3 = self.clock(); g = []                                 # after connect, before any request byte
+            g = []
+            if session is not None:
+                try:
+                    evidence = session.check(p, consumed=True)
+                    self.journal.append("SESSION_SEND_GATE", dict(evidence, coid=coid))
+                    session.check(p, consumed=True)  # recheck after the durable audit write
+                except GovernanceRefusal as e:
+                    g.extend(e.failures)
+            now3 = self.clock()                                       # after connect, before any request byte
             if now3 < t_intent: g.append("clock moved backwards before send")
             if now3 > a.deadline_ns: g.append("authorization expired at send")
             if now3 - quote.t_ns > self.policy.freshness_s * NS: g.append("quote stale at send")
