@@ -731,6 +731,8 @@ class Engine:
         if session is not None:
             try:
                 session_evidence = session.check(p)
+                session_evidence["session_send_quote"] = {"bid": S(quote.bid), "ask": S(quote.ask),
+                                                          "t_ns": str(quote.t_ns)}
             except GovernanceRefusal as e:
                 self._kill(a, p, e.failures, quote=quote, checked_ns=now)
         if p.side == "BUY":
@@ -774,6 +776,7 @@ class Engine:
             if session is not None:
                 gate_evidence = dict(session_state, coid=coid, session_sha256=session.digest,
                                      gate_utc_ns=str(now3), quote_ns=str(quote.t_ns),
+                                     request_sha256=sha256_hex(jcs_bytes(body)),
                                      session_failures=session_failures, failures=g)
             if g:
                 self.journal.append("SEND_GATE_REFUSED", {"coid": coid, "why": g})

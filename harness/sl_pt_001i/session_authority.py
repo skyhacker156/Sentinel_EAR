@@ -19,7 +19,7 @@ HEX = re.compile("[0-9a-f]+")
 AMOUNT = re.compile("[0-9]+(?:\\.[0-9]{1,18})?")
 FIELDS = frozenset("""
 session_id implementation tree account_commitment policy_digest d11r_sha256
-venue symbol entry_start_ns entry_until_ns exit_until_ns max_elapsed_s
+venue symbol entry_start_ns entry_until_ns exit_until_ns entry_elapsed_s exit_elapsed_s
 max_qty max_reservation
 """.split())
 
@@ -52,11 +52,13 @@ def verify_grant(payload, signature, pinned_public_key):
                           ("account_commitment", 64), ("policy_digest", 64), ("d11r_sha256", 64)):
             if len(grant[key]) != size or not HEX.fullmatch(grant[key]):
                 raise ValueError
-        for key in ("entry_start_ns", "entry_until_ns", "exit_until_ns", "max_elapsed_s"):
+        for key in ("entry_start_ns", "entry_until_ns", "exit_until_ns", "entry_elapsed_s", "exit_elapsed_s"):
             if not re.fullmatch(r"[1-9][0-9]{0,19}", grant[key]):
                 raise ValueError
         start, entry, exit_ = (int(grant[k]) for k in ("entry_start_ns", "entry_until_ns", "exit_until_ns"))
         if not start < entry <= exit_ or start // (86400 * NS) != (exit_ - 1) // (86400 * NS):
+            raise ValueError
+        if int(grant["entry_elapsed_s"]) > int(grant["exit_elapsed_s"]):
             raise ValueError
         for key in ("max_qty", "max_reservation"):
             if not AMOUNT.fullmatch(grant[key]) or Fraction(grant[key]) <= 0:
@@ -66,6 +68,10 @@ def verify_grant(payload, signature, pinned_public_key):
     except (InvalidSignature, ValueError, TypeError, KeyError, OverflowError):
         refuse("invalid or unauthenticated founder session grant")
     return grant
+
+
+def elapsed_budget(grant, buy):
+    return int(grant["entry_elapsed_s" if buy else "exit_elapsed_s"]) * NS
 
 
 class _Session:
@@ -104,8 +110,8 @@ class _Session:
             refuse("session clock moved backwards")
         self.last_wall, self.last_tick = wall, tick
         elapsed = tick - self.started
-        if elapsed >= int(g["max_elapsed_s"]) * NS:
-            refuse("session monotonic submission deadline elapsed")
+        if elapsed >= elapsed_budget(g, proposal.side == "BUY"):
+            refuse("session monotonic leg deadline elapsed")
         expiry = "entry_until_ns" if proposal.side == "BUY" else "exit_until_ns"
         if not int(g["entry_start_ns"]) <= wall < int(g[expiry]):
             refuse("session UTC leg window closed")
@@ -217,7 +223,7 @@ def reconstruct_intents(journal, session_id, pinned_public_key):
             or intent["request"] != request or intent["coid"] != request["client_order_id"]
             or hashlib.sha256(jcs_bytes(request)).hexdigest() != intent["request_sha256"]
             or not int(grant["entry_start_ns"]) <= int(intent["session_checked_utc_ns"]) < expiry
-            or not 0 <= int(intent["session_elapsed_ns"]) < int(grant["max_elapsed_s"]) * NS
+            or not 0 <= int(intent["session_elapsed_ns"]) < elapsed_budget(grant, side == "buy")
             or side is None or side in spent or not 0 < Fraction(request["qty"]) <= Fraction(grant["max_qty"])
             or (side == "buy" and Fraction(proposal["R"]) > Fraction(grant["max_reservation"]))
             or (side == "sell" and ("buy" not in spent or not any(
@@ -241,13 +247,17 @@ def reconstruct_transport(journal, session_id, pinned_public_key, policy):
     results = []
     for intent in intents:
         coid = intent["coid"]
-        gates = [r["body"] for r in journal.of_type("SESSION_TRANSPORT_CHECK") if r["body"]["coid"] == coid]
+        gates = [r for r in journal.of_type("SESSION_TRANSPORT_CHECK") if r["body"]["coid"] == coid]
         if not gates:
             results.append({"coid": coid, "status": "NOT_OBSERVED"})
             continue
-        if len(gates) != 1 or gates[0]["session_sha256"] != intent["session_sha256"]:
+        if len(gates) != 1 or gates[0]["body"]["session_sha256"] != intent["session_sha256"]:
             refuse("transport record duplicated or unbound")
-        gate = gates[0]
+        gate = gates[0]["body"]
+        iid = next(r["seq"] for r in journal.of_type("SEND_INTENT") if r["body"]["coid"] == coid)
+        if (gates[0]["seq"] <= iid or gate["request_sha256"] != intent["request_sha256"]
+                or gate["quote_ns"] != intent["session_send_quote"]["t_ns"]):
+            refuse("transport sample does not bind the prior intent and quote")
         auth = next(r["body"] for r in journal.of_type("AUTHORIZATION") if r["body"]["auth_id"] == intent["auth_id"])
         now, quote, issued = map(int, (gate["gate_utc_ns"], gate["quote_ns"], intent["t_intent_ns"]))
         expected = list(gate["session_failures"])  # external revocation/refusal is an observed input
@@ -255,9 +265,10 @@ def reconstruct_transport(journal, session_id, pinned_public_key, policy):
             buy = intent["request"]["side"] == "buy"
             expiry = int(grant["entry_until_ns" if buy else "exit_until_ns"])
             if (
-                gate["session_id"] != session_id
+                not int(intent["t_intent_ns"]) <= int(gate["session_checked_utc_ns"]) <= now
+                or gate["session_id"] != session_id
                 or not int(grant["entry_start_ns"]) <= int(gate["session_checked_utc_ns"]) < expiry
-                or not int(intent["session_elapsed_ns"]) <= int(gate["session_elapsed_ns"]) < int(grant["max_elapsed_s"]) * NS
+                or not int(intent["session_elapsed_ns"]) <= int(gate["session_elapsed_ns"]) < elapsed_budget(grant, buy)
                 or gate["session_revocation"] not in (("NONE",) if buy else ("NONE", "ENTRY"))
             ):
                 refuse("transport session predicates do not reconstruct")
@@ -267,5 +278,7 @@ def reconstruct_transport(journal, session_id, pinned_public_key, policy):
         if now - issued > policy.delta_send_s * NS: expected.append("delta_send exceeded at send")
         if expected != gate["failures"]:
             refuse("transport result differs from reconstructed predicates")
-        results.append({"coid": coid, "status": "REFUSED" if expected else "PASSED", "failures": expected})
+        results.append({"coid": coid, "status": "REFUSED" if expected else "PASSED", "failures": expected,
+                        "observed_session_failures": gate["session_failures"],
+                        "recomputed_transport_failures": expected[len(gate["session_failures"]):]})
     return results

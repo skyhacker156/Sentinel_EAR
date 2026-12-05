@@ -22,7 +22,7 @@ class SessionAuthority(unittest.TestCase):
         now = self.clock()
         self.base = dict(vars(self.binding), session_id="e" * 32, symbol="BTC/USD", venue="ALPACA_PAPER",
                          entry_start_ns=str(now - NS), entry_until_ns=str(now + 10 * NS),
-                         exit_until_ns=str(now + 360 * NS), max_elapsed_s="300",
+                         exit_until_ns=str(now + 360 * NS), entry_elapsed_s="30", exit_elapsed_s="300",
                          max_qty="0.001", max_reservation="12")
 
     def run_session(self, revoked=lambda _: False, binding=None, signature=None, monotonic=None, **changes):
@@ -61,7 +61,7 @@ class SessionAuthority(unittest.TestCase):
         self.assertEqual(len(self.engine.journal.of_type("SESSION_STOP")), 1)
 
     def test_independent_exit_and_elapsed_deadlines(self):
-        for field, value, reason in (("max_elapsed_s", "60", "monotonic"),
+        for field, value, reason in (("exit_elapsed_s", "60", "monotonic"),
                                      ("exit_until_ns", str(self.clock() + 60 * NS), "UTC leg")):
             with self.subTest(field=field):
                 result = self.run_session(**{field: value})
@@ -163,3 +163,29 @@ class SessionAuthority(unittest.TestCase):
                                               self.public, self.engine.policy)
         self.assertEqual(reconstructed[0]["status"], "REFUSED")
         self.assertIn("monotonic", str(reconstructed[0]["failures"]))
+
+    def test_entry_monotonic_budget_does_not_expire_exit(self):
+        result = self.run_session(entry_elapsed_s="1", exit_elapsed_s="300")
+        self.assertEqual(result["milestone"], "ROUND_TRIP_COMPLETED")
+        self.assertEqual(len(self.submits()), 2)
+
+    def test_reconstruction_refuses_forged_gate_samples(self):
+        self.run_session()
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        for change in ("quote_ns", "gate_utc_ns", "request_sha256", "missing"):
+            with self.subTest(change=change), TemporaryDirectory() as root:
+                forged = Journal(str(Path(root) / "forged.jsonl"))
+                for row in self.engine.journal.records:
+                    body = dict(row["body"])
+                    if row["type"] == "SESSION_TRANSPORT_CHECK":
+                        if change == "missing":
+                            continue
+                        body[change] = "0"
+                    forged.append(row["type"], body)
+                if change == "missing":
+                    results = reconstruct_transport(forged, self.base["session_id"], self.public, self.engine.policy)
+                    self.assertEqual([r["status"] for r in results], ["NOT_OBSERVED"] * 2)
+                else:
+                    with self.assertRaises(GovernanceRefusal):
+                        reconstruct_transport(forged, self.base["session_id"], self.public, self.engine.policy)
