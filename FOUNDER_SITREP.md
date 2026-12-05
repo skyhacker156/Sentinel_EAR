@@ -6,8 +6,8 @@ Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually a
 
 ## Founder action queue
 - PowerShell: NONE. Offline corrections only.
-- Decisions: FD-C-4/5/6 adopted; OFC-170 successor published, not accepted. OFC-171 verification pending; independent inventory corroboration and fee certification unavailable per author, no waiver.
-- Models: Codex ACTIVE bounded final-pin verification; Claude reserve; Gemini standby; GPT coordination.
+- Decisions: OFC-171 independent HOLD; OFC-172 minimal closure proposal pending founder adoption. FD-C-6 corroboration remains open; no candidate acceptance.
+- Models: Codex RESERVE (founder reports 5% remaining); Claude reserve pending minimal correction release; Gemini standby; GPT coordination.
 
 ## Evidence checkpoint
 Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Actual D11R attempt 02 PASS per founder terminal return, 15 required checks, exit 0, receipt 15->16. Founder OFC-158 local report/receipt/policy/S11 pair verification PASS. Narrow operational evidence acceptance adopted; general operational Tier 2 export and execution requirements not silently waived.
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-171 verification: 503fb1fa5e811f02052ab6d6e8df8d3384da6ae1. Candidate f08bc400a229f3b386060375ccc414a5e97eb853; author 742 overlapping executions, C28/28 and nine mutations. Verify delta and mandated suite once; assess unresolved trustworthy inventory corroboration and certification prerequisite without waiver. PowerShell NONE; no broker I/O or orders.
+OFC-172 compute reserve and minimal closure proposal: 396b248b0307f55957a64bfc8957e8b292689e9d. Codex return b245f82c65ea8ad7201da030d424fd53710b9af4; 742 independent overlapping executions PASS; fresh eligibility and closure D11R digest defects, independent inventory evidence missing. No further Codex assignment. PowerShell NONE; no broker I/O or orders.
