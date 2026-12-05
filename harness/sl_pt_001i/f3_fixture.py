@@ -26,9 +26,12 @@ class AssetReplay:
 
 
 class F3FixtureEngine(OfflineEnvelopeEngine):
-    def __init__(self, *args, adapter, binding_check, d11r=False, execution_fixture=False, **kwargs):
-        if type(adapter) is not AssetReplay:
-            raise ValueError("F-3 requires the in-memory replay adapter")
+    ADAPTERS = (AssetReplay,)                 # FD-A-1: the operational subclass admits only the sealed adapter
+
+    def __init__(self, *args, adapter, binding_check, d11r=False, execution_fixture=False, provenance_dir=None,
+                 **kwargs):
+        if type(adapter) not in self.ADAPTERS:
+            raise ValueError("F-3 adapter not admitted for this engine")
         super().__init__(*args, fetch=None, binding="0" * 64, **kwargs)
         self.adapter, self.binding_check = adapter, binding_check
         self.d11r, self.execution_fixture = d11r is True, execution_fixture is True
@@ -36,6 +39,7 @@ class F3FixtureEngine(OfflineEnvelopeEngine):
         self._receipt = None
         self._fees = {}
         self.private_provenance = {}          # OFC-115 N-1: private records never enter the journal
+        self.provenance_dir = provenance_dir  # FD-A-1 A3: optional persistence under the private state root
         self.journal.append("F3_FIXTURE", {"kind": KIND})
 
     def _binding_ok(self):
@@ -64,6 +68,12 @@ class F3FixtureEngine(OfflineEnvelopeEngine):
                     binding_verified=True, policy_digest=evidence["policy_digest"])
         public, _ = prov.public_observation(record, observation["fields"], observation["journal_seq"])
         self.private_provenance[public["provenance_sha256"]] = record
+        if self.provenance_dir is not None:
+            from sl_pt_001.evidence import jcs_bytes
+            path, data = self.provenance_dir / (public["provenance_sha256"] + ".json"), jcs_bytes(record)
+            if path.exists() and path.read_bytes() != data:
+                raise ValueError("private provenance collision")
+            path.write_bytes(data)
         observation["f3_fixture"] = {"kind": KIND, "public": public}
         evidence.update(fresh_utc_ns=record["start_utc_ns"], fresh_mono_ns=record["start_mono_ns"])
 
