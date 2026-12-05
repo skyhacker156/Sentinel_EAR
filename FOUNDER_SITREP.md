@@ -5,9 +5,9 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: NONE. Offline implementation only.
-- Decisions: FD-C adopted; OFC-165 independent HOLD before entry. Candidate not accepted. OFC-166 correction decision proposed; deadline/exit/renewal authority pending.
-- Models: Claude/Codex reserve pending targeted correction authorization; Gemini standby; GPT coordination.
+- PowerShell: NONE. Offline corrections only.
+- Decisions: OFC-166 targeted offline corrections authorized under OFC-167; candidate NOT ACCEPTED; deadline/exit/renewal new authority choices remain pending.
+- Models: Claude ACTIVE targeted offline corrections; Codex reserve pending successor; Gemini standby; GPT coordination.
 
 ## Evidence checkpoint
 Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Actual D11R attempt 02 PASS per founder terminal return, 15 required checks, exit 0, receipt 15->16. Founder OFC-158 local report/receipt/policy/S11 pair verification PASS. Narrow operational evidence acceptance adopted; general operational Tier 2 export and execution requirements not silently waived.
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-166 reconciliation: 74f97cea11605decba23702214b2b1e7a6d9e4d8. Codex return 9c024438105bd8eb9eb2cf89ce3cb42ecda362b9; 725 independent overlapping executions PASS, fee-related blocked exit and expired release send reproduced; renewal/closure integrity and privacy defects. No candidate acceptance. Founder correction decision next; PowerShell NONE, no broker I/O or orders.
+OFC-167 correction release: befc22cced44a2e9f9bbfe2069cd00c60282154b. Claude one bounded cycle, safe exit and first trade priority. Correct independent findings within existing authority; return precise outstanding fee evidence and deadline/exit/renewal decisions. Candidate not accepted. No broker I/O or orders.
