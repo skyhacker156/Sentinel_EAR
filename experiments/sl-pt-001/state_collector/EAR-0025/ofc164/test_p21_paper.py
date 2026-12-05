@@ -497,7 +497,8 @@ class Corrections(unittest.TestCase):
         for n, change in enumerate((
                 lambda d: d.update(orders=[]), lambda d: d.update(policy_digest="0" * 64),
                 lambda d: d["orders"][0]["fills"].clear(), lambda d: d["outcome"].update(certified="yes"),
-                lambda d: d["candidate"].update(tree="0" * 40))):
+                lambda d: d["candidate"].update(tree="0" * 40),
+                lambda d: d.update(d11r_report_sha256="e" * 64))):                 # OFC-171: D11R basis bound
             bad = self.tmp / f"bad{n}"
             shutil.copytree(out, bad)
             self.remanifest(bad, PP.CLOSURE_FILE, change)
@@ -542,7 +543,8 @@ class Inventory(unittest.TestCase):
         o = PP.verify_closure(out, journal=self.journal().records)["outcome"]
         self.assertEqual(self.venue.btc, Fraction("0.000000100"))          # the fixture really holds a residual
         self.assertEqual(o["classification"], "EXITED_PENDING_ATTRIBUTION")   # not FLAT (OFC-168 false flat)
-        self.assertEqual(o["possible_unseen_residual_btc_max"], "0.0000001")
+        self.assertEqual(o["recorded_discrepancy_bound_btc"]["value"], "0.0000001")
+        self.assertTrue(o["recorded_discrepancy_bound_btc"]["scope"].startswith("CONDITIONAL_ON_RECORDED_DISCREPANCY_ONLY"))
         self.assertEqual(o["certified"], "no")
 
     def test_U2_repeated_unrelated_debits_bounded_then_unresolved(self):
@@ -596,6 +598,32 @@ class Inventory(unittest.TestCase):
             Corrections.trade(self)
         self.assertEqual(len(self.posts()), 1)
         self.assertTrue(all(any("not terminally resolved" in f for f in fs) for fs in seen), seen)
+
+    def test_G1_pre_start_eligibility_on_fresh_account(self):
+        for name, change in (("trading_blocked", lambda d: d.update(trading_blocked=True)),
+                             ("status", lambda d: d.update(status="INACTIVE")),
+                             ("crypto_status", lambda d: d.pop("crypto_status")),            # malformed / missing
+                             ("shorting_enabled", lambda d: d.update(shorting_enabled="false"))):
+            self.setUp()
+            folder = self.stepf()
+            handle = self.venue.handle
+
+            def changed(method, target, body, change=change):
+                st, d = handle(method, target, body)
+                if target == "/v2/account":
+                    d = dict(d)
+                    change(d)
+                return st, d
+            self.venue.handle = changed
+            with self.assertRaisesRegex(SystemExit, "not eligible: " + name):
+                self.execute("run", folder / PP.RENEWAL_FILE, folder)
+            self.assertEqual(self.posts(), [], name)
+
+    def test_G2_renewal_d11r_basis_bound_to_step_f_anchor(self):
+        folder = self.stepf()
+        Corrections.remanifest(self, folder, PP.RENEWAL_FILE, lambda d: d.update(d11r_report_sha256="e" * 64))
+        with self.assertRaisesRegex(ValueError, "marker differs"):
+            PP.verify_renewal(folder, journal=self.journal().records)
 
     def test_P1_renewal_tree_and_context_pinned(self):
         folder = self.stepf()

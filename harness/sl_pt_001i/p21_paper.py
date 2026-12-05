@@ -343,7 +343,8 @@ class P21PaperEngine(F3FixtureEngine):
     def mark(self, scope, release, release_sha256, extra=None):
         self.journal.append("P21_PAPER_EXPERIMENT", dict({"scope": scope, "experiment_id": release["experiment_id"],
                             "release_sha256": release_sha256, "candidate_commit": release["candidate_commit"],
-                            "policy_digest": self.policy.digest(), "expires_utc": release["expires_utc"]},
+                            "policy_digest": self.policy.digest(), "expires_utc": release["expires_utc"],
+                            "d11r_report_sha256": release["d11r_report_sha256"]},
                                                          **(extra or {})))
         self.attempt_seq = self.journal.records[-1]["seq"]
 
@@ -466,6 +467,18 @@ def export_renewal(engine, acct, release, release_sha256, candidate, out):
     return folder / RENEWAL_FILE
 
 
+ELIGIBLE = {"status": "ACTIVE", "crypto_status": "ACTIVE", "multiplier": "1",
+            "shorting_enabled": "False", "trading_blocked": "False", "account_blocked": "False"}
+
+
+def eligibility_failures(acct):
+    """The adopted eligibility predicates (preflight run_check: ACTIVE account, multiplier 1, shorting off; renewal:
+    crypto ACTIVE, not trading- or account-blocked), applied to the public-safe projection. A missing or malformed
+    value fails (str(None) / "false" never equal the expected text)."""
+    proj = {k: str(acct.get(k)) for k in ACCOUNT_PUBLIC} if isinstance(acct, dict) else {}
+    return sorted(k for k, v in ELIGIBLE.items() if proj.get(k) != v)
+
+
 def expected_context(candidate, policy_digest, release):
     """FD-C-5: the context a consumer pins independently (exact commit AND tree, policy, basis, experiment)."""
     return {"commit": candidate["commit"], "tree": candidate["tree"], "policy_digest": policy_digest,
@@ -489,7 +502,8 @@ def _renewal_journal_failures(doc, J):
             and mk["body"]["release_sha256"] == doc["release"]["sha256"]
             and mk["body"]["candidate_commit"] == doc["candidate"]["commit"]
             and mk["body"].get("candidate_tree") == doc["candidate"]["tree"]
-            and mk["body"]["policy_digest"] == doc["policy"]["digest"]):
+            and mk["body"]["policy_digest"] == doc["policy"]["digest"]
+            and mk["body"].get("d11r_report_sha256") == doc["d11r_report_sha256"]):
         f.append("renewal Step F marker differs")
     if not (md["type"] == "P21_METADATA" and md["body"]["observation_digest"] == ob["observation_digest"]
             and md["body"]["raw_sha256"] == ob["raw_sha256"] and md["body"]["stage"] == "STEP_F"
@@ -519,9 +533,7 @@ def verify_renewal(folder, *, provenance=None, journal=None, expected=None, max_
     require(doc.get("kind") == RENEWAL_KIND and doc.get("source") == PV.SOURCE, "not an operational renewal")
     acct, ob, fz, ex = doc["account"], doc["observation"], doc["feasibility"], doc["exposure"]
     require(set(acct) == {"cash", "equity", *ACCOUNT_PUBLIC}, "account projection is not the public-safe set")
-    require(acct["status"] == "ACTIVE" and acct["crypto_status"] == "ACTIVE" and acct["shorting_enabled"] == "False"
-            and acct["trading_blocked"] == "False" and acct["account_blocked"] == "False"
-            and acct["multiplier"] == "1", "account not eligible")
+    require(not eligibility_failures(acct), "account not eligible")
     pol = freeze(acct["cash"], acct["equity"], raw)
     require(pol.digest() == doc["policy"]["digest"] and pol.fields() == doc["policy"]["fields"],
             "policy does not reproduce from the captured account and asset")
@@ -633,7 +645,9 @@ def derive_closure(R):
         ([] if not fills or evidenced else ["positive attributable venue fee evidence missing"])
     return {"classification": cls, "venue_reported_net_btc": S(venue_net), "bought_btc": S(net["buy"]),
             "sold_btc": S(net["sell"]), "unattributed_shortfall": {k: S(v) for k, v in pend.items()},
-            "possible_unseen_residual_btc_max": S(pend["btc"]),
+            "recorded_discrepancy_bound_btc": {"value": S(pend["btc"]),
+                                               "scope": "CONDITIONAL_ON_RECORDED_DISCREPANCY_ONLY: not a guarantee "
+                                                        "against stale, hidden or later-posted holdings"},
             "unresolved": unresolved, "reconciled_after_last_change": "yes" if reconciled else "no",
             "residual_state": residual[-1]["state"] if residual else "UNAVAILABLE",
             "certified": "yes" if not reasons else "no", "certification_blockers": reasons}
@@ -719,7 +733,8 @@ def verify_closure(folder, *, journal, expected=None):
     require(mk["experiment_id"] == doc["release"]["experiment_id"] and mk["release_sha256"] == doc["release"]["sha256"]
             and mk["candidate_commit"] == doc["candidate"]["commit"]
             and mk.get("candidate_tree") == doc["candidate"]["tree"]
-            and mk["policy_digest"] == doc["policy_digest"] and mk.get("renewal_sha256") == doc["renewal_sha256"],
+            and mk["policy_digest"] == doc["policy_digest"] and mk.get("renewal_sha256") == doc["renewal_sha256"]
+            and mk.get("d11r_report_sha256") == doc["d11r_report_sha256"],
             "closure identity differs from its anchor")
     if expected is not None:
         require({"commit": doc["candidate"]["commit"], "tree": doc["candidate"]["tree"],
@@ -824,6 +839,9 @@ def execute(command, policy, broker, market, state_root, binding_report, cred, r
             if command == "stepf":
                 eng.mark(scope, rec, sha, {"candidate_tree": candidate["tree"]})
                 acct = broker.get_account()
+                bad = eligibility_failures(acct)
+                if bad:
+                    raise GovernanceRefusal(["Step F account not eligible: " + ",".join(bad)])
                 eng.check_feasibility("STEP_F", acct["cash"], acct["equity"])
                 eng.reconcile()                                      # fresh broker reconciliation, journaled
                 path = export_renewal(eng, acct, rec, sha, candidate, out)
@@ -836,6 +854,10 @@ def execute(command, policy, broker, market, state_root, binding_report, cred, r
                 (Path(renewal) / RENEWAL_FILE).read_bytes()).hexdigest(), "candidate_tree": candidate["tree"]})
             eng.deadlines = {"BUY": _utc_ns(rec["entry_deadline_utc"]), "EXIT": _utc_ns(rec["exit_deadline_utc"])}
             acct = broker.get_account()                              # fresh PRE_START: exact policy, sizing, gates
+            bad = eligibility_failures(acct)
+            if bad:
+                eng.journal.append("P21_PROPOSAL_REFUSED", {"side": "BUY", "failures": ["PRE_START ineligible: " + ",".join(bad)]})
+                raise GovernanceRefusal(["PRE_START account not eligible: " + ",".join(bad)])
             eng.check_feasibility("PRE_START", acct["cash"], acct["equity"])
             eng.send_released = True
 
