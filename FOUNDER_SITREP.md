@@ -5,12 +5,12 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: OFC-158 local verifier RELEASED, script reviews/ofc157/OFC157_LOCAL_VERIFY.ps1 at 97799ddf672904143cf7dda8e519dfa227559674. No network or credentials. Return bounded outcome.
-- Decisions: Both FD-B-2 releases consumed; attempt 02 PASS, receipt 16. Stage D/S11 evidence reconciliation and separate D2R decision pending; later gates HOLD.
-- Models: Codex/Claude/Gemini reserve; GPT coordinates founder local evidence verification.
+- PowerShell: NONE. OFC-158 founder local verifier PASS; no repeat verification commissioned.
+- Decisions: Both FD-B-2 releases consumed; attempt 02 PASS. FD-D-OP operational evidence acceptance proposed; D2R prepared conditional on prior acceptance. Neither adopted. Remaining gates HOLD.
+- Models: Codex/Claude/Gemini reserve; GPT coordinates explicit founder decisions.
 
 ## Evidence checkpoint
-Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Actual D11R attempt 02 PASS per founder terminal return, 15 required checks, exit 0, receipt 15->16. S-11 operational evidence reconciliation and remaining execution gates pending.
+Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Actual D11R attempt 02 PASS per founder terminal return, 15 required checks, exit 0, receipt 15->16. Founder OFC-158 local report/receipt/policy/S11 pair verification PASS. Narrow operational evidence acceptance pending; general operational Tier 2 export and execution requirements not silently waived.
 P2.1 candidate 0d6923d95a96b371e8dc38edd106cf784f15bf18, tree e80c4235f4702a9bc1d99e7ff784fa59c0b78397. F-4/F-5 closed within offline synthetic scope by Claude 09f2c4233c1ddc4d99498be8b70a79c8a4768f61 (400 intraday, 214 legacy, 122 boundary cases). GPT exact-pin execution deferred to consolidated acceptance, not waived. F-3 reference v2 c1cab91e678f6426691bb63e89eedb41c00279ae: Claude author 37/37; Codex independent 37/37, archive and four manifest entries matched at 7409c940b98d56209bee56e384dece77298ff558. Reference only, F-3 remains OPEN. S-11 real export outstanding, Windows unvalidated; R-1 quote provenance travels with F-3; R-2 nonblocking. No current broker state independently checked.
 
 Claude candidate 4b40cb028743a782c8f4fd31397b7e9a2d5fbfcb: N-1 private projection fix, N-2 offline adapter compatibility, N-3 binding contract. Author-only 415/415 intraday, 214/214 legacy, N1 3/3 N2 3/3 N3 4/4 per c5c9d0d1bc5650d546f5c7191885d852b5fe1154. Non-author verification pending; Windows run does not cover this pin.
@@ -22,7 +22,7 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 2. Founder F-3 decisions COMPLETE (offline-only authority).
 3. Offline harness port and integration COMPLETE within synthetic scope per Claude; no operational adoption.
 4. Consolidated acceptance: Claude 23/23 Linux; original founder Windows OFC-116 22/23, reference 36/37; OFC-118 confirmed delayed refusal (2.031–2.078s raw, 0.609s deadline), selftest 3/4 STOP; OFC-120 at 92fabc1579357ebef5b833e9f7cd0d7acf1bb8e6 selftest 5/5, standalone reference 39/39, F05c deadline 0.609s. Focused Windows evidence collection complete per founder transcript, original failures retained. GPT independent verification and underlying log seal review pending; Windows run does not cover 4b40cb0.
-5. Separately authorized read-only D11R attempt 02 PASS; operational export/S-11, Stage D evidence and D2R adoption in applicable dependency order PENDING.
+5. D11R attempt 02 PASS and founder local S11 evidence verification PASS. Narrow FD-D-OP acceptance and separate D2R adoption pending; any mandatory operational export prerequisite remains to be reconciled.
 6. Separately released D15R smoke, Step F and D13, pre-START PENDING.
 7. Manual governed paper round trip and independently verified closure PENDING.
 
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-158 local verification release: 3ae4d4db26cc156de6fee127d842d01f2b922ee0. Codex return 97799ddf672904143cf7dda8e519dfa227559674. Founder run local verifier once; Stage D operational acceptance and D2R pending, execution StubBroker-only. No brokerage connectivity or orders.
+OFC-159 decision preparation: 4e838ae3e8d27db0b8b2d4ac4d228e0d0f7f99f1. Local verification PASS recorded. FD-D-OP decision first; D2R prepared conditional on acceptance. Execution remains StubBroker-only; later integration and gates pending. Models reserve, PowerShell NONE. No broker I/O or orders.
