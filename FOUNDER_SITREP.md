@@ -5,8 +5,8 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: NONE. OFC-153 new D11R runbook prepared, pending distinct founder adoption.
-- Decisions: Original FD-B-2 consumed; OFC-151 exhausted. FD-B-2 ATTEMPT 02 proposed, not authorized. Prior A/B acceptance retained.
+- PowerShell: OFC-153 attempt 02 runbook RELEASED under OFC-154; one read-only invocation, stop on failure.
+- Decisions: Original FD-B-2 consumed; OFC-151 exhausted; FD-B-2 ATTEMPT 02 adopted under OFC-154. D2R and later gates HOLD.
 - Models: Claude/Codex/Gemini reserve; GPT coordinates next bounded observation decision.
 
 ## Evidence checkpoint
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-153 fresh D11R decision: a1b1d04c7db32044b06e9d4474059c023986f095. Proposed record 3958c60cfab260721917085e8cde730a34211a89, proposed runbook bf568871a73f7d9a0fce54df5f5bb8248d33b7d3, SHA256 c39576b66dca0bc439c587a5b4d075550b11478a7dec3a7e19b2293eadd24eec. Same accepted candidate. No new run until explicit adoption; no retries or gate waivers. Models reserve.
+OFC-154 adoption: 8d243a1425947be2acdda8bff87b85f36c20b326. Runbook bf568871a73f7d9a0fce54df5f5bb8248d33b7d3 released for one read-only observation, exact new hash c39576b66dca0bc439c587a5b4d075550b11478a7dec3a7e19b2293eadd24eec. Models reserve. No orders, retries, deployment or recovery.
