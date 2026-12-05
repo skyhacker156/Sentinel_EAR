@@ -5,9 +5,9 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: OFC-148 RELEASED for exactly one read-only D11R invocation; use OFC148_FOUNDER_D11R_READ_ONLY.ps1 at c6651691a8f50627779321e0e2d6916b158bfcca. Existing Paper credentials via prior local method only. Stop on failure, no retry.
-- Decisions: FD-V-1 adopted; FD-A-2 accepted; FD-B-1 adopted; FD-B-ACCEPT adopted; FD-B-2 ADOPTED at c5c51d6b9546dcb1d562032c1d7e3cf40a4b23ee. Read-only one-run scope only.
-- Models: Claude/Codex/Gemini reserve; GPT coordinates one-run release preparation. No further regression or model verification commissioned.
+- PowerShell: Local OFC-149 report diagnostics only; actual D11R consumed and failed, no retry.
+- Decisions: FD-B-2 adopted and consumed; no new release; D2R and subsequent gates HOLD.
+- Models: Claude/Codex/Gemini reserve; GPT bounded bar evidence reconciliation.
 
 ## Evidence checkpoint
 Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Real D11R/S-11 and remaining execution gates pending.
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-148 FD-B-2 adopted. Founder script c6651691a8f50627779321e0e2d6916b158bfcca. Accepted candidate 4c31ef2; existing registered root renewal basis; one GET-only D11R, manual hash confirmation, no retries. Return console transcript and public report plus manifest/provenance digests only. All models reserve except GPT coordination. Activation NONE, Track A HOLD. No order submission, deployment or recovery.
+OFC-149 controlled failure: 91409beb87d8050cb08cc35dd757f6ec173c7335. Actual F-3 and P2.1 PASS; bar completeness/readiness FAIL. Exit 2, receipt count unchanged 15. Local report diagnostic extraction only; no retries, broker contact, orders or deployment.
