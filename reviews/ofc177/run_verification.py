@@ -19,7 +19,7 @@ TREE = "e2e15aa5962d31aa8e9a038878f5a806e8c4945c"
 TOOLS = "03ef8328480668771580ff89d897c8b487e50091"
 REF = "c1cab91e678f6426691bb63e89eedb41c00279ae"
 PROBE = "3434702771a7e49acb156bb1aead9248949a7a7d"
-CONTROL = "6d51f6858ed58c8c89c3d5fbaf27714c3ec93c4e"
+CONTROL = "00d4e7290dc0f7c644f5b108162bd204398959f4"
 A = "experiments/sl-pt-001/state_collector/EAR-0025"
 
 def require(ok, message):
@@ -126,6 +126,8 @@ os.environ["OFC177_GUARD_ACTIVE"] = "1"
         ("C", [ti,c], [str(c/"test_p21_paper.py")], [30]),
         ("independent", [ti,c], [str(control)], [6]),
     ]
+    # Fail fast on independently designed challenges before any broad regression.
+    stages.insert(0, stages.pop())
     logs = out/"logs"
     logs.mkdir()
     result = {"candidate": PIN, "tree": TREE, "python": sys.version,
