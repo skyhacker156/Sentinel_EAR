@@ -1,0 +1,8 @@
+# OFC-111 — Founder decision package
+2026-12-05. Activation NONE. Track A HOLD. Reference v2 c1cab91e678f6426691bb63e89eedb41c00279ae independently reviewed by Codex 7409c940b98d56209bee56e384dece77298ff558 (37/37). Source decisions: 3c3e7d335ea33c510ecd407f8dbaa362b454bec4 section 8, amended by v2. GPT recommends the following; NONE adopted yet.
+- FD-F3-1: accept fail-closed DNS stall may consume one approval with zero POST (accept/reject).
+- FD-F3-2: authorize separate F-3 harness port S-1..S-11 under D-F3-1..6 as applicable, E1..E12, offline implementation and tests only (authorize/defer). S-11 real export requires separate later read-only release; no broker connectivity, orders, runtime adoption or recovery under this decision.
+- FD-F3-3: combine read-only adapter check with separately authorized D11R (yes/no); preserve its evidence requirements.
+- FD-F3-4: external anchor, commit closure manifest digest at S7, no private account-derived material (yes/no).
+- FD-F3-5: TLS minimum 1.2 (allows 1.2 and 1.3) versus 1.3 only; recommend 1.2 with strict certificate and hostname verification.
+After explicit adoption GPT publishes a separate bounded implementation dispatch; Codex then Claude. Until then standby; no duplicate review or new implementation. GPT exact-pin execution of 0d6923d and Claude archives remains open, consolidated acceptance not waiver. Operational reader expectations must derive from independent journal and authorization records, not self-asserted deadlines. Preserve F-5 snapshot, privacy FD-2, all manual approval and release gates. Founder SITREP at FOUNDER_SITREP.md. No founder PowerShell now. No Gemini relay needed. Subutai.
