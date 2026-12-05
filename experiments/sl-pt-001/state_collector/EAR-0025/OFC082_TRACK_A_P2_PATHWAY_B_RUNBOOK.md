@@ -340,7 +340,10 @@ On the proposal screen, check the `[HEADROOM] 20 bp` line, then press **Enter on
 }
 ```
 
-**Operator:** the screens and stop rules are as in OFC-055 §4. The BUY proposal lands at about :15 with about 40 s to inspect. The EXIT lands at about :05–:08 after the 120–180 s hold, with about 50 s to inspect. **There is no approval-timing rule.** Verify every line, paste the current token, and press Enter once. Decline the BUY only if something is wrong or less than 20 s remain in the minute. **Never decline the EXIT.**
+**Operator (clarified under OFC-085; it supersedes the earlier wording, and the S6 code is unchanged).** Screens and stop rules are as in OFC-055 §4, with these two principles. **No proposal is ever approved faster than full inspection allows, and no invalid proposal is ever approved.**
+
+- **BUY.** There is no rule requiring you to approve by a given second. The only time limits are the engine's own: the 90 s approval window, and the decision-bar minute (R21), which the launch guard places about 35–55 s away. Verify every line, then paste the current token once. **Decline the BUY (blank Enter) if (a) any line is wrong or missing, which makes it an invalid proposal, or (b) you cannot finish inspection before the minute boundary.** A practical cue for (b): fewer than about 20 s left when the screen appears. That cue tells you when inspection cannot finish in time. It is not a deadline for approving.
+- **EXIT.** The EXIT reduces inventory. Declining a *valid* EXIT leaves an open position (an incident), so **do not decline a valid EXIT** for timing or convenience. **Decline the EXIT if it is invalid:** wrong side, a quantity above holdings, a wrong digest, a missing headroom or decision-bar line, or any defect. The resulting open position is then an incident, handled only under a separate written recovery release. That is still preferable to approving an invalid order. There is no forced approval of an invalid proposal on either leg.
 
 ### S7. Offline closure: immediately after S6
 
