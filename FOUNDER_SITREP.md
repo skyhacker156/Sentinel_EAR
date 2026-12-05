@@ -6,8 +6,8 @@ Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually a
 
 ## Founder action queue
 - PowerShell: NONE. Offline implementation only.
-- Decisions: FD-D-OP ACCEPTED; D2R ADOPTED; FD-C-1 ADOPT, FD-C-2 OPTION A, FD-C-3 ADOPT under OFC-164. One bounded offline implementation cycle released; operational gates HOLD.
-- Models: Claude ACTIVE one bounded implementation cycle; Codex reserve until candidate; Gemini standby; GPT coordination.
+- Decisions: FD-C-1/2/3 adopted; Claude candidate published, independent verification pending. X1 fee/exit/closure and X3 renewal bound unresolved. Later gates HOLD.
+- Models: Codex ACTIVE bounded independent verification; Claude reserve; Gemini standby; GPT coordination.
 
 ## Evidence checkpoint
 Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Actual D11R attempt 02 PASS per founder terminal return, 15 required checks, exit 0, receipt 15->16. Founder OFC-158 local report/receipt/policy/S11 pair verification PASS. Narrow operational evidence acceptance adopted; general operational Tier 2 export and execution requirements not silently waived.
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-164 adoption and implementation release: f7de5a87f5dd263f7474ad0855e738b4b8143641. OFC-163 all three decisions adopted; B-1/B-2 first-order priorities, B-3 minimum closure. Claude lead, Codex reserve pending exact candidate. No connectivity, orders, deployment or recovery. PowerShell NONE.
+OFC-165 independent verification: 4630afe08457a86954af47bb3db8b459d9e48bcb. Candidate 0633abdc6826e77fe75696cc4f749745409b3e43; Claude author 725 overlapping executions PASS, 9 mutations. Prioritize X1 fee drift and exit refusal/closure certification, X2 equity, X3 renewal age. No acceptance or operational release. PowerShell NONE.
