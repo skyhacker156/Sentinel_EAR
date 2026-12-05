@@ -61,3 +61,23 @@ Today the D11R → Step F gap was 21.5 minutes; most of it was relay latency, no
 - **C. Narrow amendment (P2.1, via Codex's OFC-097 design):** bind a conservative bound instead of the exact value. For example: the policy fixes `min_order_size_bound`; the checker accepts a fresh `min_order_size ≤ bound` with every other field exact; the engine sizes with `max(bound, fresh)`. That preserves all risk semantics, because the size is set by the cost floors, about 10× above the minimum. It needs a new pin and the full verification cycle, and the renewal chain then becomes robust to sub-bound drift.
 
 **Claude recommends C as the durable fix, with A as optional:** one compressed strict attempt is reasonable only if the founder and the A-Team can run it with minimal latency before C lands. **B** is worth doing only if C is rejected. An exact digest over a venue-maintained convenience parameter is the design limitation exposed here, and the same issue will recur under P3 unless the dynamic-observation schema handles it (OFC-097 Codex design).
+
+## 6. OFC-089 continuing (Track B): Claude non-author review of P3 `88f2b61` (tree `02493eac7f3a96bbe786c8faf56637ae6e74c8c9`; archive handoff `a9c79e4`)
+
+**Claude-executed:**
+- targeted **18/18**, `tests_i` **394**, `tests` **214**;
+- P2 closure-verifier self-test (standalone zip) **11/11**;
+- engine-route digest `6e7a6204…` unchanged (no Policy change);
+- Claude's tamper probe, re-run with the chain check bypassed to test independence.
+
+GPT has not executed this pin.
+
+| Probe | `a462f6f` | `88f2b61` |
+| --- | --- | --- |
+| Forged REFUSED gate on a coid with ACK and a filled TERMINAL (**T-1**) | accepted | **refused**: "refused transport gate contradicts submission outcome" |
+| Missing gate record on a coid with a submission outcome (**T-2**) | `NOT_OBSERVED` (neutral) | **`NOT_OBSERVED` / outcome `UNRESOLVED_MISSING_GATE`**, with the observed outcomes listed. Absence is never treated as success |
+| Gate time before intent; stale quote binding; EXIT revocation `ALL` with no failures; duplicate record | refused | refused |
+
+Results now carry `outcome` (for example `FILLED`) and `observed_outcomes`, separating pre-wire refusal, NOT_SENT, ambiguous and acknowledged or filled evidence.
+
+**Return:** P3 OFFLINE CANDIDATE `88f2b61`: **Claude-executed checks PASS; T-1 and T-2 closed; no remaining Claude offline finding** (D-C1 closed at `a462f6f`; T-3 and T-4 closed). Remaining blockers are operational and disclosed: G-P3-01 (cross-root and rollback) and G-P3-05 (trusted operational inputs). Separately, the OFC-097 venue-metadata drift applies to P3 as well and needs Codex's dynamic-observation design. Not GPT-verified.
