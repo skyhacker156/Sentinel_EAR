@@ -5,7 +5,7 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: NONE for broker. Local bar request diagnostics only if needed; three interior missing minutes 19:29–19:31Z confirmed.
+- PowerShell: OFC-151 single keyless historical GET authorized; no authenticated brokerage run or retry.
 - Decisions: FD-B-2 adopted and consumed; no new release; D2R and subsequent gates HOLD.
 - Models: Claude/Codex/Gemini reserve; GPT bounded market data diagnosis.
 
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-150 interior bar gap diagnosis: 3f15e1d9c9a30395113a26a1ce2ed6a70435d025. 12/15 valid bars, complete pagination, missing only 19:29–19:31Z; readiness missing bars_complete only. Consumed D11R, no retry or new connectivity authorized. Preserve accepted architecture; bounded diagnosis before separately authorized keyless comparison if needed.
+OFC-151 keyless historical comparison: dd0741959d30254b918aefb619f131e3b3db997c. One GET only, exact historical interval, no credentials, no retries or pagination follow-up. FD-B-2 remains consumed. Models reserve; GPT reconciles result.
