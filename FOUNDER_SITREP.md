@@ -5,11 +5,12 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: NONE. OFC-143 nine stages PASS, 714 overlapping executions, 18 reported fingerprints fb7cdd3e810d54259bbb2e890f128c484c569f73.
-- Decisions: FD-V-1 adopted; FD-A-2 accepted; FD-B-1 adopted. FD-B-ACCEPT pending under OFC-144; actual FD-B-2 separately gated.
-- Models: Claude/Codex/Gemini reserve; GPT coordinates founder acceptance. No additional verification commissioned.
+- PowerShell: No broker run authorized. OFC-143 nine stages PASS, 714 overlapping executions, 18 fingerprints fb7cdd3e810d54259bbb2e890f128c484c569f73. Local binding-basis inspection only if needed.
+- Decisions: FD-V-1 adopted; FD-A-2 accepted; FD-B-1 adopted; FD-B-ACCEPT adopted at dea2791705d12aa94316dfa9ba6cee0e454bac9e. FD-B-2 not issued; establish existing renewal binding basis first.
+- Models: Claude/Codex/Gemini reserve; GPT coordinates one-run release preparation. No further regression or model verification commissioned.
 
 ## Evidence checkpoint
+Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Real D11R/S-11 and remaining execution gates pending.
 P2.1 candidate 0d6923d95a96b371e8dc38edd106cf784f15bf18, tree e80c4235f4702a9bc1d99e7ff784fa59c0b78397. F-4/F-5 closed within offline synthetic scope by Claude 09f2c4233c1ddc4d99498be8b70a79c8a4768f61 (400 intraday, 214 legacy, 122 boundary cases). GPT exact-pin execution deferred to consolidated acceptance, not waived. F-3 reference v2 c1cab91e678f6426691bb63e89eedb41c00279ae: Claude author 37/37; Codex independent 37/37, archive and four manifest entries matched at 7409c940b98d56209bee56e384dece77298ff558. Reference only, F-3 remains OPEN. S-11 real export outstanding, Windows unvalidated; R-1 quote provenance travels with F-3; R-2 nonblocking. No current broker state independently checked.
 
 Claude candidate 4b40cb028743a782c8f4fd31397b7e9a2d5fbfcb: N-1 private projection fix, N-2 offline adapter compatibility, N-3 binding contract. Author-only 415/415 intraday, 214/214 legacy, N1 3/3 N2 3/3 N3 4/4 per c5c9d0d1bc5650d546f5c7191885d852b5fe1154. Non-author verification pending; Windows run does not cover this pin.
@@ -29,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-144 B offline acceptance decision: a82b1860889b93fd6b56dab19038f8ac29e640a8. Final candidate 4c31ef2, founder nine stages PASS. FD-B-ACCEPT requested; actual FD-B-2 not issued. Founder PowerShell NONE. No broker contact, orders, deployment or recovery.
+OFC-146 D11R binding basis: bf5b8e03ca683c36d3c38d881801094a2337329b. Authority B accepted offline. Establish registered paper root or accepted prior D11 receipt basis before exact FD-B-2 release. No actual brokerage run authorized. All models reserve except GPT coordination. No broker contact, orders, deployment or recovery.
