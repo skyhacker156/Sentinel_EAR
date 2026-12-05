@@ -693,15 +693,9 @@ def main(argv=None):
     ap.add_argument("--release-sha256", help="--p21: SHA-256 of the release record, typed by the operator")
     ap.add_argument("--prior-report", help="--p21: previously accepted D11 report (renewal binding)")
     args = ap.parse_args(argv)
-    if args.p21:                                     # FD-B-1: every refusal below precedes credential loading and I/O
-        from . import d11r_f3 as B
-        from . import binding as BD
-        if args.command != "check" or not args.live_read_only or args.minimum_profile or args.proposal_bid_headroom_bps:
-            B.refuse("--p21 is only 'check --live-read-only' without sizing options")
-        harness = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        release = B.check_release(args.release_record, args.release_sha256, lambda: B.code_commit(harness))
-        home = BD.default_home()
-        B.consume_release(home, release)
+    if args.p21:                                     # FD-B-1: gated, released, GET-only D11R (d11r_f3.run_gated)
+        from . import d11r_f3
+        return d11r_f3.run_gated(args)
     if args.proposal_bid_headroom_bps is not None and args.minimum_profile != CONSERVATIVE_PROFILE:
         ap.error("--proposal-bid-headroom-bps requires --minimum-profile " + CONSERVATIVE_PROFILE)
     if args.minimum_profile and args.command != "check":
@@ -712,8 +706,6 @@ def main(argv=None):
         sink = []
         rep = run_check(t, now_ns, probe, clock=None if args.offline_fixture else time.time_ns, account_sink=sink,
                         minimum_profile=args.minimum_profile, proposal_bid_headroom_bps=args.proposal_bid_headroom_bps)
-        if args.p21:                                                  # FD-B-1: the one sealed asset GET
-            B.sealed_observation(rep, dict(t._cred), home, args.prior_report, sink[0] if sink else None)   # same loaded keys
         rep["clock_skew"] = clock_skew(t.responses)
         rep["source"] = source
         sums = write_artifacts(d, {"preflight_report.json": rep})

@@ -7,6 +7,7 @@ context -> test CA); the clock passed to the unchanged run_check is the fixture'
 records any non-loopback connect or DNS lookup. No credentials, broker contact or orders.
     PYTHONPATH=<harness>:<harness>/tests_i:<ofc110_f3 reference dir> python -B test_b_gated_d11r.py
 """
+import copy
 import hashlib
 import json
 import os
@@ -21,6 +22,8 @@ from unittest import mock
 
 import fixtures as X
 from helpers import bound_domain
+from test_ofc103_p21 import raw as p21_raw
+from sl_pt_001i.p21 import freeze
 from sl_pt_001i import binding as BD
 from sl_pt_001i import d11r_f3 as B
 from sl_pt_001i import f3_provenance_live as PV
@@ -30,11 +33,25 @@ from sl_pt_001i.transport import ReadOnlyTransport, fixture_factory, readonly_gu
 from sl_pt_001i.broker import EndpointRefused
 
 HARNESS = Path(P.__file__).resolve().parent.parent
-FX = json.loads((HARNESS / "tests_i" / "fixtures" / "preflight_offline.json").read_text())
-NOW = int(FX["now_ns"])
-ACCT_BODY = FX["fixtures"]["paper-api.alpaca.markets/v2/account"]["json"]
+FX0 = json.loads((HARNESS / "tests_i" / "fixtures" / "preflight_offline.json").read_text())
+NOW = int(FX0["now_ns"])
+K_ACCT, K_ASSET = "paper-api.alpaca.markets/v2/account", "paper-api.alpaca.markets/v2/assets/BTC%2FUSD"
+LEGACY_ASSET = FX0["fixtures"][K_ASSET]["json"]                   # min_order_size 0.0001: ABOVE the P2.1 CAP
+P21_ASSET = json.loads(p21_raw())                                  # the accepted P2.1 test asset (within CAP)
+
+
+def fixtures_with(asset):
+    fx = copy.deepcopy(FX0)
+    fx["fixtures"][K_ASSET]["json"] = asset
+    fx["fixtures"][K_ACCT]["json"].update(cash="3000", equity="3000", buying_power="3000",
+                                          non_marginable_buying_power="3000")
+    return fx
+
+
+FX = fixtures_with(P21_ASSET)
+ACCT_BODY = FX["fixtures"][K_ACCT]["json"]
 ACCT = ACCT_BODY["id"]
-ASSET = json.dumps(FX["fixtures"]["paper-api.alpaca.markets/v2/assets/BTC%2FUSD"]["json"]).encode()
+ASSET = json.dumps(P21_ASSET).encode()
 COMMIT = "c" * 40
 SECRET = "B138-SECRET-NEVER-PERSISTED"
 CREDS = {"APCA-API-KEY-ID": "B138-KEY-ID", "APCA-API-SECRET-KEY": SECRET}
@@ -83,6 +100,7 @@ class Gate(unittest.TestCase):
         self.out = self.tmp / "out"
         self.out.mkdir()
         self.asset = ASSET
+        self.fx = FX
         self.transport_built = []
 
         def serve(c, wrap):
@@ -95,13 +113,12 @@ class Gate(unittest.TestCase):
 
         def build_transport(args):
             self.transport_built.append(1)
-            t = ReadOnlyTransport(CREDS, connection_factory=fixture_factory(FX["fixtures"], []))
-            return t, NOW, "LIVE_READ_ONLY_PAPER", FX.get("probe_coid")
-        orig_run_check = P.run_check
+            t = ReadOnlyTransport(CREDS, connection_factory=fixture_factory(self.fx["fixtures"], []))
+            return t, NOW, "LIVE_READ_ONLY_PAPER", self.fx.get("probe_coid")
         for p in (mock.patch.object(T, "system_resolver", lambda h, port: [("127.0.0.1", self.server.port)]),
                   mock.patch.object(T.ssl, "create_default_context", lambda *a, **k: _real_ctx(cafile=CA)),
                   mock.patch.object(P, "build_transport", build_transport),
-                  mock.patch.object(P, "run_check", lambda *a, **k: orig_run_check(*a, **dict(k, clock=lambda: NOW))),
+                  mock.patch.object(B, "_now", lambda: NOW),
                   mock.patch.object(B, "code_commit", lambda harness: COMMIT),
                   mock.patch.object(BD, "default_home", lambda: self.home)):
             p.start()
@@ -150,6 +167,13 @@ class Gate(unittest.TestCase):
         for over in (dict(gate="FD-B-3"), dict(scope="D11R_MANY"), dict(extra="x"),
                      dict(candidate_commit="d" * 40), dict(candidate_commit="short")):
             cases.append(self.release(**over))
+        for body in (b'{"gate":"FD-B-2","gate":"FD-B-2","scope":"D11R_READ_ONLY_ONE_RUN","candidate_commit":"'
+                     + COMMIT.encode() + b'","issued_utc":"2026-12-05T17:00:00Z"}',
+                     json.dumps(dict(gate="FD-B-2", scope="D11R_READ_ONLY_ONE_RUN", candidate_commit=COMMIT,
+                                     issued_utc="2026-12-05 17:00")).encode()):
+            f = self.tmp / f"odd-{len(cases)}.json"
+            f.write_bytes(body)
+            cases.append((str(f), hashlib.sha256(body).hexdigest()))
         notjson = self.tmp / "notjson"
         notjson.write_bytes(b"not json")
         cases.append((str(notjson), hashlib.sha256(b"not json").hexdigest()))
@@ -192,6 +216,19 @@ class Gate(unittest.TestCase):
         self.assertEqual(rep["verdict"], "PREFLIGHT_PASS", rep["failed"])
         f3 = [c for c in rep["checks"] if c["check"] == B.CHECK]
         self.assertEqual([c["result"] for c in f3], ["PASS"])
+        self.assertEqual([c["result"] for c in rep["checks"] if c["check"] == B.CHECK_P21], ["PASS"])
+        store = Path(self.home) / "f3_provenance"
+        raw_files = list(store.glob("*.raw"))
+        self.assertEqual(len(raw_files), 1)
+        independent = freeze(rep["data"]["account"]["cash"], rep["data"]["account"]["equity"], raw_files[0].read_bytes())
+        self.assertEqual(rep["proposed_policy"]["kind"], "P21_ENVELOPE_POLICY")
+        self.assertEqual(rep["proposed_policy"]["digest"], independent.digest())       # downstream D2R input
+        self.assertEqual(rep["proposed_policy"]["fields"], independent.fields())
+        self.assertNotEqual(rep["legacy_proposed_policy"]["digest"], independent.digest())  # legacy != adopted
+        self.assertTrue(rep["legacy_proposed_policy"]["status"].startswith("LEGACY"))
+        self.assertEqual(rep["data"]["execution_readiness"]["policy_digest"], independent.digest())
+        self.assertEqual([c["result"] for c in rep["checks"] if c["check"] == "Mode A size fits proposed R7/R8"],
+                         ["INFO"])
         proj = rep["data"]["f3_d11r"]["s11_public_projection"]
         self.assertEqual(set(proj), PV.OBS_KEYS)
         self.assertEqual((proj["schema"], proj["source"], proj["endpoint"]), (PV.OBS_SCHEMA, "ALPACA_PAPER", PV.ENDPOINT))
@@ -200,15 +237,15 @@ class Gate(unittest.TestCase):
         raw = rep_path.read_bytes()
         for leak in (ACCT, ACCT_BODY["account_number"], SECRET, "B138-KEY-ID", "fixture-0001", "peer_ip"):
             self.assertNotIn(leak.encode(), raw, leak)
-        store = Path(self.home) / "f3_provenance"
         rec_file = store / f"{proj['provenance_sha256']}.json"
         record = json.loads(rec_file.read_bytes())
         self.assertEqual(record["response_headers"].get("x-request-id"), "fixture-0001")
         self.assertEqual(record["binding_verified"], "yes")
+        self.assertEqual(record["policy_digest"], independent.digest())               # provenance -> P2.1 policy
         self.assertTrue(PV.verify_pair(proj, record, (store / f"{record['body_sha256']}.raw").read_bytes(),
                                        normalize=__import__("sl_pt_001i.p21", fromlist=["x"]).normalize_asset,
                                        journal_seq=0, expect={"stage": "D11R", "side": "BUY", "proposal_id": "",
-                                                              "policy_digest": rep["proposed_policy"]["digest"]}))
+                                                              "policy_digest": independent.digest()}))
         after = json.loads(self.registry())
         self.assertEqual(set(after["d11_receipts"]) - set(before["d11_receipts"]), {BD.file_sha256(str(rep_path))})
         self.assertEqual({k: after["d11_receipts"][k] for k in before["d11_receipts"]}, before["d11_receipts"])
@@ -233,10 +270,12 @@ class Gate(unittest.TestCase):
         self.assertEqual(rep["verdict"], "PREFLIGHT_FAIL")
         self.assertIn(B.CHECK, rep["failed"])
         self.assertIsNone(rep["data"]["f3_d11r"]["s11_public_projection"])
+        self.assertEqual([c["detail"] for c in rep["checks"] if c["check"] == B.CHECK],
+                         ["live account binding not verified"])
         self.assertEqual(self.registry(), before)                              # no receipt on FAIL
 
     def test_B07_sealed_asset_disagreement_fails_without_receipt(self):
-        changed = dict(json.loads(ASSET), min_order_size="0.0002")
+        changed = dict(P21_ASSET, min_order_size="0.000030")             # within CAP, differs from request 2
         self.asset = json.dumps(changed).encode()
         p, h = self.release()
         before = self.registry()
@@ -245,6 +284,49 @@ class Gate(unittest.TestCase):
         self.assertEqual(rep["verdict"], "PREFLIGHT_FAIL")
         self.assertIn("disagrees", json.dumps([c for c in rep["checks"] if c["check"] == B.CHECK]))
         self.assertEqual(self.registry(), before)
+
+    def test_B10_above_cap_asset_refused_under_adopted_policy(self):
+        self.fx, self.asset = fixtures_with(LEGACY_ASSET), json.dumps(LEGACY_ASSET).encode()   # both readings agree
+        p, h = self.release()
+        before = self.registry()
+        self.main(p, h)
+        rep = json.loads(self.report().read_bytes())
+        self.assertEqual(rep["verdict"], "PREFLIGHT_FAIL")
+        p21 = [c for c in rep["checks"] if c["check"] == B.CHECK_P21]
+        self.assertEqual(p21[0]["result"], "FAIL")
+        self.assertIn("outside the adopted P2.1 envelope", p21[0]["detail"])
+        self.assertIsNone(rep["proposed_policy"])
+        self.assertIsNotNone(rep["legacy_proposed_policy"].get("digest"))     # legacy kept, not operative
+        self.assertEqual(self.registry(), before)
+
+    def test_B11_concurrent_invocation_refused_before_any_effect(self):
+        lock = BD.acquire_authority(self.home)
+        try:
+            p, h = self.release()
+            self.refused_before_io(lambda: self.main(p, h), "authority lock")
+            self.assertFalse((Path(self.home) / "releases" / f"{h}.consumed").exists())
+        finally:
+            BD.release_authority(lock)
+        self.assertFalse(Path(BD._paths(self.home)["lock"]).exists())
+
+    def test_B12_public_failure_detail_is_bounded(self):
+        p, h = self.release()
+        with mock.patch.object(PV, "provenance_record", side_effect=ValueError("PRIVATE peer 198.51.100.7 req-xyz")):
+            self.main(p, h)
+        rep = self.report().read_bytes()
+        self.assertIn(b"provenance validation failed", rep)
+        self.assertNotIn(b"PRIVATE", rep)
+        for f in self.out.rglob("*"):
+            f.unlink() if f.is_file() else None
+        for d in sorted(self.out.rglob("*"), reverse=True):
+            d.rmdir()
+        p, h = self.release(issued_utc="2026-12-05T17:00:01Z")              # a distinct release (one run each)
+        with mock.patch.object(B, "operative_p21", side_effect=RuntimeError("PRIVATE-TEXT account 00000000")):
+            self.main(p, h)
+        rep = self.report().read_bytes()
+        self.assertIn(b"internal error (details withheld)", rep)
+        self.assertNotIn(b"PRIVATE-TEXT", rep)
+        self.assertFalse(Path(BD._paths(self.home)["lock"]).exists())        # lock released on every path
 
     # ---- structural read-only, origin, credentials, execution refusal
     def test_B08_no_write_capability_and_fixed_origin(self):
