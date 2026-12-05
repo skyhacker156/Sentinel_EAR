@@ -5,8 +5,8 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: No broker run authorized. OFC-143 nine stages PASS, 714 overlapping executions, 18 fingerprints fb7cdd3e810d54259bbb2e890f128c484c569f73. Local binding-basis inspection only if needed.
-- Decisions: FD-V-1 adopted; FD-A-2 accepted; FD-B-1 adopted; FD-B-ACCEPT adopted at dea2791705d12aa94316dfa9ba6cee0e454bac9e. FD-B-2 not issued; establish existing renewal binding basis first.
+- PowerShell: NONE pending FD-B-2. OFC-146 inspection confirms key/registry/root present, 15 receipts. Registered root renewal basis selected.
+- Decisions: FD-V-1 adopted; FD-A-2 accepted; FD-B-1 adopted; FD-B-ACCEPT adopted. FD-B-2 proposed under OFC-147; separate explicit founder adoption required before actual read-only run.
 - Models: Claude/Codex/Gemini reserve; GPT coordinates one-run release preparation. No further regression or model verification commissioned.
 
 ## Evidence checkpoint
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-146 D11R binding basis: bf5b8e03ca683c36d3c38d881801094a2337329b. Authority B accepted offline. Establish registered paper root or accepted prior D11 receipt basis before exact FD-B-2 release. No actual brokerage run authorized. All models reserve except GPT coordination. No broker contact, orders, deployment or recovery.
+OFC-147 FD-B-2 decision: 868d4f4f12bd135943e7bb1a8c298f42d0327d0f. Exact proposed record 07aa9c1daa6428f20226e553eba9c4ffa0cab0ed, SHA256 03abcef625b1136519a557bf3d0c5ed92af9625f2e6e4c610f7d792276d21445. Registered root basis confirmed by founder presence inspection; account match pending live verification. No run authorized until adoption and reviewed instructions. Founder PowerShell NONE; models reserve. No orders, deployment or recovery.
