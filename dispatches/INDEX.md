@@ -1,15 +1,16 @@
 # Subutai coordination index
 
-Active dispatch: [OFC-089](OFC-089.md)
-Prior: [OFC-088](OFC-088.md), [OFC-087](OFC-087.md), [OFC-085](OFC-085.md), [OFC-084](OFC-084.md)
+Active dispatch: [OFC-098](OFC-098.md)
+Founder decision: [FD-098 Pathway C selected](OFC-098_FOUNDER_PATHWAY_C_DECISION.md)
+Prior: [OFC-097](OFC-097.md), [OFC-089](OFC-089.md), [OFC-088](OFC-088.md)
 Activation: NONE. GPT is strategic orchestrator. Founder retains all operational authority.
 
 ## Protocol
-On "Subutai", synchronize branches, read active GPT dispatch, inspect exact pins and publish bounded returns on respective branches. Report commit SHA, evidence exposure, independently executed vs author-reported checks, blockers and next action. Publication is not founder adoption or operational release. No unauthorized merges or changes to others' branches.
-GPT SITREPs give center of gravity, verified progress, consensus versus independent evidence, blockers, founder decisions, exact self-contained Windows PowerShell 5.1 instructions, expected output, stop conditions and next steps. No credentials or sensitive account identifiers in public commits. Gemini instructions remain individually founder-relayed; returns can be published with relay provenance.
+On "Subutai", synchronize branches, read active GPT dispatch and founder decision, inspect exact pins and publish bounded returns on respective branches. Report commit SHA, evidence exposure, independently executed vs author-reported checks, blockers and next action. Publication is not founder adoption or operational release. No unauthorized merges or changes to others' branches.
+GPT SITREPs give center of gravity, verified progress, consensus versus independent evidence, blockers, founder decisions, exact self-contained Windows PowerShell 5.1 instructions when needed, expected output, stop conditions and next steps. No credentials or sensitive account identifiers in public commits. Gemini instructions remain individually founder-relayed; returns can be published with relay provenance.
 
 ## Tracks
-A: P2 ac66815bfd0bbabfdb71e8e62ded82db88502a6d. S0, S1, R-B1/R-B2 and Stage D publication complete. Codex independent reconstruction 44f7b48 PASS; GPT actual arithmetic/hash recomputation PASS. Await Claude final engine-route and exact R-B3 draft. GPT standalone closure-verifier execution pending library handoff. Step F retained; 25 minutes reporting only.
-B: P3 tested candidate a462f6f620af634628d81522f73741465481cc84. Codex, Claude and GPT 390/390 + 214/214 (14 targeted included). D-C1 closed in substance. T-1/T-2 evidence checks remain open; operational trust boundaries remain blocked. No operational integration or adoption.
+A: P2 ac66815bfd0bbabfdb71e8e62ded82db88502a6d HOLD. S0-S4 PASS, R-B1 through R-B5 consumed. Step F preflight PASS 14/14, offline validation STOP due to min_order_size drift. Founder selects narrow P2.1 specification and test matrix only; no numerical envelope adopted and no implementation authorization. Codex specification, Claude independent design challenge, Gemini methodological oversight via relay, GPT reconciliation. GPT standalone closure verifier remains open.
+B: P3 candidate 88f2b610e7d35390b068e7c15aa7973db5d6c826. Codex author and Claude nonauthor 394/394 + 214/214, 18 targeted included, standalone 11/11 reported. T-1/T-2 closed within Claude review scope; GPT exact-pin execution pending. Cross-root replay/rollback and operational trust inputs remain blockers. No operational integration or adoption.
 C: LEAN future comparator only.
-No new broker connectivity, orders, live capital, auto recovery or silent waivers.
+No new broker connectivity, orders, live capital, automatic recovery or silent waivers.
