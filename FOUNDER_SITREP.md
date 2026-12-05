@@ -5,9 +5,9 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: Local OFC-155 evidence extraction only. D11R attempt 02 PASS; release consumed, no rerun.
+- PowerShell: NONE pending bounded Stage D/S11 evidence verification instructions. D11R PASS, local report hash verified, zero exposure at observation.
 - Decisions: Both FD-B-2 releases consumed; attempt 02 PASS, receipt 16. Stage D/S11 evidence reconciliation and separate D2R decision pending; later gates HOLD.
-- Models: Claude/Codex/Gemini reserve; GPT coordinates bounded operational evidence.
+- Models: Claude/Codex/Gemini reserve; GPT coordinates Stage D/S11 evidence verification.
 
 ## Evidence checkpoint
 Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Actual D11R attempt 02 PASS per founder terminal return, 15 required checks, exit 0, receipt 15->16. S-11 operational evidence reconciliation and remaining execution gates pending.
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-155 D11R PASS: 173856bd1b66f650ce971a4793db016b4c97f806. Both releases consumed. Actual F-3/P2.1 and all required checks PASS; receipt 15->16. Local bounded evidence extraction next; no further brokerage connectivity, orders, deployment or recovery.
+OFC-156 operational evidence reconciliation: 8a16ec50d7477dcd33db346d8a79db21f72af6ab. Founder extract confirms 15/15 bars, zero inventory, matching policy/readiness digest and S11 projection. Stage D/S11 local verification pending, then separate D2R decision. Both releases consumed; no broker calls or orders.
