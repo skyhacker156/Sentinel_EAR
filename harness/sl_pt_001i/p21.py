@@ -267,16 +267,46 @@ class OfflineEnvelopeEngine(Engine):
         self.send_observation = self.checked_bar = None
         return super().execute(p, a, quote_source)
 
+    def _inventory_pending(self):
+        return bool(self.ambiguous or self.ledger.open_reservations() or self.ledger.halted)
+
     def exit_candidate(self):
-        return self.ledger.held_btc > 0 and not (self.ambiguous or self.ledger.open_reservations() or self.ledger.halted)
+        return floor_to(self.ledger.btc_available, self.policy.qty_increment) > 0 and not self._inventory_pending()
+
+    def _current_reconciliation(self):
+        for row in reversed(self.journal.records[self.invocation_start:]):
+            if row["type"] == "RECONCILE":
+                return row
+            if row["type"] in ("SEND_INTENT", "FILL", "TERMINAL", "AMBIGUOUS", "STATE_DRIFT_SINCE_LAST_RECONCILE"):
+                break
+        return None
+
+    def _subgrid_proof(self, rec, obs):
+        if not (rec and obs and rec["body"]["ok"] == "yes" and not self._inventory_pending()):
+            return {}
+        held = self.ledger.held_btc
+        fields = obs["observation"]["fields"]
+        if (0 < held < self.policy.qty_increment and self.ledger.btc_available == held
+                and Fraction(rec["body"]["ledger"]["held_btc"]) == held
+                and Fraction(fields["min_trade_increment"]) == self.policy.qty_increment):
+            return {"reconcile_seq": rec["seq"], "grid_observation_digest": obs["observation_digest"],
+                    "quantity_increment": S(self.policy.qty_increment)}
+        return {}
 
     def residual_state(self):
+        rec = self._current_reconciliation()
+        if self._inventory_pending() or (rec and rec["body"]["ok"] != "yes"):
+            return "INVENTORY_UNRESOLVED"
         if self.ledger.held_btc == 0:
             return "EXACT_ZERO"
         obs = self.latest_observation
+        q = floor_to(self.ledger.btc_available, self.policy.qty_increment)
+        if q == 0:
+            if not rec or Fraction(rec["body"]["ledger"]["held_btc"]) != self.ledger.held_btc:
+                return "INVENTORY_UNRESOLVED"
+            return "BELOW_QUANTITY_FLOOR" if self._subgrid_proof(rec, obs) else "METADATA_UNRESOLVED"
         if not obs or obs["side"] != "EXIT" or self._age_failure(obs):
             return "METADATA_UNRESOLVED"
-        q = floor_to(self.ledger.btc_available, self.policy.qty_increment)
         if q < self._minimum(obs):
             return "BELOW_QUANTITY_FLOOR"
         quote = self.classification_quote
@@ -298,10 +328,12 @@ class OfflineEnvelopeEngine(Engine):
 
     def closure(self):
         result = super().closure()
-        self.journal.append("P21_RESIDUAL", {"state": self.residual_state(),
+        state = self.residual_state()
+        self.journal.append("P21_RESIDUAL", {"state": state,
                             "held_btc": S(self.ledger.held_btc), "policy_digest": self.policy.digest(),
-                            "observation_digest": (self.latest_observation or {}).get("observation_digest", "UNAVAILABLE")})
-        return dict(result, p21_residual_state=self.residual_state())
+                            "observation_digest": (self.latest_observation or {}).get("observation_digest", "UNAVAILABLE"),
+                            **self._subgrid_proof(self._current_reconciliation(), self.latest_observation)})
+        return dict(result, p21_residual_state=state)
 
     def run(self, approve, **timing):
         if self.recovery:

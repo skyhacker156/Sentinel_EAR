@@ -217,3 +217,61 @@ class P21(unittest.TestCase):
         self.assertFalse(self.posts())
         gate = self.engine.journal.of_type("METADATA_TRANSPORT_GATE")[0]["body"]
         self.assertIn("monotonic authorization deadline elapsed", gate["failures"])
+
+    def test_fee_residual_remains_subgrid_after_metadata_expires(self):
+        self.venue.fee_rate = Fraction("0.0025")
+        self.venue.fee_in_btc = True
+        result = self.engine.run(lambda p: p.approval_token)
+        self.assertEqual(result["milestone"], "ROUND_TRIP_EXECUTED_RESIDUAL_DUST")
+        self.assertTrue(0 < self.engine.ledger.held_btc < self.engine.policy.qty_increment)
+        posts = list(self.posts())
+        self.clock.sleep(20)
+        closure = self.engine.closure()
+        self.assertEqual(closure["p21_residual_state"], "BELOW_QUANTITY_FLOOR")
+        self.assertEqual(closure["operationally_closed"], "no")
+        self.assertEqual(closure["entries_permitted"], "no")
+        self.assertEqual(closure["position_state"], "DUST")
+        self.assertFalse(self.engine.exit_candidate())
+        self.assertEqual(self.posts(), posts)
+
+    def test_unreconciled_subgrid_never_classified_as_dust(self):
+        self.venue.fee_rate = Fraction("0.0025")
+        self.venue.fee_in_btc = True
+        self.engine.run(lambda p: p.approval_token)
+        self.venue.btc += self.engine.policy.qty_increment
+        self.clock.sleep(20)
+        closure = self.engine.closure()
+        self.assertTrue(closure["reconciliation_failures"])
+        self.assertEqual(closure["p21_residual_state"], "INVENTORY_UNRESOLVED")
+        self.assertEqual(closure["position_state"], "UNRESOLVED")
+
+    def test_grid_sized_residual_still_requires_current_metadata(self):
+        self.venue.default = ("partial", Fraction(1, 100))
+        result = self.engine.run(lambda p: p.approval_token)
+        self.assertEqual(len(self.posts()), 1)
+        self.assertGreaterEqual(self.engine.ledger.held_btc, self.engine.policy.qty_increment)
+        self.clock.sleep(20)
+        self.assertEqual(self.engine.closure()["p21_residual_state"], "METADATA_UNRESOLVED")
+
+    def test_auditor_rejects_rechained_false_subgrid_proof(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from sl_pt_001i.journal import Journal
+        from sl_pt_001i.p21_evidence import audit
+
+        self.venue.fee_rate = Fraction("0.0025")
+        self.venue.fee_in_btc = True
+        self.engine.run(lambda p: p.approval_token)
+        self.clock.sleep(20)
+        self.engine.closure()
+        audit(self.engine.journal, self.engine.raw_assets)
+        with TemporaryDirectory() as d:
+            forged = Journal(str(Path(d) / "journal.jsonl"))
+            for row in self.engine.journal.records:
+                body = dict(row["body"])
+                if row["type"] == "P21_RESIDUAL":
+                    self.assertIn("grid_observation_digest", body)
+                    body["quantity_increment"] = "0.001"
+                forged.append(row["type"], body)
+            with self.assertRaisesRegex(ValueError, "sub-grid residual proof"):
+                audit(forged, self.engine.raw_assets)

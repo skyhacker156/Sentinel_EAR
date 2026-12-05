@@ -176,6 +176,22 @@ def audit(journal, raw_assets):
                      and 0 <= wire - int(b["quote_utc_ns"]) <= int(policy["freshness_s"]) * NS)
             require(valid == (not b["failures"]), "wire gate disposition mismatch")
             gates[b["coid"]] = valid
+        elif t == "P21_RESIDUAL" and "grid_observation_digest" in b:
+            policy, _ = policies[b["policy_digest"]]
+            item = obs[b["grid_observation_digest"]]
+            rid = b["reconcile_seq"]
+            require(attempt_start <= rid < row["seq"], "residual reconciliation sequence mismatch")
+            rec = records[rid]
+            dq = F(policy["qty_increment"])
+            require(rec["type"] == "RECONCILE" and rec["body"]["ok"] == "yes"
+                    and b["state"] == "BELOW_QUANTITY_FLOOR"
+                    and 0 < F(b["held_btc"]) == F(rec["body"]["ledger"]["held_btc"]) < dq
+                    and F(b["quantity_increment"]) == dq
+                    and item["policy_digest"] == b["policy_digest"]
+                    and F(item["observation"]["fields"]["min_trade_increment"]) == dq
+                    and not any(r["type"] in ("SEND_INTENT", "FILL", "TERMINAL", "AMBIGUOUS",
+                                              "RECONCILE", "STATE_DRIFT_SINCE_LAST_RECONCILE")
+                                for r in records[rid + 1:row["seq"]]), "sub-grid residual proof mismatch")
 
     unresolved = []
     for coid in intents:
