@@ -1,0 +1,189 @@
+
+[f3ref112.log]
+test_F01_success_content_length (__main__.F3.test_F01_success_content_length) ... ok
+test_F02_success_chunked (__main__.F3.test_F02_success_chunked) ... ok
+test_F03_dns_stall_abandoned_then_busy_then_recovers (__main__.F3.test_F03_dns_stall_abandoned_then_busy_then_recovers) ... ok
+test_F04_dns_failure (__main__.F3.test_F04_dns_failure) ... ok
+test_F05_connection_refused (__main__.F3.test_F05_connection_refused) ... ok
+test_F06_connect_stall_simulated (__main__.F3.test_F06_connect_stall_simulated) ... ok
+test_F07_tls_handshake_delay_past_deadline (__main__.F3.test_F07_tls_handshake_delay_past_deadline) ... ok
+test_F08_tls_handshake_never_starts (__main__.F3.test_F08_tls_handshake_never_starts) ... ok
+test_F09_wrong_host_certificate (__main__.F3.test_F09_wrong_host_certificate) ... ok
+test_F10_tls_delay_within_budget_succeeds (__main__.F3.test_F10_tls_delay_within_budget_succeeds) ... ok
+test_F11_silent_after_request (__main__.F3.test_F11_silent_after_request) ... ok
+test_F12_header_slow_drip_crosses_deadline (__main__.F3.test_F12_header_slow_drip_crosses_deadline) ... ok
+test_F13_body_slow_drip_crosses_deadline (__main__.F3.test_F13_body_slow_drip_crosses_deadline) ... ok
+test_F14_truncated_content_length (__main__.F3.test_F14_truncated_content_length) ... ok
+test_F15_truncated_chunked (__main__.F3.test_F15_truncated_chunked) ... ok
+test_F16_no_framing (__main__.F3.test_F16_no_framing) ... ok
+test_F17_oversize (__main__.F3.test_F17_oversize) ... ok
+test_F18_non_200 (__main__.F3.test_F18_non_200) ... ok
+test_F19_duplicate_framing_header_rejected_other_repeats_kept (__main__.F3.test_F19_duplicate_framing_header_rejected_other_repeats_kept) ... ok
+test_F20_authorization_budget_exhausted_zero_connect (__main__.F3.test_F20_authorization_budget_exhausted_zero_connect) ... ok
+test_F21_short_remaining_authorization_clips_deadline (__main__.F3.test_F21_short_remaining_authorization_clips_deadline) ... ok
+test_F22_malformed_request_refused_before_io (__main__.F3.test_F22_malformed_request_refused_before_io) ... ok
+test_F23_property_total_deadline_random_delays (__main__.F3.test_F23_property_total_deadline_random_delays) ... ok
+test_F24_no_resource_accumulation (__main__.F3.test_F24_no_resource_accumulation) ... ok
+test_F25_tls_handshake_byte_drip_bounded (__main__.F3.test_F25_tls_handshake_byte_drip_bounded) ... ok
+test_F26_content_encoding_refused (__main__.F3.test_F26_content_encoding_refused) ... ok
+test_F27_resolver_lock_wait_is_bounded (__main__.F3.test_F27_resolver_lock_wait_is_bounded) ... ok
+test_F28_join_uses_time_remaining_after_lock_wait (__main__.F3.test_F28_join_uses_time_remaining_after_lock_wait) ... ok
+test_F29_late_resolver_result_discarded (__main__.F3.test_F29_late_resolver_result_discarded) ... ok
+test_F30_credentials_refused_on_generic_transport_before_io (__main__.F3.test_F30_credentials_refused_on_generic_transport_before_io) ... ok
+test_F31_sealed_entry_has_no_injection_points_and_strict_tls (__main__.F3.test_F31_sealed_entry_has_no_injection_points_and_strict_tls) ... ok
+test_F32_tls_version_allowlist_enforced_after_handshake (__main__.F3.test_F32_tls_version_allowlist_enforced_after_handshake) ... ok
+test_P01_provenance_and_public_observation_bind (__main__.F3.test_P01_provenance_and_public_observation_bind) ... ok
+test_P02_tls_version_allowlist (__main__.F3.test_P02_tls_version_allowlist) ... ok
+test_P03_clipped_budget_and_engine_transport_order_reconstructed (__main__.F3.test_P03_clipped_budget_and_engine_transport_order_reconstructed) ... ok
+test_P04_reader_boundary_cross_checks (__main__.F3.test_P04_reader_boundary_cross_checks) ... ok
+test_P05_no_account_commitment_persisted (__main__.F3.test_P05_no_account_commitment_persisted) ... ok
+
+----------------------------------------------------------------------
+Ran 37 tests in 20.777s
+
+OK
+
+[int112]
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.194s
+
+OK
+
+[par112]
+test_A1_sizing_matches_independent_oracle (ofc103_claude_adversarial_test.Adv.test_A1_sizing_matches_independent_oracle) ... ok
+test_A2_sizing_ignores_live_m (ofc103_claude_adversarial_test.Adv.test_A2_sizing_ignores_live_m) ... ok
+test_A3_malformed_or_wrong_asset_refused_zero_post (ofc103_claude_adversarial_test.Adv.test_A3_malformed_or_wrong_asset_refused_zero_post) ... ok
+test_A4_metadata_completing_exactly_at_deadline_discarded (ofc103_claude_adversarial_test.Adv.test_A4_metadata_completing_exactly_at_deadline_discarded) ... ok
+test_A5_authorization_replay_single_post (ofc103_claude_adversarial_test.Adv.test_A5_authorization_replay_single_post) ... ok
+test_A6_tampered_observation_binding_zero_post (ofc103_claude_adversarial_test.Adv.test_A6_tampered_observation_binding_zero_post) ... ok
+test_A7_exit_send_m_above_available_refused_zero_exit_post (ofc103_claude_adversarial_test.Adv.test_A7_exit_send_m_above_available_refused_zero_exit_post) ... ok
+test_A8_qhi_is_not_exit_sellability_floor (ofc103_claude_adversarial_test.Adv.test_A8_qhi_is_not_exit_sellability_floor) ... ok
+test_A9_fee_in_btc_round_trip_residual_classification_stable (ofc103_claude_adversarial_test.Adv.test_A9_fee_in_btc_round_trip_residual_classification_stable) ... ok
+test_A10_unreconciled_subgrid_balance_is_unresolved_not_dust (ofc103_claude_adversarial_test.AdvResidual.test_A10_unreconciled_subgrid_balance_is_unresolved_not_dust) ... ok
+test_A11_one_grid_residual_without_metadata_stays_unresolved (ofc103_claude_adversarial_test.AdvResidual.test_A11_one_grid_residual_without_metadata_stays_unresolved) ... ok
+test_A12_subgrid_but_halted_is_unresolved_never_dust (ofc103_claude_adversarial_test.AdvResidual.test_A12_subgrid_but_halted_is_unresolved_never_dust) ... ok
+test_A13_eligible_inventory_stale_metadata_not_suppressed_or_zeroed (ofc103_claude_adversarial_test.AdvResidual.test_A13_eligible_inventory_stale_metadata_not_suppressed_or_zeroed) ... ok
+test_A14_subgrid_residual_is_not_an_exit_candidate (ofc103_claude_adversarial_test.AdvResidual.test_A14_subgrid_residual_is_not_an_exit_candidate) ... ok
+test_A15_proven_dust_then_invalid_newer_observation_loses_proof (ofc103_claude_adversarial_test.AdvResidual.test_A15_proven_dust_then_invalid_newer_observation_loses_proof) ... ok
+test_A16_proven_dust_audit_rebuilds_from_journal (ofc103_claude_adversarial_test.AdvResidual.test_A16_proven_dust_audit_rebuilds_from_journal) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.265s
+
+OK
+test_C10_above_grid_inventory_relabelled_dust_refused (ofc105_claude_c8_adversarial_test.C8.test_C10_above_grid_inventory_relabelled_dust_refused) ... ok
+test_C11_proof_without_current_metadata_refused (ofc105_claude_c8_adversarial_test.C8.test_C11_proof_without_current_metadata_refused) ... ok
+test_C12_dust_quantity_misreported_refused (ofc105_claude_c8_adversarial_test.C8.test_C12_dust_quantity_misreported_refused) ... ok
+test_C1_dispositions_match_milestones (ofc105_claude_c8_adversarial_test.C8.test_C1_dispositions_match_milestones) ... ok
+test_C2_residual_proof_omitted_must_not_validate_dust (ofc105_claude_c8_adversarial_test.C8.test_C2_residual_proof_omitted_must_not_validate_dust) ... ok
+test_C3_residual_state_inconsistent_with_exposure_must_fail (ofc105_claude_c8_adversarial_test.C8.test_C3_residual_state_inconsistent_with_exposure_must_fail) ... ok
+test_C3b_residual_mapping_forgery_without_proof_must_fail (ofc105_claude_c8_adversarial_test.C8.test_C3b_residual_mapping_forgery_without_proof_must_fail) ... ok
+test_C4_terminal_record_dropped_must_not_close (ofc105_claude_c8_adversarial_test.C8.test_C4_terminal_record_dropped_must_not_close) ... ok
+test_C5_second_exit_intent_injected_refused (ofc105_claude_c8_adversarial_test.C8.test_C5_second_exit_intent_injected_refused) ... ok
+test_C6_stage_d_tampers (ofc105_claude_c8_adversarial_test.C8.test_C6_stage_d_tampers) ... ok
+test_C7_bundle_extra_file_or_symlink_refused (ofc105_claude_c8_adversarial_test.C8.test_C7_bundle_extra_file_or_symlink_refused) ... ok
+test_C9_proof_rebound_to_earlier_reconcile_refused (ofc105_claude_c8_adversarial_test.C8.test_C9_proof_rebound_to_earlier_reconcile_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.798s
+
+OK
+
+[finalall112]
+.................................................................../tmp/sub112/harness/tests_i/test_ear0022_continuity.py:204: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpdoh8gcm4/sl_pt_001i_state_paper/journal.jsonl' mode='r' encoding='utf-8'>
+  blob = p if os.path.isdir(p) else p + open(p, encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.............../tmp/sub112/harness/tests_i/test_ear0024_closure.py:180: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp7h_e3koo/r.json/registry/registry.json' mode='r' encoding='UTF-8'>
+  self.assertIsNone(json.load(open(os.path.join(reg, "registry", "registry.json")))["paper"])   # nothing bound
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+......................./tmp/sub112/harness/tests_i/test_ear0025_closure.py:216: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmptau15ku0/sl_pt_001i_state_paper/journal.jsonl' mode='r' encoding='utf-8'>
+  text = open(os.path.join(dp, fn), encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+...............................................................................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 408 tests in 12.977s
+
+OK
+
+[old112]
+............................................................................................................../tmp/sub112/harness/tests/test_evidence.py:108: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmphltim_7v/artifacts/ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'>
+  open(os.path.join(root, "artifacts", h), "wb").write(b"tampered")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./tmp/sub112/harness/tests/test_evidence.py:91: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpff_hinen/chain/events.jsonl'>
+  open(p, "ab").write(b'{"x":1}\r\n')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./tmp/sub112/harness/tests/test_evidence.py:81: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpknjeugrn/chain/events.jsonl'>
+  lines = open(p, "rb").read().split(b"\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/sub112/harness/tests/test_evidence.py:82: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpknjeugrn/chain/events.jsonl'>
+  open(p, "wb").write(b"\n".join(lines[:2] + lines[3:]))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./tmp/sub112/harness/tests/test_evidence.py:70: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpkv5ayi51/chain/events.jsonl'>
+  data = bytearray(open(p, "rb").read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/sub112/harness/tests/test_evidence.py:72: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpkv5ayi51/chain/events.jsonl'>
+  open(p, "wb").write(bytes(data))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.....................................................................................................
+----------------------------------------------------------------------
+Ran 214 tests in 2.000s
+
+OK
+
+[U10] cross-process digest: a7a178f2cea94a004852798f2e5c03fe7cf410f1c1adf005d1eb6a1d1701e19a
+
+[U53] property seed recorded: 20261126
+
+[X8] BOUNDARY_VIOLATION_ATTEMPT (retained test output, E-1): trading-host requests refused before I/O
+
+[d112]
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.200s
+
+OK
+
+[r1112]
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.594s
+
+OK
+
+[r2112]
+..
+----------------------------------------------------------------------
+Ran 2 tests in 6.004s
+
+OK
+
+[stand112]
+PASS fee-in-BTC round trip -> residual dust 
+PASS exact flat round trip 
+PASS BUY declined -> no entry 
+PASS EXIT declined -> incomplete 
+PASS partial BUY -> incomplete 
+PASS ambiguous submission -> UNRESOLVED 
+PASS C2 proof omitted (re-chained) -> FAIL 
+PASS C3b mapping contradiction -> FAIL 
+PASS re-chained fee tamper -> FAIL 
+PASS approved BUY qty altered -> FAIL 
+PASS milestone overstated -> FAIL 
+PASS wire gate removed -> FAIL 
+PASS raw asset altered -> FAIL 
+SELFTEST PASS 13/13
+
+[p2112]
+PASS round trip completed -> 0
+PASS no coid/venue id printed
+PASS tampered snapshot -> STOP
+PASS headroom refusal NO_ENTRY -> 0 with D-2 evidence
+PASS wrong digest -> STOP
+PASS wrong report sha -> STOP
+PASS console hash mismatch -> STOP
+PASS extra run folder -> STOP
+PASS founder decline NO_ENTRY -> 0
+PASS missing D15R smoke prefix -> STOP
+PASS EXIT declined after BUY fill -> INCIDENT 2
+SELFTEST PASS 11/11
