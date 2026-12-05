@@ -1,0 +1,34 @@
+# Founder-reported SHA256 fingerprints, 2026-12-05, OFC-122.
+# Transcribed from founder console; path separators normalized. Raw files private, not independently checked.
+# OFC-116 22/23 STOP; OFC-118 diagnostic pass/selftest STOP; OFC-120 focused pass.
+fafdab6d0a36be3b33828be916ed90dd4a71cb136233e058a5dbd80d6728ce11  %TEMP%/ofc114-u_25gg_i/baseline-A.log
+23b4be213516fa5bd760c18ae1757cd102fba7e644017ff6e43102876ba9e0bd  %TEMP%/ofc114-u_25gg_i/baseline-C.log
+26f114140e2cfce17d791322d161f8b60c0116affa7fff90e018080c021fc631  %TEMP%/ofc114-u_25gg_i/baseline-closure.log
+c6a0b05e0e2c3c740b30865e28f11f409cc9ebae7d329f4dd9f5a0e448e33634  %TEMP%/ofc114-u_25gg_i/baseline-D.log
+007d2d38d9610eb572845ecab6f6d59f20152f7494dc621922969e415588a9ba  %TEMP%/ofc114-u_25gg_i/baseline-engine.log
+96908fbcfe8ad8980290e0c4e99dff4e2d098c2b31273dfdab936098c8c5bdd4  %TEMP%/ofc114-u_25gg_i/baseline-intraday.log
+a32eb0018d2b166f3a9f5d826760283c10c0f7832829b9afda2f3d5abb04ad99  %TEMP%/ofc114-u_25gg_i/baseline-legacy.log
+fc5c148d29f2d627161ecc1f922f4b86d4391c91910021a1cf7be575637edc3d  %TEMP%/ofc114-u_25gg_i/baseline-R1.log
+2c9c02ce539e26ae40619106c4390f2788fc02073eac9e16acf4d39c1e8e5023  %TEMP%/ofc114-u_25gg_i/baseline-R2.log
+aab071c63518a66088dab4011c4846401a24005fc67492c7ded7bf0e6880a981  %TEMP%/ofc114-u_25gg_i/candidate-A.log
+a007cbb12de807a153e5ed9a0c910f3dc45cd6c62020af35830724fc316a8a6c  %TEMP%/ofc114-u_25gg_i/candidate-C.log
+26f114140e2cfce17d791322d161f8b60c0116affa7fff90e018080c021fc631  %TEMP%/ofc114-u_25gg_i/candidate-closure.log
+94c6a69151c527d232ae3f4c9158ec41e5c9c76a2d7cabc2da357aca379fc9cf  %TEMP%/ofc114-u_25gg_i/candidate-D.log
+007d2d38d9610eb572845ecab6f6d59f20152f7494dc621922969e415588a9ba  %TEMP%/ofc114-u_25gg_i/candidate-engine.log
+2111d58f2c208fd25ac97eb1fd3804436395e55b8658ef571c6835a349a1ed4b  %TEMP%/ofc114-u_25gg_i/candidate-G.log
+7a4fbb1ed7ef36dad0d0edfe873fc2177a73e3d39b1caaf34b0079f64578ae38  %TEMP%/ofc114-u_25gg_i/candidate-intraday.log
+0ccfa5c692239849224b1741a648232aafd59f1fbbf089891f949adde41728d8  %TEMP%/ofc114-u_25gg_i/candidate-legacy.log
+04a43e1252f32cc37cf2cc5d86bde1b971cfc764ea146914e74ee6273df8d82d  %TEMP%/ofc114-u_25gg_i/candidate-parity.log
+d08fd20a0498b92933b601f847aa1ebc4d40e36545c8b14eb9e50565163e5e92  %TEMP%/ofc114-u_25gg_i/candidate-R1.log
+c6c829f145a5e30cfbae72af2fa60203a6af57a48201d5628ce7b8a1f97027cc  %TEMP%/ofc114-u_25gg_i/candidate-R2.log
+b993a17e374b92b344641accd25672900f6b87d8377c2ea32775df15ec9e8325  %TEMP%/ofc114-u_25gg_i/historical.log
+925e78d26c81410c43a709debc3ef2fd58d611713cbf2fd2628a68e27ca49e50  %TEMP%/ofc114-u_25gg_i/oracle.log
+4bf89f6219b6e9a634143a17f3c9d234c5de90ed1b99af122c191e19e6c73467  %TEMP%/ofc114-u_25gg_i/reference.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  %TEMP%/ofc118-c6751ebbf7b1471d93526655e67fd308/diagnostic.err.log
+236c12912c14d200a81130ce5983debfd63f93ecc0461b6dd66c56288ad9b164  %TEMP%/ofc118-c6751ebbf7b1471d93526655e67fd308/diagnostic.out.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  %TEMP%/ofc118-c6751ebbf7b1471d93526655e67fd308/selftest.err.log
+eb60641e0750a3c2dfa35ba1d27fa05529e7079581011e23445fde79064553e5  %TEMP%/ofc118-c6751ebbf7b1471d93526655e67fd308/selftest.out.log
+7073b189ff150e0fc9b2c8f084bc3ccd2a1b77c243e1d912cd4a28df4e6530f8  %TEMP%/ofc119-2f7fca5f9b7f4873b3d6e86c5e1142cb/matrix.err.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  %TEMP%/ofc119-2f7fca5f9b7f4873b3d6e86c5e1142cb/matrix.out.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  %TEMP%/ofc119-2f7fca5f9b7f4873b3d6e86c5e1142cb/selftest.err.log
+5c79994cb68a3c58a52e63be8edb518e24a4ebcd47a4244a0a42df69558a2f95  %TEMP%/ofc119-2f7fca5f9b7f4873b3d6e86c5e1142cb/selftest.out.log
