@@ -139,12 +139,16 @@ class Proposal:
     quote: Quote
     created_ns: int
     policy_digest: str
+    observation_digest: str = ""
+    metadata_excursion: str = ""
 
     def body(self):
         return {"mode": self.mode, "side": self.side, "q": S(self.q), "L": S(self.L), "R": S(self.R),
                 "reason": self.reason, "bar_t_ns": str(self.bar_t_ns), "created_ns": str(self.created_ns),
                 "tif": "ioc", "quote": {"bid": S(self.quote.bid), "ask": S(self.quote.ask), "t_ns": str(self.quote.t_ns)},
-                "policy_digest": self.policy_digest, "symbol": "BTC/USD", "type": "limit"}
+                "policy_digest": self.policy_digest, "symbol": "BTC/USD", "type": "limit",
+                **({"observation_digest": self.observation_digest, "metadata_excursion": self.metadata_excursion}
+                   if self.observation_digest else {})}
 
     @property
     def proposal_id(self):
@@ -181,11 +185,15 @@ def smallest_exitable_q(policy):
     return q
 
 
+def modeled_quantity_floor(policy):
+    return getattr(policy, "modeled_quantity_floor", policy.min_order_size)
+
+
 def modeled_exit_minimum(bid, policy):
     limit = floor_to(bid * (1 - policy.adverse_bid_fraction), policy.price_increment)
     if limit <= 0:
         raise ValueError("stressed EXIT limit must be positive")
-    return ceil_to(max(policy.min_order_size, policy.exit_cost_floor / limit), policy.qty_increment)
+    return ceil_to(max(modeled_quantity_floor(policy), policy.exit_cost_floor / limit), policy.qty_increment)
 
 
 def first_contact_quantity(quote, buy_limit, policy):
@@ -546,7 +554,7 @@ class Engine:
         if self._pending_dust_ack is not None and self._pending_dust_ack == self.ledger.held_btc:
             self.ledger.dust_ack = self._pending_dust_ack
         if self._recovered_exit and self._round_open_cash is not None and \
-                self.ledger.position_state(self.policy.min_order_size, self.policy.qty_increment) != "SELLABLE":
+                self.position_state() in ("FLAT", "DUST"):
             pnl = self.ledger.cash - self._round_open_cash                 # broker-authoritative after resync
             self.realized.append((self.clock(), pnl)); self._round_open_cash = None
             self.journal.append("ROUND_CLOSED", {"t_ns": str(self.clock()), "pnl": S(pnl), "recovered": "yes",
@@ -560,8 +568,7 @@ class Engine:
                 self.journal.append("STATE_DRIFT_SINCE_LAST_RECONCILE", {
                     "cash_delta": S(dc), "btc_delta": S(db), "broker_authoritative": "yes",
                     "interpretation": "candidate delayed fee posting or activity outside Sentinel; review before "
-                                      "treating accounting as final", "position_state_now":
-                    self.ledger.position_state(self.policy.min_order_size, self.policy.qty_increment)})
+                                      "treating accounting as final", "position_state_now": self.position_state()})
                 self.journal.append("AUTHORITY_ACTIVE", {"ledger_before": [S(prev[0]), S(prev[1])], "broker": [S(acct["cash"]), S(pos)],
                                                  "foreign_positions": self.foreign_positions,
                                                  "l3_baseline_order_ids": self.l3_baseline,
@@ -573,7 +580,7 @@ class Engine:
     def exposure_state(self):
         if self.ambiguous or self.ledger.open_reservations() or self.ledger.halted:
             return "UNRESOLVED"
-        return self.ledger.position_state(self.policy.min_order_size, self.policy.qty_increment)
+        return self.position_state()
 
     # ---------------- proposals and authorizations (I1-G04 / I2-G03)
     def record_proposal(self, p):
@@ -615,9 +622,39 @@ class Engine:
             raise GovernanceRefusal([f"illegal authorization transition {cur} -> {new}"])
         self.auth_state[auth_id] = new
 
+    def position_state(self):
+        return self.ledger.position_state(self.policy.min_order_size, self.policy.qty_increment)
+
+    def sellable_quantity(self):
+        return S(self.ledger.sellable_qty(self.policy.min_order_size, self.policy.qty_increment))
+
+    def exit_candidate(self):
+        return self.exposure_state() == "SELLABLE"
+
+    def _p21_offline(self):
+        return False
+
+    def _send_metadata(self, proposal, authorization):
+        return {}
+
+    def _metadata_failures(self):
+        return []
+
+    def _metadata_evidence(self, proposal):
+        return {}
+
+    def _send_gate_evidence(self):
+        return {}
+
+    def _record_checked_bar(self, bar):
+        pass
+
+    def _runtime_minimum(self):
+        return self.policy.min_order_size
+
     def _kill(self, a, p, failures, *, quote=None, checked_ns=None):
         self._transition(a.auth_id, "KILLED")
-        evidence = {"auth_id": a.auth_id, "proposal_id": p.proposal_id, "failures": failures}
+        evidence = {"auth_id": a.auth_id, "proposal_id": p.proposal_id, "failures": failures, **self._metadata_evidence(p)}
         if quote is not None:
             # Exact rational strings also represent non-terminating synthetic input without rounding.
             evidence["refreshed_quote"] = {"bid": str(quote.bid), "ask": str(quote.ask), "t_ns": str(quote.t_ns)}
@@ -628,7 +665,7 @@ class Engine:
             if isinstance(pol, HeadroomPolicy):
                 evidence["minimum_send_bid"] = S(pol.minimum_send_bid(p.quote.bid))
             net = floor_to(p.q * (1 - pol.f_res), pol.qty_increment)
-            if net > 0 and net >= pol.min_order_size:
+            if net > 0 and net >= modeled_quantity_floor(pol):
                 limit = ceil_to(pol.exit_cost_floor / net, pol.price_increment)
                 evidence["minimum_bid_for_modeled_exit"] = str(limit / (1 - pol.adverse_bid_fraction))
         self.journal.append("AUTHORIZATION_KILLED", evidence)
@@ -647,11 +684,12 @@ class Engine:
             lb = self.latest_bar_t()
         except Exception as e:                                          # V1/V2 failure or data unavailable
             lb = None; f.append(f"decision bar unavailable ({type(e).__name__}: {e})")
+        self._record_checked_bar(lb)
         if lb is None or lb != p.bar_t_ns: f.append("decision bar superseded or unavailable (R21)")
         if not (0 < quote.bid < quote.ask): f.append("quote invalid")
         if quote.t_ns > now or now - quote.t_ns > pol.freshness_s * NS: f.append("quote stale (R4)")
         if quote.bid > 0 and abs(p.L - quote.mid) > pol.band * quote.mid: f.append("limit outside band (R5)")
-        if p.q < pol.min_order_size: f.append("q below minimum (R10)")
+        if p.q < self._runtime_minimum(): f.append("q below minimum (R10)")
         if p.q % pol.qty_increment != 0: f.append("q off increment (R10)")
         if p.L % pol.price_increment != 0: f.append("L off increment (R10)")
         if isinstance(pol, FirstContactPolicy):
@@ -687,12 +725,14 @@ class Engine:
             if self.session_end_ns is not None and now >= self.session_end_ns - pol.entry_cutoff_s * NS:
                 f.append("entry cutoff before session end (R17)")
         else:
-            if p.q > led.sellable_qty(pol.min_order_size, pol.qty_increment): f.append("q_exit exceeds sellable quantity (R9)")
-            if led.position_state(pol.min_order_size, pol.qty_increment) != "SELLABLE": f.append("EXIT without sellable exposure (R15)")
+            if p.q > led.sellable_qty(self._runtime_minimum(), pol.qty_increment): f.append("q_exit exceeds sellable quantity (R9)")
+            if led.position_state(self._runtime_minimum(), pol.qty_increment) != "SELLABLE": f.append("EXIT without sellable exposure (R15)")
         return f
 
     # ---------------- send
     def execute(self, p, a, quote_source):
+        if getattr(self.policy, "schema", None) == "OFC-102-P2.1" and (not p.observation_digest or not self._p21_offline()):
+            raise GovernanceRefusal(["P2.1 requires its observation-bound offline path"])
         if not self._recorded(a):
             raise GovernanceRefusal(["authorization not recorded by this engine or altered (I1-G04/I2-G03)"])
         if self.auth_state[a.auth_id] != "ACTIVE":
@@ -708,11 +748,23 @@ class Engine:
             self._kill(a, p, pre)
         f = self._broker_state_failures()
         try:
+            send_metadata = self._send_metadata(p, a)
+        except GovernanceRefusal as exc:
+            self._kill(a, p, f + exc.failures)
+        try:
             quote = quote_source()
         except Exception as e:                                          # Q1-Q5 failure or data unavailable
             self._kill(a, p, f + [f"fresh quote unavailable ({type(e).__name__}: {e})"])
         now = self.clock()
         f += self._rule_failures(p, a, quote, now)
+        f += self._metadata_failures()
+        if send_metadata:
+            checked = self.clock()
+            send_metadata.update(refreshed_quote={"bid": S(quote.bid), "ask": S(quote.ask),
+                                                  "t_ns": str(quote.t_ns)}, checked_utc_ns=str(checked))
+            send_metadata.update(self._metadata_evidence(p))
+            if checked < now or checked > a.deadline_ns: f.append("authorization deadline or clock before intent")
+            if not 0 <= checked - quote.t_ns <= self.policy.freshness_s * NS: f.append("quote stale (R4) before intent")
         if f:
             self._kill(a, p, f, quote=quote, checked_ns=now)
         coid = "SL1I-" + a.auth_id[:32]
@@ -729,11 +781,11 @@ class Engine:
         round_cash = self.ledger.cash if p.side == "BUY" else (self._round_open_cash or self.ledger.cash)
         self.journal.append("SEND_INTENT", {"coid": coid, "proposal_id": p.proposal_id, "auth_id": a.auth_id,
                                             "request_sha256": sha256_hex(jcs_bytes(body)), "request": body,
-                                            "t_intent_ns": str(t_intent), "round_open_cash": S(round_cash)})
+                                            "t_intent_ns": str(t_intent), "round_open_cash": S(round_cash), **send_metadata})
         self._transition(a.auth_id, "CONSUMED")
         self.orders[coid] = {"state": "SENDING", "proposal": p, "body": body, "t_intent": t_intent}
         now2 = self.clock()
-        late = []
+        late = self._metadata_failures()
         if now2 > a.deadline_ns: late.append("authorization expired before send")
         if now2 - quote.t_ns > self.policy.freshness_s * NS: late.append("quote stale before send")
         if now2 - t_intent > self.policy.delta_send_s * NS: late.append("delta_send exceeded before send")
@@ -741,12 +793,18 @@ class Engine:
             return self._not_sent(coid, late)
         if p.side == "BUY":
             self.entries.append(t_intent); self.session_entries += 1; self._round_open_cash = round_cash
+        gate_evidence = None
         def send_gate():                                               # EAR-0024 (CX-01): runs in the transport
-            now3 = self.clock(); g = []                                 # after connect, before any request byte
+            nonlocal gate_evidence
+            now3 = self.clock(); g = self._metadata_failures()                                 # after connect, before any request byte
             if now3 < t_intent: g.append("clock moved backwards before send")
             if now3 > a.deadline_ns: g.append("authorization expired at send")
             if now3 - quote.t_ns > self.policy.freshness_s * NS: g.append("quote stale at send")
             if now3 - t_intent > self.policy.delta_send_s * NS: g.append("delta_send exceeded at send")
+            sample = self._send_gate_evidence()
+            if sample:
+                gate_evidence = dict(sample, coid=coid, gate_utc_ns=str(now3), failures=g,
+                                     quote_utc_ns=str(quote.t_ns), request_sha256=sha256_hex(jcs_bytes(body)))
             if g:
                 self.journal.append("SEND_GATE_REFUSED", {"coid": coid, "why": g})
             return g
@@ -758,6 +816,9 @@ class Engine:
             return self._not_sent(coid, ["transport failure before send: " + str(e)])
         except TransportUncertain as e:
             return self._ambiguous(coid, "transport uncertain: " + str(e))
+        finally:
+            if gate_evidence is not None:
+                self.journal.append("METADATA_TRANSPORT_GATE", gate_evidence)
         kind = classify_submit(resp)
         if kind == "REJECTED":
             self.orders[coid]["state"] = "REJECTED"
@@ -910,7 +971,7 @@ class Engine:
         self.journal.append("TERMINAL", {"coid": coid, "side": r["side"], "status": o["status"], "outcome": outcome,
                                          "filled_qty": S(filled)})
         if r["side"] == "EXIT" and filled > 0 and self._round_open_cash is not None and \
-                self.ledger.position_state(self.policy.min_order_size, self.policy.qty_increment) != "SELLABLE":
+                self.position_state() in ("FLAT", "DUST"):
             pnl = self.ledger.cash - self._round_open_cash
             self.realized.append((self.clock(), pnl)); self._round_open_cash = None
             self.journal.append("ROUND_CLOSED", {"t_ns": str(self.clock()), "pnl": S(pnl),
@@ -987,7 +1048,7 @@ class Engine:
         fe = sum((Fraction(t["filled_qty"]) for t in term if t["side"] == "EXIT"), Fraction(0))
         econ = {"FLAT": "EXACT_FLAT", "DUST": "RESIDUAL_DUST_NOT_ECONOMICALLY_CLOSED",
                 "SELLABLE": "OPEN_EXPOSURE", "UNRESOLVED": "UNRESOLVED_EXPOSURE"}[st]
-        status = {"exposure_state": st, "position_state": self.ledger.position_state(pol.min_order_size, pol.qty_increment),
+        status = {"exposure_state": st, "position_state": self.position_state(),
                   "positive_entry_fill": "yes" if fb > 0 else "no", "positive_exit_fill": "yes" if fe > 0 else "no",
                   "filled_entry_btc": S(fb), "filled_exit_btc": S(fe),
                   "execution_sequence": ("COMPLETED_EXACT_FLAT" if fb > 0 and fe > 0 and st == "FLAT" else
@@ -997,7 +1058,7 @@ class Engine:
                   "operationally_closed": "yes" if (not rec and st == "FLAT") else "no",
                   "dust_btc": S(self.ledger.held_btc) if st == "DUST" else "0",
                   "residual_below_increment": S(self.ledger.residual_below_increment(pol.qty_increment)),
-                  "sellable_btc": S(self.ledger.sellable_qty(pol.min_order_size, pol.qty_increment)),
+                  "sellable_btc": self.sellable_quantity(),
                   "unresolved_exposure": "yes" if st in ("SELLABLE", "UNRESOLVED") else "no",
                   "reconciliation_failures": rec, "ambiguous": sorted(self.ambiguous),
                   "accounting_final": "no", "accounting_pending": "fee posting (end of day) and L-2 fee check"}

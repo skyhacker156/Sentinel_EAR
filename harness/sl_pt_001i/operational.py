@@ -21,7 +21,7 @@ def _aligned_exit_delay(now_ns, minimum_s):
 
 
 def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_attempts=10, query_wait_s=30,
-               fill_wait_s=5, max_entry_attempts=3):
+               fill_wait_s=5, max_entry_attempts=3, *, proposal_factory=None):
     """approve(proposal) -> typed text ('APPROVE <id12>' approves; anything else declines)."""
     if engine.authority != "ACTIVE":
         raise GovernanceRefusal(["order authority SUSPENDED: run resume_authority() (authoritative reconciliation)"])
@@ -79,7 +79,8 @@ def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_atte
             and engine.exposure_state() == "FLAT":
         entry_tries += 1
         try:
-            p = propose_entry("OPERATIONAL_TEST", market.quote(), market.bar_t(), clk(), led.cash_available, pol)
+            p = (proposal_factory("BUY") if proposal_factory is not None else
+                 propose_entry("OPERATIONAL_TEST", market.quote(), market.bar_t(), clk(), led.cash_available, pol))
         except Exception as e:                                        # market data invalid: no proposal, no order
             log.append(("BUY", "NO_PROPOSAL", f"{type(e).__name__}: {e}")); market.sleep(10); continue
         st = attempt(p)
@@ -87,15 +88,16 @@ def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_atte
         if first_contact or (st is None and log and log[-1][1] == "DECLINED"):
             break                                                     # a Founder decline ends the entry phase
     align_exit = (first_contact and entered and not engine.recovery
-                  and engine.exposure_state() == "SELLABLE" and not engine.ambiguous)
+                  and engine.exit_candidate() and not engine.ambiguous)
     if entered:
         market.sleep(_aligned_exit_delay(clk(), hold_s) if align_exit else hold_s)
     tries = 0
-    while engine.exposure_state() == "SELLABLE" and tries < max_exit_attempts and not engine.ambiguous:
+    while engine.exit_candidate() and tries < max_exit_attempts and not engine.ambiguous:
         tries += 1
         try:
-            px = propose_exit("OPERATIONAL_TEST", market.quote(), market.bar_t(), clk(), led.btc_available, pol,
-                              "OPERATIONAL_EXIT")
+            px = (proposal_factory("EXIT") if proposal_factory is not None else
+                  propose_exit("OPERATIONAL_TEST", market.quote(), market.bar_t(), clk(), led.btc_available, pol,
+                               "OPERATIONAL_EXIT"))
         except Exception as e:                                        # data invalid: retry, exposure not abandoned
             log.append(("EXIT", "NO_PROPOSAL", f"{type(e).__name__}: {e}"))
             if not align_exit:
@@ -109,7 +111,7 @@ def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_atte
         attempt(px)
         if first_contact:
             break
-        if engine.exposure_state() == "SELLABLE":
+        if engine.exit_candidate():
             market.sleep(30)
     status = engine.closure()
     elapsed = (clk() - start) / NS
