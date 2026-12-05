@@ -5,9 +5,9 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: NONE. Offline corrections only.
-- Decisions: OFC-171 independent HOLD; OFC-172 minimal closure proposal pending founder adoption. FD-C-6 corroboration remains open; no candidate acceptance.
-- Models: Codex RESERVE (founder reports 5% remaining); Claude reserve pending minimal correction release; Gemini standby; GPT coordination.
+- PowerShell: NONE. Offline work only.
+- Decisions: OFC-172 ADOPTED under OFC-173; minimal offline corrections and venue evidence investigation authorized; FD-C-6 open, candidate not accepted.
+- Models: Claude ACTIVE minimal corrections/evidence investigation; Codex RESERVE (5% founder-reported); Gemini methodological oversight via relay; GPT coordination.
 
 ## Evidence checkpoint
 Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Actual D11R attempt 02 PASS per founder terminal return, 15 required checks, exit 0, receipt 15->16. Founder OFC-158 local report/receipt/policy/S11 pair verification PASS. Narrow operational evidence acceptance adopted; general operational Tier 2 export and execution requirements not silently waived.
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-172 compute reserve and minimal closure proposal: 396b248b0307f55957a64bfc8957e8b292689e9d. Codex return b245f82c65ea8ad7201da030d424fd53710b9af4; 742 independent overlapping executions PASS; fresh eligibility and closure D11R digest defects, independent inventory evidence missing. No further Codex assignment. PowerShell NONE; no broker I/O or orders.
+OFC-173 release: 438cf864c3182d94111aeac019952932213fb9e4. Two narrow defects plus conditional residual wording; venue evidence dependency investigation. Codex reserve 5%, no new assignment. No policy waiver, candidate acceptance, broker I/O or orders. PowerShell NONE.
