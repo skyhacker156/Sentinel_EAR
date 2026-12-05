@@ -114,5 +114,40 @@ class Adv(Base):
         self.assertEqual(first[1], later["p21_residual_state"], f"residual class drifts with time: {self.A9}")
 
 
+class AdvResidual(Base):
+    """OFC-104 residual fixtures. Synthetic ledger-state injection after authoritative resume (no broker).
+    Pre-fix 499e97b is expected to fail A10 and A14 (F-1); all must pass on the corrected pin."""
+    def inject(self, held, **flags):
+        self.build()
+        self.engine.ledger.held_btc = F(held)
+        for k, v in flags.items(): setattr(self.engine.ledger, k, v)
+        self.engine.latest_observation = None          # no metadata at all
+
+    def test_A10_subgrid_residual_classified_without_metadata(self):
+        self.inject(G / 2)
+        self.assertEqual(self.engine.residual_state(), "BELOW_QUANTITY_FLOOR")
+        self.assertEqual(self.engine.exposure_state(), "DUST")
+
+    def test_A11_one_grid_residual_without_metadata_stays_unresolved(self):
+        self.inject(G)                                  # floor == dq > 0: depends on m, so must not be dust
+        self.assertEqual(self.engine.residual_state(), "METADATA_UNRESOLVED")
+        self.assertEqual(self.engine.exposure_state(), "UNRESOLVED")
+        self.assertEqual(self.engine.sellable_quantity(), "UNKNOWN")
+
+    def test_A12_subgrid_but_halted_is_unresolved_never_dust(self):
+        self.inject(G / 2, halted="synthetic halt")
+        self.assertEqual(self.engine.exposure_state(), "UNRESOLVED")
+
+    def test_A13_eligible_inventory_stale_metadata_not_suppressed_or_zeroed(self):
+        self.inject("0.000300")
+        self.assertTrue(self.engine.exit_candidate())
+        self.assertEqual(self.engine.sellable_quantity(), "UNKNOWN")
+        self.assertNotEqual(self.engine.exposure_state(), "FLAT")
+
+    def test_A14_subgrid_residual_is_not_an_exit_candidate(self):
+        self.inject(G / 2)
+        self.assertFalse(self.engine.exit_candidate())
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
