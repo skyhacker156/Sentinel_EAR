@@ -12,6 +12,8 @@ before every observation and every send.
 """
 import contextlib
 import os
+import threading
+import time
 from fractions import Fraction
 from pathlib import Path
 
@@ -26,6 +28,18 @@ from .mode_a import _AUTHORITY_LOCKS, acquire_lock, release_lock, state_dir_for
 
 STATE_SOURCE = "offline"                      # FD-A-1: synthetic only; never shares a folder with paper state
 LOOPBACK = ("127.0.0.1", "::1")               # FD-A-1 offline boundary (OFC-133 A-G1)
+_BOUNDARY = threading.Lock()                  # OFC-134: process-wide; serializes resolver substitution and capture
+
+
+def _validated(endpoint):
+    """Immutable snapshot of a loopback fixture endpoint, or ValueError."""
+    try:
+        host, port = endpoint
+    except (TypeError, ValueError):
+        raise ValueError("FD-A-1 offline boundary: endpoint must be (loopback host, port)") from None
+    if type(host) is not str or host not in LOOPBACK or type(port) is not int or not 0 < port < 65536:
+        raise ValueError("FD-A-1 offline boundary: only a loopback fixture endpoint may be bound")
+    return (host, port)
 
 
 class SealedAssetAdapter:
@@ -36,29 +50,35 @@ class SealedAssetAdapter:
     at that endpoint for the duration of the call only. Lifting this boundary is an Authority B decision."""
 
     def __init__(self, credential_headers, tls_floor="TLSv1.2", *, local_endpoint=None):
-        if local_endpoint is not None:
-            host, port = local_endpoint
-            if host not in LOOPBACK or type(port) is not int or not 0 < port < 65536:
-                raise ValueError("FD-A-1 offline boundary: only a loopback fixture endpoint may be bound")
+        self._endpoint = None if local_endpoint is None else _validated(local_endpoint)     # snapshot (OFC-134)
         self._headers = dict(credential_headers)
         self.tls_floor = tls_floor
-        self.local_endpoint = local_endpoint
         self.calls = 0
+
+    @property
+    def local_endpoint(self):
+        return self._endpoint
 
     def __repr__(self):
         return "SealedAssetAdapter(<credentials withheld>)"
 
     def get(self, stop):
-        if self.local_endpoint is None:
+        if self._endpoint is None:
             raise ValueError("FD-A-1 offline boundary: no loopback fixture endpoint bound; external DNS/connect refused")
-        self.calls += 1
-        host, port = self.local_endpoint
-        saved = f3_transport.system_resolver
-        f3_transport.system_resolver = lambda h, p: [(host, port)]
+        host, port = _validated(self._endpoint)                                # revalidated before any I/O
+        remaining = (stop - time.monotonic_ns()) / 1e9
+        if remaining <= 0 or not _BOUNDARY.acquire(timeout=remaining):        # bounded by the same deadline
+            raise ValueError("FD-A-1 offline boundary busy or deadline reached; no I/O attempted")
         try:
-            return f3_transport.alpaca_asset_get(self._headers, stop, tls_floor=self.tls_floor)
+            self.calls += 1
+            saved = f3_transport.system_resolver
+            f3_transport.system_resolver = lambda h, p: [(host, port)]
+            try:
+                return f3_transport.alpaca_asset_get(self._headers, stop, tls_floor=self.tls_floor)
+            finally:
+                f3_transport.system_resolver = saved
         finally:
-            f3_transport.system_resolver = saved
+            _BOUNDARY.release()
 
 
 class F3OperationalEngine(F3FixtureEngine):

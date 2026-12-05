@@ -16,6 +16,7 @@ import ssl
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -36,6 +37,7 @@ ACCT, OTHER = "A132-SYNTHETIC-ACCOUNT", "A132-OTHER-ACCOUNT"
 SECRET = "A132-SECRET-NEVER-PERSISTED"
 CREDS = {"APCA-API-KEY-ID": "A132-KEY-ID", "APCA-API-SECRET-KEY": SECRET}
 REQ = "fixture-0001"            # the reference fixture's X-Request-ID (first value of a repeated header is kept)
+ORIG_RESOLVER = T.system_resolver               # the real resolver; probes compare identity and never call it
 TRANSPORT_SHA256 = "f8d09c4402edcb512bf44beab75903ba12705f8f3b5410b758b4ae91e9a4b693"   # reference v2 deadline_get
 
 # ---------------------------------------------------------------- process-wide network guard
@@ -361,6 +363,104 @@ class B_OfflineBoundary(unittest.TestCase):
                     self.fail("body must not run")
         self.assertFalse(Path(BD._paths(self.home)["lock"]).exists())
         self.assertEqual(Path(BD._paths(self.home)["registry"]).read_bytes(), before)
+
+
+class C_SharedResolverBoundary(unittest.TestCase):
+    """OFC-134. Fakes only: the sealed GET is replaced by a fake that reads the module resolver LATE (after a sleep),
+    making the shared-resolver interleaving deterministic. It never calls the original resolver: if it would have
+    been used, the fake records EXTERNAL. Zero DNS/connect by construction."""
+
+    def fake(self, log, pause=0.15):
+        live = []
+
+        def get(headers, stop, tls_floor="TLSv1.2"):
+            live.append(1)
+            log.append(("enter", len(live)))
+            time.sleep(pause)
+            r = T.system_resolver
+            seen = "EXTERNAL" if r is ORIG_RESOLVER else r("paper-api.alpaca.markets", 443)[0][1]
+            live.pop()
+            log.append(("seen", headers["id"], seen))
+            return seen
+        return get
+
+    def race(self):
+        log = []
+        a = OP.SealedAssetAdapter({"id": "A"}, local_endpoint=("127.0.0.1", 1111))
+        b = OP.SealedAssetAdapter({"id": "B"}, local_endpoint=("127.0.0.1", 2222))
+        stop = time.monotonic_ns() + 5 * NS
+        with mock.patch.object(T, "alpaca_asset_get", self.fake(log)):
+            ta = threading.Thread(target=a.get, args=(stop,))
+            tb = threading.Thread(target=b.get, args=(stop,))
+            ta.start(); time.sleep(0.05); tb.start(); ta.join(); tb.join()
+        seen = {x[1]: x[2] for x in log if x[0] == "seen"}
+        return seen, max(x[1] for x in log if x[0] == "enter")
+
+    def test_C1_overlapping_adapters_serialized_each_sees_own_endpoint(self):
+        seen, concurrency = self.race()
+        self.assertEqual((seen, concurrency), ({"A": 1111, "B": 2222}, 1))
+        self.assertIs(T.system_resolver, ORIG_RESOLVER)
+
+    def test_C1_control_without_process_lock_escape_is_reproduced(self):
+        class NoLock:
+            def acquire(self, timeout=None): return True
+            def release(self): pass
+        try:
+            with mock.patch.object(OP, "_BOUNDARY", NoLock()):
+                seen, concurrency = self.race()
+            corrupted = T.system_resolver is not ORIG_RESOLVER                 # B restored A's substitute
+        finally:
+            T.system_resolver = ORIG_RESOLVER
+        self.assertEqual(concurrency, 2)
+        self.assertEqual(seen, {"A": 2222, "B": "EXTERNAL"})                   # OFC-134 mechanism, reproduced
+        self.assertTrue(corrupted)
+
+    def test_C2_boundary_wait_bounded_by_deadline_no_io(self):
+        calls = []
+        a = OP.SealedAssetAdapter({"id": "A"}, local_endpoint=("127.0.0.1", 1111))
+        with mock.patch.object(T, "alpaca_asset_get", lambda *x, **k: calls.append(1)):
+            self.assertTrue(OP._BOUNDARY.acquire(timeout=1))
+            try:
+                t0 = time.monotonic()
+                with self.assertRaisesRegex(ValueError, "busy or deadline"):
+                    a.get(time.monotonic_ns() + int(0.3 * NS))
+                self.assertLess(time.monotonic() - t0, 0.3 + 0.12)
+                with self.assertRaisesRegex(ValueError, "busy or deadline"):
+                    a.get(time.monotonic_ns() - 1)                             # already expired: no wait at all
+            finally:
+                OP._BOUNDARY.release()
+        self.assertEqual((calls, a.calls), ([], 0))
+
+    def test_C3_exception_restores_resolver_and_releases_boundary(self):
+        a = OP.SealedAssetAdapter({"id": "A"}, local_endpoint=("127.0.0.1", 1111))
+
+        def boom(*x, **k):
+            raise RuntimeError("transport failure inside boundary")
+        with mock.patch.object(T, "alpaca_asset_get", boom):
+            with self.assertRaises(RuntimeError):
+                a.get(time.monotonic_ns() + NS)
+        self.assertIs(T.system_resolver, ORIG_RESOLVER)
+        self.assertTrue(OP._BOUNDARY.acquire(blocking=False))
+        OP._BOUNDARY.release()
+
+    def test_C4_endpoint_snapshot_immutable_and_revalidated(self):
+        log = []
+        ep = ["127.0.0.1", 1111]
+        a = OP.SealedAssetAdapter({"id": "A"}, local_endpoint=ep)
+        ep[0], ep[1] = "8.8.8.8", 53                                           # caller mutates after validation
+        with mock.patch.object(T, "alpaca_asset_get", self.fake(log, pause=0)):
+            a.get(time.monotonic_ns() + NS)
+        self.assertEqual([x for x in log if x[0] == "seen"], [("seen", "A", 1111)])
+        with self.assertRaises(AttributeError):
+            a.local_endpoint = ("8.8.8.8", 53)                                  # read-only
+        a._endpoint = ("8.8.8.8", 53)                                          # direct tamper of the snapshot
+        with mock.patch.object(T, "alpaca_asset_get", self.fake(log, pause=0)):
+            with self.assertRaisesRegex(ValueError, "loopback"):
+                a.get(time.monotonic_ns() + NS)                                # refused before any I/O
+        self.assertEqual(len([x for x in log if x[0] == "seen"]), 1)
+        for bad in ((b"127.0.0.1", 1), ("127.0.0.1", True), ("localhost", 1), ("127.0.0.1",), None.__class__):
+            with self.assertRaises(ValueError, msg=bad):
+                OP.SealedAssetAdapter({}, local_endpoint=bad)
 
 
 class Z_NetworkGuard(unittest.TestCase):
