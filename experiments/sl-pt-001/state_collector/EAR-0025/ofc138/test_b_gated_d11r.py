@@ -147,6 +147,12 @@ class Gate(unittest.TestCase):
         self.assertEqual(len(reports), 1)
         return reports[0]
 
+    def clear_out(self):
+        for f in self.out.rglob("*"):
+            f.unlink() if f.is_file() else None
+        for d in sorted(self.out.rglob("*"), reverse=True):
+            d.rmdir()
+
     def refused_before_io(self, fn, needle):
         before = self.registry()
         with self.assertRaisesRegex(SystemExit, needle):
@@ -299,6 +305,21 @@ class Gate(unittest.TestCase):
         self.assertIsNotNone(rep["legacy_proposed_policy"].get("digest"))     # legacy kept, not operative
         self.assertEqual(self.registry(), before)
 
+    def test_B13_infeasible_under_adopted_policy_refused(self):
+        fx = fixtures_with(P21_ASSET)                                           # within CAP, but a $100 account:
+        fx["fixtures"][K_ACCT]["json"].update(cash="100", equity="100", buying_power="100",
+                                              non_marginable_buying_power="100")  # R exceeds R7 (5% of equity)
+        self.fx = fx
+        p, h = self.release()
+        before = self.registry()
+        self.main(p, h)
+        rep = json.loads(self.report().read_bytes())
+        self.assertEqual(rep["verdict"], "PREFLIGHT_FAIL")
+        p21 = [c for c in rep["checks"] if c["check"] == B.CHECK_P21]
+        self.assertEqual((p21[0]["result"], p21[0]["detail"]), ("FAIL", "feasibility cash or R7/R8/R12 failure"))
+        self.assertIsNone(rep["proposed_policy"])
+        self.assertEqual(self.registry(), before)                              # no receipt on FAIL
+
     def test_B11_concurrent_invocation_refused_before_any_effect(self):
         lock = BD.acquire_authority(self.home)
         try:
@@ -316,16 +337,21 @@ class Gate(unittest.TestCase):
         rep = self.report().read_bytes()
         self.assertIn(b"provenance validation failed", rep)
         self.assertNotIn(b"PRIVATE", rep)
-        for f in self.out.rglob("*"):
-            f.unlink() if f.is_file() else None
-        for d in sorted(self.out.rglob("*"), reverse=True):
-            d.rmdir()
+        self.clear_out()
         p, h = self.release(issued_utc="2026-12-05T17:00:01Z")              # a distinct release (one run each)
         with mock.patch.object(B, "operative_p21", side_effect=RuntimeError("PRIVATE-TEXT account 00000000")):
             self.main(p, h)
         rep = self.report().read_bytes()
         self.assertIn(b"internal error (details withheld)", rep)
         self.assertNotIn(b"PRIVATE-TEXT", rep)
+        self.clear_out()
+        p, h = self.release(issued_utc="2026-12-05T17:00:02Z")
+        leak = B.f3_transport.TransportFailure("PRIVATE-PEER 198.51.100.7", "reset")
+        with mock.patch.object(B.f3_transport, "alpaca_asset_get", side_effect=leak):
+            self.main(p, h)
+        rep = self.report().read_bytes()
+        self.assertIn(b"sealed GET TransportFailure", rep)               # transport failure: type label only
+        self.assertNotIn(b"PRIVATE-PEER", rep)
         self.assertFalse(Path(BD._paths(self.home)["lock"]).exists())        # lock released on every path
 
     # ---- structural read-only, origin, credentials, execution refusal
