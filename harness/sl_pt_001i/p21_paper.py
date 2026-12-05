@@ -12,8 +12,12 @@ Three separately released commands, each one-use, each refused before credential
 FD-C-1 boundary: P21PaperEngine admits exactly AlpacaPaperBroker and the sealed paper asset adapter. The synthetic
 classes keep StubBroker-only admission; f3_operational (FD-A-1) and d11r_f3 (FD-B) are unchanged. No automatic
 retry or submission (every order needs typed approval), no recovery execution (recovery stays refused), no
-subsequent entry or top-up. Fees: the paper FILL activity carries no fee field, so fees are recorded as UNVERIFIED
-evidence (never invented) and prevent closure certification, not a risk-reducing exit.
+subsequent entry or top-up. Fees (OFC-167 X1): Alpaca documents that the crypto fee is charged on the credited asset
+(BUY: BTC, SELL: USD) and that CFEE activities post end of day. A venue shortfall within f_res of the credited amount
+is resynced from the venue reading as OP_FEE_PENDING (unattributed, never a guessed fee); exits are sized on that
+venue-reconciled quantity; certification needs positive fee evidence (none is collected here). Anything else fails
+closed. Release expiry (OFC-167) is enforced at the final transport boundary for every submission; post-expiry exit
+authority is a pending founder decision.
 """
 import argparse
 import contextlib
@@ -35,6 +39,7 @@ from . import f3_transport
 from .f3_fixture import F3FixtureEngine
 from .journal import Journal
 from .ledger import Ledger
+from .broker import BrokerReadError
 from .lifecycle import GovernanceRefusal, NS, S, propose_entry, Quote
 from .mode_a import _AUTHORITY_LOCKS, acquire_lock, release_lock, state_dir_for
 from .order_transport import AlpacaPaperBroker, PaperOrderTransport
@@ -50,7 +55,22 @@ RENEWAL_KIND = "P21_D11_TIER2_F3_OPERATIONAL_V1"
 CLOSURE_KIND = "P21_F3_OPERATIONAL_CLOSURE_V1"
 RENEWAL_FILE, CLOSURE_FILE, ASSET_FILE, SUMS = ("P21_STEP_F_RENEWAL.json", "P21_OPERATIONAL_CLOSURE.json",
                                                 "BTCUSD_asset.raw", "SHA256SUMS")
-RENEWAL_MAX_AGE_S = 1800      # author-proposed staleness bound for Step F evidence at D13 start (reviewable)
+# OFC-167 X3: no handoff interval is adopted. D13 admission uses the existing 15 s quote/metadata limit
+# (policy.freshness_s) measured from the renewal's own evidence times, plus a fresh PRE_START feasibility at START.
+# A longer founder-adopted handoff interval would replace only this bound (see the OFC-167 return).
+AFTER_RENEWAL_FORBIDDEN = {"SEND_INTENT", "ORDER_ACK", "FILL", "TERMINAL", "AUTHORIZATION", "P21_PAPER_EXPERIMENT",
+                           "P21_FEASIBILITY", "LEDGER_HALT", "AMBIGUOUS"}
+EXPORT_TYPES = {"P21_PAPER_EXPERIMENT", "P21_METADATA", "P21_METADATA_REFUSED", "P21_FEASIBILITY", "P21_PROPOSAL_REFUSED",
+                "F3_QUOTE", "F3_SEND_BINDING", "PROPOSAL", "AUTHORIZATION", "APPROVAL_REFUSED", "AUTHORIZATION_KILLED",
+                "DECLINED", "SEND_INTENT", "SEND_GATE_REFUSED", "METADATA_TRANSPORT_GATE", "NOT_SENT", "REJECTED",
+                "ORDER_ACK", "ACK_READ_PENDING", "FILL", "FILL_DUPLICATE_IGNORED", "FILLS_PENDING", "FILLS_INVALID",
+                "FILLS_READ_FAILED", "FILLS_UNVERIFIED", "TERMINAL", "AMBIGUOUS", "AMBIGUOUS_QUERY", "AMBIGUOUS_RESOLVED",
+                "ABSENCE_EVIDENCED", "RECONCILE", "STATE_DRIFT_SINCE_LAST_RECONCILE", "LEDGER_HALT", "ROUND_CLOSED",
+                "CLOSURE", "P21_RESIDUAL", "OP_FEE_UNVERIFIED", "OP_FEE_PENDING", "OP_DEADLINE", "DUST_ACK"}
+EVENT_TYPES = ("AMBIGUOUS", "AMBIGUOUS_QUERY", "AMBIGUOUS_RESOLVED", "LEDGER_HALT", "STATE_DRIFT_SINCE_LAST_RECONCILE",
+               "SEND_GATE_REFUSED", "APPROVAL_REFUSED", "AUTHORIZATION_KILLED", "DECLINED", "NOT_SENT", "REJECTED",
+               "FILLS_INVALID", "FILLS_UNVERIFIED", "FILLS_PENDING", "P21_PROPOSAL_REFUSED", "OP_DEADLINE",
+               "OP_FEE_PENDING")
 HEX40, HEX64 = re.compile(r"[0-9a-f]{40}"), re.compile(r"[0-9a-f]{64}")
 UTC = re.compile(r"20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z")
 EXPERIMENT = re.compile(r"[A-Z0-9][A-Z0-9-]{2,39}")
@@ -191,10 +211,13 @@ class P21PaperEngine(F3FixtureEngine):
             raise GovernanceRefusal(["unknown P2.1 paper scope"])
         super().__init__(*args, d11r=False, execution_fixture=False, **kwargs)
         self.scope, self.send_released, self.renewal = scope, False, None
+        self.attempt_seq = None
+        self.deadline_ns = None          # D13 release expiry: final submission boundary (OFC-167)
 
     def _read_asset(self, deadline, evidence):
         st = evidence["stage"]
         allowed = ((st == "STEP_F" and self.scope == "stepf")
+                   or (st == "PRE_START" and self.scope == "run" and self.renewed)
                    or (st == "proposal" and (self.scope == "smoke" or self.renewed))
                    or (st == "send" and self.scope == "run" and self.send_released and self.renewed))
         if not allowed:
@@ -221,9 +244,66 @@ class P21PaperEngine(F3FixtureEngine):
         return []
 
     def experiment_start(self):
+        """First D13 attempt ever (mission-level single-entry scope); closures use their own attempt_seq."""
         marks = [r["seq"] for r in self.journal.records if r["type"] == "P21_PAPER_EXPERIMENT"
                  and r["body"]["scope"] == "D13_ONE_ROUND_TRIP"]
         return marks[0] if marks else None
+
+    def _deadline_failures(self, side):
+        if self.scope == "run" and self.deadline_ns is not None and self.clock() >= self.deadline_ns:
+            return [f"D13 release expired: no {'entry' if side == 'BUY' else 'exit'} submission after expires_utc "
+                    "(post-expiry exit authority is a pending founder decision)"]
+        return []
+
+    def _metadata_failures(self):        # runs pre-intent, post-intent and inside the transport send gate
+        f = super()._metadata_failures()
+        side = (self.send_observation or {}).get("side", "BUY")
+        g = self._deadline_failures(side)
+        if g and not any(r["type"] == "OP_DEADLINE" and r["body"]["side"] == side
+                         for r in self.journal.records[self.attempt_seq or 0:]):
+            self.journal.append("OP_DEADLINE", {"side": side, "why": g})
+        return f + g
+
+    def _broker_state_failures(self):
+        """Exact comparison, except a venue SHORTFALL attributable under the documented rule that the fee is charged
+        on the credited asset (BUY: BTC, SELL: USD) and bounded by the adopted fee reserve f_res on this attempt's
+        credited amounts. Accepted shortfalls are resynced from the venue reading and journaled OP_FEE_PENDING (not a
+        fee: unattributed until positive venue fee evidence). Anything else fails closed."""
+        try:
+            pos = self._broker_btc()
+            opn = self.broker.list_open_orders()
+            acct = self.broker.get_account()
+        except ValueError as e:
+            return [f"broker position identity: {e}"]
+        except BrokerReadError as e:
+            return [f"broker read failed: {e}"]
+        f = ["broker has open orders (R11/R16)"] if opn else []
+        f += self.identity_failures(acct)
+        cash = Fraction(acct["cash"])
+        if f or (cash, pos) == (self.ledger.cash, self.ledger.held_btc):
+            return f
+        mismatch = (["broker cash differs from ledger"] if cash != self.ledger.cash else []) + \
+            (["broker BTC/USD position differs from ledger"] if pos != self.ledger.held_btc else [])
+        if self.attempt_seq is None or self.ledger.open_reservations() or self.ledger.halted:
+            return mismatch
+        R = self.journal.records[self.attempt_seq:]
+        sides = {r["body"]["coid"]: r["body"]["request"]["side"] for r in R if r["type"] == "SEND_INTENT"}
+        credited = {"btc": Fraction(0), "usd": Fraction(0)}
+        for r in R:
+            if r["type"] == "FILL" and r["body"]["coid"] in sides:
+                q, px = Fraction(r["body"]["qty"]), Fraction(r["body"]["price"])
+                credited["btc" if sides[r["body"]["coid"]] == "buy" else "usd"] += q if sides[r["body"]["coid"]] == "buy" else q * px
+        pending = {k: sum((Fraction(r["body"][k]) for r in R if r["type"] == "OP_FEE_PENDING"), Fraction(0))
+                   for k in ("btc", "usd")}
+        d = {"btc": self.ledger.held_btc - pos, "usd": self.ledger.cash - cash}
+        if not all(0 <= d[k] <= self.policy.f_res * credited[k] - pending[k] for k in d):
+            return mismatch + ["venue shortfall not attributable within the documented fee rule and f_res bound"]
+        self.ledger.resync(cash, pos, "venue-reported balances; shortfall pending fee attribution (OFC-167 X1)")
+        self.journal.append("OP_FEE_PENDING", {"btc": S(d["btc"]), "usd": S(d["usd"]),
+                            "credited_btc": S(credited["btc"]), "credited_usd": S(credited["usd"]),
+                            "bound_fraction": S(self.policy.f_res),
+                            "basis": "fee charged on the credited asset (Alpaca docs); CFEE posts end of day"})
+        return []
 
     def entry_used(self):
         start = self.experiment_start()
@@ -237,20 +317,34 @@ class P21PaperEngine(F3FixtureEngine):
         if side == "BUY" and self.entry_used():
             self.journal.append("P21_PROPOSAL_REFUSED", {"side": "BUY", "failures": ["single round trip"]})
             raise GovernanceRefusal(["single round trip: an entry already filled; no subsequent entry or top-up"])
+        f = self._deadline_failures(side)
+        if side == "EXIT":                # size a risk-reducing exit only on venue-reconciled sellable inventory
+            f += self._broker_state_failures()
+        if f:
+            self.journal.append("P21_PROPOSAL_REFUSED", {"side": side, "failures": f})
+            raise GovernanceRefusal(f)
         return super()._proposal(side)
 
     def mark(self, scope, release, release_sha256, extra=None):
         self.journal.append("P21_PAPER_EXPERIMENT", dict({"scope": scope, "experiment_id": release["experiment_id"],
                             "release_sha256": release_sha256, "candidate_commit": release["candidate_commit"],
-                            "policy_digest": self.policy.digest()}, **(extra or {})))
+                            "policy_digest": self.policy.digest(), "expires_utc": release["expires_utc"]},
+                                                         **(extra or {})))
+        self.attempt_seq = self.journal.records[-1]["seq"]
 
-    def accept_renewal(self, folder, release, now_ns):
-        """D13 entry condition: a verified, fresh, same-experiment Step F renewal matching the live ledger."""
-        doc = verify_renewal(folder, max_age_ns=RENEWAL_MAX_AGE_S * NS, now_ns=now_ns,
-                             provenance=self.provenance_dir)
-        require(doc["release"]["experiment_id"] == release["experiment_id"], "renewal belongs to another experiment")
-        require(doc["policy"]["digest"] == self.policy.digest() == release["policy_digest"], "renewal policy differs")
-        require(doc["d11r_report_sha256"] == release["d11r_report_sha256"], "renewal D11R basis differs")
+    def accept_renewal(self, folder, release, candidate, now_ns):
+        """D13 admission: a verified Step F renewal of this experiment, linked to THIS journal and its private
+        provenance, not followed by any other attempt or trading record (one renewal, one attempt), fresh under the
+        15 s evidence limit, and matching the live ledger. A fresh PRE_START feasibility follows (execute)."""
+        doc = verify_renewal(folder, provenance=self.provenance_dir, journal=self.journal.records,
+                             expected={"commit": candidate["commit"], "policy_digest": self.policy.digest(),
+                                       "d11r_report_sha256": release["d11r_report_sha256"],
+                                       "experiment_id": release["experiment_id"]},
+                             max_age_ns=self.policy.freshness_s * NS, now_ns=now_ns)
+        require(doc["policy"]["digest"] == release["policy_digest"], "renewal policy differs from the release")
+        later = [r["type"] for r in self.journal.records[doc["journal"]["head_seq"] + 1:]
+                 if r["type"] in AFTER_RENEWAL_FORBIDDEN]
+        require(not later, "renewal already used or superseded (one renewal per attempt): " + ",".join(sorted(set(later))))
         require(Fraction(doc["account"]["cash"]) == self.ledger.cash and self.ledger.held_btc == 0
                 and self.position_state() == "FLAT", "account state changed since Step F: stale renewal refused")
         self.renewal, self.renewed = doc, True
@@ -324,12 +418,13 @@ def _read(folder, name):
 
 
 def export_renewal(engine, acct, release, release_sha256, candidate, out):
-    """From the actual captured Step F records only (no fabricated rows)."""
-    J = engine.journal.records
-    feas = [r for r in J if r["type"] == "P21_FEASIBILITY" and r["body"]["stage"] == "STEP_F"][-1]
+    """From the actual captured Step F records of THIS attempt only (no fabricated rows)."""
+    J, start = engine.journal.records, engine.attempt_seq
+    feas = [r for r in J[start:] if r["type"] == "P21_FEASIBILITY" and r["body"]["stage"] == "STEP_F"][-1]
     obs = engine.observations[feas["body"]["observation_digest"]]
-    meta = next(r for r in J if r["type"] == "P21_METADATA" and r["body"]["observation_digest"] == obs["observation_digest"])
-    rec = [r for r in J if r["type"] == "RECONCILE"][-1]
+    meta = next(r for r in J[start:] if r["type"] == "P21_METADATA"
+                and r["body"]["observation_digest"] == obs["observation_digest"])
+    rec = [r for r in J[start:] if r["type"] == "RECONCILE"][-1]
     raw = engine.raw_assets[obs["raw_sha256"]]
     b, pol = feas["body"], engine.policy
     doc = {"kind": RENEWAL_KIND, "source": PV.SOURCE, "candidate": candidate,
@@ -347,18 +442,57 @@ def export_renewal(engine, acct, release, release_sha256, candidate, out):
            "exposure": {"held_btc": S(engine.ledger.held_btc), "position_state": engine.position_state(),
                         "open_orders": "0", "reconcile_ok": rec["body"]["ok"]},
            "binding": {"verified": "yes"},
-           "journal": {"metadata_seq": meta["seq"], "feasibility_seq": feas["seq"], "reconcile_seq": rec["seq"],
-                       "head_seq": J[-1]["seq"], "head_hash": J[-1]["hash"]},
+           "journal": {"stepf_marker_seq": start, "metadata_seq": meta["seq"], "feasibility_seq": feas["seq"],
+                       "reconcile_seq": rec["seq"], "head_seq": J[-1]["seq"], "head_hash": J[-1]["hash"]},
            "feasibility": {"q": b["q"], "L": b["L"], "R": b["R"], "account_cash": b["account_cash"],
                            "account_equity": b["account_equity"], "result": "PASS"}}
     data = jcs_bytes(doc) + b"\n"
     folder = _write(Path(out), {RENEWAL_FILE: data, ASSET_FILE: raw})
-    verify_renewal(folder, provenance=engine.provenance_dir)          # the reader must accept what was written
+    verify_renewal(folder, provenance=engine.provenance_dir, journal=J,
+                   expected={"commit": candidate["commit"], "policy_digest": pol.digest(),
+                             "d11r_report_sha256": release["d11r_report_sha256"],
+                             "experiment_id": release["experiment_id"]})
     return folder / RENEWAL_FILE
 
 
-def verify_renewal(folder, *, max_age_ns=None, now_ns=None, provenance=None):
-    """Independent recomputation: policy (freeze), sizing (propose_entry), freshness, risk gates, S11 linkage."""
+def _renewal_journal_failures(doc, J):
+    """Every referenced record must exist in the local journal, in order, with the exported values."""
+    j, ob = doc["journal"], doc["observation"]
+    try:
+        mk, md, fs, rc, hd = (J[int(j[k])] for k in ("stepf_marker_seq", "metadata_seq", "feasibility_seq",
+                                                     "reconcile_seq", "head_seq"))
+    except (IndexError, KeyError, TypeError, ValueError):
+        return ["renewal references records absent from the local journal"]
+    f = []
+    if not (mk["seq"] < md["seq"] < fs["seq"] < rc["seq"] <= hd["seq"]) or hd["hash"] != j["head_hash"]:
+        f.append("renewal journal order or head differs")
+    if not (mk["type"] == "P21_PAPER_EXPERIMENT" and mk["body"]["scope"] == "STEP_F_RENEWAL_GET_ONLY"
+            and mk["body"]["experiment_id"] == doc["release"]["experiment_id"]
+            and mk["body"]["release_sha256"] == doc["release"]["sha256"]
+            and mk["body"]["candidate_commit"] == doc["candidate"]["commit"]
+            and mk["body"]["policy_digest"] == doc["policy"]["digest"]):
+        f.append("renewal Step F marker differs")
+    if not (md["type"] == "P21_METADATA" and md["body"]["observation_digest"] == ob["observation_digest"]
+            and md["body"]["raw_sha256"] == ob["raw_sha256"] and md["body"]["stage"] == "STEP_F"
+            and (md["body"]["start_utc_ns"], md["body"]["received_utc_ns"]) == (ob["start_utc_ns"], ob["received_utc_ns"])
+            and md["body"]["observation"]["f3_operational"]["public"] == ob["s11_public"]):
+        f.append("renewal observation differs from the journal")
+    fb, fz = fs["body"], doc["feasibility"]
+    if not (fs["type"] == "P21_FEASIBILITY" and fb["stage"] == "STEP_F"
+            and fb["observation_digest"] == ob["observation_digest"]
+            and (fb["q"], fb["L"], fb["R"], fb["account_cash"], fb["account_equity"]) ==
+            (fz["q"], fz["L"], fz["R"], fz["account_cash"], fz["account_equity"])
+            and (fb["quote"], fb["bar_t_ns"], fb["created_ns"]) == (doc["quote"], doc["bar_t_ns"], doc["created_ns"])):
+        f.append("renewal feasibility differs from the journal")
+    if not (rc["type"] == "RECONCILE" and rc["body"]["ok"] == "yes"
+            and Fraction(rc["body"]["ledger"]["held_btc"]) == 0):
+        f.append("renewal reconciliation differs from the journal")
+    return f
+
+
+def verify_renewal(folder, *, provenance=None, journal=None, expected=None, max_age_ns=None, now_ns=None):
+    """Independent recomputation: policy (freeze), sizing (propose_entry), freshness, risk gates, S11 linkage;
+    with `journal` and `provenance` (required by D13), linkage to the actual local records."""
     folder = Path(folder)
     data, _ = _read(folder, RENEWAL_FILE)
     raw, _ = _read(folder, ASSET_FILE)
@@ -385,33 +519,53 @@ def verify_renewal(folder, *, max_age_ns=None, now_ns=None, provenance=None):
             and Fraction(acct["equity"]) >= pol.equity_buy_gate and fz["result"] == "PASS", "risk gate failure")
     require(ex == {"held_btc": "0", "position_state": "FLAT", "open_orders": "0", "reconcile_ok": "yes"}
             and doc["binding"] == {"verified": "yes"}, "not flat, reconciled and bound at Step F")
+    if expected is not None:
+        got = {"commit": doc["candidate"]["commit"], "policy_digest": doc["policy"]["digest"],
+               "d11r_report_sha256": doc["d11r_report_sha256"], "experiment_id": doc["release"]["experiment_id"]}
+        require(got == expected, "renewal candidate, policy, D11R basis or experiment differs: "
+                + ",".join(sorted(k for k in got if got[k] != expected.get(k))))
+    if journal is not None:
+        f = _renewal_journal_failures(doc, journal)
+        require(not f, "; ".join(f))
     if provenance is not None:
-        record = json.loads((Path(provenance) / (ob["s11_public"]["provenance_sha256"] + ".json")).read_bytes())
+        path = Path(provenance) / (ob["s11_public"]["provenance_sha256"] + ".json")
+        require(path.is_file(), "private provenance record missing")
+        record = json.loads(path.read_bytes())
         PV.verify_pair(ob["s11_public"], record, raw, normalize=normalize_asset,
                        journal_seq=ob["s11_public"]["journal_seq"],
                        expect={"stage": "STEP_F", "side": "BUY", "policy_digest": pol.digest(), "proposal_id": ""})
     if max_age_ns is not None:
-        require(0 <= now_ns - int(ob["received_utc_ns"]) <= max_age_ns, "Step F renewal is stale")
+        oldest = min(int(ob["received_utc_ns"]), quote.t_ns)
+        require(0 <= now_ns - oldest <= max_age_ns, "Step F renewal is stale")
     return doc
 
 
 # ---------------------------------------------------------------- FD-C-3 operational closure export / reader
-def derive_closure(records, start_seq):
-    """Classification from the journal alone (used by the exporter and, independently, by the reader)."""
-    R = [r for r in records if r["seq"] >= start_seq]
+def _chain_ok(records, prev):
+    for r in records:
+        if r["prev"] != prev or r["hash"] != sha256_hex(jcs_bytes({k: r[k] for k in ("seq", "prev", "type", "body")})):
+            return False
+        prev = r["hash"]
+    return True
+
+
+def derive_closure(R):
+    """Outcome from one attempt's journal records alone (exporter and reader both use it)."""
     intents = {r["body"]["coid"]: r["body"] for r in R if r["type"] == "SEND_INTENT"}
     terminal = {r["body"]["coid"]: r["body"] for r in R if r["type"] == "TERMINAL"}
     fills = [r["body"] for r in R if r["type"] == "FILL" and r["body"]["coid"] in intents]
-    fee_unverified = {r["body"]["fill_id"] for r in R if r["type"] == "OP_FEE_UNVERIFIED"}
+    fee_evidenced = {r["body"]["fill_id"] for r in R if r["type"] == "OP_FEE_EVIDENCE"}   # positive evidence only
+    pend = {k: sum((Fraction(r["body"][k]) for r in R if r["type"] == "OP_FEE_PENDING"), Fraction(0))
+            for k in ("btc", "usd")}
     net = {"buy": Fraction(0), "sell": Fraction(0)}
     for f in fills:
         net[intents[f["coid"]]["request"]["side"]] += Fraction(f["qty"])
-    held = net["buy"] - net["sell"]
+    held = net["buy"] - net["sell"] - pend["btc"]               # venue-net basis (pending fee shortfall excluded)
     unresolved = sorted(set(intents) - set(terminal)) + [r["type"] for r in R if r["type"] in
                                                            ("LEDGER_HALT", "FILLS_INVALID", "FILLS_UNVERIFIED")]
     recs = [r for r in R if r["type"] == "RECONCILE"]
-    last_fill = max([r["seq"] for r in R if r["type"] == "FILL"], default=-1)
-    reconciled = bool(recs) and recs[-1]["seq"] > last_fill and recs[-1]["body"]["ok"] == "yes" \
+    last_change = max([r["seq"] for r in R if r["type"] in ("FILL", "OP_FEE_PENDING")], default=-1)
+    reconciled = bool(recs) and recs[-1]["seq"] > last_change and recs[-1]["body"]["ok"] == "yes" \
         and Fraction(recs[-1]["body"]["ledger"]["held_btc"]) == held
     residual = [r["body"] for r in R if r["type"] == "P21_RESIDUAL"]
     if net["buy"] == 0 and not unresolved:
@@ -422,18 +576,18 @@ def derive_closure(records, start_seq):
         cls = "ROUND_TRIP_COMPLETED_FLAT"
     else:
         cls = "RESIDUAL"
-    reasons = ([] if cls == "ROUND_TRIP_COMPLETED_FLAT" else [f"classification {cls}"]) + \
-        (["fee evidence unverified for fill(s)"] if any(f["fill_id"] in fee_unverified for f in fills) else [])
-    return {"classification": cls, "held_btc": S(held), "bought_btc": S(net["buy"]), "sold_btc": S(net["sell"]),
-            "unresolved": unresolved, "reconciled_after_last_fill": "yes" if reconciled else "no",
+    reasons = ([] if cls in ("ROUND_TRIP_COMPLETED_FLAT", "NO_ENTRY") else [f"classification {cls}"]) + \
+        (["positive venue fee evidence missing for fill(s)"] if any(f["fill_id"] not in fee_evidenced for f in fills)
+         else [])
+    return {"classification": cls, "venue_net_held_btc": S(held), "bought_btc": S(net["buy"]),
+            "sold_btc": S(net["sell"]), "pending_fee_shortfall": {k: S(v) for k, v in pend.items()},
+            "unresolved": unresolved, "reconciled_after_last_change": "yes" if reconciled else "no",
             "residual_state": residual[-1]["state"] if residual else "UNAVAILABLE",
             "certified": "yes" if not reasons else "no", "certification_blockers": reasons}
 
 
-def export_closure(engine, release, release_sha256, candidate, out):
-    J, start = engine.journal.records, engine.experiment_start()
-    require(start is not None, "no D13 experiment in this journal")
-    R = [r for r in J if r["seq"] >= start]
+def project_attempt(R):
+    """Orders and events of one attempt, derived independently from its records."""
     auths = {r["body"]["proposal_id"]: r["body"] for r in R if r["type"] == "AUTHORIZATION"}
     props = {r["body"]["proposal_id"]: r["body"] for r in R if r["type"] == "PROPOSAL"}
     orders = []
@@ -442,58 +596,66 @@ def export_closure(engine, release, release_sha256, candidate, out):
             continue
         b, c = r["body"], r["body"]["coid"]
         term = next((t["body"] for t in R if t["type"] == "TERMINAL" and t["body"]["coid"] == c), None)
-        a = auths.get(b["proposal_id"], {})
         orders.append({"coid": c, "proposal_id": b["proposal_id"], "intent_seq": r["seq"],
-                       "request_sha256": b["request_sha256"], "side": b["request"]["side"],
-                       "qty": b["request"]["qty"], "limit_price": b["request"]["limit_price"],
-                       "t_intent_ns": b["t_intent_ns"],
-                       "approved": a or "UNAVAILABLE",
-                       "proposal_quote": props.get(b["proposal_id"], {}).get("quote"),
+                       "request_sha256": b["request_sha256"], "request": b["request"], "t_intent_ns": b["t_intent_ns"],
+                       "approved": auths.get(b["proposal_id"], "UNAVAILABLE"),
+                       "proposal": props.get(b["proposal_id"], "UNAVAILABLE"),
                        "terminal": {k: term[k] for k in ("status", "outcome", "filled_qty")} if term else "UNRESOLVED",
                        "fills": [{"fill_id": f["body"]["fill_id"], "qty": f["body"]["qty"], "price": f["body"]["price"],
-                                  "seq": f["seq"], "fee": "UNVERIFIED"}
-                                 for f in R if f["type"] == "FILL" and f["body"]["coid"] == c]})
-    events = [{"seq": r["seq"], "type": r["type"]} for r in R if r["type"] in (
-        "AMBIGUOUS", "AMBIGUOUS_QUERY", "AMBIGUOUS_RESOLVED", "LEDGER_HALT", "STATE_DRIFT_SINCE_LAST_RECONCILE",
-        "SEND_GATE_REFUSED", "APPROVAL_REFUSED", "DECLINED", "NOT_SENT", "REJECTED", "FILLS_INVALID",
-        "FILLS_UNVERIFIED", "FILLS_PENDING", "P21_PROPOSAL_REFUSED", "AUTHORITY_REFUSED")]
+                                  "seq": f["seq"]} for f in R if f["type"] == "FILL" and f["body"]["coid"] == c]})
+    events = [{"seq": r["seq"], "type": r["type"], "body": r["body"]} for r in R if r["type"] in EVENT_TYPES]
+    return orders, events
+
+
+def export_closure(engine, release, release_sha256, candidate, out):
+    """Exports only this attempt's allowlisted record range (hash-anchored); the full journal stays local."""
+    J, start = engine.journal.records, engine.attempt_seq
+    require(start is not None and J[start]["type"] == "P21_PAPER_EXPERIMENT", "no D13 attempt in this journal")
+    R = J[start:]
+    bad = sorted({r["type"] for r in R} - EXPORT_TYPES)
+    require(not bad, "attempt range holds non-allowlisted record types: " + ",".join(bad))
+    orders, events = project_attempt(R)
     doc = {"kind": CLOSURE_KIND, "source": PV.SOURCE, "candidate": candidate,
            "policy_digest": engine.policy.digest(), "d11r_report_sha256": release["d11r_report_sha256"],
-           "renewal_sha256": hashlib.sha256(jcs_bytes(engine.renewal) + b"\n").hexdigest() if engine.renewal else None,
+           "renewal_sha256": J[start]["body"].get("renewal_sha256"),
            "release": {"sha256": release_sha256, "experiment_id": release["experiment_id"]},
-           "journal": {"anchor_seq": start, "head_seq": J[-1]["seq"], "head_hash": J[-1]["hash"],
-                       "anchor_hash": J[start]["hash"]},
-           "orders": orders, "events": events, "outcome": derive_closure(J, start)}
-    data = jcs_bytes(doc) + b"\n"
-    journal_bytes = Path(engine.journal.path).read_bytes()
-    folder = _write(Path(out), {CLOSURE_FILE: data, "journal.jsonl": journal_bytes})
-    verify_closure(folder)
+           "journal": {"anchor_seq": start, "anchor_prev": J[start]["prev"], "anchor_hash": J[start]["hash"],
+                       "head_seq": J[-1]["seq"], "head_hash": J[-1]["hash"]},
+           "orders": orders, "events": events, "outcome": derive_closure(R)}
+    rng = b"".join(jcs_bytes(r) + b"\n" for r in R)
+    folder = _write(Path(out), {CLOSURE_FILE: jcs_bytes(doc) + b"\n", "attempt_records.jsonl": rng})
+    verify_closure(folder, journal=J)
     return folder / CLOSURE_FILE
 
 
-def verify_closure(folder):
+def verify_closure(folder, *, journal=None):
+    """Re-derives everything from the anchored attempt range; with `journal` (local), binds it to the full chain."""
     folder = Path(folder)
     data, _ = _read(folder, CLOSURE_FILE)
-    jdata, _ = _read(folder, "journal.jsonl")
+    rng, _ = _read(folder, "attempt_records.jsonl")
     doc = json.loads(data, object_pairs_hook=_unique)
-    require(doc.get("kind") == CLOSURE_KIND, "not an operational closure")
-    tmp = folder / ".verify_journal.jsonl"
-    try:
-        tmp.write_bytes(jdata)
-        j = Journal(str(tmp))
-        require(j.verify(), "journal hash chain broken")
-        records = j.records
-    finally:
-        tmp.unlink()
-    start = doc["journal"]["anchor_seq"]
-    require(records[start]["hash"] == doc["journal"]["anchor_hash"] and records[start]["type"] == "P21_PAPER_EXPERIMENT"
-            and records[-1]["hash"] == doc["journal"]["head_hash"], "journal anchor or head differs")
-    require(records[start]["body"]["experiment_id"] == doc["release"]["experiment_id"], "experiment differs")
-    require(derive_closure(records, start) == doc["outcome"], "closure outcome does not re-derive from the journal")
-    for o in doc["orders"]:
-        intent = records[o["intent_seq"]]
-        require(intent["type"] == "SEND_INTENT" and intent["body"]["coid"] == o["coid"]
-                and sha256_hex(jcs_bytes(intent["body"]["request"])) == o["request_sha256"], "order not in journal")
+    require(doc.get("kind") == CLOSURE_KIND and doc.get("source") == PV.SOURCE, "not an operational closure")
+    R = [json.loads(line, object_pairs_hook=_unique) for line in rng.splitlines()]
+    j = doc["journal"]
+    require(R and _chain_ok(R, j["anchor_prev"]), "attempt record chain broken")
+    require((R[0]["seq"], R[0]["hash"], R[-1]["seq"], R[-1]["hash"]) ==
+            (j["anchor_seq"], j["anchor_hash"], j["head_seq"], j["head_hash"]), "attempt anchor or head differs")
+    require(all(r["seq"] == j["anchor_seq"] + i for i, r in enumerate(R)), "attempt range not contiguous")
+    require(not ({r["type"] for r in R} - EXPORT_TYPES), "non-allowlisted record in export")
+    mk = R[0]
+    require(mk["type"] == "P21_PAPER_EXPERIMENT" and mk["body"]["scope"] == "D13_ONE_ROUND_TRIP"
+            and mk["body"]["experiment_id"] == doc["release"]["experiment_id"]
+            and mk["body"]["release_sha256"] == doc["release"]["sha256"]
+            and mk["body"]["candidate_commit"] == doc["candidate"]["commit"]
+            and mk["body"]["policy_digest"] == doc["policy_digest"]
+            and mk["body"].get("renewal_sha256") == doc["renewal_sha256"], "closure identity differs from its anchor")
+    require(not [r for r in R[1:] if r["type"] == "P21_PAPER_EXPERIMENT"], "attempt range mixes attempts")
+    orders, events = project_attempt(R)
+    require(doc["orders"] == orders and doc["events"] == events, "closure orders or events differ from the records")
+    require(doc["outcome"] == derive_closure(R), "closure outcome does not re-derive from the records")
+    if journal is not None:
+        require(_chain_ok(journal, journal[0]["prev"]) and journal[j["anchor_seq"]:j["head_seq"] + 1] == R,
+                "attempt range differs from the local journal")
     return doc
 
 
@@ -566,10 +728,13 @@ def execute(command, policy, broker, market, state_root, binding_report, cred, r
                 BD.record_d11_receipt(home, str(path), account_id)
                 write(f"STEP_F_RENEWAL_EXPORTED  folder={out}")
                 return 0
-            eng.accept_renewal(renewal, rec, eng.clock())
-            eng.send_released = True
+            eng.accept_renewal(renewal, rec, candidate, eng.clock())
             eng.mark(scope, rec, sha, {"renewal_sha256": hashlib.sha256(
-                (Path(renewal) / RENEWAL_FILE).read_bytes()).hexdigest()})
+                (Path(renewal) / RENEWAL_FILE).read_bytes()).hexdigest(), "candidate_tree": candidate["tree"]})
+            eng.deadline_ns = _utc_ns(rec["expires_utc"])
+            acct = broker.get_account()                              # fresh PRE_START: exact policy, sizing, gates
+            eng.check_feasibility("PRE_START", acct["cash"], acct["equity"])
+            eng.send_released = True
 
             def approve(p):
                 write(f"PROPOSAL {p.side} {p.proposal_id[:12]} q={S(p.q)} L={S(p.L)} R={S(p.R)} "
