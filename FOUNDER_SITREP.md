@@ -5,8 +5,8 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: OFC-127 six stages PASS (415/214/7/3/16+12/6); GPT probe STOP due to GPT serialization error and discovery duplication. Two new probes passed. OFC-128 focused corrected probe released; no rerun of six stages. Preserve original logs; return corrected transcript and 16 log fingerprints.
-- Decisions: FD-F3-1 through 5 ADOPTED at 5e6de485ecafa3521b521cb152c80397e7ef2fef (ACCEPT / AUTHORIZE_OFFLINE_ONLY / YES / YES / TLS_1.2). No further founder decision required now. FD-F3-2 permits offline implementation and tests only, not operational release. D2R, D11R, D15R, Step F and D13 remain separate gates as applicable.
+- PowerShell: NONE REQUIRED. OFC-127 six stages PASS; OFC-128 corrected GPT probe 3/3 PASS. 16 reported fingerprints recorded at 9c8bfc670606891f3bb415f834c569d9cfc61822. Preserve originals including failed probe.
+- Decisions: FD-F3-1 through 5 previously adopted. FD-V-1 NOW REQUESTED under OFC-129: ADOPT R-1 + R-2 bounded executor substitution or DEFER. Authority A is a separate subsequent decision; B and all operational releases separate.
 - Models: Claude standby after route/acceptance proposal 925265b57f8fa240d071a526945ed665aade0061; Codex offline; Gemini standby. GPT inspected bounded source delta and authored independent probe, not executed.
 
 ## Evidence checkpoint
@@ -29,4 +29,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-128 focused probe script: b754f2c8f83967b631a6162397382a2b7c673dd2. GPT probe correction 3434702771a7e49acb156bb1aead9248949a7a7d. Founder next: fresh PowerShell, execute focused script only; preserve original failed probe and six passes. M-2 and R-1/R-2 adoption remain pending. No broker contact, orders, deployment or recovery. Claude/Gemini standby; Codex offline.
+OFC-129 acceptance-rule decision: b71d18ce3f471414a90c23cae7c98f5a6af47234. Founder next: FD-V-1 ADOPT R-1 + R-2 or DEFER. M-2 remains open under original rule until adoption. No further testing requested now. Authority A/B pending. No broker contact, orders, deployment or recovery.
