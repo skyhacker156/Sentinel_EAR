@@ -6,8 +6,8 @@ Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually a
 
 ## Founder action queue
 - PowerShell: NONE REQUIRED. OFC-127 six stages PASS; OFC-128 corrected GPT probe 3/3 PASS. 16 reported fingerprints recorded at 9c8bfc670606891f3bb415f834c569d9cfc61822. Preserve originals including failed probe.
-- Decisions: FD-F3-1 through 5 previously adopted. FD-V-1 NOW REQUESTED under OFC-129: ADOPT R-1 + R-2 bounded executor substitution or DEFER. Authority A is a separate subsequent decision; B and all operational releases separate.
-- Models: Claude standby after route/acceptance proposal 925265b57f8fa240d071a526945ed665aade0061; Codex offline; Gemini standby. GPT inspected bounded source delta and authored independent probe, not executed.
+- Decisions: FD-V-1 ADOPTED R-1 + R-2 at fb16c354a416fe4b3aa0df8b1cb0e6c40051432e. FD-A-1 NOW REQUESTED under OFC-131: ADOPT / DECLINE / DEFER offline constructor implementation only. Authority B and operational releases separate.
+- Models: Claude standby pending FD-A-1; Codex offline; Gemini standby. GPT bounded source review and founder execution accepted under adopted FD-V-1; not GPT-executed.
 
 ## Evidence checkpoint
 P2.1 candidate 0d6923d95a96b371e8dc38edd106cf784f15bf18, tree e80c4235f4702a9bc1d99e7ff784fa59c0b78397. F-4/F-5 closed within offline synthetic scope by Claude 09f2c4233c1ddc4d99498be8b70a79c8a4768f61 (400 intraday, 214 legacy, 122 boundary cases). GPT exact-pin execution deferred to consolidated acceptance, not waived. F-3 reference v2 c1cab91e678f6426691bb63e89eedb41c00279ae: Claude author 37/37; Codex independent 37/37, archive and four manifest entries matched at 7409c940b98d56209bee56e384dece77298ff558. Reference only, F-3 remains OPEN. S-11 real export outstanding, Windows unvalidated; R-1 quote provenance travels with F-3; R-2 nonblocking. No current broker state independently checked.
@@ -29,4 +29,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-129 acceptance-rule decision: b71d18ce3f471414a90c23cae7c98f5a6af47234. Founder next: FD-V-1 ADOPT R-1 + R-2 or DEFER. M-2 remains open under original rule until adoption. No further testing requested now. Authority A/B pending. No broker contact, orders, deployment or recovery.
+OFC-131 Authority A decision: 5759df47414c6e0fa8b9fbfbee29fb3f92a5cd5b. FD-V-1 adopted; M-2 disposed under adopted alternative. Founder next: FD-A-1 ADOPT / DECLINE / DEFER. PowerShell none. No implementation until adoption and bounded release; Authority B separate. No broker contact, orders, deployment or recovery.
