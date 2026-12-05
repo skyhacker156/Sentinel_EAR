@@ -159,6 +159,56 @@ class C8(Base):
         (folder / "extra.txt").write_text("x")
         self.refuses(folder)
 
+    # ---- OFC-106 independence probes (added for F-4 pin a31158a)
+    def test_C9_proof_rebound_to_earlier_reconcile_refused(self):
+        folder = self.bundle()
+        # the bundle holds a single RECONCILE; bind the proof to a different (non-RECONCILE) earlier record
+        def rebind(t, b):
+            if t == "P21_RESIDUAL" and "reconcile_seq" in b:
+                b["reconcile_seq"] = b["reconcile_seq"] - 1
+            return b
+        rechain(folder, rebind)
+        self.refuses(folder)
+
+    def test_C10_above_grid_inventory_relabelled_dust_refused(self):
+        folder = self.bundle(fee=False, approve=lambda p: p.approval_token if p.side == "BUY" else "NO")
+        held = str(self.engine.ledger.held_btc)
+        def lie(t, b):
+            if t == "P21_RESIDUAL":
+                b["state"] = "BELOW_QUANTITY_FLOOR"
+            if t == "CLOSURE":
+                b.update(exposure_state="DUST", position_state="DUST", dust_btc=held)
+            return b
+        def rlie(r):
+            r["closure"].update(exposure_state="DUST", position_state="DUST", dust_btc=held,
+                                p21_residual_state="BELOW_QUANTITY_FLOOR")
+        rechain(folder, lie, rlie)
+        self.refuses(folder)
+
+    def test_C11_proof_without_current_metadata_refused(self):
+        folder = self.bundle()
+        def drop_last_meta(t, b, state={"n": None}):
+            return b
+        src = Journal(str(folder / "journal.jsonl"))
+        last = max(r["seq"] for r in src.records if r["type"] == "P21_METADATA")
+        rows = [(r["type"], dict(r["body"])) for r in src.records]
+        os.remove(folder / "journal.jsonl"); out = Journal(str(folder / "journal.jsonl"))
+        for i, (t, b) in enumerate(rows):
+            if i == last:
+                t = "P21_METADATA_REFUSED"; b = dict(b, failure="synthetic")
+            out.append(t, b)
+        rechain(folder, lambda t, b: b)
+        self.refuses(folder)
+
+    def test_C12_dust_quantity_misreported_refused(self):
+        folder = self.bundle()
+        def lie(t, b):
+            if t == "CLOSURE":
+                b["dust_btc"] = "0"
+            return b
+        rechain(folder, lie, lambda r: r["closure"].__setitem__("dust_btc", "0"))
+        self.refuses(folder)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
