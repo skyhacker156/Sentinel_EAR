@@ -6,8 +6,8 @@ Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually a
 
 ## Founder action queue
 - PowerShell: NONE REQUIRED. OFC-127 six stages PASS; OFC-128 corrected GPT probe 3/3 PASS. 16 reported fingerprints recorded at 9c8bfc670606891f3bb415f834c569d9cfc61822. Preserve originals including failed probe.
-- Decisions: FD-V-1 ADOPTED R-1 + R-2 at fb16c354a416fe4b3aa0df8b1cb0e6c40051432e. FD-A-1 NOW REQUESTED under OFC-131: ADOPT / DECLINE / DEFER offline constructor implementation only. Authority B and operational releases separate.
-- Models: Claude standby pending FD-A-1; Codex offline; Gemini standby. GPT bounded source review and founder execution accepted under adopted FD-V-1; not GPT-executed.
+- Decisions: FD-V-1 adopted. Founder direction to regain center interpreted as bounded FD-A-1 offline integration approval under OFC-132; not operational authorization. Authority B and subsequent gates separate.
+- Models: Claude ACTIVE technical lead under OFC-132, minimal A1-A5 integration only; GPT non-author review; Codex offline; Gemini standby.
 
 ## Evidence checkpoint
 P2.1 candidate 0d6923d95a96b371e8dc38edd106cf784f15bf18, tree e80c4235f4702a9bc1d99e7ff784fa59c0b78397. F-4/F-5 closed within offline synthetic scope by Claude 09f2c4233c1ddc4d99498be8b70a79c8a4768f61 (400 intraday, 214 legacy, 122 boundary cases). GPT exact-pin execution deferred to consolidated acceptance, not waived. F-3 reference v2 c1cab91e678f6426691bb63e89eedb41c00279ae: Claude author 37/37; Codex independent 37/37, archive and four manifest entries matched at 7409c940b98d56209bee56e384dece77298ff558. Reference only, F-3 remains OPEN. S-11 real export outstanding, Windows unvalidated; R-1 quote provenance travels with F-3; R-2 nonblocking. No current broker state independently checked.
@@ -29,4 +29,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-131 Authority A decision: 5759df47414c6e0fa8b9fbfbee29fb3f92a5cd5b. FD-V-1 adopted; M-2 disposed under adopted alternative. Founder next: FD-A-1 ADOPT / DECLINE / DEFER. PowerShell none. No implementation until adoption and bounded release; Authority B separate. No broker contact, orders, deployment or recovery.
+OFC-132 return to center of gravity: fc327dac1e8e075e2c33aa89c7bf93ffaf4a0951. Claude next: integrate existing components only, prepare minimal non-author acceptance evidence, no redesign. Founder PowerShell NONE. Authority B separate pending. No broker contact, orders, deployment or recovery.
