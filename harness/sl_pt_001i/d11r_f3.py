@@ -154,7 +154,7 @@ def operative_p21(rep, tap, now_ns, raw):
     return policy, p
 
 
-def sealed_observation(rep, credential_headers, home, prior_report, account_id, tap, now_ns):
+def sealed_observation(rep, credential_headers, home, prior_report, account_id, tap, clock):
     proj, ok, detail, ok21, detail21 = None, False, "not attempted", False, "not attempted"
     policy = p = None
     try:
@@ -173,7 +173,7 @@ def sealed_observation(rep, credential_headers, home, prior_report, account_id, 
         if recv_mono >= stop:
             raise Fail("engine receipt at or after the deadline")
         try:
-            policy, p = operative_p21(rep, tap, now_ns, result.body)
+            policy, p = operative_p21(rep, tap, clock(), result.body)   # B-140-1: sampled after sealed receipt
             ok21, detail21 = True, {"policy_digest": policy.digest(), "q_btc": S(p.q), "L": S(p.L),
                                     "reservation_usd": S(p.R)}
         except Fail as e:
@@ -253,7 +253,7 @@ def run_gated(args):
         rep = PF.run_check(tap, now_ns, probe, clock=_now, account_sink=sink)
         rep["clock_skew"] = PF.clock_skew(tap.responses)
         rep["source"] = source
-        sealed_observation(rep, dict(t._cred), home, args.prior_report, sink[0] if sink else None, tap, _now())
+        sealed_observation(rep, dict(t._cred), home, args.prior_report, sink[0] if sink else None, tap, _now)
         PF.write_artifacts(d, {"preflight_report.json": rep})
         print(f"{rep['verdict']}  source={source}  folder={d}")
         code = 0

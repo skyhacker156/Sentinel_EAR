@@ -32,6 +32,7 @@ from sl_pt_001i import preflight as P
 from sl_pt_001i.transport import ReadOnlyTransport, fixture_factory, readonly_guard
 from sl_pt_001i.broker import EndpointRefused
 
+NS = 10 ** 9
 HARNESS = Path(P.__file__).resolve().parent.parent
 FX0 = json.loads((HARNESS / "tests_i" / "fixtures" / "preflight_offline.json").read_text())
 NOW = int(FX0["now_ns"])
@@ -319,6 +320,46 @@ class Gate(unittest.TestCase):
         self.assertEqual((p21[0]["result"], p21[0]["detail"]), ("FAIL", "feasibility cash or R7/R8/R12 failure"))
         self.assertIsNone(rep["proposed_policy"])
         self.assertEqual(self.registry(), before)                              # no receipt on FAIL
+
+    def crossing_clock(self, before_s, after_s):
+        """Injectable clock: quote age before_s until the sealed GET returns, after_s afterwards (B-140-1)."""
+        q_t = NOW - 2 * NS                                                   # fixture quote is 2.0 s old at NOW
+        state = {"after": False}
+        real_get = B.f3_transport.alpaca_asset_get
+
+        def sealed_get(*a, **k):
+            r = real_get(*a, **k)
+            state["after"] = True
+            return r
+        for p in (mock.patch.object(B, "_now", lambda: q_t + int((after_s if state["after"] else before_s) * NS)),
+                  mock.patch.object(B.f3_transport, "alpaca_asset_get", sealed_get)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_B14_quote_freshness_crossing_during_sealed_get(self):
+        self.crossing_clock(14.9, 15.1)                                      # stale only after the sealed receipt
+        p, h = self.release()
+        before = self.registry()
+        self.main(p, h)
+        rep = json.loads(self.report().read_bytes())
+        self.assertEqual([c["result"] for c in rep["checks"] if c["check"] == "quote age <= 15 s"], ["PASS"])
+        p21 = [c for c in rep["checks"] if c["check"] == B.CHECK_P21]
+        self.assertEqual((p21[0]["result"], p21[0]["detail"]), ("FAIL", "feasibility quote invalid or stale"))
+        self.assertEqual(rep["verdict"], "PREFLIGHT_FAIL")
+        self.assertIsNone(rep["proposed_policy"])
+        self.assertEqual(self.registry(), before)                              # no receipt
+        self.assertEqual(self.server.accepts, 1)
+
+    def test_B14b_exact_freshness_boundary_passes(self):
+        self.crossing_clock(14.9, 15.0)                                      # predicate is age <= freshness_s
+        p, h = self.release()
+        before = json.loads(self.registry())
+        self.main(p, h)
+        rep_path = self.report()
+        rep = json.loads(rep_path.read_bytes())
+        self.assertEqual(rep["verdict"], "PREFLIGHT_PASS", rep["failed"])
+        after = json.loads(self.registry())
+        self.assertEqual(set(after["d11_receipts"]) - set(before["d11_receipts"]), {BD.file_sha256(str(rep_path))})
 
     def test_B11_concurrent_invocation_refused_before_any_effect(self):
         lock = BD.acquire_authority(self.home)
