@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """OFC-132 FD-A-1 offline integration acceptance tests (Claude-authored; author execution only).
 
-Builds the F-3 engine ONLY through sl_pt_001i.f3_operational.f3_invocation with the sealed adapter over loopback TLS
-(module-level patches: resolver -> loopback, default TLS context -> test CA), real clocks, a synthetic StubBroker and
-a synthetic FD-2 domain. A process-wide network guard refuses and records any non-loopback connect or DNS lookup.
+Builds the F-3 engine ONLY through sl_pt_001i.f3_operational.f3_invocation with the sealed adapter over loopback TLS.
+Loopback routing is done by the PRODUCT offline boundary (local_endpoint, OFC-133 A-G1); the only test patch is the
+default TLS context -> test CA. Real clocks, a synthetic StubBroker and a synthetic FD-2 domain. A process-wide network guard refuses and records any non-loopback connect or DNS lookup.
     PYTHONPATH=<harness>:<harness>/tests_i:<ofc110_f3 reference dir> python -B test_a_integration.py
 Needs the openssl executable (test PKI). No broker, no credentials, no network. About 3 minutes: A01 includes the
 real-time Mode A hold of one governed synthetic round trip (real clocks are required by the sealed transport).
@@ -105,15 +105,15 @@ class A(unittest.TestCase):
             time.sleep(0.05)
         self.server = X.Server(PKI, serve)
         self.addCleanup(self.server.close)
-        for p in (mock.patch.object(T, "system_resolver", lambda h, port: [("127.0.0.1", self.server.port)]),
-                  mock.patch.object(T.ssl, "create_default_context", lambda *a, **k: _real_ctx(cafile=CA))):
-            p.start()
-            self.addCleanup(p.stop)
+        p = mock.patch.object(T.ssl, "create_default_context", lambda *a, **k: _real_ctx(cafile=CA))
+        p.start()
+        self.addCleanup(p.stop)
 
     def invocation(self, **kw):
         return OP.f3_invocation(freeze("3000", "3000", raw()), self.broker, self.market, self.root, self.report,
                                 CREDS, home=self.home, monotonic=time.monotonic_ns,
-                                **dict(dict(d11r=True, execution_fixture=True), **kw))
+                                **dict(dict(d11r=True, execution_fixture=True,
+                                            local_endpoint=("127.0.0.1", self.server.port)), **kw))
 
     def registry(self):
         return Path(BD._paths(self.home)["registry"]).read_bytes()
@@ -198,16 +198,30 @@ class A(unittest.TestCase):
         BD.save_registry(self.home, reg)
         self._refused()
 
-    def test_A06_held_state_lock_refused_and_authority_released(self):
+    def _held_state_lock(self):
         d = Path(self.root) / f"sl_pt_001i_state_{OP.STATE_SOURCE}"
-        d.mkdir()
-        (d / "state.lock").write_text("held by another invocation\n")
-        before = self.registry()
+        d.mkdir(exist_ok=True)
+        held = d / "state.lock"
+        held.write_text("held by another invocation\n")
         with self.assertRaises(SystemExit):
             with self.invocation():
                 self.fail("body must not run")
-        self.assertFalse(Path(BD._paths(self.home)["lock"]).exists())
-        self.assertNotEqual(before, b"")
+        self.assertTrue(held.exists())                                         # the other holder's lock remains
+        self.assertFalse(Path(BD._paths(self.home)["lock"]).exists())          # our authority lock released
+        held.unlink()
+
+    def test_A06_held_state_lock_refused_and_authority_released(self):
+        # (a) first use: bind_execution registers the root BEFORE the state lock (mode_a order) -- the only change
+        before = json.loads(self.registry())
+        self._held_state_lock()
+        after = json.loads(self.registry())
+        self.assertIsNone(before["paper"])
+        self.assertEqual(after["paper"]["root"], os.path.realpath(self.root))
+        self.assertEqual({k: v for k, v in after.items() if k != "paper"}, {k: v for k, v in before.items() if k != "paper"})
+        # (b) root already registered: refusal leaves the registry byte-identical
+        snapshot = self.registry()
+        self._held_state_lock()
+        self.assertEqual(self.registry(), snapshot)
 
     # ---- A1: fresh verifier before every observation and send; negative control without wiring
     def test_A07_account_change_blocks_observation_and_send(self):
@@ -246,6 +260,8 @@ class A(unittest.TestCase):
             after = json.loads(self.registry())
             added = set(after["d11_receipts"]) - set(first["d11_receipts"])
             self.assertEqual(added, {BD.file_sha256(report)})                  # exactly one D11 receipt (FD-2)
+            self.assertEqual({k: after["d11_receipts"][k] for k in first["d11_receipts"]},
+                             first["d11_receipts"])                            # existing receipts unchanged
             self.assertEqual({k: v for k, v in after.items() if k != "d11_receipts"},
                              {k: v for k, v in first.items() if k != "d11_receipts"})
         snapshot = self.registry()
@@ -298,6 +314,53 @@ class A(unittest.TestCase):
                                           "unused", "--journal-dir", "unused", "--adopt-policy-digest", "unused"])):
             with self.assertRaisesRegex(SystemExit, "offline-only"):
                 main(argv)
+
+
+class B_OfflineBoundary(unittest.TestCase):
+    """OFC-133 A-G1. No test patches at all: the default constructor must not reach any network."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.home, self.report = bound_domain(ACCT, str(self.tmp / "private"))
+        self.root = str(self.tmp / "state")
+        os.makedirs(self.root)
+        _, self.broker, _, _, _ = make(resume=False)
+        self.broker.get_account = lambda: dict(type(self.broker).get_account(self.broker), id=ACCT)
+        self.market = Market(RealClock())
+        self.market.bar = (time.time_ns() // (60 * NS)) * 60 * NS
+
+    def test_A13_default_unpatched_invocation_makes_no_dns_or_connect(self):
+        attempts = []
+        spy_connect, spy_gai = socket.socket.connect, socket.getaddrinfo
+        socket.socket.connect = lambda s, addr: (attempts.append(("connect", addr)), spy_connect(s, addr))[1]
+        socket.getaddrinfo = lambda h, *a, **k: (attempts.append(("getaddrinfo", h)), spy_gai(h, *a, **k))[1]
+        try:
+            with OP.f3_invocation(freeze("3000", "3000", raw()), self.broker, self.market, self.root, self.report,
+                                  CREDS, home=self.home, monotonic=time.monotonic_ns, d11r=True,
+                                  execution_fixture=True) as e:                # no local_endpoint: the default
+                with self.assertRaises(Exception):
+                    e.renew(self.home, self.report, ACCT, self.tmp / "tier", "3000", "3000")
+                with self.assertRaises(Exception):
+                    e._proposal("BUY")
+                self.assertEqual(e.adapter.calls, 0)
+                refused = [r["body"].get("failure", "") for r in e.journal.of_type("P21_METADATA_REFUSED")]
+                self.assertIn("offline boundary", refused[0])                   # the D11R read hit the boundary
+                self.assertTrue(all("offline boundary" in f or "stage authorization absent" in f
+                                    for f in refused), refused)                 # later stages refused even earlier
+        finally:
+            socket.socket.connect, socket.getaddrinfo = spy_connect, spy_gai
+        self.assertEqual(attempts, [])                                         # not even a loopback attempt
+
+    def test_A14_non_loopback_endpoints_refused_before_any_lock(self):
+        before = Path(BD._paths(self.home)["registry"]).read_bytes()
+        for ep in (("203.0.113.9", 443), ("paper-api.alpaca.markets", 443), ("127.0.0.1", "443"), ("127.0.0.1", 0)):
+            with self.assertRaises(ValueError, msg=ep):
+                with OP.f3_invocation(freeze("3000", "3000", raw()), self.broker, self.market, self.root,
+                                      self.report, CREDS, home=self.home, monotonic=time.monotonic_ns,
+                                      d11r=True, local_endpoint=ep):
+                    self.fail("body must not run")
+        self.assertFalse(Path(BD._paths(self.home)["lock"]).exists())
+        self.assertEqual(Path(BD._paths(self.home)["registry"]).read_bytes(), before)
 
 
 class Z_NetworkGuard(unittest.TestCase):
