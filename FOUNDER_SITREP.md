@@ -5,9 +5,9 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: OFC-151 single keyless historical GET authorized; no authenticated brokerage run or retry.
-- Decisions: FD-B-2 adopted and consumed; no new release; D2R and subsequent gates HOLD.
-- Models: Claude/Codex/Gemini reserve; GPT bounded market data diagnosis.
+- PowerShell: NONE. OFC-151 one keyless comparison completed, same 3 interior gaps, 12/15. No retry or new run authorized.
+- Decisions: FD-B-2 consumed; OFC-151 exhausted; fresh D11R release decision proposed, not issued. D2R and subsequent gates HOLD.
+- Models: Claude/Codex/Gemini reserve; GPT coordinates next bounded observation decision.
 
 ## Evidence checkpoint
 Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Real D11R/S-11 and remaining execution gates pending.
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-151 keyless historical comparison: dd0741959d30254b918aefb619f131e3b3db997c. One GET only, exact historical interval, no credentials, no retries or pagination follow-up. FD-B-2 remains consumed. Models reserve; GPT reconciles result.
+OFC-152 historical gap reproduction: 84fdf5bb4b7f7956839e467b6935454d32fcf5d2. HTTP 200, pagination complete, same 12/15 and exact 3 interior gaps via direct curl. Preserve accepted architecture; propose separately authorized fresh D11R with unchanged candidate. No new release yet, no retries, broker contact, orders or deployment.
