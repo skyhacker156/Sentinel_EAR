@@ -6,8 +6,8 @@ Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually a
 
 ## Founder action queue
 - PowerShell: NONE. Offline corrections only.
-- Decisions: OFC-168 independent HOLD; OFC-169 deadline/handoff/targeted corrections proposed. D2R unchanged; no candidate acceptance.
-- Models: Claude/Codex reserve pending consolidated founder decisions; Gemini standby; GPT coordination.
+- Decisions: FD-C-4/5/6 ADOPTED under OFC-170; targeted offline corrections authorized. Candidate not accepted; operational releases HOLD.
+- Models: Claude ACTIVE targeted correction cycle; Codex reserve pending exact successor; Gemini standby; GPT coordination.
 
 ## Evidence checkpoint
 Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Actual D11R attempt 02 PASS per founder terminal return, 15 required checks, exit 0, receipt 15->16. Founder OFC-158 local report/receipt/policy/S11 pair verification PASS. Narrow operational evidence acceptance adopted; general operational Tier 2 export and execution requirements not silently waived.
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-169 proposed decisions: 091bc07df58fc89f359eae8e0ae4403a05350eeb. Codex return 8cb18ffbf741a8c57b5da62745a7db1dcd2c3ff3, C22/22 and five challenges. Delayed debit/false flat, exit deadline, closure truncation/privacy and renewal context remain. PowerShell NONE; no broker I/O or orders.
+OFC-170 adoption/release: 38678b39b54f2e970827a1633375dcdc46a930b4. Separate entry/exit deadlines, 300s handoff with fresh PRE_START, targeted inventory/closure corrections. Claude lead; Codex reserve. No brokerage I/O or orders. PowerShell NONE.
