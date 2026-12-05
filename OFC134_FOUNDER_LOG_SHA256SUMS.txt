@@ -1,0 +1,17 @@
+# Founder-reported SHA256 fingerprints, 2026-12-05. Transcribed from founder terminal transcript; path separators normalized. Raw private log bytes not independently recomputed. Candidate 97cbb702fd445711de41e33596c77fc958b64723; eight stages PASS.
+144c888fd08edde0d5e3f6b3e70635a966e0a45b98915590933b3468cd160875  %TEMP%/ofc134-215ecff0bca94addb43b82479bdf754c/a-G.err.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  %TEMP%/ofc134-215ecff0bca94addb43b82479bdf754c/a-G.out.log
+d894f0ee012f8fe56cbf6580ada2629910fb4896d1084590f7af7a88394cdc6f  %TEMP%/ofc134-215ecff0bca94addb43b82479bdf754c/a-gpt-probe.err.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  %TEMP%/ofc134-215ecff0bca94addb43b82479bdf754c/a-gpt-probe.out.log
+adb22af00f5728ef3d75ea0918d4b42ecad9bb70e323cd391e167a62e62b0542  %TEMP%/ofc134-215ecff0bca94addb43b82479bdf754c/a-integration.err.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  %TEMP%/ofc134-215ecff0bca94addb43b82479bdf754c/a-integration.out.log
+dc15ee12e149945c6f1c6a5edd983cd7b18efd6f5b378cbbd29dd1f4c6c7fcae  %TEMP%/ofc134-215ecff0bca94addb43b82479bdf754c/a-intraday.err.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  %TEMP%/ofc134-215ecff0bca94addb43b82479bdf754c/a-intraday.out.log
+646ad7bc08678f7222f41ed41306dfcadc61d62cd233df8d2e1a8f92c7291758  %TEMP%/ofc134-215ecff0bca94addb43b82479bdf754c/a-legacy.err.log
+0b76b0313888a62dc75f90eb6a27997873b725274d70062ee70927a3bf184238  %TEMP%/ofc134-215ecff0bca94addb43b82479bdf754c/a-legacy.out.log
+ed27a0dc6a3dc69bfd773504ae6813d2ed32307e6880e6d544484a89197bb284  %TEMP%/ofc134-215ecff0bca94addb43b82479bdf754c/a-n1n3.err.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  %TEMP%/ofc134-215ecff0bca94addb43b82479bdf754c/a-n1n3.out.log
+2890044e18134a43046e007b29a2d3a25530774ac022432e22977aa195e714a7  %TEMP%/ofc134-215ecff0bca94addb43b82479bdf754c/a-n2.err.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  %TEMP%/ofc134-215ecff0bca94addb43b82479bdf754c/a-n2.out.log
+26f789a4260d178b6badad57d742bdd4a3975a7a0b810047e32854c88eaa05c9  %TEMP%/ofc134-215ecff0bca94addb43b82479bdf754c/a-parity.err.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  %TEMP%/ofc134-215ecff0bca94addb43b82479bdf754c/a-parity.out.log
