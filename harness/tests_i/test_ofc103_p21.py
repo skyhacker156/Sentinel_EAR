@@ -275,3 +275,63 @@ class P21(unittest.TestCase):
                 forged.append(row["type"], body)
             with self.assertRaisesRegex(ValueError, "sub-grid residual proof"):
                 audit(forged, self.engine.raw_assets)
+
+    def test_persisted_stage_d_and_fee_residual_round_trip(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        from sl_pt_001i.p21_closure import verify_fixture_bundle, write_fixture_bundle
+        from sl_pt_001i.p21_stage_d import FILENAME, MANIFEST, export_stage_d, verify_stage_d
+
+        self.engine.check_feasibility("D11R", "3000", "3000")
+        self.venue.fee_rate = Fraction("0.0025")
+        self.venue.fee_in_btc = True
+        outcome = self.engine.run(lambda p: p.approval_token)
+        with TemporaryDirectory() as temp:
+            stage, closure = Path(temp) / "stage", Path(temp) / "closure"
+            export_stage_d(self.engine.journal, self.engine.raw_assets, stage)
+            data = (stage / FILENAME).read_bytes()
+            manifest = (stage / MANIFEST).read_text()
+            self.assertNotIn(b"fixture_binding", data)
+            self.assertEqual(verify_stage_d(data, manifest)["policy_digest"], self.engine.policy.digest())
+            with self.assertRaisesRegex(ValueError, "manifest"):
+                verify_stage_d(data + b"\n", manifest)
+
+            write_fixture_bundle(self.engine, outcome, closure)
+            result = verify_fixture_bundle(closure)
+            self.assertEqual(result["disposition"], "ROUND_TRIP_EXECUTED_RESIDUAL_DUST")
+            self.assertEqual(Fraction(result["exact_inventory_btc"]), self.engine.ledger.held_btc)
+
+    def test_persisted_closure_rejects_rechained_fee_tamper(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        from sl_pt_001i.journal import Journal
+        from sl_pt_001i.p21_closure import verify_fixture_bundle, write_fixture_bundle
+
+        true = self.engine.run(lambda p: p.approval_token)
+        with TemporaryDirectory() as temp:
+            original = self.engine.journal
+            forged = Journal(str(Path(temp) / "forged.jsonl"))
+            for row in original.records:
+                b = dict(row["body"])
+                if row["type"] == "FILL":
+                    b["fee_btc"] = "0.000000001"
+                forged.append(row["type"], b)
+            self.engine.journal = forged
+            folder = Path(temp) / "bundle"
+            write_fixture_bundle(self.engine, true, folder)
+            with self.assertRaisesRegex(ValueError, "balance"):
+                verify_fixture_bundle(folder)
+
+    def test_persisted_closure_does_not_pass_ambiguous_submission(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from sl_pt_001i.p21_closure import verify_fixture_bundle, write_fixture_bundle
+
+        self.venue.default = "timeout_lost"
+        outcome = self.engine.run(lambda p: p.approval_token)
+        with TemporaryDirectory() as temp:
+            folder = Path(temp) / "bundle"
+            write_fixture_bundle(self.engine, outcome, folder)
+            self.assertEqual(verify_fixture_bundle(folder)["disposition"], "UNRESOLVED")

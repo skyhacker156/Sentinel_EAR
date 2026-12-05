@@ -112,6 +112,11 @@ class OfflineEnvelopeEngine(Engine):
         journal.append("P21_POLICY", {"policy": policy.fields(), "policy_digest": policy.digest(),
                                      "fixture_binding": binding})
 
+    def resume_authority(self):
+        super().resume_authority()
+        self.journal.append("P21_BASELINE", {"cash": S(self.ledger.cash), "btc": S(self.ledger.held_btc),
+                                            "policy_digest": self.policy.digest()})
+
     def observe(self, stage, side, approval_deadline_ns=None, *, proposal_id=""):
         utc_start, mono_start = self.clock(), self.monotonic()
         budget = self.policy.metadata_timeout_s * NS

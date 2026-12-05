@@ -206,15 +206,19 @@ def audit(journal, raw_assets):
             "unresolved_gate_observations": len(unresolved)}
 
 
+def load_raw_assets(journal, directory):
+    digests = {r["body"]["raw_sha256"] for r in journal.records if "observation" in r["body"]}
+    require(all(len(h) == 64 and all(c in "0123456789abcdef" for c in h) for h in digests), "invalid digest")
+    return {h: (directory / f"{h}.json").read_bytes() for h in digests}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("journal", type=Path)
     parser.add_argument("raw_directory", type=Path, help="private fixture files named <sha256>.json")
     args = parser.parse_args()
     journal = Journal(str(args.journal))
-    digests = {r["body"]["raw_sha256"] for r in journal.records if "observation" in r["body"]}
-    require(all(len(h) == 64 and all(c in "0123456789abcdef" for c in h) for h in digests), "invalid digest")
-    result = audit(journal, {h: (args.raw_directory / f"{h}.json").read_bytes() for h in digests})
+    result = audit(journal, load_raw_assets(journal, args.raw_directory))
     print(json.dumps(result, sort_keys=True))
     return 2 if result["unresolved_gate_observations"] else 0
 

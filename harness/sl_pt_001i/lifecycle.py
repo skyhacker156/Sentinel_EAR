@@ -947,7 +947,10 @@ class Engine:
                     applied = self.ledger.apply_fill(coid, fl["id"], fl["qty"], fl["price"],
                                                      fee_usd=fl.get("fee_usd", "0"), fee_btc=fl.get("fee_btc", "0"))
                     self.journal.append("FILL" if applied else "FILL_DUPLICATE_IGNORED",
-                                        {"coid": coid, "fill_id": fl["id"], "qty": fl["qty"], "price": fl["price"]})
+                                        {"coid": coid, "fill_id": fl["id"], "qty": fl["qty"], "price": fl["price"],
+                                         **({"fee_usd": str(fl.get("fee_usd", "0")),
+                                             "fee_btc": str(fl.get("fee_btc", "0"))}
+                                            if self._p21_offline() else {})})
             seen = self.ledger.res[coid]["Q_f"]; venue = Fraction(o["filled_qty"])
             if fills is None and self.settle_tries.get(coid, 0) + 1 >= self.policy.fill_verify_attempts:
                 self.orders[coid]["state"] = "FILLS_UNVERIFIED"          # EAR-0024 (CX-05): never release on a
