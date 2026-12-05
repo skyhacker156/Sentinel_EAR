@@ -5,9 +5,9 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: NONE. OFC-134 founder eight stages PASS (697 overlapping executions), 16 reported fingerprints ff87efc8f297aa7b9ec3c83c3443020949f14bac. Authority A accepted offline.
+- PowerShell: NONE. Authority B author candidate 05a0d78 B11/11; focused P2.1 policy identity and release trust corrections pending.
 - Decisions: FD-V-1 adopted; FD-A-2 accepted; FD-B-1 ADOPTED under OFC-138, offline read-only pathway preparation only. Actual D11R run requires separate founder release after acceptance.
-- Models: Claude ACTIVE under OFC-138, minimal GET-only D11R preparation; GPT strategic/non-author review; Codex offline; Gemini standby.
+- Models: Claude ACTIVE under OFC-139, bounded policy identity and release trust correction only; GPT source review; Codex offline; Gemini standby.
 
 ## Evidence checkpoint
 P2.1 candidate 0d6923d95a96b371e8dc38edd106cf784f15bf18, tree e80c4235f4702a9bc1d99e7ff784fa59c0b78397. F-4/F-5 closed within offline synthetic scope by Claude 09f2c4233c1ddc4d99498be8b70a79c8a4768f61 (400 intraday, 214 legacy, 122 boundary cases). GPT exact-pin execution deferred to consolidated acceptance, not waived. F-3 reference v2 c1cab91e678f6426691bb63e89eedb41c00279ae: Claude author 37/37; Codex independent 37/37, archive and four manifest entries matched at 7409c940b98d56209bee56e384dece77298ff558. Reference only, F-3 remains OPEN. S-11 real export outstanding, Windows unvalidated; R-1 quote provenance travels with F-3; R-2 nonblocking. No current broker state independently checked.
@@ -29,4 +29,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-138 Authority B offline preparation: 98128a65fac83b71ea999eca4e04da1a4cbf5fa4. Founder FD-B-1 adopted. Claude next: minimal read-only pathway implementation and offline evidence; no actual brokerage run. Founder PowerShell NONE. Separate acceptance and D11R release required. No real credentials, broker contact, orders, deployment or recovery.
+OFC-139 bounded B review: d14bc6d5cbd9a157709e8393b2796be83dadd760. Candidate 05a0d78 author B11/11; GPT identified legacy policy digest instead of adopted P2.1 EnvelopePolicy, plus release trust wording/validation and safe error detail. Correct narrowly; no broker contact. Founder PowerShell NONE. Separate B acceptance and FD-B-2 release pending.
