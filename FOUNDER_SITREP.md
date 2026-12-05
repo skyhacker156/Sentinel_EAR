@@ -6,8 +6,8 @@ Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually a
 
 ## Founder action queue
 - PowerShell: NONE. Offline corrections only.
-- Decisions: OFC-167 successor published, not accepted. Entry/exit deadline, 300s handoff and fee evidence decisions pending. D2R unchanged.
-- Models: Codex ACTIVE delta-only successor verification; Claude reserve; Gemini standby; GPT coordination.
+- Decisions: OFC-168 independent HOLD; OFC-169 deadline/handoff/targeted corrections proposed. D2R unchanged; no candidate acceptance.
+- Models: Claude/Codex reserve pending consolidated founder decisions; Gemini standby; GPT coordination.
 
 ## Evidence checkpoint
 Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Actual D11R attempt 02 PASS per founder terminal return, 15 required checks, exit 0, receipt 15->16. Founder OFC-158 local report/receipt/policy/S11 pair verification PASS. Narrow operational evidence acceptance adopted; general operational Tier 2 export and execution requirements not silently waived.
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-168 delta verification: fc4ea303c1c249dd72d5016d0c4d0a8ea518092c. Successor e77af5eb34dbde823fbb0a0861f3f5b723d3cb75; author 736 overlapping executions, 11 mutations. Verify prior blockers and remaining deadline/handoff/fee dependencies. No candidate acceptance, brokerage I/O or orders. PowerShell NONE.
+OFC-169 proposed decisions: 091bc07df58fc89f359eae8e0ae4403a05350eeb. Codex return 8cb18ffbf741a8c57b5da62745a7db1dcd2c3ff3, C22/22 and five challenges. Delayed debit/false flat, exit deadline, closure truncation/privacy and renewal context remain. PowerShell NONE; no broker I/O or orders.
