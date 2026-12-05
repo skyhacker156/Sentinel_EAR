@@ -755,20 +755,26 @@ class Engine:
             return self._not_sent(coid, late)
         if p.side == "BUY":
             self.entries.append(t_intent); self.session_entries += 1; self._round_open_cash = round_cash
+        gate_evidence = None
+
         def send_gate():                                               # EAR-0024 (CX-01): runs in the transport
-            g = []
+            nonlocal gate_evidence
+            session_state, session_failures = {}, []
             if session is not None:
                 try:
-                    evidence = session.check(p, consumed=True)
-                    self.journal.append("SESSION_SEND_GATE", dict(evidence, coid=coid))
-                    session.check(p, consumed=True)  # recheck after the durable audit write
+                    session_state = session.check(p, consumed=True)
                 except GovernanceRefusal as e:
-                    g.extend(e.failures)
+                    session_failures = e.failures
             now3 = self.clock()                                       # after connect, before any request byte
+            g = list(session_failures)
             if now3 < t_intent: g.append("clock moved backwards before send")
             if now3 > a.deadline_ns: g.append("authorization expired at send")
             if now3 - quote.t_ns > self.policy.freshness_s * NS: g.append("quote stale at send")
             if now3 - t_intent > self.policy.delta_send_s * NS: g.append("delta_send exceeded at send")
+            if session is not None:
+                gate_evidence = dict(session_state, coid=coid, session_sha256=session.digest,
+                                     gate_utc_ns=str(now3), quote_ns=str(quote.t_ns),
+                                     session_failures=session_failures, failures=g)
             if g:
                 self.journal.append("SEND_GATE_REFUSED", {"coid": coid, "why": g})
             return g
@@ -780,6 +786,9 @@ class Engine:
             return self._not_sent(coid, ["transport failure before send: " + str(e)])
         except TransportUncertain as e:
             return self._ambiguous(coid, "transport uncertain: " + str(e))
+        finally:
+            if gate_evidence is not None:
+                self.journal.append("SESSION_TRANSPORT_CHECK", gate_evidence)
         kind = classify_submit(resp)
         if kind == "REJECTED":
             self.orders[coid]["state"] = "REJECTED"

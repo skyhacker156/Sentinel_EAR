@@ -75,7 +75,7 @@ class _Session:
         self.approver = "session:" + digest
         self.started = self.last_tick = monotonic()
         self.last_wall = engine.clock()
-        self.revocation_latched = False
+        self.revocation_latched = "NONE"
 
     def check(self, proposal, *, consumed=False):
         if type(self.engine.broker) is not StubBroker:
@@ -85,12 +85,20 @@ class _Session:
             revoked = self.revoked(g["session_id"])
         except Exception:
             revoked = None
-        if self.revocation_latched or revoked is not False:
-            if not self.revocation_latched:
-                self.engine.journal.append("SESSION_STOP", {"session_sha256": self.digest,
-                                           "reason": "revoked" if revoked is True else "revocation unavailable"})
-                self.revocation_latched = True
-            refuse("session revoked or revocation state unavailable")
+        if revoked is True:
+            level, reason = "ALL", "revoked"
+        elif revoked == "ENTRY":
+            level, reason = "ENTRY", "entry revoked"
+        elif revoked is False:
+            level, reason = "NONE", ""
+        else:
+            level, reason = "ALL", "revocation unavailable"
+        if self.revocation_latched != "ALL" and level != "NONE" and level != self.revocation_latched:
+            self.engine.journal.append("SESSION_STOP", {"session_sha256": self.digest,
+                                                       "scope": level, "reason": reason})
+            self.revocation_latched = level
+        if self.revocation_latched == "ALL" or (self.revocation_latched == "ENTRY" and proposal.side == "BUY"):
+            refuse("session leg revoked or revocation state unavailable")
         wall, tick = self.engine.clock(), self.monotonic()
         if wall < self.last_wall or tick < self.last_tick:
             refuse("session clock moved backwards")
@@ -123,7 +131,8 @@ class _Session:
             ):
                 refuse("session EXIT requires its own reconciled BUY fill")
         return {"session_sha256": self.digest, "session_id": g["session_id"],
-                "session_checked_utc_ns": str(wall), "session_elapsed_ns": str(elapsed)}
+                "session_checked_utc_ns": str(wall), "session_elapsed_ns": str(elapsed),
+                "session_revocation": self.revocation_latched}
 
 
 def run_offline_session(engine, market, binding, payload, signature, pinned_public_key, revoked,
@@ -220,3 +229,43 @@ def reconstruct_intents(journal, session_id, pinned_public_key):
         intents.append(intent)
         spent.add(side)
     return intents
+
+
+def reconstruct_transport(journal, session_id, pinned_public_key, policy):
+    """Recompute final transport predicates. Missing check evidence stays explicit."""
+    intents = reconstruct_intents(journal, session_id, pinned_public_key)
+    grant = next(r["body"]["grant"] for r in journal.of_type("SESSION_CLAIM")
+                 if r["body"]["grant"]["session_id"] == session_id)
+    if policy.digest() != grant["policy_digest"]:
+        refuse("transport verification requires the signed policy")
+    results = []
+    for intent in intents:
+        coid = intent["coid"]
+        gates = [r["body"] for r in journal.of_type("SESSION_TRANSPORT_CHECK") if r["body"]["coid"] == coid]
+        if not gates:
+            results.append({"coid": coid, "status": "NOT_OBSERVED"})
+            continue
+        if len(gates) != 1 or gates[0]["session_sha256"] != intent["session_sha256"]:
+            refuse("transport record duplicated or unbound")
+        gate = gates[0]
+        auth = next(r["body"] for r in journal.of_type("AUTHORIZATION") if r["body"]["auth_id"] == intent["auth_id"])
+        now, quote, issued = map(int, (gate["gate_utc_ns"], gate["quote_ns"], intent["t_intent_ns"]))
+        expected = list(gate["session_failures"])  # external revocation/refusal is an observed input
+        if not expected:
+            buy = intent["request"]["side"] == "buy"
+            expiry = int(grant["entry_until_ns" if buy else "exit_until_ns"])
+            if (
+                gate["session_id"] != session_id
+                or not int(grant["entry_start_ns"]) <= int(gate["session_checked_utc_ns"]) < expiry
+                or not int(intent["session_elapsed_ns"]) <= int(gate["session_elapsed_ns"]) < int(grant["max_elapsed_s"]) * NS
+                or gate["session_revocation"] not in (("NONE",) if buy else ("NONE", "ENTRY"))
+            ):
+                refuse("transport session predicates do not reconstruct")
+        if now < issued: expected.append("clock moved backwards before send")
+        if now > int(auth["deadline_ns"]): expected.append("authorization expired at send")
+        if now - quote > policy.freshness_s * NS: expected.append("quote stale at send")
+        if now - issued > policy.delta_send_s * NS: expected.append("delta_send exceeded at send")
+        if expected != gate["failures"]:
+            refuse("transport result differs from reconstructed predicates")
+        results.append({"coid": coid, "status": "REFUSED" if expected else "PASSED", "failures": expected})
+    return results

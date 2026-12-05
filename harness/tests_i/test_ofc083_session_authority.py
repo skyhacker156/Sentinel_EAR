@@ -8,7 +8,7 @@ from sl_pt_001i.journal import Journal
 from sl_pt_001i.lifecycle import Engine, GovernanceRefusal, NS
 from sl_pt_001i.ledger import Ledger
 from sl_pt_001i.operational import run_mode_a
-from sl_pt_001i.session_authority import Binding, DOMAIN, reconstruct_intents, run_offline_session
+from sl_pt_001i.session_authority import Binding, DOMAIN, reconstruct_intents, reconstruct_transport, run_offline_session
 from helpers import make
 from test_ofc017_first_contact import policy
 
@@ -25,11 +25,11 @@ class SessionAuthority(unittest.TestCase):
                          exit_until_ns=str(now + 360 * NS), max_elapsed_s="300",
                          max_qty="0.001", max_reservation="12")
 
-    def run_session(self, revoked=lambda _: False, binding=None, signature=None, **changes):
+    def run_session(self, revoked=lambda _: False, binding=None, signature=None, monotonic=None, **changes):
         payload = jcs_bytes(dict(self.base, **changes))
         signature = self.key.sign(DOMAIN + payload) if signature is None else signature
         return run_offline_session(self.engine, self.market, binding or self.binding, payload,
-                                   signature, self.public, revoked, monotonic=self.clock)
+                                   signature, self.public, revoked, monotonic=monotonic or self.clock)
 
     def submits(self):
         return [x for x in self.venue.calls if x[0] == "submit"]
@@ -136,3 +136,30 @@ class SessionAuthority(unittest.TestCase):
         self.assertFalse(self.submits())
         self.assertEqual(self.engine.journal.of_type("SESSION_STOP")[0]["body"]["reason"],
                          "revocation unavailable")
+
+    def test_entry_only_revocation_leaves_inventory_reducing_exit(self):
+        result = self.run_session(revoked=lambda _: "ENTRY" if self.submits() else False)
+        self.assertEqual(result["milestone"], "ROUND_TRIP_COMPLETED")
+        self.assertEqual(len(self.submits()), 2)
+        reconstructed = reconstruct_transport(self.engine.journal, self.base["session_id"],
+                                              self.public, self.engine.policy)
+        self.assertEqual([entry["status"] for entry in reconstructed], ["PASSED", "PASSED"])
+
+    def test_utc_moves_independently_of_monotonic(self):
+        result = self.run_session(monotonic=lambda: 0, exit_until_ns=str(self.clock() + 60 * NS))
+        self.assertIn("UTC leg", str(result["log"]))
+        self.assertEqual(len(self.submits()), 1)
+
+    def test_monotonic_moves_independently_of_utc(self):
+        initial = self.clock()
+
+        def elapsed():
+            return 400 * NS if self.engine.journal.of_type("SEND_INTENT") else 0
+
+        self.run_session(monotonic=elapsed)
+        self.assertEqual(self.clock(), initial)
+        self.assertFalse(self.submits())
+        reconstructed = reconstruct_transport(self.engine.journal, self.base["session_id"],
+                                              self.public, self.engine.policy)
+        self.assertEqual(reconstructed[0]["status"], "REFUSED")
+        self.assertIn("monotonic", str(reconstructed[0]["failures"]))
