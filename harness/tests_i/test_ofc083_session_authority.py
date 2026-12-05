@@ -189,3 +189,46 @@ class SessionAuthority(unittest.TestCase):
                 else:
                     with self.assertRaises(GovernanceRefusal):
                         reconstruct_transport(forged, self.base["session_id"], self.public, self.engine.policy)
+
+    def test_missing_gate_with_venue_outcome_is_unresolved(self):
+        self.run_session()
+        result = self.reconstruct_variant(lambda rows: [r for r in rows if r["type"] != "SESSION_TRANSPORT_CHECK"])
+        self.assertEqual([r["outcome"] for r in result], ["UNRESOLVED_MISSING_GATE"] * 2)
+
+    def test_refused_gate_cannot_coexist_with_venue_outcome(self):
+        self.run_session(revoked=lambda _: bool(self.engine.journal.of_type("SEND_INTENT")))
+        coid = self.engine.journal.of_type("SEND_INTENT")[0]["body"]["coid"]
+        for outcome in ("ORDER_ACK", "FILL"):
+            with self.subTest(outcome=outcome), self.assertRaisesRegex(GovernanceRefusal, "contradicts"):
+                self.reconstruct_variant(lambda rows: rows + [{"type": outcome, "body": {"coid": coid}}])
+
+    def test_venue_evidence_ordering(self):
+        self.run_session()
+        def move_before(rows, moving, anchor):
+            first = next(r for r in rows if r["type"] == moving)
+            rows.remove(first)
+            rows.insert(next(i for i, r in enumerate(rows) if r["type"] == anchor), first)
+            return rows
+        for moving, anchor in (("ORDER_ACK", "SESSION_TRANSPORT_CHECK"), ("FILL", "ORDER_ACK")):
+            with self.subTest(moving=moving), self.assertRaisesRegex(GovernanceRefusal, "precedes"):
+                self.reconstruct_variant(lambda rows: move_before(rows, moving, anchor))
+
+    def test_real_fixture_outcome_distinctions(self):
+        for broker, expected in (("conn_refused", "NOT_SENT"), ("timeout_lost", "AMBIGUOUS"),
+                                 ("timeout_accepted", "FILLED"), ("reject_422", "REJECTED")):
+            with self.subTest(broker=broker):
+                self.venue.default = broker
+                self.run_session()
+                results = reconstruct_transport(self.engine.journal, self.base["session_id"],
+                                                self.public, self.engine.policy)
+                self.assertEqual(results[0]["outcome"], expected)
+                self.setUp()
+
+    def reconstruct_variant(self, transform):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        with TemporaryDirectory() as root:
+            variant = Journal(str(Path(root) / "journal.jsonl"))
+            for row in transform(list(self.engine.journal.records)):
+                variant.append(row["type"], row["body"])
+            return reconstruct_transport(variant, self.base["session_id"], self.public, self.engine.policy)

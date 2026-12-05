@@ -237,6 +237,68 @@ def reconstruct_intents(journal, session_id, pinned_public_key):
     return intents
 
 
+_WIRE_OUTCOMES = frozenset(("ORDER_ACK", "FILL", "TERMINAL", "REJECTED", "AMBIGUOUS", "AMBIGUOUS_RESOLVED"))
+_VENUE_OUTCOMES = _WIRE_OUTCOMES - {"AMBIGUOUS"}
+
+
+def _transport_disposition(rows, iid, gate_row):
+    outcomes = [r for r in rows if r["type"] in _WIRE_OUTCOMES]
+    not_sent = [r for r in rows if r["type"] == "NOT_SENT"]
+    refused = [r for r in rows if r["type"] == "SEND_GATE_REFUSED"]
+    if any(r["seq"] <= iid for r in outcomes + not_sent + refused):
+        refuse("transport outcome precedes durable intent")
+    if len(not_sent) > 1 or len(refused) > 1 or ((not_sent or refused) and outcomes):
+        refuse("pre-wire refusal or NOT_SENT contradicts submission outcome")
+    if not gate_row:
+        if outcomes:
+            return "UNRESOLVED_MISSING_GATE", outcomes
+        if not_sent:
+            return "NOT_SENT", outcomes
+        return "NOT_OBSERVED", outcomes
+
+    gate = gate_row["body"]
+    if gate["failures"]:
+        if outcomes:
+            refuse("refused transport gate contradicts submission outcome")
+        if not refused or refused[0]["body"]["why"] != gate["failures"]:
+            refuse("transport refusal does not match its durable refusal record")
+        if not (refused[0]["seq"] < gate_row["seq"]
+                and (not not_sent or refused[0]["seq"] < not_sent[0]["seq"] < gate_row["seq"])):
+            refuse("pre-wire refusal records out of order")
+        return "REFUSED", outcomes
+    if refused:
+        refuse("passing transport observation contradicts durable refusal")
+    if not_sent:
+        return "NOT_SENT", outcomes
+    if any(r["seq"] <= gate_row["seq"] for r in outcomes if r["type"] in _VENUE_OUTCOMES):
+        refuse("venue outcome precedes transport observation")
+    kinds = [r["type"] for r in outcomes]
+    if kinds.count("ORDER_ACK") > 1 or kinds.count("TERMINAL") > 1 or kinds.count("AMBIGUOUS") > 1:
+        refuse("duplicate transport outcomes")
+    if "REJECTED" in kinds:
+        if kinds != ["REJECTED"]:
+            refuse("definitive rejection contradicts other submission outcome")
+        return "REJECTED", outcomes
+    if "AMBIGUOUS_RESOLVED" in kinds and ("AMBIGUOUS" not in kinds
+            or kinds.index("AMBIGUOUS_RESOLVED") < kinds.index("AMBIGUOUS")):
+        refuse("ambiguity resolved without a prior ambiguous outcome")
+    known = {"ORDER_ACK", "AMBIGUOUS_RESOLVED"}
+    for index, kind in enumerate(kinds):
+        if kind in ("FILL", "TERMINAL") and not known.intersection(kinds[:index]):
+            refuse("fill or terminal outcome precedes acknowledgement or resolution")
+        if kind == "FILL" and "TERMINAL" in kinds[:index]:
+            refuse("fill recorded after terminal outcome")
+    if "FILL" in kinds:
+        return "FILLED", outcomes
+    if "TERMINAL" in kinds:
+        return "TERMINAL", outcomes
+    if "ORDER_ACK" in kinds or "AMBIGUOUS_RESOLVED" in kinds:
+        return "ACKNOWLEDGED", outcomes
+    if "AMBIGUOUS" in kinds:
+        return "AMBIGUOUS", outcomes
+    return "UNRESOLVED_NO_OUTCOME", outcomes
+
+
 def reconstruct_transport(journal, session_id, pinned_public_key, policy):
     """Recompute final transport predicates. Missing check evidence stays explicit."""
     intents = reconstruct_intents(journal, session_id, pinned_public_key)
@@ -248,13 +310,16 @@ def reconstruct_transport(journal, session_id, pinned_public_key, policy):
     for intent in intents:
         coid = intent["coid"]
         gates = [r for r in journal.of_type("SESSION_TRANSPORT_CHECK") if r["body"]["coid"] == coid]
+        iid = next(r["seq"] for r in journal.of_type("SEND_INTENT") if r["body"]["coid"] == coid)
+        rows = [r for r in journal.records if r["body"].get("coid") == coid]
         if not gates:
-            results.append({"coid": coid, "status": "NOT_OBSERVED"})
+            disposition, outcomes = _transport_disposition(rows, iid, None)
+            results.append({"coid": coid, "status": "NOT_OBSERVED", "outcome": disposition,
+                            "observed_outcomes": [r["type"] for r in outcomes]})
             continue
         if len(gates) != 1 or gates[0]["body"]["session_sha256"] != intent["session_sha256"]:
             refuse("transport record duplicated or unbound")
         gate = gates[0]["body"]
-        iid = next(r["seq"] for r in journal.of_type("SEND_INTENT") if r["body"]["coid"] == coid)
         if (gates[0]["seq"] <= iid or gate["request_sha256"] != intent["request_sha256"]
                 or gate["quote_ns"] != intent["session_send_quote"]["t_ns"]):
             refuse("transport sample does not bind the prior intent and quote")
@@ -278,7 +343,9 @@ def reconstruct_transport(journal, session_id, pinned_public_key, policy):
         if now - issued > policy.delta_send_s * NS: expected.append("delta_send exceeded at send")
         if expected != gate["failures"]:
             refuse("transport result differs from reconstructed predicates")
+        disposition, outcomes = _transport_disposition(rows, iid, gates[0])
         results.append({"coid": coid, "status": "REFUSED" if expected else "PASSED", "failures": expected,
+                        "outcome": disposition, "observed_outcomes": [r["type"] for r in outcomes],
                         "observed_session_failures": gate["session_failures"],
                         "recomputed_transport_failures": expected[len(gate["session_failures"]):]})
     return results
