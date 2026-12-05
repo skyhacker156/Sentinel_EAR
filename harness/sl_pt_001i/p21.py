@@ -315,7 +315,8 @@ class OfflineEnvelopeEngine(Engine):
         if q < self._minimum(obs):
             return "BELOW_QUANTITY_FLOOR"
         quote = self.classification_quote
-        if not quote or not 0 <= self.clock() - quote.t_ns <= self.policy.freshness_s * NS:
+        if (not quote or not 0 < quote.bid < quote.ask
+                or not 0 <= self.clock() - quote.t_ns <= self.policy.freshness_s * NS):
             return "QUOTE_UNRESOLVED"
         limit = floor_to(quote.bid, self.policy.price_increment)
         return "ELIGIBLE_RESIDUAL" if q * limit >= self.policy.exit_cost_floor else "BELOW_NOTIONAL_FLOOR"
@@ -334,7 +335,11 @@ class OfflineEnvelopeEngine(Engine):
     def closure(self):
         result = super().closure()
         state = self.residual_state()
+        quote = self.classification_quote
+        quote_evidence = {"quote": {"bid": S(quote.bid), "ask": S(quote.ask), "t_ns": str(quote.t_ns)}} if quote else {}
         self.journal.append("P21_RESIDUAL", {"state": state,
+                            "checked_utc_ns": str(self.clock()), "checked_mono_ns": str(self.monotonic()),
+                            **quote_evidence,
                             "held_btc": S(self.ledger.held_btc), "policy_digest": self.policy.digest(),
                             "observation_digest": (self.latest_observation or {}).get("observation_digest", "UNAVAILABLE"),
                             **self._subgrid_proof(self._current_reconciliation(), self.latest_observation)})

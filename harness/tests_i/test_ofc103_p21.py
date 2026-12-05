@@ -335,3 +335,32 @@ class P21(unittest.TestCase):
             folder = Path(temp) / "bundle"
             write_fixture_bundle(self.engine, outcome, folder)
             self.assertEqual(verify_fixture_bundle(folder)["disposition"], "UNRESOLVED")
+
+    def test_persisted_subgrid_requires_proof_even_after_rechaining(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        from sl_pt_001i.journal import Journal
+        from sl_pt_001i.p21_closure import verify_fixture_bundle, write_fixture_bundle
+
+        self.venue.fee_rate = Fraction(".0025")
+        self.venue.fee_in_btc = True
+        result = self.engine.run(lambda p: p.approval_token)
+        original = self.engine.journal
+        for label in ("BELOW_QUANTITY_FLOOR", "ELIGIBLE_RESIDUAL"):
+            with self.subTest(label=label), TemporaryDirectory() as temp:
+                forged = Journal(str(Path(temp) / "forged.jsonl"))
+                for row in original.records:
+                    b = dict(row["body"])
+                    if row["type"] == "P21_RESIDUAL":
+                        for field in ("grid_observation_digest", "reconcile_seq", "quantity_increment"):
+                            b.pop(field)
+                        b["state"] = label
+                    forged.append(row["type"], b)
+                self.engine.journal = forged
+                report = dict(result, closure=dict(result["closure"], p21_residual_state=label))
+                folder = Path(temp) / "bundle"
+                write_fixture_bundle(self.engine, report, folder)
+                with self.assertRaisesRegex(ValueError, "mandatory sub-grid proof"):
+                    verify_fixture_bundle(folder)
+        self.engine.journal = original

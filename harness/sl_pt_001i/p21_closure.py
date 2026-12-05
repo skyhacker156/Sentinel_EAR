@@ -2,6 +2,7 @@
 import argparse
 from fractions import Fraction as F
 import json
+from math import floor
 from pathlib import Path
 
 from sl_pt_001.evidence import jcs_bytes, sha256_hex
@@ -26,6 +27,48 @@ def write_fixture_bundle(engine, result, folder):
     files = sorted(p for p in folder.rglob("*") if p.is_file())
     (folder / "SHA256SUMS.txt").write_text("".join(f"{sha256_hex(p.read_bytes())}  {p.relative_to(folder).as_posix()}\n"
                                                      for p in files), encoding="ascii")
+
+
+def _derive_residual(rows, policy, btc):
+    """Reconstruct residual classification from evidence already checked by audit."""
+    if not btc:
+        return "EXACT_ZERO", "FLAT"
+    residual = rows[-1]["body"]
+    policy_digest = sha256_hex(jcs_bytes(policy))
+    require(residual["policy_digest"] == policy_digest, "residual policy mismatch")
+    dq = F(policy["qty_increment"])
+    last_observation = next((r for r in reversed(rows)
+                             if r["type"] in ("P21_METADATA", "P21_METADATA_REFUSED")), None)
+    observation = (last_observation["body"] if last_observation and
+                   last_observation["type"] == "P21_METADATA" else None)
+    digest = observation["observation_digest"] if observation else "UNAVAILABLE"
+    require(residual["observation_digest"] == digest, "residual observation is not current")
+    if observation:
+        require(observation["policy_digest"] == policy_digest, "residual observation policy mismatch")
+    if btc < dq:
+        require(observation and residual.get("grid_observation_digest") == digest
+                and residual.get("reconcile_seq") == rows[-3]["seq"]
+                and F(residual.get("quantity_increment", "0")) == dq, "mandatory sub-grid proof missing or unbound")
+        return "BELOW_QUANTITY_FLOOR", "DUST"
+    require("grid_observation_digest" not in residual, "sub-grid proof for a grid-sized residual")
+    if not observation or observation["side"] != "EXIT":
+        return "METADATA_UNRESOLVED", "UNRESOLVED"
+    now, tick = int(residual["checked_utc_ns"]), int(residual["checked_mono_ns"])
+    max_meta = int(policy["metadata_age_s"]) * 10**9
+    if not (0 <= now - int(observation["received_utc_ns"]) <= max_meta
+            and 0 <= tick - int(observation["received_mono_ns"]) <= max_meta):
+        return "METADATA_UNRESOLVED", "UNRESOLVED"
+    q = floor(btc / dq) * dq
+    if q < F(observation["observation"]["fields"]["min_order_size"]):
+        return "BELOW_QUANTITY_FLOOR", "DUST"
+    quote = residual.get("quote")
+    if (not quote or not 0 < F(quote["bid"]) < F(quote["ask"])
+            or not 0 <= now - int(quote["t_ns"]) <= int(policy["freshness_s"]) * 10**9):
+        return "QUOTE_UNRESOLVED", "UNRESOLVED"
+    dp = F(policy["price_increment"])
+    if q * floor(F(quote["bid"]) / dp) * dp < F(policy["exit_cost_floor"]):
+        return "BELOW_NOTIONAL_FLOOR", "UNRESOLVED"
+    return "ELIGIBLE_RESIDUAL", "SELLABLE"
 
 
 def verify_fixture_bundle(folder):
@@ -123,16 +166,22 @@ def verify_fixture_bundle(folder):
             "nonzero residual represented as flat or entry eligible")
     if unresolved:
         require(closure["operationally_closed"] == "no", "unresolved execution represented as closed")
-        disposition = "UNRESOLVED"
-    elif not btc:
-        require(closure["exposure_state"] == "FLAT" and closure["operationally_closed"] == "yes",
-                "reconciled zero disagrees with closure")
+        return dict(base, disposition="UNRESOLVED", exact_inventory_btc=str(btc))
+
+    state, exposure = _derive_residual(rows, policies[0]["body"]["policy"], btc)
+    require(residual["state"] == state and closure["exposure_state"] == exposure
+            and closure["position_state"] == exposure, "residual taxonomy contradicts reconstructed evidence")
+    if exposure == "DUST":
+        require(F(closure["dust_btc"]) == btc and closure["unresolved_exposure"] == "yes",
+                "subminimum residual omitted from closure")
+    if not btc:
+        require(closure["operationally_closed"] == "yes", "reconciled zero disagrees with closure")
         disposition = "ROUND_TRIP_COMPLETED" if filled["buy"] and filled["sell"] else "NO_ENTRY"
-    elif closure["exposure_state"] == "DUST" and filled["sell"]:
+    elif exposure == "DUST" and filled["sell"]:
         disposition = "ROUND_TRIP_EXECUTED_RESIDUAL_DUST"
     else:
         disposition = "ROUND_TRIP_INCOMPLETE"
-    require(unresolved or result["milestone"] == disposition, "result milestone contradicts evidence")
+    require(result["milestone"] == disposition, "result milestone contradicts evidence")
     return dict(base, disposition=disposition, exact_inventory_btc=str(btc))
 
 
