@@ -48,7 +48,9 @@ class Independent(unittest.TestCase):
         for key, value, omit in [("account_blocked", True, False),
                                  ("trading_blocked", None, True),
                                  ("multiplier", "2", False),
-                                 ("crypto_status", "INACTIVE", False)]:
+                                 ("crypto_status", "INACTIVE", False),
+                                 ("trading_blocked", "False", False),
+                                 ("currency", "EUR", False)]:
             with self.subTest(key=key):
                 f = self.fresh()
                 renewal = f.stepf()
