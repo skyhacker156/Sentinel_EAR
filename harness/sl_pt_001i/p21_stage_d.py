@@ -37,8 +37,8 @@ FIXED = {
 F3_KIND = "P21_D11_TIER2_F3_FIXTURE_V1"
 
 
-def export_stage_d(journal, raw_assets, out, *, f3=False):
-    audit(journal, raw_assets, f3=f3)
+def export_stage_d(journal, raw_assets, out, *, f3=False, provenance=None):
+    audit(journal, raw_assets, f3=f3, provenance=provenance)
     preflights = [r["body"] for r in journal.of_type("P21_FEASIBILITY") if r["body"]["stage"] == "D11R"]
     require(len(preflights) == 1, "expected one synthetic D11R feasibility record")
     d = preflights[0]

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from sl_pt_001.evidence import jcs_bytes, sha256_hex
 from .journal import Journal
-from .p21_evidence import audit, load_raw_assets, require
+from .p21_evidence import audit, load_provenance, load_raw_assets, require
 
 KIND = "P21_SYNTHETIC_CLOSURE_V1"
 
@@ -29,11 +29,9 @@ def write_fixture_bundle(engine, result, folder, *, f3=False):
     if f3:
         receipts = folder / "provenance"
         receipts.mkdir()
-        for row in engine.journal.records:
-            receipt = row["body"].get("observation", {}).get("f3_fixture")
-            if receipt:
-                digest = receipt["public"]["provenance_sha256"]
-                (receipts / (digest + ".json")).write_bytes(jcs_bytes(receipt["record"]))
+        for digest, record in engine.private_provenance.items():
+            require(sha256_hex(jcs_bytes(record)) == digest, "provenance digest mismatch")
+            (receipts / (digest + ".json")).write_bytes(jcs_bytes(record))
     (folder / "journal.jsonl").write_bytes(Path(engine.journal.path).read_bytes())
     summary = {k: result[k] for k in ("milestone", "filled_buy_btc", "filled_exit_btc", "closure")}
     (folder / "result.json").write_bytes(jcs_bytes(dict(summary, kind=F3_KIND if f3 else KIND)) + b"\n")
@@ -91,17 +89,8 @@ def verify_fixture_bundle(folder, *, f3=False):
     require(lines == "".join(f"{sha256_hex(p.read_bytes())}  {p.relative_to(folder).as_posix()}\n"
                              for p in paths), "closure manifest mismatch")
     journal = Journal(str(folder / "journal.jsonl"))
-    base = audit(journal, load_raw_assets(journal, folder / "raw_assets"), f3=f3)
-    if f3:
-        expected = set()
-        for row in journal.records:
-            receipt = row["body"].get("observation", {}).get("f3_fixture")
-            if receipt:
-                digest = sha256_hex(jcs_bytes(receipt["record"]))
-                expected.add(digest + ".json")
-                require((folder / "provenance" / (digest + ".json")).read_bytes() == jcs_bytes(receipt["record"]),
-                        "private fixture provenance differs")
-        require({p.name for p in (folder / "provenance").iterdir()} == expected, "private provenance set differs")
+    provenance = load_provenance(journal, folder / "provenance") if f3 else None
+    base = audit(journal, load_raw_assets(journal, folder / "raw_assets"), f3=f3, provenance=provenance)
     raw = (folder / "result.json").read_bytes()
     result = json.loads(raw)
     require(raw == jcs_bytes(result) + b"\n" and result["kind"] == (F3_KIND if f3 else KIND), "wrong closure artifact")

@@ -35,6 +35,7 @@ class F3FixtureEngine(OfflineEnvelopeEngine):
         self.renewed = False
         self._receipt = None
         self._fees = {}
+        self.private_provenance = {}          # OFC-115 N-1: private records never enter the journal
         self.journal.append("F3_FIXTURE", {"kind": KIND})
 
     def _binding_ok(self):
@@ -62,7 +63,8 @@ class F3FixtureEngine(OfflineEnvelopeEngine):
                     engine_received_mono_ns=evidence["received_mono_ns"], engine_received_utc_ns=evidence["received_utc_ns"],
                     binding_verified=True, policy_digest=evidence["policy_digest"])
         public, _ = prov.public_observation(record, observation["fields"], observation["journal_seq"])
-        observation["f3_fixture"] = {"kind": KIND, "record": record, "public": public}
+        self.private_provenance[public["provenance_sha256"]] = record
+        observation["f3_fixture"] = {"kind": KIND, "public": public}
         evidence.update(fresh_utc_ns=record["start_utc_ns"], fresh_mono_ns=record["start_mono_ns"])
 
     def renew(self, home, prior_report, account_id, directory, cash, equity):
@@ -70,7 +72,8 @@ class F3FixtureEngine(OfflineEnvelopeEngine):
         self.renewed = False
         binding.check_renewal_binding(home, prior_report, account_id)
         self.check_feasibility("D11R", cash, equity)
-        report = export_stage_d(self.journal, self.raw_assets, directory, f3=True)
+        report = export_stage_d(self.journal, self.raw_assets, directory, f3=True,
+                                provenance=self.private_provenance)
         binding.check_renewal_binding(home, prior_report, account_id)
         binding.record_d11_receipt(home, report, account_id)
         self._receipt = (home, report, account_id)
@@ -107,12 +110,14 @@ class F3FixtureEngine(OfflineEnvelopeEngine):
         return []
 
 
-def verify_observation(body, raw, seq, auths):
+def verify_observation(body, raw, seq, auths, provenance):
     item = body["observation"]
     f3 = item["f3_fixture"]
-    if f3["kind"] != KIND:
-        raise ValueError("wrong F-3 fixture kind")
-    record = f3["record"]
+    if set(f3) != {"kind", "public"} or f3["kind"] != KIND:
+        raise ValueError("wrong F-3 fixture kind or private record in journal")
+    record = provenance.get(f3["public"]["provenance_sha256"])
+    if record is None:
+        raise ValueError("private F-3 provenance missing")
     expected = {k: body.get(k, "") for k in ("stage", "side", "policy_digest", "proposal_id")}
     prov.verify_pair(f3["public"], record, raw, normalize=normalize_asset, journal_seq=seq, expect=expected)
     if int(record["start_utc_ns"]) < int(body["start_utc_ns"]):

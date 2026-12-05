@@ -16,9 +16,10 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def audit(journal, raw_assets, *, f3=False):
+def audit(journal, raw_assets, *, f3=False, provenance=None):
     journal.verify()
     require(bool(journal.of_type("F3_FIXTURE")) == f3, "wrong evidence kind")
+    require(not f3 or isinstance(provenance, dict), "F-3 audit requires the private provenance store")
     records = journal.records
     policies = {}
     obs = {}
@@ -91,7 +92,7 @@ def audit(journal, raw_assets, *, f3=False):
             require(f3 or not ({"fresh_utc_ns", "fresh_mono_ns"} & b.keys()), "unexpected freshness anchor")
             if f3:
                 from .f3_fixture import verify_observation
-                verify_observation(b, raw, row["seq"], auths)
+                verify_observation(b, raw, row["seq"], auths, provenance)
             require(item["raw_sha256"] == sha256_hex(raw), "raw metadata hash mismatch")
             require(b["observation_digest"] == sha256_hex(jcs_bytes(item)), "metadata digest mismatch")
             data = json.loads(raw)
@@ -236,14 +237,33 @@ def load_raw_assets(journal, directory):
     return {h: (directory / f"{h}.json").read_bytes() for h in digests}
 
 
+def load_provenance(journal, directory):
+    """OFC-115 N-1: private F-3 provenance records, one canonical file per journaled provenance digest."""
+    digests = {r["body"]["observation"]["f3_fixture"]["public"]["provenance_sha256"] for r in journal.records
+               if "f3_fixture" in r["body"].get("observation", {})}
+    require(all(len(h) == 64 and all(c in "0123456789abcdef" for c in h) for h in digests), "invalid digest")
+    require(directory is not None and Path(directory).is_dir() and digests, "private provenance store missing")
+    directory = Path(directory)
+    require({p.name for p in directory.iterdir()} == {h + ".json" for h in digests}, "private provenance set differs")
+    out = {}
+    for h in digests:
+        data = (directory / f"{h}.json").read_bytes()
+        record = json.loads(data)
+        require(data == jcs_bytes(record) and sha256_hex(data) == h, "private fixture provenance differs")
+        out[h] = record
+    return out
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("journal", type=Path)
     parser.add_argument("raw_directory", type=Path, help="private fixture files named <sha256>.json")
     parser.add_argument("--f3-fixture", action="store_true")
+    parser.add_argument("--provenance-directory", type=Path, help="F-3 only: private provenance records")
     args = parser.parse_args()
     journal = Journal(str(args.journal))
-    result = audit(journal, load_raw_assets(journal, args.raw_directory), f3=args.f3_fixture)
+    provenance = load_provenance(journal, args.provenance_directory) if args.f3_fixture else None
+    result = audit(journal, load_raw_assets(journal, args.raw_directory), f3=args.f3_fixture, provenance=provenance)
     print(json.dumps(result, sort_keys=True))
     return 2 if result["unresolved_gate_observations"] else 0
 
