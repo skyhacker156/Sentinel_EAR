@@ -36,6 +36,42 @@ class P21(unittest.TestCase):
                                             fetch=fetch, monotonic=self.clock, binding="a" * 64)
         self.engine.resume_authority()
 
+    def test_closure_freshness_boundaries_with_advancing_clocks(self):
+        from itertools import count
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from sl_pt_001i.p21_closure import verify_fixture_bundle, write_fixture_bundle
+
+        for boundary in ("quote", "metadata"):
+            for offset in (-1, 0, 1):
+                with self.subTest(boundary=boundary, offset=offset), TemporaryDirectory() as temp:
+                    fixture = P21()
+                    fixture.setUp()
+                    engine = fixture.engine
+                    engine.check_feasibility("D11R", "3000", "3000")
+                    original = engine.closure
+
+                    def closure():
+                        obs = engine.latest_observation
+                        utc = int(obs["received_utc_ns"])
+                        mono = int(obs["received_mono_ns"])
+                        if boundary == "quote":
+                            utc = engine.classification_quote.t_ns + engine.policy.freshness_s * NS + offset
+                        else:
+                            mono += engine.policy.metadata_age_s * NS + offset
+                        engine.clock = count(utc).__next__
+                        engine.monotonic = count(mono).__next__
+                        return original()
+
+                    engine.closure = closure
+                    outcome = engine.run(lambda p: p.approval_token if p.side == "BUY" else "NO")
+                    folder = Path(temp) / "bundle"
+                    write_fixture_bundle(engine, outcome, folder)
+                    self.assertEqual(verify_fixture_bundle(folder)["disposition"], "ROUND_TRIP_INCOMPLETE")
+                    expected = "ELIGIBLE_RESIDUAL" if offset <= 0 else (
+                        "QUOTE_UNRESOLVED" if boundary == "quote" else "METADATA_UNRESOLVED")
+                    self.assertEqual(engine.journal.of_type("P21_RESIDUAL")[-1]["body"]["state"], expected)
+
     def posts(self):
         return [x for x in self.venue.calls if x[0] == "submit"]
 

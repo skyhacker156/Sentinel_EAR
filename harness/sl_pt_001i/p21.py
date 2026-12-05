@@ -167,12 +167,12 @@ class OfflineEnvelopeEngine(Engine):
         self.latest_observation = evidence
         return evidence
 
-    def _age_failure(self, evidence, *, approval=False):
-        tick = self.monotonic()
+    def _age_failure(self, evidence, *, approval=False, snapshot=None):
+        tick = self.monotonic() if snapshot is None else snapshot[1]
         if approval and "approval_stop_mono_ns" in evidence and tick > int(evidence["approval_stop_mono_ns"]):
             return ["monotonic authorization deadline elapsed"]
         mono = tick - int(evidence["received_mono_ns"])
-        utc = self.clock() - int(evidence["received_utc_ns"])
+        utc = (self.clock() if snapshot is None else snapshot[0]) - int(evidence["received_utc_ns"])
         if not (0 <= mono <= self.policy.metadata_age_s * NS and 0 <= utc <= self.policy.metadata_age_s * NS):
             return ["asset metadata stale or clock moved backwards"]
         return []
@@ -298,7 +298,7 @@ class OfflineEnvelopeEngine(Engine):
                     "quantity_increment": S(self.policy.qty_increment)}
         return {}
 
-    def residual_state(self):
+    def residual_state(self, snapshot=None):
         rec = self._current_reconciliation()
         if self._inventory_pending() or (rec and rec["body"]["ok"] != "yes"):
             return "INVENTORY_UNRESOLVED"
@@ -310,35 +310,43 @@ class OfflineEnvelopeEngine(Engine):
             if not rec or Fraction(rec["body"]["ledger"]["held_btc"]) != self.ledger.held_btc:
                 return "INVENTORY_UNRESOLVED"
             return "BELOW_QUANTITY_FLOOR" if self._subgrid_proof(rec, obs) else "METADATA_UNRESOLVED"
-        if not obs or obs["side"] != "EXIT" or self._age_failure(obs):
+        if not obs or obs["side"] != "EXIT" or self._age_failure(obs, snapshot=snapshot):
             return "METADATA_UNRESOLVED"
         if q < self._minimum(obs):
             return "BELOW_QUANTITY_FLOOR"
         quote = self.classification_quote
         if (not quote or not 0 < quote.bid < quote.ask
-                or not 0 <= self.clock() - quote.t_ns <= self.policy.freshness_s * NS):
+                or not 0 <= (self.clock() if snapshot is None else snapshot[0]) - quote.t_ns <= self.policy.freshness_s * NS):
             return "QUOTE_UNRESOLVED"
         limit = floor_to(quote.bid, self.policy.price_increment)
         return "ELIGIBLE_RESIDUAL" if q * limit >= self.policy.exit_cost_floor else "BELOW_NOTIONAL_FLOOR"
 
     def position_state(self):
-        state = self.residual_state()
+        return self._position_from_residual(self.residual_state())
+
+    @staticmethod
+    def _position_from_residual(state):
         return {"EXACT_ZERO": "FLAT", "ELIGIBLE_RESIDUAL": "SELLABLE",
                 "BELOW_QUANTITY_FLOOR": "DUST"}.get(state, "UNRESOLVED")
 
     def sellable_quantity(self):
-        state = self.residual_state()
+        return self._sellable_from_residual(self.residual_state())
+
+    def _sellable_from_residual(self, state):
         if state == "ELIGIBLE_RESIDUAL":
             return S(floor_to(self.ledger.btc_available, self.policy.qty_increment))
         return "0" if state in ("EXACT_ZERO", "BELOW_QUANTITY_FLOOR", "BELOW_NOTIONAL_FLOOR") else "UNKNOWN"
 
     def closure(self):
-        result = super().closure()
-        state = self.residual_state()
+        rec = self.reconcile()
+        snapshot = (self.clock(), self.monotonic())
+        state = self.residual_state(snapshot)
+        position = self._position_from_residual(state)
+        result = self._record_closure(rec, position, position, self._sellable_from_residual(state))
         quote = self.classification_quote
         quote_evidence = {"quote": {"bid": S(quote.bid), "ask": S(quote.ask), "t_ns": str(quote.t_ns)}} if quote else {}
         self.journal.append("P21_RESIDUAL", {"state": state,
-                            "checked_utc_ns": str(self.clock()), "checked_mono_ns": str(self.monotonic()),
+                            "checked_utc_ns": str(snapshot[0]), "checked_mono_ns": str(snapshot[1]),
                             **quote_evidence,
                             "held_btc": S(self.ledger.held_btc), "policy_digest": self.policy.digest(),
                             "observation_digest": (self.latest_observation or {}).get("observation_digest", "UNAVAILABLE"),

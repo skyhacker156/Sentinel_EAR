@@ -1044,14 +1044,16 @@ class Engine:
 
     def closure(self):
         rec = self.reconcile()
-        st = self.exposure_state()
+        return self._record_closure(rec, self.exposure_state(), self.position_state(), self.sellable_quantity())
+
+    def _record_closure(self, rec, st, position, sellable):
         pol = self.policy
         term = [r["body"] for r in self.journal.of_type("TERMINAL")]
         fb = sum((Fraction(t["filled_qty"]) for t in term if t["side"] == "BUY"), Fraction(0))
         fe = sum((Fraction(t["filled_qty"]) for t in term if t["side"] == "EXIT"), Fraction(0))
         econ = {"FLAT": "EXACT_FLAT", "DUST": "RESIDUAL_DUST_NOT_ECONOMICALLY_CLOSED",
                 "SELLABLE": "OPEN_EXPOSURE", "UNRESOLVED": "UNRESOLVED_EXPOSURE"}[st]
-        status = {"exposure_state": st, "position_state": self.position_state(),
+        status = {"exposure_state": st, "position_state": position,
                   "positive_entry_fill": "yes" if fb > 0 else "no", "positive_exit_fill": "yes" if fe > 0 else "no",
                   "filled_entry_btc": S(fb), "filled_exit_btc": S(fe),
                   "execution_sequence": ("COMPLETED_EXACT_FLAT" if fb > 0 and fe > 0 and st == "FLAT" else
@@ -1061,7 +1063,7 @@ class Engine:
                   "operationally_closed": "yes" if (not rec and st == "FLAT") else "no",
                   "dust_btc": S(self.ledger.held_btc) if st == "DUST" else "0",
                   "residual_below_increment": S(self.ledger.residual_below_increment(pol.qty_increment)),
-                  "sellable_btc": self.sellable_quantity(),
+                  "sellable_btc": sellable,
                   "unresolved_exposure": "yes" if st in ("SELLABLE", "UNRESOLVED") else "no",
                   "reconciliation_failures": rec, "ambiguous": sorted(self.ambiguous),
                   "accounting_final": "no", "accounting_pending": "fee posting (end of day) and L-2 fee check"}
