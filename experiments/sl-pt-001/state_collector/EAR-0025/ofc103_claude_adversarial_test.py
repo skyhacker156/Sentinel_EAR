@@ -123,10 +123,31 @@ class AdvResidual(Base):
         for k, v in flags.items(): setattr(self.engine.ledger, k, v)
         self.engine.latest_observation = None          # no metadata at all
 
-    def test_A10_subgrid_residual_classified_without_metadata(self):
+    def test_A10_unreconciled_subgrid_balance_is_unresolved_not_dust(self):
+        # OFC-104: an injected balance never reconciled (resume RECONCILE recorded 0) is unverified -> never dust.
+        # (Revised from the pre-fix expectation in 4ac2051, which over-specified dust without reconciliation proof.)
         self.inject(G / 2)
+        self.assertEqual(self.engine.residual_state(), "INVENTORY_UNRESOLVED")
+        self.assertEqual(self.engine.exposure_state(), "UNRESOLVED")
+
+    def test_A15_proven_dust_then_invalid_newer_observation_loses_proof(self):
+        self.build(fee_rate=F("0.0025"), fee_in_btc=True)
+        self.engine.run(lambda p: p.approval_token)
         self.assertEqual(self.engine.residual_state(), "BELOW_QUANTITY_FLOOR")
-        self.assertEqual(self.engine.exposure_state(), "DUST")
+        self.items = [raw(min_trade_increment="0.00000001")]
+        with self.assertRaises(GovernanceRefusal):
+            self.engine.observe("proposal", "EXIT")
+        self.assertNotEqual(self.engine.residual_state(), "BELOW_QUANTITY_FLOOR")
+        self.assertEqual(self.engine.exposure_state(), "UNRESOLVED")
+
+    def test_A16_proven_dust_audit_rebuilds_from_journal(self):
+        import tempfile, pathlib
+        from sl_pt_001i import p21_evidence
+        self.build(fee_rate=F("0.0025"), fee_in_btc=True)
+        self.engine.run(lambda p: p.approval_token); self.clock.sleep(20); self.engine.closure()
+        rows = [r for r in self.engine.journal.of_type("P21_RESIDUAL")]
+        self.assertTrue(rows and all(r["body"]["state"] == "BELOW_QUANTITY_FLOOR" for r in rows))
+        self.assertTrue(all("grid_observation_digest" in r["body"] for r in rows))
 
     def test_A11_one_grid_residual_without_metadata_stays_unresolved(self):
         self.inject(G)                                  # floor == dq > 0: depends on m, so must not be dust
