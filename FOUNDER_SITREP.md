@@ -5,9 +5,9 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: NONE pending reviewed OFC-157 local verifier. No broker run.
+- PowerShell: OFC-158 local verifier RELEASED, script reviews/ofc157/OFC157_LOCAL_VERIFY.ps1 at 97799ddf672904143cf7dda8e519dfa227559674. No network or credentials. Return bounded outcome.
 - Decisions: Both FD-B-2 releases consumed; attempt 02 PASS, receipt 16. Stage D/S11 evidence reconciliation and separate D2R decision pending; later gates HOLD.
-- Models: Codex ACTIVE bounded Stage D/S11 verifier and D2R preparation only; Claude/Gemini reserve; GPT coordination.
+- Models: Codex/Claude/Gemini reserve; GPT coordinates founder local evidence verification.
 
 ## Evidence checkpoint
 Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Actual D11R attempt 02 PASS per founder terminal return, 15 required checks, exit 0, receipt 15->16. S-11 operational evidence reconciliation and remaining execution gates pending.
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-157 bounded verification: f7d12e4cb914577424b61f26013bfeedf8f252c0. Codex one local verifier and compact mandatory dependency return; no regression reruns, no historical reconstruction or production changes. D11R PASS retained, both releases consumed. Founder PowerShell NONE pending review. D2R and remaining gates HOLD.
+OFC-158 local verification release: 3ae4d4db26cc156de6fee127d842d01f2b922ee0. Codex return 97799ddf672904143cf7dda8e519dfa227559674. Founder run local verifier once; Stage D operational acceptance and D2R pending, execution StubBroker-only. No brokerage connectivity or orders.
