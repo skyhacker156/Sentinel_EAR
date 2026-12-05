@@ -41,3 +41,25 @@ Activation NONE. No connectivity. **R-B2 is not yet adopted.**
 **If confirmed, there are two consequences:**
 - **(a) Stage D-lite will rarely apply across days,** so a full Stage D becomes the daily norm, and the P3 daily pathway (OFC-082 §5) should plan for it.
 - **(b) Intraday risk.** If Alpaca changes `min_order_size` *within* the UTC day, the fresh Step F, pre-START or START check rebuilds a different digest, and the checker STOPs (fail-closed and correct, but it costs the attempt). Yesterday the digest held from D11R to Step F (about 33 minutes) and across the calibration steps. The practical mitigation is to compress S2 → S6 within the day. That is no gate change.
+
+## 5. OFC-085 continuing assignment: P3 `a462f6f` (tree `6fc9a7b397befb01676c0a7e57e51c822a372e64`), Claude non-author review
+
+**Claude-executed:**
+- targeted **14/14**, `tests_i` **390**, `tests` **214**;
+- P2 closure-verifier self-test (standalone zip) **11/11**: P2 is not regressed;
+- engine-route digest `6e7a6204…` unchanged.
+
+GPT has not executed this candidate.
+
+| Item | Status at `a462f6f` |
+| --- | --- |
+| **D-C1** | **Closed in substance.** The single `max_elapsed_s` is replaced by `entry_elapsed_s` (gates the BUY) and `exit_elapsed_s` (gates the inventory-reducing EXIT). Both are measured from the session claim (one explicit origin), and the schema requires exit ≥ entry. There is no extension path. Reconstruction uses the per-leg budget. **Residual (disclosed, not a defect):** the EXIT budget still runs from the claim, not from the BUY fill, so the grant must set `exit_elapsed_s` to cover the hold plus retries (OFC-084 quantification: about 1,400 s worst case on the P2 EXIT path). |
+| **T-3** (quote binding) | **Closed.** `SEND_INTENT` records `session_send_quote`. The transport record must match its `t_ns` and the `request_sha256`. Claude's stale-quote tamper is now refused by binding. |
+| **T-4** (ordering) | **Closed for intent → gate.** The transport record's sequence number must exceed its `SEND_INTENT`, and `t_intent ≤ session_checked ≤ gate_utc` is checked. Position relative to the outcome records is still unchecked (minor). |
+| **Observed versus recomputed** | **Addressed.** Results now separate `observed_session_failures` from `recomputed_transport_failures`. |
+| **T-1** (gate result versus outcome) | **OPEN.** A forged `REFUSED` gate (injected session failure) is still accepted although the same coid has an ORDER_ACK and a filled TERMINAL. |
+| **T-2** (`NOT_OBSERVED` escalation) | **OPEN.** A missing transport record on a coid with a submission outcome is still reported neutrally as `NOT_OBSERVED`. |
+
+T-1 and T-2 matter for **independence**: a reconstructor that need not trust the writer. Runtime safety is unaffected (a refused gate cannot send, and the journal chain protects integrity). Each is a few lines: cross-check the gate status against the `SEND_GATE_REFUSED`/`NOT_SENT` versus ACK/TERMINAL/AMBIGUOUS records for the coid, plus negative tests.
+
+**Return:** P3 OFFLINE CANDIDATE `a462f6f`: **Claude-executed checks PASS; D-C1 closed; T-1 and T-2 remain (G-P3-03).** G-P3-01 and G-P3-05 remain operational blockers.
