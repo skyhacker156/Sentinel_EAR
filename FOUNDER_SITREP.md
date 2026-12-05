@@ -6,8 +6,8 @@ Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually a
 
 ## Founder action queue
 - PowerShell: NONE. Offline work only.
-- Decisions: OFC-172 ADOPTED under OFC-173; minimal offline corrections and venue evidence investigation authorized; FD-C-6 open, candidate not accepted.
-- Models: Claude ACTIVE minimal corrections/evidence investigation; Codex RESERVE (5% founder-reported); Gemini methodological oversight via relay; GPT coordination.
+- Decisions: OFC-173 active; Gemini return preserved; OFC-174 FD-C-7 proposed only, pending Claude evidence and founder disposition. FD-C-6 remains open; no acceptance or waiver.
+- Models: Claude ACTIVE OFC-173; Codex RESERVE (5% founder-reported); Gemini methodological return received/standby; GPT coordination.
 
 ## Evidence checkpoint
 Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Actual D11R attempt 02 PASS per founder terminal return, 15 required checks, exit 0, receipt 15->16. Founder OFC-158 local report/receipt/policy/S11 pair verification PASS. Narrow operational evidence acceptance adopted; general operational Tier 2 export and execution requirements not silently waived.
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-173 release: 438cf864c3182d94111aeac019952932213fb9e4. Two narrow defects plus conditional residual wording; venue evidence dependency investigation. Codex reserve 5%, no new assignment. No policy waiver, candidate acceptance, broker I/O or orders. PowerShell NONE.
+OFC-173 implementation/evidence investigation remains active (438cf864c3182d94111aeac019952932213fb9e4). OFC-174 reconciliation proposal: 55ad75a47046d7d4739606d68b1d8885897ed19e. Gemini return preserved ee7e0688dbe50ca91a75d973195ce5d197110d34. Proposed limited execution-lifecycle experiment distinct from full certification, no policy amendment adopted. Await Claude exact successor/evidence. Codex reserve. PowerShell NONE; no broker I/O/orders.
