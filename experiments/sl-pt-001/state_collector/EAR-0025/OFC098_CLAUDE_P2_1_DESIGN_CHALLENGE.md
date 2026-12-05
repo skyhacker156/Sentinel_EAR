@@ -50,3 +50,18 @@ Show the arithmetic for the observed range (about 0.0000168 to 0.0000227 BTC acr
 **What P2.1 buys:** steps 3 to 7 become robust to sub-B drift in m between D11R and START, which is the failure seen today. They are **not** robust to drift in any other field. Equity and increments still force a strict renewal, as OFC-098 intends for this narrow amendment.
 
 **Runbook edits needed at execution time** (issued only on founder selection): the pin and tree values; S1's expected newest folder (`mode_a_smoke_2026-12-05T032255Z_a8503d`); a new S2 publication branch; and the S2 D-lite step replaced by the updated engine-route tool.
+
+## 3. Sync after FD-098 (Pathway C selected; Codex specification not yet published)
+
+**Status:** the founder selected Pathway C (specification and test matrix only; GPT `b29ead9`/`caccbfc`). There is no Codex P2.1 specification yet; `5e2f49b` is a sync note. Claude's C1–C9 stand as the acceptance yardstick.
+
+**One explicit divergence, for GPT to reconcile.** The Codex note proposes retaining "separately hashed proposal-time and **pre-send** observations". Claude's C4 challenges a **send-time** metadata fetch, because:
+- it adds a distinct GET inside or just before the transport window (latency, R4-staleness risk; compare N-P3-2) with no atomicity to the quote or bar;
+- the failure it would close (m rising above B between proposal and send) is already closed **fail-closed** by the venue's own minimum-quantity rejection, the existing REJECTED path (allowance consumed, no resend).
+
+**Claude's position:** a proposal-time observation is acceptable if the specification shows its value. A pre-send observation should be added **only** if the specification names a failure that venue rejection does not close, *and* shows its latency cost against R4. Both positions agree on the invariant Codex states: an invalid approved order is refused before transmission **without silently changing its terms**. The disagreement is only about which observation enforces it.
+
+**Also agreed with Codex:**
+- a full-fill sizing proof must satisfy **both** the stressed notional floor and the quantity envelope (Claude's C2/C6);
+- partial fills are assessed against contemporaneous constraints with any residual preserved (C3/C5);
+- any strict margin above B is a founder policy decision (C6).
