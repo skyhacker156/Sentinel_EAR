@@ -16,8 +16,9 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def audit(journal, raw_assets):
+def audit(journal, raw_assets, *, f3=False):
     journal.verify()
+    require(bool(journal.of_type("F3_FIXTURE")) == f3, "wrong evidence kind")
     records = journal.records
     policies = {}
     obs = {}
@@ -49,8 +50,26 @@ def audit(journal, raw_assets):
                 and item["stage"] == stage and item["side"] == side, "unbound metadata")
         return item
 
+    last_quote = None
+    binding_verified = False
+    fees = {}
     for row in records:
         t, b = row["type"], row["body"]
+        if f3:
+            if t in ("P21_METADATA", "P21_METADATA_REFUSED"):
+                last_quote = None
+            elif t == "F3_SEND_BINDING":
+                binding_verified = b["verified"] == "yes"
+            elif t == "F3_QUOTE":
+                last_quote = b
+            elif t == "P21_RESIDUAL":
+                require(b.get("quote") == last_quote, "residual quote differs from fixture market evidence")
+            elif t == "F3_FEE":
+                key = (b["coid"], b["fill_id"])
+                require(fees.setdefault(key, b) == b, "conflicting fee evidence")
+            elif t == "FILL":
+                fee = fees.get((b["coid"], b["fill_id"]))
+                require(fee and all(F(fee[k]) == F(b[k]) for k in ("fee_btc", "fee_usd")), "unbound fee evidence")
         if t == "ENGINE_START":
             attempt_start = row["seq"]
         if t == "P21_POLICY":
@@ -68,6 +87,11 @@ def audit(journal, raw_assets):
         elif t in ("P21_METADATA", "P21_METADATA_REFUSED") and "observation" in b:
             item = b["observation"]
             raw = raw_assets[item["raw_sha256"]]
+            require(("f3_fixture" in item) == f3, "wrong observation kind")
+            require(f3 or not ({"fresh_utc_ns", "fresh_mono_ns"} & b.keys()), "unexpected freshness anchor")
+            if f3:
+                from .f3_fixture import verify_observation
+                verify_observation(b, raw, row["seq"], auths)
             require(item["raw_sha256"] == sha256_hex(raw), "raw metadata hash mismatch")
             require(b["observation_digest"] == sha256_hex(jcs_bytes(item)), "metadata digest mismatch")
             data = json.loads(raw)
@@ -103,7 +127,7 @@ def audit(journal, raw_assets):
             policy, _ = policies[b["policy_digest"]]
             item = observation(b["observation_digest"], b["policy_digest"],
                                "proposal" if t == "PROPOSAL" else b["stage"], b["side"])
-            require(0 <= int(b["created_ns"]) - int(item["received_utc_ns"])
+            require(0 <= int(b["created_ns"]) - int(item.get("fresh_utc_ns", item["received_utc_ns"]))
                     <= int(policy["metadata_age_s"]) * NS, "stale proposal metadata")
             q, price, reserve = (F(b[k]) for k in ("q", "L", "R"))
             if b["side"] == "BUY":
@@ -150,7 +174,7 @@ def audit(journal, raw_assets):
                 (b["checked_utc_ns"], b["t_intent_ns"], item["received_utc_ns"], a["deadline_ns"]))
             require(item["proposal_id"] == p["proposal_id"] and int(item["approval_deadline_ns"]) == expiry
                     and int(a["approved_ns"]) <= int(item["start_utc_ns"]) <= receipt <= check <= intent
-                    and check <= expiry and check - receipt <= int(policy["metadata_age_s"]) * NS,
+                    and check <= expiry and check - int(item.get("fresh_utc_ns", receipt)) <= int(policy["metadata_age_s"]) * NS,
                     "approval or observation ordering mismatch")
             require(b["checked_bar_ns"] == p["bar_t_ns"], "R21 evidence mismatch")
             quote_t = int(b["refreshed_quote"]["t_ns"])
@@ -167,10 +191,10 @@ def audit(journal, raw_assets):
             auth = auths[intent["auth_id"]]
             policy, _ = policies[auth["policy_digest"]]
             o = obs[intent["send_observation_digest"]]
-            fresh = (0 <= int(b["gate_mono_ns"]) - int(o["received_mono_ns"]) <= int(policy["metadata_age_s"]) * NS
-                     and 0 <= int(b["gate_utc_ns"]) - int(o["received_utc_ns"]) <= int(policy["metadata_age_s"]) * NS)
+            fresh = (0 <= int(b["gate_mono_ns"]) - int(o.get("fresh_mono_ns", o["received_mono_ns"])) <= int(policy["metadata_age_s"]) * NS
+                     and 0 <= int(b["gate_utc_ns"]) - int(o.get("fresh_utc_ns", o["received_utc_ns"])) <= int(policy["metadata_age_s"]) * NS)
             wire = int(b["gate_utc_ns"])
-            valid = (fresh and int(b["gate_mono_ns"]) <= int(o["approval_stop_mono_ns"])
+            valid = ((not f3 or binding_verified) and fresh and int(b["gate_mono_ns"]) <= int(o["approval_stop_mono_ns"])
                      and wire <= int(auth["deadline_ns"])
                      and 0 <= wire - int(intent["t_intent_ns"]) <= int(policy["delta_send_s"]) * NS
                      and 0 <= wire - int(b["quote_utc_ns"]) <= int(policy["freshness_s"]) * NS)
@@ -216,9 +240,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("journal", type=Path)
     parser.add_argument("raw_directory", type=Path, help="private fixture files named <sha256>.json")
+    parser.add_argument("--f3-fixture", action="store_true")
     args = parser.parse_args()
     journal = Journal(str(args.journal))
-    result = audit(journal, load_raw_assets(journal, args.raw_directory))
+    result = audit(journal, load_raw_assets(journal, args.raw_directory), f3=args.f3_fixture)
     print(json.dumps(result, sort_keys=True))
     return 2 if result["unresolved_gate_observations"] else 0
 

@@ -227,7 +227,10 @@ def main(argv=None):
     ap.add_argument("--paper-orders-authorized", action="store_true", help="run only: Founder decision D13")
     ap.add_argument("--paper-recovery-authorized", action="store_true", help="recover only: separate Founder EXIT/reconciliation release")
     ap.add_argument("--new-session", action="store_true", help="journal a new session (daily caps still apply)")
+    ap.add_argument("--p21", action="store_true", help="reserved F-3 operational route")
     args = ap.parse_args(argv)
+    if args.p21:
+        raise SystemExit("F-3 operational route disabled under FD-F3-2 offline-only authority")
     pol, rep = load_policy(args.preflight_report, args.adopt_policy_digest, allow_fixture=bool(args.offline_fixture))
     if args.command == "recover":
         if not (args.live and args.paper_recovery_authorized) or args.paper_orders_authorized or args.new_session:

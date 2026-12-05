@@ -688,7 +688,10 @@ def main(argv=None):
     ap.add_argument("--minimum-profile", choices=(CONSERVATIVE_PROFILE,), help="check only; conditional Paper sizing model")
     ap.add_argument("--proposal-bid-headroom-bps", type=int, choices=PROPOSAL_BID_HEADROOM_BPS,
                     help="check only; candidate proposal-to-send allowance, frozen in the proposed digest")
+    ap.add_argument("--p21", action="store_true", help="reserved F-3 operational route")
     args = ap.parse_args(argv)
+    if args.p21:
+        raise SystemExit("F-3 operational route disabled under FD-F3-2 offline-only authority")
     if args.proposal_bid_headroom_bps is not None and args.minimum_profile != CONSERVATIVE_PROFILE:
         ap.error("--proposal-bid-headroom-bps requires --minimum-profile " + CONSERVATIVE_PROFILE)
     if args.minimum_profile and args.command != "check":

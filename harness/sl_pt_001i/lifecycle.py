@@ -634,6 +634,9 @@ class Engine:
     def _p21_offline(self):
         return False
 
+    def _fee_evidence_failures(self, fills, coid):
+        return []
+
     def _send_metadata(self, proposal, authorization):
         return {}
 
@@ -935,6 +938,7 @@ class Engine:
             except BrokerReadError as e:
                 fills = None; self.journal.append("FILLS_READ_FAILED", {"coid": coid, "why": str(e)})
             uniq, bad, dups = unique_fills(fills, coid, self.ledger.res[coid]["side"]) if fills is not None else ([], [], [])
+            bad.extend(self._fee_evidence_failures(fills or [], coid))
             for fid in dups:
                 if fid in self.ledger.seen_fills or any(x["id"] == fid for x in uniq):
                     self.journal.append("FILL_DUPLICATE_IGNORED", {"coid": coid, "fill_id": fid})

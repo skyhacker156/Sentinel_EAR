@@ -117,6 +117,12 @@ class OfflineEnvelopeEngine(Engine):
         self.journal.append("P21_BASELINE", {"cash": S(self.ledger.cash), "btc": S(self.ledger.held_btc),
                                             "policy_digest": self.policy.digest()})
 
+    def _read_asset(self, deadline, evidence):
+        return self.fetch(deadline)
+
+    def _attach_provenance(self, observation, evidence, raw):
+        pass
+
     def observe(self, stage, side, approval_deadline_ns=None, *, proposal_id=""):
         utc_start, mono_start = self.clock(), self.monotonic()
         budget = self.policy.metadata_timeout_s * NS
@@ -139,7 +145,7 @@ class OfflineEnvelopeEngine(Engine):
         try:
             if budget <= 0:
                 raise ValueError("metadata request has no authorization budget")
-            raw = self.fetch(deadline)
+            raw = self._read_asset(deadline, evidence)
             utc, mono = self.clock(), self.monotonic()
             evidence.update(received_utc_ns=str(utc), received_mono_ns=str(mono))
             if type(raw) is not bytes:
@@ -154,6 +160,7 @@ class OfflineEnvelopeEngine(Engine):
             observation = {"schema": OBS_SCHEMA, "source": "STUB_BROKER", "endpoint": "/v2/assets/BTC%2FUSD",
                            "fields": fields, "raw_sha256": raw_digest, "received_utc_ns": str(utc),
                            "fixture_binding": self.binding, "journal_seq": str(len(self.journal.records))}
+            self._attach_provenance(observation, evidence, raw)
             digest = sha256_hex(jcs_bytes(observation))
             evidence.update(observation=observation, observation_digest=digest)
             self.observations[digest] = evidence
@@ -171,8 +178,8 @@ class OfflineEnvelopeEngine(Engine):
         tick = self.monotonic() if snapshot is None else snapshot[1]
         if approval and "approval_stop_mono_ns" in evidence and tick > int(evidence["approval_stop_mono_ns"]):
             return ["monotonic authorization deadline elapsed"]
-        mono = tick - int(evidence["received_mono_ns"])
-        utc = (self.clock() if snapshot is None else snapshot[0]) - int(evidence["received_utc_ns"])
+        mono = tick - int(evidence.get("fresh_mono_ns", evidence["received_mono_ns"]))
+        utc = (self.clock() if snapshot is None else snapshot[0]) - int(evidence.get("fresh_utc_ns", evidence["received_utc_ns"]))
         if not (0 <= mono <= self.policy.metadata_age_s * NS and 0 <= utc <= self.policy.metadata_age_s * NS):
             return ["asset metadata stale or clock moved backwards"]
         return []
@@ -215,7 +222,7 @@ class OfflineEnvelopeEngine(Engine):
             failures.append("proposal quote stale (R4)")
         if not 0 < quote.bid < quote.ask:
             failures.append("proposal quote invalid")
-        self.classification_quote = quote
+        self._remember_quote(quote)
         p = (propose_entry("OPERATIONAL_TEST", quote, bar, now, self.ledger.cash_available, self.policy)
              if side == "BUY" else
              propose_exit("OPERATIONAL_TEST", quote, bar, now, self.ledger.btc_available,
@@ -261,8 +268,11 @@ class OfflineEnvelopeEngine(Engine):
     def _runtime_minimum(self):
         return self._minimum(self.send_observation)
 
-    def _rule_failures(self, p, a, quote, now):
+    def _remember_quote(self, quote):
         self.classification_quote = quote
+
+    def _rule_failures(self, p, a, quote, now):
+        self._remember_quote(quote)
         return super()._rule_failures(p, a, quote, now)
 
     def _p21_offline(self):

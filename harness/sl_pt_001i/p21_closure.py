@@ -12,18 +12,31 @@ from .p21_evidence import audit, load_raw_assets, require
 KIND = "P21_SYNTHETIC_CLOSURE_V1"
 
 
-def write_fixture_bundle(engine, result, folder):
+F3_KIND = "P21_F3_FIXTURE_CLOSURE_V1"
+
+
+def write_fixture_bundle(engine, result, folder, *, f3=False):
     """Persist fixture-only evidence in a new private directory."""
-    require(type(engine).__module__ == "sl_pt_001i.p21" and engine._p21_offline(), "synthetic fixture required")
+    from .f3_fixture import F3FixtureEngine
+    from .p21 import OfflineEnvelopeEngine
+    require(type(engine) is (F3FixtureEngine if f3 else OfflineEnvelopeEngine) and engine._p21_offline(), "synthetic fixture required")
     folder.mkdir()
     assets = folder / "raw_assets"
     assets.mkdir()
     for digest, raw in engine.raw_assets.items():
         require(sha256_hex(raw) == digest, "asset digest mismatch")
         (assets / f"{digest}.json").write_bytes(raw)
+    if f3:
+        receipts = folder / "provenance"
+        receipts.mkdir()
+        for row in engine.journal.records:
+            receipt = row["body"].get("observation", {}).get("f3_fixture")
+            if receipt:
+                digest = receipt["public"]["provenance_sha256"]
+                (receipts / (digest + ".json")).write_bytes(jcs_bytes(receipt["record"]))
     (folder / "journal.jsonl").write_bytes(Path(engine.journal.path).read_bytes())
     summary = {k: result[k] for k in ("milestone", "filled_buy_btc", "filled_exit_btc", "closure")}
-    (folder / "result.json").write_bytes(jcs_bytes(dict(summary, kind=KIND)) + b"\n")
+    (folder / "result.json").write_bytes(jcs_bytes(dict(summary, kind=F3_KIND if f3 else KIND)) + b"\n")
     files = sorted(p for p in folder.rglob("*") if p.is_file())
     (folder / "SHA256SUMS.txt").write_text("".join(f"{sha256_hex(p.read_bytes())}  {p.relative_to(folder).as_posix()}\n"
                                                      for p in files), encoding="ascii")
@@ -55,8 +68,8 @@ def _derive_residual(rows, policy, btc):
         return "METADATA_UNRESOLVED", "UNRESOLVED"
     now, tick = int(residual["checked_utc_ns"]), int(residual["checked_mono_ns"])
     max_meta = int(policy["metadata_age_s"]) * 10**9
-    if not (0 <= now - int(observation["received_utc_ns"]) <= max_meta
-            and 0 <= tick - int(observation["received_mono_ns"]) <= max_meta):
+    if not (0 <= now - int(observation.get("fresh_utc_ns", observation["received_utc_ns"])) <= max_meta
+            and 0 <= tick - int(observation.get("fresh_mono_ns", observation["received_mono_ns"])) <= max_meta):
         return "METADATA_UNRESOLVED", "UNRESOLVED"
     q = floor(btc / dq) * dq
     if q < F(observation["observation"]["fields"]["min_order_size"]):
@@ -71,17 +84,27 @@ def _derive_residual(rows, policy, btc):
     return "ELIGIBLE_RESIDUAL", "SELLABLE"
 
 
-def verify_fixture_bundle(folder):
+def verify_fixture_bundle(folder, *, f3=False):
     lines = (folder / "SHA256SUMS.txt").read_text(encoding="ascii")
     paths = sorted(p for p in folder.rglob("*") if p.is_file() and p != folder / "SHA256SUMS.txt")
     require(not any(p.is_symlink() for p in paths), "symlink in fixture package")
     require(lines == "".join(f"{sha256_hex(p.read_bytes())}  {p.relative_to(folder).as_posix()}\n"
                              for p in paths), "closure manifest mismatch")
     journal = Journal(str(folder / "journal.jsonl"))
-    base = audit(journal, load_raw_assets(journal, folder / "raw_assets"))
+    base = audit(journal, load_raw_assets(journal, folder / "raw_assets"), f3=f3)
+    if f3:
+        expected = set()
+        for row in journal.records:
+            receipt = row["body"].get("observation", {}).get("f3_fixture")
+            if receipt:
+                digest = sha256_hex(jcs_bytes(receipt["record"]))
+                expected.add(digest + ".json")
+                require((folder / "provenance" / (digest + ".json")).read_bytes() == jcs_bytes(receipt["record"]),
+                        "private fixture provenance differs")
+        require({p.name for p in (folder / "provenance").iterdir()} == expected, "private provenance set differs")
     raw = (folder / "result.json").read_bytes()
     result = json.loads(raw)
-    require(raw == jcs_bytes(result) + b"\n" and result["kind"] == KIND, "wrong closure artifact")
+    require(raw == jcs_bytes(result) + b"\n" and result["kind"] == (F3_KIND if f3 else KIND), "wrong closure artifact")
     policies = journal.of_type("P21_POLICY")
     require(len(policies) == 1, "expected one P2.1 fixture invocation")
     rows = journal.records[policies[0]["seq"] + 1:]
@@ -188,8 +211,9 @@ def verify_fixture_bundle(folder):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("bundle", type=Path)
+    parser.add_argument("--f3-fixture", action="store_true")
     args = parser.parse_args()
-    result = verify_fixture_bundle(args.bundle)
+    result = verify_fixture_bundle(args.bundle, f3=args.f3_fixture)
     print(json.dumps(result, sort_keys=True))
     return 2 if result["disposition"] == "UNRESOLVED" else 0
 

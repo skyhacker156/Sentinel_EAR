@@ -261,3 +261,19 @@ def main(argv=None):
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def check_renewal_binding(home, prior_report, account_id):
+    """Read-only FD-2 check. An existing registered account anchors first renewal."""
+    c = commitment(load_key(home), account_id)
+    registry = load_registry(home)
+    paper = registry["paper"]
+    if paper and not hmac.compare_digest(paper.get("commitment", ""), c):
+        raise BindingRefused(["registered account mismatch"])
+    if prior_report is None:
+        if not paper:
+            raise BindingRefused(["renewal has no existing binding"])
+    else:
+        previous = registry["d11_receipts"].get(file_sha256(prior_report), "")
+        if not hmac.compare_digest(previous, c):
+            raise BindingRefused(["prior report receipt mismatch"])

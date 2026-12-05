@@ -34,8 +34,11 @@ FIXED = {
 }
 
 
-def export_stage_d(journal, raw_assets, out):
-    audit(journal, raw_assets)
+F3_KIND = "P21_D11_TIER2_F3_FIXTURE_V1"
+
+
+def export_stage_d(journal, raw_assets, out, *, f3=False):
+    audit(journal, raw_assets, f3=f3)
     preflights = [r["body"] for r in journal.of_type("P21_FEASIBILITY") if r["body"]["stage"] == "D11R"]
     require(len(preflights) == 1, "expected one synthetic D11R feasibility record")
     d = preflights[0]
@@ -46,24 +49,26 @@ def export_stage_d(journal, raw_assets, out):
     require(len(policies) == len(inputs) == 1, "Tier 2 policy or observation not unique")
     # Use a public projection digest. The private observation binds fixture identity.
     public = {k: inputs[0][k] for k in OBS_FIELDS}
-    payload = {"kind": KIND, "policy": policies[0], "decision": {k: d[k] for k in DECISION_FIELDS},
+    if f3:
+        public["f3"] = inputs[0]["f3_fixture"]["public"]
+    payload = {"kind": F3_KIND if f3 else KIND, "policy": policies[0], "decision": {k: d[k] for k in DECISION_FIELDS},
                "observation": public, "public_observation_digest": sha256_hex(jcs_bytes(public))}
     raw = jcs_bytes(payload) + b"\n"
     manifest = f"{sha256_hex(raw)}  {FILENAME}\n"
-    verify_stage_d(raw, manifest)
+    verify_stage_d(raw, manifest, f3=f3)
     out.mkdir()
     (out / FILENAME).write_bytes(raw)
     (out / MANIFEST).write_text(manifest, encoding="ascii")
     return out / FILENAME
 
 
-def verify_stage_d(raw, manifest):
+def verify_stage_d(raw, manifest, *, f3=False):
     require(manifest == f"{sha256_hex(raw)}  {FILENAME}\n", "Tier 2 manifest mismatch")
     x = json.loads(raw)
     require(set(x) == {"kind", "policy", "decision", "observation", "public_observation_digest"}
-            and x["kind"] == KIND and raw == jcs_bytes(x) + b"\n", "wrong Tier 2 format")
+            and x["kind"] == (F3_KIND if f3 else KIND) and raw == jcs_bytes(x) + b"\n", "wrong Tier 2 format")
     p, d, o = x["policy"], x["decision"], x["observation"]
-    require(set(o) == set(OBS_FIELDS) and set(d) == set(DECISION_FIELDS)
+    require(set(o) == (set(OBS_FIELDS) | ({"f3"} if f3 else set())) and set(d) == set(DECISION_FIELDS)
             and set(o["fields"]) == ASSET_FIELDS, "unexpected Tier 2 field")
     require(sha256_hex(jcs_bytes(o)) == x["public_observation_digest"]
             and sha256_hex(jcs_bytes(p)) == d["policy_digest"], "Tier 2 hash mismatch")
@@ -73,6 +78,15 @@ def verify_stage_d(raw, manifest):
     require(o["source"] == "STUB_BROKER" and o["schema"] == "OFC-102-P2.1/asset"
             and o["endpoint"] == "/v2/assets/BTC%2FUSD" and d["stage"] == "D11R"
             and d["side"] == "BUY", "wrong source or stage")
+    if f3:
+        from .f3_provenance import OBS_KEYS, OBS_SCHEMA, SOURCE, HEX64
+        inner = o["f3"]
+        require(set(inner) == OBS_KEYS and HEX64.fullmatch(inner["provenance_sha256"])
+                and inner["schema"] == OBS_SCHEMA and inner["source"] == SOURCE
+                and all(inner[k] == o[k] for k in ("fields", "raw_sha256", "endpoint", "journal_seq")),
+                "wrong F-3 public projection")
+        require(int(inner["start_utc_ns"]) <= int(inner["received_utc_ns"]) <= int(o["received_utc_ns"])
+                <= int(d["created_ns"]), "F-3 receipt ordering mismatch")
     a = o["fields"]
     require(all(a[k] == v for k, v in {"symbol": "BTC/USD", "class": "crypto", "status": "active",
                 "tradable": "yes", "fractionable": "yes"}.items()), "asset eligibility mismatch")
@@ -88,7 +102,7 @@ def verify_stage_d(raw, manifest):
             and all(F(p[k]) == v for k, v in derived.items()), "canonical policy field mismatch")
     cap, dq, dp = F(p["entry_minimum_upper"]), derived["qty_increment"], derived["price_increment"]
     require(dq > 0 and dp > 0 and 0 < F(a["min_order_size"]) <= cap, "asset grid or envelope mismatch")
-    now, qtime, receipt = int(d["created_ns"]), int(d["quote"]["t_ns"]), int(o["received_utc_ns"])
+    now, qtime, receipt = int(d["created_ns"]), int(d["quote"]["t_ns"]), int(o["f3"]["start_utc_ns"] if f3 else o["received_utc_ns"])
     require(0 <= now - receipt <= int(p["metadata_age_s"]) * 10**9
             and 0 <= now - qtime <= int(p["freshness_s"]) * 10**9, "Tier 2 freshness mismatch")
     bid, ask = F(d["quote"]["bid"]), F(d["quote"]["ask"])
@@ -115,6 +129,7 @@ def main():
     writer.add_argument("output", type=Path)
     reader = commands.add_parser("verify")
     reader.add_argument("folder", type=Path)
+    reader.add_argument("--f3-fixture", action="store_true")
     a = p.parse_args()
     if a.command == "export":
         from .p21_evidence import load_raw_assets
@@ -122,7 +137,7 @@ def main():
         print(export_stage_d(journal, load_raw_assets(journal, a.raw_assets), a.output))
     else:
         print(json.dumps(verify_stage_d((a.folder / FILENAME).read_bytes(),
-                                        (a.folder / MANIFEST).read_text(encoding="ascii")), sort_keys=True))
+                                        (a.folder / MANIFEST).read_text(encoding="ascii"), f3=a.f3_fixture), sort_keys=True))
 
 
 if __name__ == "__main__":
