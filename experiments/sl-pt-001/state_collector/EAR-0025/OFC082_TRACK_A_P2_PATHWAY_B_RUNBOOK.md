@@ -26,7 +26,7 @@ On a Run 07 attempt the verifier is invoked with `--historical` listing the five
   - the BUY window ≤ 90 s plus settle.
   
   The worst plausible total is about **23–24 min** from START.
-- **Declared operational ceiling, written into D13-07B: 25 minutes, START to the final `mode_a` line.**
+- **Incident-reporting threshold (OFC-083: not an enforced exposure ceiling), written into D13-07B: 25 minutes, START to the final `mode_a` line.**
 - **Measurement:** the S6 block wraps `mode_a run` in a .NET **monotonic** `Stopwatch` and prints the elapsed time. Exceeding 25 min is an **elapsed-exposure incident**: preserve the evidence, take no automatic action, and resolve only under a written recovery release.
 - This **measures and classifies**; it does not enforce. Enforcement inside the engine is P3 scope (Codex's "monotonic elapsed time" property). Unresolved exposure can outlast incident closure by construction (no auto-recovery), and that is disclosed rather than hidden.
 
@@ -43,7 +43,7 @@ The prefix "07B" denotes the Run 07 attempt under P2 with a fresh D11R.
 - **R-B3 D2R-07B:** "I adopt policy digest `<DIGEST>` for Run 07 at `ac66815…` (tree `20a9b400…`), OFC-014-B, 20 bp, separate 1% modeled EXIT stress. It is bound to D11R `<REPORT_SHA>` (`<OBSERVED_UTC>`) and Stage D [D-lite MATCH of export `<TIER2_SHA>` at `<COMMIT>` against `e07c242`, reconstructions `f0055da`; plus independent verification of the new modeled sizing at `<REF>`] or [a full reconstruction at `<REF>`]. Valid for that UTC day; feasibility before 23:00 UTC. Supersedes D2R-07 (OFC-059). No order or release authority."
 - **R-B4 D15R-07B:** the OFC-060 text with P2 and the new report SHA.
 - **R-B5 Step F-07B:** the OFC-061 text with P2.
-- **R-B6 D13-07B:** the OFC-062 §3 text with P2 and the new report and smoke, **without** any approval-timing rule, keeping the launch-guard clause, **plus**: "**Declared elapsed ceiling: 25 minutes from START to the final run line; exceeding it is an elapsed-exposure incident, preserved, with no automatic action.**"
+- **R-B6 D13-07B:** the OFC-062 §3 text with P2 and the new report and smoke, **without** any approval-timing rule, keeping the launch-guard clause, **plus**: "**Incident-reporting threshold: 25 minutes from START to the final run line; exceeding it is reported as an elapsed-exposure incident, preserved, with no automatic action. It is not an enforced exposure ceiling.**"
 - **R-B7 pre-START-07B:** the OFC-062 §4 text with P2.
 
 ## 4. PowerShell 5.1: one fresh window, run in order
@@ -330,7 +330,7 @@ On the proposal screen, check the `[HEADROOM] 20 bp` line, then press **Enter on
         } finally {
             $Sw.Stop()
             $Min = [math]::Round($Sw.Elapsed.TotalMinutes, 2)
-            "ELAPSED (monotonic) START-to-exit: $Min min; declared ceiling 25 min: $(if ($Sw.Elapsed.TotalMinutes -le 25) { 'WITHIN' } else { 'EXCEEDED - elapsed-exposure incident; preserve; no automatic action' })"
+            "ELAPSED (monotonic) START-to-exit: $Min min; incident-reporting threshold 25 min (not an enforced ceiling): $(if ($Sw.Elapsed.TotalMinutes -le 25) { 'WITHIN' } else { 'EXCEEDED - report elapsed-exposure incident; preserve; no automatic action' })"
         }
         if ($Code -ne 0) { throw 'STOP: preserve all evidence and do not rerun.' }
     } finally {
