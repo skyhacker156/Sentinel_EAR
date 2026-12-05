@@ -100,8 +100,11 @@ class OfflineEnvelopeEngine(Engine):
     adapter must also enforce a cancellable total I/O deadline.
     """
 
+    BROKERS = (StubBroker,)          # FD-C-1 seam: exact-type admission; only p21_paper overrides it, with one type
+    OBS_SOURCE = "STUB_BROKER"
+
     def __init__(self, ledger, journal, broker, policy, market, *, fetch, monotonic, binding):
-        if type(broker) is not StubBroker or type(policy) is not EnvelopePolicy:
+        if type(broker) not in self.BROKERS or type(policy) is not EnvelopePolicy:
             raise GovernanceRefusal(["P2.1 candidate requires a synthetic fixture"])
         if not re.fullmatch(r"[a-f0-9]{64}", binding):
             raise ValueError("fixture binding commitment required")
@@ -157,7 +160,7 @@ class OfflineEnvelopeEngine(Engine):
                     or (approval_deadline_ns is not None and utc > approval_deadline_ns)):
                 raise ValueError("metadata response missed deadline or clock moved backwards")
             fields = normalize_asset(raw, self.policy)
-            observation = {"schema": OBS_SCHEMA, "source": "STUB_BROKER", "endpoint": "/v2/assets/BTC%2FUSD",
+            observation = {"schema": OBS_SCHEMA, "source": self.OBS_SOURCE, "endpoint": "/v2/assets/BTC%2FUSD",
                            "fields": fields, "raw_sha256": raw_digest, "received_utc_ns": str(utc),
                            "fixture_binding": self.binding, "journal_seq": str(len(self.journal.records))}
             self._attach_provenance(observation, evidence, raw)

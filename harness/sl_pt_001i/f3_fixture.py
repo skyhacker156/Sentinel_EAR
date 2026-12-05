@@ -27,6 +27,7 @@ class AssetReplay:
 
 class F3FixtureEngine(OfflineEnvelopeEngine):
     ADAPTERS = (AssetReplay,)                 # FD-A-1: the operational subclass admits only the sealed adapter
+    PROV, F3_TAG, F3_KIND, OBS_KEY = prov, "F3_FIXTURE", KIND, "f3_fixture"    # FD-C-1 seam: labels only
 
     def __init__(self, *args, adapter, binding_check, d11r=False, execution_fixture=False, provenance_dir=None,
                  **kwargs):
@@ -40,7 +41,7 @@ class F3FixtureEngine(OfflineEnvelopeEngine):
         self._fees = {}
         self.private_provenance = {}          # OFC-115 N-1: private records never enter the journal
         self.provenance_dir = provenance_dir  # FD-A-1 A3: optional persistence under the private state root
-        self.journal.append("F3_FIXTURE", {"kind": KIND})
+        self.journal.append(self.F3_TAG, {"kind": self.F3_KIND})
 
     def _binding_ok(self):
         try:
@@ -60,13 +61,13 @@ class F3FixtureEngine(OfflineEnvelopeEngine):
         return self.response.body
 
     def _attach_provenance(self, observation, evidence, raw):
-        record = prov.provenance_record(self.response, stage=evidence["stage"], side=evidence["side"],
+        record = self.PROV.provenance_record(self.response, stage=evidence["stage"], side=evidence["side"],
                     proposal_id=evidence.get("proposal_id"), engine_call_mono_ns=evidence["start_mono_ns"],
                     approval_stop_mono_ns=evidence.get("approval_stop_mono_ns"),
                     approval_deadline_utc_ns=evidence["approval_deadline_ns"],
                     engine_received_mono_ns=evidence["received_mono_ns"], engine_received_utc_ns=evidence["received_utc_ns"],
                     binding_verified=True, policy_digest=evidence["policy_digest"])
-        public, _ = prov.public_observation(record, observation["fields"], observation["journal_seq"])
+        public, _ = self.PROV.public_observation(record, observation["fields"], observation["journal_seq"])
         self.private_provenance[public["provenance_sha256"]] = record
         if self.provenance_dir is not None:
             from sl_pt_001.evidence import jcs_bytes
@@ -74,7 +75,7 @@ class F3FixtureEngine(OfflineEnvelopeEngine):
             if path.exists() and path.read_bytes() != data:
                 raise ValueError("private provenance collision")
             path.write_bytes(data)
-        observation["f3_fixture"] = {"kind": KIND, "public": public}
+        observation[self.OBS_KEY] = {"kind": self.F3_KIND, "public": public}
         evidence.update(fresh_utc_ns=record["start_utc_ns"], fresh_mono_ns=record["start_mono_ns"])
 
     def renew(self, home, prior_report, account_id, directory, cash, equity):

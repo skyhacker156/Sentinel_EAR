@@ -78,7 +78,9 @@ class StructuralSeparation(unittest.TestCase):
                 src = f.read()
             if "paper_broker(" in src or "PaperOrderTransport(" in src:
                 hits.append(os.path.basename(path))
-        self.assertEqual(hits, ["mode_a.py"])
+        # OFC-164 (FD-C-1, disclosed): the separately released P2.1 paper composition is the one further site; its own
+        # D13-branch-only construction is checked in ofc164/test_p21_paper.py (B2).
+        self.assertEqual(sorted(hits), ["mode_a.py", "p21_paper.py"])
 
     def test_order_transport_cannot_cancel_or_reach_live(self):
         t = OT.PaperOrderTransport(connection_factory=lambda h, to: self.fail("connection created"))

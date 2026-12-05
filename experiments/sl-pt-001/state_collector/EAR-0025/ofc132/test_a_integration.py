@@ -310,7 +310,8 @@ class A(unittest.TestCase):
                                                                     and p.name != "f3_transport.py")))
         # OFC-138 (FD-B-1, disclosed change to an accepted test): exactly one further importer is permitted, the
         # release-gated, GET-only d11r_f3. mode_a and preflight still load no F-3 module at import (subprocess above).
-        self.assertEqual(importers, ["d11r_f3.py"])
+        # OFC-164 (FD-C-1, disclosed): the paper composition p21_paper is the one further importer of f3_transport.
+        self.assertEqual(importers, ["d11r_f3.py", "p21_paper.py"])
         self.assertEqual(hashlib.sha256((harness / "f3_transport.py").read_bytes()).hexdigest(), TRANSPORT_SHA256)
         from sl_pt_001i import mode_a, preflight
         for main, argv in ((preflight.main, ["check", "--p21", "--live-read-only", "--out", "unused"]),
