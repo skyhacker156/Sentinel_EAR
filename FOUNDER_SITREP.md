@@ -5,9 +5,9 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: NONE. D2R adopted; no new brokerage run.
-- Decisions: FD-D-OP ACCEPTED; D2R ADOPTED at 82cfefb302463f94053857075f3df84005437c52. Both FD-B-2 releases consumed. Operational integration authority and remaining gates pending.
-- Models: Claude/Codex/Gemini reserve; GPT prepares bounded operational integration frontier.
+- PowerShell: NONE. Offline integration only; no brokerage connectivity.
+- Decisions: FD-D-OP ACCEPTED; D2R ADOPTED; OFC-162 bounded offline integration authorized. Operational acceptance and later execution gates HOLD.
+- Models: Claude ACTIVE bounded offline integration; Codex reserve until exact candidate; Gemini standby; GPT coordination.
 
 ## Evidence checkpoint
 Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Actual D11R attempt 02 PASS per founder terminal return, 15 required checks, exit 0, receipt 15->16. Founder OFC-158 local report/receipt/policy/S11 pair verification PASS. Narrow operational evidence acceptance adopted; general operational Tier 2 export and execution requirements not silently waived.
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-161 D2R adoption: 82cfefb302463f94053857075f3df84005437c52. Exact P2.1 policy adopted. Next proposed bounded offline operational execution integration; separate authorization required. Execution remains StubBroker-only; mandatory operational export reconciliation, D15R, Step F and D13 pending. PowerShell NONE. No brokerage connectivity or orders.
+OFC-162 offline integration: dcae3277051f562dde8bfb5041ec6ef4bf8fd27d. Claude implementation lead; preserve accepted B pin and D2R policy, minimum necessary delta, no live requests, orders, deployment, recovery or automatic trading. Codex independent review after candidate, separate GPT release. Founder PowerShell NONE.
