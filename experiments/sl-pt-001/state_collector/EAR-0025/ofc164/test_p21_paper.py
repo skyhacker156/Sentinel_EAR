@@ -64,7 +64,14 @@ class Paper(unittest.TestCase):
         gate, scope = PP.GATES[command]
         return dict(dict(gate=gate, scope=scope, candidate_commit=COMMIT, policy_digest=self.policy.digest(),
                          d11r_report_sha256="d" * 64, experiment_id="OFC164-RT-01",
-                         issued_utc="2026-01-01T00:00:00Z", expires_utc="2027-01-01T00:00:00Z"), **over)
+                         issued_utc=self.utc(self.clock()),
+                         expires_utc=self.utc(self.clock() + (1500 if command == "run" else 86400) * NS),
+                         **(dict(entry_deadline_utc=self.utc(self.clock() + 300 * NS),
+                                 exit_deadline_utc=self.utc(self.clock() + 1500 * NS)) if command == "run" else {})),
+                    **over)
+
+    def utc(self, ns):
+        return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(ns // NS))
 
     def broker(self, order_capable):
         if order_capable:
@@ -109,13 +116,16 @@ class Paper(unittest.TestCase):
         def check(command, rec, now=None, commit=COMMIT, sha=None):
             path.write_bytes(json.dumps(rec).encode())
             h = sha or hashlib.sha256(path.read_bytes()).hexdigest()
-            return PP.check_release(command, str(path), h, lambda: commit, now or 1_790_000_000 * NS)
+            return PP.check_release(command, str(path), h, lambda: commit, now or self.clock())
         self.assertEqual(check("run", self.rec("run"))[0]["scope"], "D13_ONE_ROUND_TRIP")
         for command, rec, kw, needle in (
                 ("run", self.rec("stepf"), {}, "not a FD-D13"),                     # a Step F record cannot release D13
                 ("stepf", self.rec("run"), {}, "not a FD-STEP-F"),
                 ("smoke", self.rec("run"), {}, "not a FD-D15R"),
-                ("run", self.rec("run", expires_utc="2026-01-02T00:00:00Z"), {}, "expired"),
+                ("run", self.rec("run"), {"now": self.clock() + 1500 * NS}, "expired"),
+                ("run", self.rec("run", entry_deadline_utc=self.utc(self.clock() + 301 * NS)), {}, "FD-C-4"),
+                ("run", self.rec("run", expires_utc=self.utc(self.clock() + 1501 * NS)), {}, "FD-C-4"),
+                ("run", {k: v for k, v in self.rec("run").items() if k != "exit_deadline_utc"}, {}, "not a FD-D13"),
                 ("run", self.rec("run"), {"commit": "e" * 40}, "different commit"),
                 ("run", self.rec("run", experiment_id="x"), {}, "malformed"),
                 ("run", dict(self.rec("run"), extra="1"), {}, "not a FD-D13"),
@@ -237,13 +247,14 @@ class Paper(unittest.TestCase):
                                  home=self.home, monotonic=self.clock,
                                  getter=lambda h, s: self.replay.get(s)) as (eng, _):
             eng.send_released = True                                        # even released, no renewal: no read
+            eng.deadlines = {"BUY": self.clock() + 300 * NS, "EXIT": self.clock() + 1500 * NS}
             with self.assertRaisesRegex(GovernanceRefusal, "not authorized"):
                 eng._proposal("BUY")
             with self.assertRaises(GovernanceRefusal):
                 eng.renew()                                                 # and no implicit renewal
         self.assertEqual(self.replay.calls, 0)
         folder = self.stepf()
-        self.clock.sleep(self.policy.freshness_s + 1)                       # OFC-167: 15 s evidence limit
+        self.clock.sleep(PP.HANDOFF_S + 1)                                  # FD-C-5: 300 s handoff
         with self.assertRaisesRegex(ValueError, "stale"):
             self.execute("run", folder / PP.RENEWAL_FILE, folder)
         folder = self.stepf()
@@ -260,18 +271,15 @@ class Paper(unittest.TestCase):
         posts = [json.loads(r["body"]) for r in self.posts()]
         self.assertEqual([p["side"] for p in posts], ["buy", "sell"])           # one entry, one exit, no retry
         self.assertTrue(all(p["symbol"] == "BTC/USD" and p["time_in_force"] == "ioc" for p in posts))
-        doc = PP.verify_closure(out)
+        doc = PP.verify_closure(out, journal=self.journal().records)
         self.assertEqual(doc["outcome"]["classification"], "ROUND_TRIP_COMPLETED_FLAT")
         self.assertEqual(doc["outcome"]["certified"], "no")                     # paper fills carry no fee evidence
-        self.assertIn("positive venue fee evidence missing for fill(s)", doc["outcome"]["certification_blockers"])
+        self.assertIn("positive attributable venue fee evidence missing", doc["outcome"]["certification_blockers"])
         self.assertEqual(self.venue.btc, 0)
         for f in out.iterdir():
             for leak in (ACCOUNT, "PAFAKE", CRED["APCA-API-SECRET-KEY"]):
                 self.assertNotIn(leak.encode(), f.read_bytes())
-        j = (out / "attempt_records.jsonl").read_bytes()                       # tampered records fail closed
-        (out / "attempt_records.jsonl").write_bytes(j.replace(b'"held_btc"', b'"held_btx"', 1))
-        with self.assertRaises(ValueError):
-            PP.verify_closure(out)
+        self.assertEqual(sorted(f.name for f in out.iterdir()), [PP.CLOSURE_FILE, PP.SUMS])   # no raw journal
         # no subsequent entry. (1) Step F cannot renew: the exact adopted policy no longer reproduces from the changed
         # account (frozen_from carries the verified equity), so no fresh D13 basis exists.
         n = len(self.posts())
@@ -291,7 +299,7 @@ class Paper(unittest.TestCase):
         self.answer = lambda prompt: "no"
         code, out = self.execute("run", folder / PP.RENEWAL_FILE, folder)
         self.assertEqual(self.posts(), [])
-        self.assertEqual(PP.verify_closure(out)["outcome"]["classification"], "NO_ENTRY")
+        self.assertEqual(PP.verify_closure(out, journal=self.journal().records)["outcome"]["classification"], "NO_ENTRY")
 
     def test_T3_lost_submit_is_unresolved_never_retried(self):
         folder = self.stepf()
@@ -299,7 +307,7 @@ class Paper(unittest.TestCase):
         code, out = self.execute("run", folder / PP.RENEWAL_FILE, folder)
         self.assertEqual(len(self.posts()), 1)                              # no automatic retry or resubmission
         self.assertTrue(self.journal().of_type("AMBIGUOUS"))
-        outcome = PP.verify_closure(out)["outcome"]
+        outcome = PP.verify_closure(out, journal=self.journal().records)["outcome"]
         self.assertEqual(outcome["classification"], "UNRESOLVED")              # never NO_ENTRY or flat on uncertainty
         self.assertEqual(outcome["certified"], "no")
 
@@ -364,22 +372,23 @@ class Corrections(unittest.TestCase):
         self.assertLess(Fraction(sell["qty"]), Fraction(buy["qty"]))         # never the gross amount
         self.assertEqual(self.venue.btc, 0)
         o = PP.verify_closure(out, journal=self.journal().records)["outcome"]
-        self.assertEqual(o["classification"], "ROUND_TRIP_COMPLETED_FLAT")
+        self.assertEqual(o["classification"], "EXITED_PENDING_ATTRIBUTION")     # never flat while unattributed
         self.assertEqual(o["certified"], "no")                              # pending fees: no certification ...
-        self.assertNotEqual(o["pending_fee_shortfall"], {"btc": "0", "usd": "0"})   # ... but the exit happened
+        self.assertNotEqual(o["unattributed_shortfall"], {"btc": "0", "usd": "0"})   # ... but the exit happened
 
     def test_F2_partial_fee_deduction(self):
         self.fee(buy_btc=Fraction("0.001"))
         out = self.trade()
         self.assertEqual(self.sides(), ["buy", "sell"])
-        self.assertEqual(PP.verify_closure(out)["outcome"]["classification"], "ROUND_TRIP_COMPLETED_FLAT")
+        self.assertEqual(PP.verify_closure(out, journal=self.journal().records)["outcome"]["classification"],
+                         "EXITED_PENDING_ATTRIBUTION")
 
     def test_F3_shortfall_beyond_fee_bound_is_unresolved(self):
         self.fee(buy_btc=Fraction("0.01"))                                   # 1 % > f_res: not attributable
         out = self.trade()
         self.assertEqual(self.sides(), ["buy"])
         self.assertGreater(self.venue.btc, 0)
-        o = PP.verify_closure(out)["outcome"]
+        o = PP.verify_closure(out, journal=self.journal().records)["outcome"]
         self.assertEqual(o["classification"], "UNRESOLVED")
         self.assertEqual(o["certified"], "no")
 
@@ -387,22 +396,22 @@ class Corrections(unittest.TestCase):
         self.fee(extra_btc=Fraction("0.000000100"))                         # venue holds MORE than the fills
         out = self.trade()
         self.assertEqual(self.sides(), ["buy"])
-        self.assertEqual(PP.verify_closure(out)["outcome"]["classification"], "UNRESOLVED")
+        self.assertEqual(PP.verify_closure(out, journal=self.journal().records)["outcome"]["classification"], "UNRESOLVED")
 
     def test_F5_subminimum_partial_fill_is_residual(self):
         self.fee(partial="0.000001")
         out = self.trade()
         self.assertEqual(self.sides(), ["buy"])                              # below the exit minimum: no exit
-        o = PP.verify_closure(out)["outcome"]
+        o = PP.verify_closure(out, journal=self.journal().records)["outcome"]
         self.assertEqual(o["classification"], "RESIDUAL")
-        self.assertEqual(o["venue_net_held_btc"], "0.000001")
+        self.assertEqual(o["venue_reported_net_btc"], "0.000001")
 
     def utc(self, ns):
         return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(ns // NS))
 
     def test_E1_entry_refused_at_final_boundary_after_expiry(self):
         folder = self.stepf()
-        self.release_over = {"expires_utc": self.utc(self.clock() + 2 * NS)}
+        self.release_over = {"entry_deadline_utc": self.utc(self.clock() + 2 * NS)}
         answer = self.answer
 
         def late(prompt):
@@ -412,18 +421,19 @@ class Corrections(unittest.TestCase):
         out = self.execute("run", folder / PP.RENEWAL_FILE, folder)[1]
         self.assertEqual(self.posts(), [])
         self.assertTrue([r for r in self.journal().records if r["type"] == "OP_DEADLINE"])
-        self.assertEqual(PP.verify_closure(out)["outcome"]["classification"], "NO_ENTRY")
+        self.assertEqual(PP.verify_closure(out, journal=self.journal().records)["outcome"]["classification"], "NO_ENTRY")
 
     def test_E2_no_exit_authority_after_expiry_pending_founder_decision(self):
         folder = self.stepf()
-        self.release_over = {"expires_utc": self.utc(self.clock() + 60 * NS)}   # entry inside, hold outlasts it
+        self.release_over = {"exit_deadline_utc": self.utc(self.clock() + 60 * NS)}   # hold outlasts the exit window
         out = self.execute("run", folder / PP.RENEWAL_FILE, folder)[1]
         self.assertEqual(self.sides(), ["buy"])
         self.assertGreater(self.venue.btc, 0)                               # disclosed: exposure remains
-        o = PP.verify_closure(out)["outcome"]
+        o = PP.verify_closure(out, journal=self.journal().records)["outcome"]
         self.assertNotEqual(o["classification"], "ROUND_TRIP_COMPLETED_FLAT")
-        self.assertTrue([e for e in PP.verify_closure(out)["events"] if e["type"] == "P21_PROPOSAL_REFUSED"
-                         and "D13 release expired" in json.dumps(e["body"])])
+        self.assertTrue([e for e in PP.verify_closure(out, journal=self.journal().records)["events"] if e["type"] == "P21_PROPOSAL_REFUSED"
+                         and e["seq"] in [r["seq"] for r in self.journal().records
+                                          if r["type"] == "P21_PROPOSAL_REFUSED" and "exit deadline" in json.dumps(r)]])
 
     def remanifest(self, folder, name, change):
         d = json.loads((folder / name).read_bytes())
@@ -472,21 +482,163 @@ class Corrections(unittest.TestCase):
     def test_C2_closure_coverage_anchor_and_privacy(self):
         folder = self.stepf()
         self.journal().append("PRIVATE_FIXTURE_NOTE", {"value": "LOCAL-CANARY"})   # before the D13 anchor
-        out = self.execute("run", folder / PP.RENEWAL_FILE, folder)[1]
+        original = Journal.append
+
+        def tagged(j, kind, body):                                          # a canary inside an allowed body
+            return original(j, kind, dict(body, private_fixture="FIELD-CANARY") if kind == "RECONCILE" else body)
+        with mock.patch.object(Journal, "append", tagged):
+            out = self.execute("run", folder / PP.RENEWAL_FILE, folder)[1]
         for f in out.iterdir():
-            self.assertNotIn(b"LOCAL-CANARY", f.read_bytes())               # full journal stays local
-        PP.verify_closure(out, journal=self.journal().records)
-        for change in (lambda d: d.update(orders=[]), lambda d: d.update(policy_digest="0" * 64),
-                       lambda d: d["orders"][0]["fills"].clear(), lambda d: d["outcome"].update(certified="yes")):
-            bad = self.tmp / f"bad{id(change)}"
-            import shutil
+            self.assertNotIn(b"LOCAL-CANARY", f.read_bytes())               # raw journal stays local
+            self.assertNotIn(b"FIELD-CANARY", f.read_bytes())               # field-level projection only
+        J = self.journal().records
+        PP.verify_closure(out, journal=J)
+        import shutil
+        for n, change in enumerate((
+                lambda d: d.update(orders=[]), lambda d: d.update(policy_digest="0" * 64),
+                lambda d: d["orders"][0]["fills"].clear(), lambda d: d["outcome"].update(certified="yes"),
+                lambda d: d["candidate"].update(tree="0" * 40))):
+            bad = self.tmp / f"bad{n}"
             shutil.copytree(out, bad)
             self.remanifest(bad, PP.CLOSURE_FILE, change)
             with self.assertRaises(ValueError):
-                PP.verify_closure(bad)
+                PP.verify_closure(bad, journal=J)
+        # OFC-168 attack: authentic prefix ending at the D13 marker, summaries recomputed, against the full journal
+        bad = self.tmp / "prefix"
+        shutil.copytree(out, bad)
+        doc = json.loads((bad / PP.CLOSURE_FILE).read_bytes())
+        a = doc["journal"]["anchor_seq"]
+        R = J[a:a + 1]
+
+        def prefix(d):
+            d["journal"].update(end_seq=R[0]["seq"], end_hash=R[0]["hash"])
+            d["orders"], d["events"] = PP.project_attempt(R)
+            d["outcome"] = PP.derive_closure(R)
+        self.remanifest(bad, PP.CLOSURE_FILE, prefix)
+        with self.assertRaisesRegex(ValueError, "terminal anchor"):
+            PP.verify_closure(bad, journal=J)
+
+class Inventory(unittest.TestCase):
+    """OFC-170 / FD-C-6: reproduces the OFC-168 independent attacks (author tests)."""
+
+    def handle_positions(self, change):
+        original = self.venue.handle
+
+        def h(method, target, body):
+            st, d = original(method, target, body)
+            if target == "/v2/positions":
+                d = change(d)
+            return st, d
+        self.venue.handle = h
+
+    def test_U1_understated_positions_never_flat(self):
+        def under(d):
+            if not d:
+                return d
+            n = Fraction(d[0]["qty"]) - Fraction("0.000000100")
+            return [dict(d[0], qty=self.venue._dec(n))] if n > 0 else []
+        self.handle_positions(under)
+        out = Corrections.trade(self)
+        o = PP.verify_closure(out, journal=self.journal().records)["outcome"]
+        self.assertEqual(self.venue.btc, Fraction("0.000000100"))          # the fixture really holds a residual
+        self.assertEqual(o["classification"], "EXITED_PENDING_ATTRIBUTION")   # not FLAT (OFC-168 false flat)
+        self.assertEqual(o["possible_unseen_residual_btc_max"], "0.0000001")
+        self.assertEqual(o["certified"], "no")
+
+    def test_U2_repeated_unrelated_debits_bounded_then_unresolved(self):
+        original = self.venue.handle
+        n = [0]
+
+        def debit(method, target, body):
+            if target == "/v2/positions" and self.venue.btc and n[0] < 4:
+                self.venue.btc -= Fraction("0.000000100")
+                n[0] += 1
+            return original(method, target, body)
+        self.venue.handle = debit
+        out = Corrections.trade(self)
+        o = PP.verify_closure(out, journal=self.journal().records)["outcome"]
+        self.assertLessEqual(Fraction(o["unattributed_shortfall"]["btc"]),
+                             self.policy.f_res * Fraction(o["bought_btc"]))
+        self.assertNotIn(o["classification"], ("ROUND_TRIP_COMPLETED_FLAT",))
+        self.assertEqual(o["certified"], "no")
+
+    def test_U3_delayed_deduction_at_sell_then_manual_exit(self):
+        original = self.venue._submit
+        hit = [False]
+
+        def delayed(body):
+            if body["side"] == "sell" and not hit[0]:
+                hit[0] = True
+                self.venue.btc -= Fraction("0.000000100")                   # fee appears only now
+            return original(body)
+        self.venue._submit = delayed
+        out = Corrections.trade(self)
+        sells = [json.loads(r["body"]) for r in self.posts() if json.loads(r["body"])["side"] == "sell"]
+        self.assertEqual(len(sells), 2)                                    # refused, then a NEW manual proposal
+        self.assertNotEqual(sells[0]["client_order_id"], sells[1]["client_order_id"])   # never a blind resubmission
+        self.assertLess(Fraction(sells[1]["qty"]), Fraction(sells[0]["qty"]))
+        self.assertEqual(len(self.typed), 3)                                # BUY + two separately approved EXITs
+        self.assertEqual(self.venue.btc, 0)
+        o = PP.verify_closure(out, journal=self.journal().records)["outcome"]
+        self.assertEqual(o["classification"], "EXITED_PENDING_ATTRIBUTION")
+
+    def test_U4_no_new_proposal_while_an_order_is_unresolved(self):
+        self.venue.submit_fault = "lost"
+        seen = []
+
+        def probe(eng, approve, write):
+            for side in ("EXIT", "BUY"):
+                with self.assertRaises(GovernanceRefusal) as cm:
+                    eng._proposal(side)
+                seen.append(cm.exception.failures)
+            return False
+        with mock.patch.object(PP, "manual_exits", probe):
+            Corrections.trade(self)
+        self.assertEqual(len(self.posts()), 1)
+        self.assertTrue(all(any("not terminally resolved" in f for f in fs) for fs in seen), seen)
+
+    def test_P1_renewal_tree_and_context_pinned(self):
+        folder = self.stepf()
+        doc = json.loads((folder / PP.RENEWAL_FILE).read_bytes())
+        ctx = {"commit": COMMIT, "tree": "t" * 40, "policy_digest": self.policy.digest(),
+               "d11r_report_sha256": "d" * 64, "experiment_id": "OFC164-RT-01", "stage": "STEP_F", "side": "BUY"}
+        PP.verify_renewal(folder, expected=ctx)
+        for k, v in (("tree", "0" * 40), ("experiment_id", "OTHER-EXP"), ("d11r_report_sha256", "e" * 64)):
+            with self.assertRaisesRegex(ValueError, k):
+                PP.verify_renewal(folder, expected=dict(ctx, **{k: v}))
+        self.assertEqual(doc["candidate"]["tree"], "t" * 40)
+
+    def test_V1_fee_certification_needs_positive_attributable_evidence(self):
+        out = Corrections.trade(self)
+        J = self.journal().records
+        doc = PP.verify_closure(out, journal=J)
+        a, e = doc["journal"]["anchor_seq"], doc["journal"]["end_seq"]
+        R = J[a:e + 1]
+        fills = [r["body"] for r in R if r["type"] == "FILL"]
+        sides = {r["body"]["coid"]: r["body"]["request"]["side"] for r in R if r["type"] == "SEND_INTENT"}
+        zero = {"btc": Fraction(0), "usd": Fraction(0)}
+
+        def ev(fid, **over):
+            return {"type": "OP_FEE_EVIDENCE", "seq": 0, "body": dict(dict(
+                fill_id=fid, asset="BTC" if sides[next(f["coid"] for f in fills if f["fill_id"] == fid)] == "buy"
+                else "USD", amount="0", source="ALPACA_CFEE_GET", activity_sha256="a" * 64,
+                mapping="VENUE_LINKED"), **over)}
+        ids = [f["fill_id"] for f in fills]
+        self.assertFalse(PP._fee_evidenced(R + [{"type": "OP_FEE_EVIDENCE", "seq": 0, "body": {"fill_id": i}}
+                                                for i in ids], fills, sides, zero))     # membership only
+        self.assertFalse(PP._fee_evidenced(R + [ev(i, source="FILL") for i in ids], fills, sides, zero))
+        self.assertFalse(PP._fee_evidenced(R + [ev(ids[0])], fills, sides, zero))      # incomplete coverage
+        self.assertFalse(PP._fee_evidenced(R + [ev(i, amount="1") for i in ids], fills, sides, zero))  # totals
+        self.assertTrue(PP._fee_evidenced(R + [ev(i) for i in ids], fills, sides, zero))
 
 
-for _name in ("setUp", "rec", "broker", "write", "answer", "execute", "posts", "registry", "stepf", "journal"):
+for _n in ("setUp", "rec", "utc", "broker", "write", "answer", "execute", "posts", "registry", "stepf", "journal"):
+    setattr(Inventory, _n, Paper.__dict__[_n])
+for _n in ("sides",):
+    setattr(Inventory, _n, Corrections.__dict__[_n])
+
+
+for _name in ("setUp", "rec", "utc", "broker", "write", "answer", "execute", "posts", "registry", "stepf", "journal"):
     setattr(Corrections, _name, Paper.__dict__[_name])
 
 
