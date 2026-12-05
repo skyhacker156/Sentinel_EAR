@@ -5,8 +5,8 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: NONE pending FD-B-2. OFC-146 inspection confirms key/registry/root present, 15 receipts. Registered root renewal basis selected.
-- Decisions: FD-V-1 adopted; FD-A-2 accepted; FD-B-1 adopted; FD-B-ACCEPT adopted. FD-B-2 proposed under OFC-147; separate explicit founder adoption required before actual read-only run.
+- PowerShell: OFC-148 RELEASED for exactly one read-only D11R invocation; use OFC148_FOUNDER_D11R_READ_ONLY.ps1 at c6651691a8f50627779321e0e2d6916b158bfcca. Existing Paper credentials via prior local method only. Stop on failure, no retry.
+- Decisions: FD-V-1 adopted; FD-A-2 accepted; FD-B-1 adopted; FD-B-ACCEPT adopted; FD-B-2 ADOPTED at c5c51d6b9546dcb1d562032c1d7e3cf40a4b23ee. Read-only one-run scope only.
 - Models: Claude/Codex/Gemini reserve; GPT coordinates one-run release preparation. No further regression or model verification commissioned.
 
 ## Evidence checkpoint
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-147 FD-B-2 decision: 868d4f4f12bd135943e7bb1a8c298f42d0327d0f. Exact proposed record 07aa9c1daa6428f20226e553eba9c4ffa0cab0ed, SHA256 03abcef625b1136519a557bf3d0c5ed92af9625f2e6e4c610f7d792276d21445. Registered root basis confirmed by founder presence inspection; account match pending live verification. No run authorized until adoption and reviewed instructions. Founder PowerShell NONE; models reserve. No orders, deployment or recovery.
+OFC-148 FD-B-2 adopted. Founder script c6651691a8f50627779321e0e2d6916b158bfcca. Accepted candidate 4c31ef2; existing registered root renewal basis; one GET-only D11R, manual hash confirmation, no retries. Return console transcript and public report plus manifest/provenance digests only. All models reserve except GPT coordination. Activation NONE, Track A HOLD. No order submission, deployment or recovery.
