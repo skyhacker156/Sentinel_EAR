@@ -1,0 +1,11 @@
+# FD-RECON-1 reader verification — HOLD
+Activation NONE. Hub 605095894d528fe8927a384405148bb90b18e503. Candidate 6f3e979fec8d2d92fd2e9f1bff1867917a2c40b8, tree d2d6422a05c02b65aa3d0e8e57ba106301d17e2d, independently matched. Verified SHA-256 bytes:
+
+- reader 7baff7dd56a3e7ad2d3be9041e98a65c1313b08b0b01067600ce6c5ae83bb884
+- test d7eb548b6636c7c4f31c94b8dc35595bf481250050b607f18e590eedd88ecb57
+- proposed release 257a7589a6ae28f229e56f682c04eb82fdc58ae3ad9e4f4ed218d5dc3af99f32
+- pinned RT04 closure reference 8453cfd96b132ea11dcaa47ccc7f8fdc917cf51d6359537ba02b83a446a77b39. Private source bytes outside scope.
+
+46/46 distinct supplied offline tests passed. Initial invocation ran 45 and skipped the harness binding comparison. Ran that one separately with HARNESS from exact baseline 760790b9cba94fe1cabaadd8e2d19ef3a5975724. Sockets blocked. Fixed paper host, verified TLS, eight fixed GET slots, no retry/redirect. First account HMAC mismatch stops after one GET with release consumed. Offline admission refusals precede consumption and GET. Exclusive marker prevents reuse. Journal and closure are read only and rehashed before success. Signed new-checkpoint deltas use E1 ledger minus latest broker reading, exercised by the supplied fixture. No historical delta or fee attribution.
+
+Independent privacy control FAILED. Synthetic bound account with numeric account_number; a FEE row carrying the same number in status causes raw fee.json to be withheld. collect nevertheless retains the row for evaluate, whose generic text formatter accepts numeric strings for status. Actual run returned 0 and printed the identifier and wrote it into RESULT.txt. Synthetic data only. Withholding the raw file does not sanitize the output projection. Require a final privacy check before printing or writing results and decoded identifier checks before private response persistence. Add coverage for identifier collisions in projected values and keys, including encoded JSON. Re-pin reader and release and verify affected outputs. Windows execution and real broker shapes untested. Existing release remains unissued. No E1 repetition, broker access, recovery or orders.
