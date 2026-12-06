@@ -44,7 +44,7 @@ from . import binding as BD
 from . import f3_provenance_live as PV
 from . import f3_transport
 from .f3_fixture import F3FixtureEngine
-from .journal import Journal
+from .journal import Journal, JournalError
 from .ledger import Ledger
 from .broker import BrokerReadError
 from .lifecycle import (DAY_NS, GovernanceRefusal, NS, S, propose_entry, Quote, ceil_to, first_contact_quantity,
@@ -878,31 +878,97 @@ def session_transitions(journal):
     return [r for r in journal if r["type"] == "SESSION_OPEN" and r["body"].get("transition")]
 
 
-def start_readiness_failures(eng, rec, now):
-    """Prospective entry capacity for the ONE entry a START may make, evaluated from the restored journal BEFORE the
-    START marker / authority (and before any session transition), with the same rules enforced at send: R19 session
-    (after the FD-SESSION-1 transition, if released) and rolling 24 h daily caps, R20 daily loss stop, R17 cutoff
-    against the session end the entry would run under. Fail-closed; changes nothing."""
-    pol, f = eng.policy, []
-    transition = rec.get("session_transition") == SESSION_TRANSITION
-    if transition:
+def journal_capacity(records):
+    """FD-SESSION-2: the entry-capacity state exactly as lifecycle.Engine._restore derives it, from records alone:
+    BUY SEND_INTENTs count unless closed NOT_SENT (canceled ZERO IOCs count), the session count runs after the latest
+    SESSION_OPEN (by position), the session end is the latest SESSION_OPEN's, realized P&L is ROUND_CLOSED."""
+    not_sent = {r["body"]["coid"] for r in records if r["type"] == "NOT_SENT"}
+    mark = max([i for i, r in enumerate(records) if r["type"] == "SESSION_OPEN"], default=-1)
+    st = {"entries": [], "session_entries": 0, "realized": [], "session_end_ns": None,
+          "transitions": [r["seq"] for r in session_transitions(records)]}
+    for i, r in enumerate(records):
+        t, b = r["type"], r["body"]
+        if t == "SEND_INTENT" and b["request"]["side"] == "buy" and b["coid"] not in not_sent:
+            st["entries"].append(int(b["t_intent_ns"]))
+            st["session_entries"] += i > mark
+        elif t == "ROUND_CLOSED":
+            st["realized"].append((int(b["t_ns"]), Fraction(b["pnl"])))
+        elif t == "SESSION_OPEN":
+            st["session_end_ns"] = int(b["end_ns"]) if b.get("end_ns") else None
+    return st
+
+
+def readiness_failures(st, pol, rec, now):
+    """Prospective entry capacity for the ONE entry a START may make, with the rules enforced at send: R19 session
+    (after the FD-SESSION-1 transition, if released) and rolling 24 h caps, R20 daily loss stop, R17 cutoff against
+    the session end the entry would run under, one-use transition. Pure; changes nothing."""
+    f = []
+    if rec.get("session_transition") == SESSION_TRANSITION:
         end = _utc_ns(rec["session_end_utc"])
         if end != _utc_ns(rec["entry_deadline_utc"]) + pol.entry_cutoff_s * NS:
             f.append("FD-SESSION-1 session end is not entry deadline + the adopted R17 cutoff")
-        if session_transitions(eng.journal.records):
+        if st["transitions"]:
             f.append("FD-SESSION-1 transition already used (one-use)")
         session_after = 0
     else:
-        end, session_after = eng.session_end_ns, eng.session_entries
+        end, session_after = st["session_end_ns"], st["session_entries"]
     if session_after + 1 > pol.max_entries_per_session:
         f.append(f"prospective session entry capacity exhausted (R19 {session_after}/{pol.max_entries_per_session})")
-    day = len([t for t in eng.entries if t > now - DAY_NS])
+    day = len([t for t in st["entries"] if t > now - DAY_NS])
     if day + 1 > pol.max_entries_per_day:
         f.append(f"prospective daily entry capacity exhausted (R19 {day}/{pol.max_entries_per_day} in 24 h)")
-    if sum((x for t, x in eng.realized if t > now - DAY_NS), Fraction(0)) <= -pol.daily_loss_stop:
+    if sum((x for t, x in st["realized"] if t > now - DAY_NS), Fraction(0)) <= -pol.daily_loss_stop:
         f.append("daily loss stop (R20)")
     if end is not None and now >= end - pol.entry_cutoff_s * NS:
         f.append("entry cutoff before session end (R17)")
+    return f
+
+
+def start_readiness_failures(eng, rec, now):
+    """Runtime revalidation (under the authority and state locks, after resume): the same readiness on the engine's
+    own restored state, BEFORE the session transition and the START marker / authority."""
+    st = {"entries": eng.entries, "session_entries": eng.session_entries, "realized": eng.realized,
+          "session_end_ns": eng.session_end_ns, "transitions": [r["seq"] for r in session_transitions(eng.journal.records)]}
+    return readiness_failures(st, eng.policy, rec, now)
+
+
+def preconsumption_readiness(home, journal_dir, rec, sha, policy, predecessor, renewal, now):
+    """FD-SESSION-2 (C1): journal-only, credential-free, broker-free readiness BEFORE consume_release. Reads only;
+    creates and writes nothing (no state folder, lock, registry or journal write). Fails closed on registry or root
+    identity, held locks, missing receipts, journal integrity, predecessor continuity and entry capacity. The account
+    commitment itself needs the live account and stays with the runtime binding (after consumption)."""
+    try:
+        reg = BD.load_registry(home)
+    except BD.BindingRefused as e:
+        return list(e.failures)
+    paper, f = reg.get("paper"), []
+    if not paper or BD._norm(str(paper.get("root", ""))) != BD._norm(journal_dir):
+        f.append("--journal-dir is not the registered paper state root")
+    if any(BD._norm(r) == BD._norm(journal_dir) for r in reg["retired_roots"]):
+        f.append("--journal-dir is a retired state root")
+    if os.path.exists(BD._paths(home)["lock"]):
+        f.append("execution authority is held (authority.lock)")
+    d = os.path.join(os.path.realpath(journal_dir), "sl_pt_001i_state_paper")
+    jp = os.path.join(d, "journal.jsonl")
+    if os.path.exists(os.path.join(d, "state.lock")):
+        f.append("the account journal is held by another invocation (state.lock)")
+    for label, path in (("D11R report", None), ("renewal", Path(renewal) / RENEWAL_FILE if renewal else None)):
+        if path is not None and (not path.is_file() or BD.file_sha256(str(path)) not in reg["d11_receipts"]):
+            f.append(f"{label} has no registered binding receipt")
+    if not os.path.isfile(jp):
+        return f + ["registered paper journal not found"]
+    try:
+        records = Journal(jp).records                          # loads and verifies the hash chain; read-only
+    except (JournalError, OSError, ValueError, KeyError, TypeError) as e:
+        return f + [f"journal integrity: {e}"]
+    try:
+        verify_predecessor(records, predecessor, rec["predecessor_closure_sha256"], sha, rec["experiment_id"])
+    except (ValueError, OSError, KeyError, TypeError) as e:
+        f.append(f"predecessor continuity: {e}")
+    try:
+        f += readiness_failures(journal_capacity(records), policy, rec, now)
+    except (KeyError, ValueError, TypeError) as e:
+        f.append(f"journal capacity unreadable: {e}")
     return f
 
 
@@ -1015,6 +1081,12 @@ def main(argv=None):
     except (OSError, ValueError, KeyError) as e:
         refuse(f"adopted policy: {e}")
     home = BD.default_home()
+    if args.command == "start":                                      # FD-SESSION-2: read-only, BEFORE consumption
+        bad = preconsumption_readiness(home, args.journal_dir, rec, sha, policy, args.predecessor_closure,
+                                       args.renewal, _now())
+        if bad:
+            refuse("pre-consumption readiness: " + "; ".join(bad) + " -- release NOT consumed and journal unchanged; "
+                   "any further invocation or reissue requires separate founder disposition")
     consume_release(home, sha)                                       # before credentials and any I/O
     key, sec = os.environ.get(PRE.ENV_KEY), os.environ.get(PRE.ENV_SECRET)
     if not key or not sec:
