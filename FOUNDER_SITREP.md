@@ -6,8 +6,8 @@ Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually a
 
 ## Founder action queue
 - PowerShell: NONE; no operational release or session opening.
-- Decisions: OFC-241 C1 delivered; FD-SESSION-2 and P-A RT04 adopted; independent acceptance outstanding.
-- Models: Codex ACTIVE consolidated targeted RT04+C1 verification; Claude reserve; Gemini standby; GPT coordination.
+- Decisions: OFC-242 HOLD on local receipt value comparison before release consumption; narrow closure under FD-SESSION-2 only.
+- Models: Claude ACTIVE receipt binding closure only; Codex reserve (83% founder reported) for targeted delta; Gemini standby; GPT coordination.
 
 ## Evidence checkpoint
 Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Actual D11R attempt 02 PASS per founder terminal return, 15 required checks, exit 0, receipt 15->16. Founder OFC-158 local report/receipt/policy/S11 pair verification PASS. Narrow operational evidence acceptance adopted; general operational Tier 2 export and execution requirements not silently waived.
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-241 consolidated independent verification 1f65fa611919ceb84d781a2d055f6850d5279fdc. Candidate 5105fb0756a3f810cb1fed8a76bce9ae6f6c4b75; package 82b4679518439b4024f427b42d02a905a0e000c3. C1 author tests pass; Codex verify targeted OFC-238+C1, no broad regression. Activation NONE.
+OFC-242 receipt binding closure 80584c65221970cbc40da71dfeea8ec3b64bbc21. Codex independent HOLD 9afee468fa92d0aabaf1438eafce1c0a9bf179dd; one localized receipt value comparison before consumption. Claude correct and repin; Codex targeted delta only. Activation NONE.
