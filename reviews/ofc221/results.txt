@@ -1,0 +1,7 @@
+UNAUTHORIZED-RT04 15.00 refused; zero consumption/authority/intent/POST
+SLPT001-P21-RT03 20.00 refused; zero consumption/authority/intent/POST
+fill SUCC_POST_CHECK PASS  checks=30 failed=0 INFO  START cap 15.00  BUY proposals 1  BUY sent 1  BUY refusals 0
+cap SUCC_POST_CHECK PASS  checks=30 failed=0 INFO  START cap 10.20  BUY proposals 0  BUY sent 0  BUY refusals 1
+deadline SUCC_POST_CHECK PASS  checks=30 failed=0 INFO  START cap 15.00  BUY proposals 0  BUY sent 0  BUY refusals 1
+backstop SUCC_POST_CHECK PASS  checks=30 failed=0 INFO  START cap 15.00  BUY proposals 1  BUY sent 0  BUY refusals 0
+bad evidence SUCC_POST_CHECK FAIL  checks=30 failed=1 INFO  START cap 16.00  BUY proposals 1  BUY sent 1  BUY refusals 0
