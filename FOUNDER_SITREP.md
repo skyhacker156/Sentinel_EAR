@@ -5,8 +5,8 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: Verify digest/expiry and run one authorized Step F GET-only renewal, post and admit; stop for separate START decision.
-- Decisions: OFC-248 exact RT04 FD-STEP-F GET-only release authorized; START not authorized.
+- PowerShell: Prepare local RT04 START release if sufficient admission time remains; return digest and stop.
+- Decisions: OFC-249 Step F and admission PASS; START release preparation only.
 - Models: Claude/Codex reserve; Gemini standby; GPT operational coordination.
 
 ## Evidence checkpoint
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-248 Step F authorization 549b8c973d99096994385bde0b6b806727e31652. RT04 release 91ffd58314ed4ec8b7dab264cb767547d715f4cce580e27a250d2ccc6086426e expires 2026-12-06T23:33:26Z. GET-only renewal authorized once; no session opening or START. Activation NONE.
+OFC-249 Step F/admit PASS c63b57274a8b9c95fa8854c424138a81d4832586. Renewal 78f9e15a316eea9b13a25f495700dcc4e60e722c4f8bed48d70c4f88318a6a27; deadline 23:10:06Z. Prepare exact START record only. Separate founder authorization outstanding. Activation NONE.
