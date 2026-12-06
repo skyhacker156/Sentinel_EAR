@@ -5,8 +5,8 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: NONE pending exact-digest founder release; record expires 2026-12-06T01:58:22Z.
-- Decisions: OFC-187 exact D15R record digest validated; awaiting explicit founder FD-D15R; operational HOLD.
+- PowerShell: OFC-184 phases 4–5 only after local time/hash/root/precheck verification; STOP on any failure; expiry 2026-12-06T01:58:22Z.
+- Decisions: FD-D15R exact-digest founder authorization recorded OFC-188; one GET-only rehearsal within original window; Step F/D13 HOLD.
 - Models: GPT coordination; Claude reserve; Codex reserve (61% last founder report); Gemini standby.
 
 ## Evidence checkpoint
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-187 validated D15R record: 961ad2bdc400da8c4b5d1d599605b923b1461327. Digest 72647316f7b814288a5db960cacc280e9f03ed9c33d33b36a9a31010f37e79c1; expires 2026-12-06T01:58:22Z. Await explicit FD-D15R. No broker I/O/orders.
+OFC-188 founder FD-D15R authorization: d5797a77f2450bc36bbfe2964d0c44a29edfffdc. Exact digest 72647316f7b814288a5db960cacc280e9f03ed9c33d33b36a9a31010f37e79c1; original expiry 2026-12-06T01:58:22Z. One GET-only smoke, DECLINE, postcheck; no orders. Actual execution not yet observed. Step F/D13 HOLD.
