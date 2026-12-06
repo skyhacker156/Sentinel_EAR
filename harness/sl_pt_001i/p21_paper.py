@@ -59,6 +59,10 @@ GATES = {"smoke": ("FD-D15R", "D15R_SMOKE_NON_SUBMITTING"),
 ORDER_COMMANDS = ("run", "start")
 D13_SCOPES = ("D13_ONE_ROUND_TRIP", "D13S_SINGLE_START_ROUND_TRIP")
 START_KEYS = {"predecessor_closure_sha256", "max_buy_reservation_usd"}
+# OFC-203: the ONE authorized predecessor of the ONE single-START successor experiment (FD-AUTH-1 / FD-C-7R):
+# the historical manual D13 attempt closed NO_ENTRY in OFC-197 (IOC canceled, zero fill).
+AUTHORIZED_PREDECESSOR_CLOSURE = "962e94dc14289492ee74b94686efef1b02409b0651004c7d82e475375cb38734"
+AUTHORIZED_PREDECESSOR_RELEASE = "3332fc3dc458311b1700d3d653ad30bdf123589aa6e5f04de4b3df82a0e08a5d"
 RESERVATION = re.compile(r"(0|[1-9][0-9]{0,3})\.[0-9]{2}")
 LATENCY_KIND, LATENCY_FILE = "P21_EXECUTION_LATENCY_V1", "P21_LATENCY.json"
 RELEASE_KEYS = {"gate", "scope", "candidate_commit", "policy_digest", "d11r_report_sha256", "experiment_id",
@@ -144,6 +148,8 @@ def check_release(command, path, typed_sha256, running_commit, now_ns):
     times = ("issued_utc", "expires_utc") + (tuple(sorted(D13_DEADLINE_KEYS)) if command in ORDER_COMMANDS else ())
     if not all(isinstance(rec[k], str) for k in keys) or not all(UTC.fullmatch(rec[k]) for k in times):
         refuse("release times are not YYYY-MM-DDTHH:MM:SSZ")
+    if command == "start" and rec["predecessor_closure_sha256"] != AUTHORIZED_PREDECESSOR_CLOSURE:
+        refuse("single START is authorized only after the OFC-197 manual D13 NO_ENTRY closure")
     if command == "start" and not (HEX64.fullmatch(rec["predecessor_closure_sha256"])
                                    and RESERVATION.fullmatch(rec["max_buy_reservation_usd"])
                                    and Fraction(rec["max_buy_reservation_usd"]) > 0):
@@ -810,14 +816,28 @@ def verify_latency(folder, *, journal):
     return doc
 
 
-def verify_predecessor(journal, folder, expected_sha256, release_sha256):
-    """FD-AUTH-1 continuity: the predecessor is the latest D13 attempt in THIS journal, its exported closure is the
-    named file and re-verifies against the local journal, its outcome is NO_ENTRY with nothing bought, sold or
-    unresolved, and no trading record follows its terminal anchor. Prior history is read, never changed."""
+def verify_predecessor(journal, folder, expected_sha256, release_sha256, experiment_id):
+    """FD-AUTH-1 continuity: the predecessor is THE authorized historical manual D13 attempt (OFC-197 closure and
+    release), the latest D13 attempt in THIS journal; its exported closure is the named file and re-verifies against
+    the local journal; its outcome is NO_ENTRY with nothing bought, sold or unresolved; no trading record follows
+    its terminal anchor. OFC-203: no START attempt exists anywhere in the journal (no chaining, even after a ZERO
+    START), and the successor experiment id is new. Prior history is read, never changed."""
     folder = Path(folder)
     data, _ = _read(folder, CLOSURE_FILE)
-    require(hashlib.sha256(data).hexdigest() == expected_sha256, "predecessor closure is not the named file")
+    digest = hashlib.sha256(data).hexdigest()
+    require(digest == expected_sha256, "predecessor closure is not the named file")
+    require(digest == AUTHORIZED_PREDECESSOR_CLOSURE, "predecessor is not the authorized OFC-197 closure")
     doc = verify_closure(folder, journal=journal)
+    anchor = journal[doc["journal"]["anchor_seq"]]["body"]
+    require(anchor.get("scope") == "D13_ONE_ROUND_TRIP" and doc["release"]["sha256"] == AUTHORIZED_PREDECESSOR_RELEASE,
+            "predecessor is not the authorized historical manual D13 attempt")
+    require(not [r for r in journal if r["type"] == "P21_PAPER_EXPERIMENT"
+                 and r["body"].get("scope") == "D13S_SINGLE_START_ROUND_TRIP"],
+            "a single-START experiment already exists: no chaining of START experiments")
+    used = {r["body"].get("experiment_id") for r in journal if r["type"] == "P21_PAPER_EXPERIMENT"
+            and r["body"].get("scope") in D13_SCOPES}
+    require(experiment_id not in used and experiment_id != doc["release"]["experiment_id"],
+            "successor experiment id must differ from every prior D13 experiment (incl. the predecessor)")
     marks = [r["seq"] for r in journal if r["type"] == "P21_PAPER_EXPERIMENT" and r["body"].get("scope") in D13_SCOPES]
     require(marks and marks[-1] == doc["journal"]["anchor_seq"], "predecessor is not the latest D13 attempt")
     require(doc["release"]["sha256"] != release_sha256, "predecessor used this release")
@@ -973,7 +993,8 @@ def execute(command, policy, broker, market, state_root, binding_report, cred, r
             eng.accept_renewal(renewal, rec, candidate, eng.clock())
             extra = {}
             if command == "start":                                   # FD-AUTH-1 continuity, before the marker
-                verify_predecessor(eng.journal.records, predecessor, rec["predecessor_closure_sha256"], sha)
+                verify_predecessor(eng.journal.records, predecessor, rec["predecessor_closure_sha256"], sha,
+                                   rec["experiment_id"])
                 extra = {"predecessor_closure_sha256": rec["predecessor_closure_sha256"],
                          "authorization": "SINGLE_START", "max_buy_reservation_usd": rec["max_buy_reservation_usd"]}
             eng.mark(scope, rec, sha, dict({"renewal_sha256": hashlib.sha256(

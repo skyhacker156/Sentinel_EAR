@@ -26,18 +26,30 @@ class SingleStart(unittest.TestCase):
         r.update(over)
         return r
 
-    def predecessor(self):
-        """A real manual D13 attempt on this journal that ends NO_ENTRY (declined), as in OFC-197."""
+    def predecessor(self, declined=False):
+        """A real manual D13 attempt on this journal that ends NO_ENTRY as in OFC-197: the BUY is APPROVED by typing
+        and the venue cancels the IOC with zero fill (venue ask above the limit). It becomes THE authorized
+        predecessor (the production constants are pointed at this fixture for the test's duration only)."""
         folder = self.stepf()
-        self.answer = lambda prompt: "no"
+        if declined:
+            self.answer = lambda prompt: "no"
+        ask = self.venue.ask
+        self.venue.ask = ask + 1000                                            # IOC not marketable at venue
         out = self.execute("run", folder / PP.RENEWAL_FILE, folder)[1]
+        self.venue.ask = ask
         self.answer = lambda prompt: (_ for _ in ()).throw(AssertionError("no human prompt allowed under START"))
         self.pred = out
         self.pred_sha = hashlib.sha256((out / PP.CLOSURE_FILE).read_bytes()).hexdigest()
-        return out
+        doc = PP.verify_closure(out, journal=self.journal().records)
+        for k, v in (("AUTHORIZED_PREDECESSOR_CLOSURE", self.pred_sha),
+                     ("AUTHORIZED_PREDECESSOR_RELEASE", doc["release"]["sha256"])):
+            old = getattr(PP, k)
+            setattr(PP, k, v)
+            self.addCleanup(setattr, PP, k, old)
+        return out, doc
 
     def start(self, **over):
-        self.release_over = {"experiment_id": "OFC199-RT02"}               # the successor's own Step F renewal
+        self.release_over = {"experiment_id": over.get("experiment_id", "OFC199-RT02")}   # successor's own Step F
         folder = self.stepf()
         self.release_over = {}
         self.n += 1
@@ -51,7 +63,7 @@ class SingleStart(unittest.TestCase):
         return code, out, sha
 
     def test_A1_release_gate_for_start(self):
-        self.pred_sha = "9" * 64
+        self.pred_sha = PP.AUTHORIZED_PREDECESSOR_CLOSURE
         path = self.tmp / "rel.json"
 
         def check(rec):
@@ -60,7 +72,8 @@ class SingleStart(unittest.TestCase):
                                     lambda: COMMIT, self.clock())
         self.assertEqual(check(self.rec("start"))[0]["scope"], "D13S_SINGLE_START_ROUND_TRIP")
         for over, needle in (({"max_buy_reservation_usd": "15"}, "malformed"), ({"max_buy_reservation_usd": "0.00"}, "malformed"),
-                             ({"predecessor_closure_sha256": "x"}, "malformed"),
+                             ({"predecessor_closure_sha256": "x"}, "only after the OFC-197"),
+                             ({"predecessor_closure_sha256": "9" * 64}, "only after the OFC-197"),
                              ({"entry_deadline_utc": self.utc(self.clock() + 301 * NS)}, "FD-C-4")):
             with self.assertRaisesRegex(SystemExit, needle):
                 check(self.rec("start", **over))
@@ -74,13 +87,15 @@ class SingleStart(unittest.TestCase):
 
     def test_B1_single_start_round_trip_no_human_prompt(self):
         self.predecessor()
+        n0 = len(self.posts())                                                 # the predecessor's canceled BUY
         prefix = Path(self.journal().path).read_bytes()
         code, out, sha = self.start()
         self.assertEqual(code, 0)
-        self.assertEqual([json.loads(r["body"])["side"] for r in self.posts()], ["buy", "sell"])
+        self.assertEqual([json.loads(r["body"])["side"] for r in self.posts()[n0:]], ["buy", "sell"])
         J = self.journal().records
         self.assertTrue(Path(self.journal().path).read_bytes().startswith(prefix))   # history preserved byte for byte
-        auths = [r["body"] for r in J if r["type"] == "AUTHORIZATION"]
+        a0 = max(r["seq"] for r in J if r["type"] == "P21_PAPER_EXPERIMENT")   # the START attempt's own range
+        auths = [r["body"] for r in J[a0:] if r["type"] == "AUTHORIZATION"]
         self.assertEqual({a["approver"] for a in auths}, {f"SINGLE_START:{sha}"})     # never claimed as "founder"
         st = [r["body"] for r in J if r["type"] == "P21_START_AUTHORITY"]
         self.assertEqual((len(st), st[0]["human_order_prompts"]), (1, 0))
@@ -106,28 +121,29 @@ class SingleStart(unittest.TestCase):
         for over in ({"predecessor_closure_sha256": "8" * 64},):
             with self.assertRaisesRegex(ValueError, "not the named file"):
                 self.start(**over)
+        self.assertEqual(len(self.posts()), 1)
         bad = self.tmp / "badpred"
         import shutil
         shutil.copytree(self.pred, bad)
         T.Corrections.remanifest(self, bad, PP.CLOSURE_FILE, lambda d: d["outcome"].update(classification="RESIDUAL"))
         good = self.pred
         self.pred, self.pred_sha = bad, hashlib.sha256((bad / PP.CLOSURE_FILE).read_bytes()).hexdigest()
-        with self.assertRaisesRegex(ValueError, "does not re-derive"):
+        with self.assertRaisesRegex(ValueError, "does not re-derive|not the authorized"):
             self.start()
         self.pred = good
-        self.assertEqual(self.posts(), [])
+        self.assertEqual(len(self.posts()), 1)                                 # only the predecessor's canceled BUY
 
     def test_C2_predecessor_must_be_no_entry(self):
         folder = self.stepf()
         out = self.execute("run", folder / PP.RENEWAL_FILE, folder)[1]          # a FILLED manual round trip
         self.pred, self.pred_sha = out, hashlib.sha256((out / PP.CLOSURE_FILE).read_bytes()).hexdigest()
-        with self.assertRaisesRegex(ValueError, "not a verified NO_ENTRY"):    # (Step F would also refuse: X2)
-            PP.verify_predecessor(self.journal().records, out, self.pred_sha, "f" * 64)
+        with self.assertRaisesRegex(ValueError, "not the authorized|not a verified NO_ENTRY"):   # (X2 would also refuse)
+            PP.verify_predecessor(self.journal().records, out, self.pred_sha, "f" * 64, "OFC199-RT02")
 
     def test_D1_reservation_cap_never_widens(self):
         self.predecessor()
         code, out, _ = self.start(max_buy_reservation_usd="10.00")             # below the policy R (~10.21)
-        self.assertEqual(self.posts(), [])
+        self.assertEqual(len(self.posts()), 1)
         self.assertEqual(PP.verify_closure(out, journal=self.journal().records)["outcome"]["classification"], "NO_ENTRY")
         self.assertTrue([r for r in self.journal().records if r["type"] == "P21_PROPOSAL_REFUSED"
                          and "exceeds the START cap" in json.dumps(r["body"])])
@@ -135,8 +151,51 @@ class SingleStart(unittest.TestCase):
     def test_D2_entry_deadline_still_enforced_at_send(self):
         self.predecessor()
         code, out, _ = self.start(entry_deadline_utc=self.utc(self.clock() - NS))
-        self.assertEqual(self.posts(), [])
+        self.assertEqual(len(self.posts()), 1)
         self.assertEqual(PP.verify_closure(out, journal=self.journal().records)["outcome"]["classification"], "NO_ENTRY")
+
+    def test_E1_historical_ioc_cancel_predecessor_positive(self):
+        out, doc = self.predecessor()
+        self.assertEqual([json.loads(r["body"])["side"] for r in self.posts()], ["buy"])        # sent, canceled
+        self.assertEqual(doc["outcome"]["classification"], "NO_ENTRY")
+        self.assertEqual(doc["orders"][0]["terminal"]["filled_qty"], "0")
+        code, so, _ = self.start()
+        self.assertEqual([json.loads(r["body"])["side"] for r in self.posts()], ["buy", "buy", "sell"])
+
+    def test_E2_successor_cannot_reuse_predecessor_experiment_id(self):
+        _, doc = self.predecessor()
+        with self.assertRaisesRegex(ValueError, "experiment id must differ"):
+            self.start(experiment_id=doc["release"]["experiment_id"])
+        self.assertEqual(len(self.posts()), 1)                                  # only the predecessor's canceled BUY
+
+    def test_E3_no_chaining_after_a_zero_start(self):
+        self.predecessor()
+        code, so, _ = self.start(max_buy_reservation_usd="10.00")             # START closes NO_ENTRY (cap)
+        self.assertEqual(PP.verify_closure(so, journal=self.journal().records)["outcome"]["classification"], "NO_ENTRY")
+        n = len(self.posts())
+        start_sha = hashlib.sha256((so / PP.CLOSURE_FILE).read_bytes()).hexdigest()
+        for pred, pred_sha in ((so, start_sha), (self.pred, self.pred_sha)):     # chain from START, or re-use original
+            self.pred, self.pred_sha = pred, pred_sha
+            with self.assertRaisesRegex(ValueError, "not the authorized|not the latest|already exists"):
+                self.start(experiment_id="OFC199-RT03")
+        # a START record naming anything but the authorized predecessor is refused at the gate
+        path = self.tmp / "rel3.json"
+        path.write_bytes(json.dumps(self.rec("start", predecessor_closure_sha256=start_sha)).encode())
+        with self.assertRaisesRegex(SystemExit, "only after the OFC-197"):
+            PP.check_release("start", str(path), hashlib.sha256(path.read_bytes()).hexdigest(), lambda: COMMIT,
+                             self.clock())
+        self.assertEqual(len(self.posts()), n)
+
+    def test_E4_no_chaining_via_manual_path_switch(self):
+        self.predecessor()
+        self.start(max_buy_reservation_usd="10.00")                            # ZERO START
+        folder = self.stepf()                                                   # then a manual D13 NO_ENTRY (declined)
+        self.answer = lambda prompt: "no"
+        manual = self.execute("run", folder / PP.RENEWAL_FILE, folder)[1]
+        self.pred, self.pred_sha = manual, hashlib.sha256((manual / PP.CLOSURE_FILE).read_bytes()).hexdigest()
+        self.answer = lambda prompt: (_ for _ in ()).throw(AssertionError("no prompt"))
+        with self.assertRaisesRegex(ValueError, "not the authorized"):
+            self.start(experiment_id="OFC199-RT04")
 
     def test_D3_manual_path_unchanged(self):
         folder = self.stepf()
