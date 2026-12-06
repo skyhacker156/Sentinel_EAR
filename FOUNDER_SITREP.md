@@ -5,8 +5,8 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: read-only local closure extraction only; no broker I/O, release reuse, rerun or orders.
-- Decisions: Step F actual PASS; D13 authorized and consumed; NO_ENTRY certified=yes, closure22/22 PASS. Mandatory stop; no further attempt authorized.
+- PowerShell: NONE; preserve state/evidence. No release reuse or rerun.
+- Decisions: OFC-198 causal disposition: recorded IOC canceled ZERO, reconciled EXACT_ZERO; mandatory stop, no subsequent experiment authorized.
 - Models: GPT causal evidence reconciliation; Claude reserve; Codex reserve (61% last reported); Gemini standby.
 
 ## Evidence checkpoint
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-197 actual D13 NO_ENTRY closure: a5c115ebf666a1e8b0bd9c573776abf3c1bbf69a. Step F pre22/post30/admit20 PASS; D13 post22 PASS, closure SHA 962e94dc14289492ee74b94686efef1b02409b0651004c7d82e475375cb38734. One buy order record, zero fills, zero unresolved, venue-reported net zero. Actual order disposition unknown pending local closure extraction. D13 consumed, mandatory stop. No broker I/O/orders or further attempt authorized.
+OFC-198 causal disposition 91988d27d02670183f8534fa33f1b12b1b2126e7. Recorded approved BUY IOC, intent seq125, canceled ZERO terminal seq130, reconciled EXACT_ZERO. Quote-to-intent 16.869s (not proof of final freshness breach); exact cause of nonfill unconfirmed. No new attempt authorized; successor scope/continuity required. No broad review.
