@@ -1,0 +1,9 @@
+# RT04 post-fill independent verification — HOLD
+
+Activation NONE. Track A HOLD. Founder sitrep inspected at 136c53f8e2c71659ce663b780a06a3b8cc6de923. The advertised Claude heads end at the pre-fill receipt candidate 760790b9cba94fe1cabaadd8e2d19ef3a5975724, verified tree fa3a97c8caa7089c27167c769a1354a1d90ce638. No post-fill Claude return or correction pin located.
+
+Founder-reported only: bought 0.000220568 BTC, sold zero, reserved $10.22 under $15 cap. START consumed, closure UNRESOLVED, certified=no. Release SHA-256 76ef258077d8d7ac6f709d12d73b170f421fb0ff4cbb444df3ca5c15583885ed. Reported closure SHA-256 8453cfd96b132ea11dcaa47ccc7f8fdc917cf51d6359537ba02b83a446a77b39. The closure bytes and raw predecessor journal were unavailable for independent replay.
+
+Independent source finding: harness/sl_pt_001i/p21_paper.py computes ledger minus broker for each asset. BUY credits BTC only. With zero SELL fills the USD fee allowance is zero. Either sign of a nonzero cash discrepancy therefore suffices to refuse EXIT even if BTC is within reserve. At f_res=0.0025 the gross BTC allowance on the reported quantity is 0.000000551420 BTC before prior pending deductions. Actual deltas, available BTC and cause remain unknown. Reserve arithmetic cannot establish a charged fee.
+
+Execution blockers: unresolved balances and expired one-use authority. Exit feasibility requires evidenced available quantity on grid and minimum notional at the permitted exit price. No separate exit authority exercised. Certification separately requires predecessor continuity, complete reconciled journal, positive fee evidence, terminal exposure and sealed closure under the full existing rules. A successful post-check alone cannot establish them. R17/R19/R20 remain in force. Correction verification pending exact return, evidence and candidate. No entry controls rerun, broker access or order activity.
