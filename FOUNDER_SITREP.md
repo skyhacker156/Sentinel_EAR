@@ -5,8 +5,8 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: Phases 1–2 only, stage exact amended package and run read-only precheck; return redacted result; STOP on failure.
-- Decisions: OFC-184 amended runbook reviewed; OFC-185 local preparation ready; FD-D15R not issued; production acceptance preserved.
+- PowerShell: Phase 3 only: create and hash D15R record, return JSON/digest, STOP; no credentials or smoke.
+- Decisions: OFC-186 founder local D15R precheck PASS 20/20; advance to record creation only; explicit exact-digest FD-D15R remains outstanding.
 - Models: GPT coordination; Claude reserve; Codex reserve (61% last founder report); Gemini standby.
 
 ## Evidence checkpoint
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-185 founder local preparation: fc8f3f6e4c348b0427e9b88a0247e9517114fdb9. Amended package 0932da6110d7dc42b6816797977bd81af3c36e1a, return 2f002e64ffca239aab64567a267133a564eb2030. Source review complete, author synthetic pre20/post28 PASS. Founder stage/precheck only; no actual FD-D15R release or brokerage I/O/orders. Accepted production unchanged.
+OFC-186 local precheck PASS: ed58f18ee551344a4809103f461bbf98dcd506c4. Founder transcript 20/20 PASS, zero unresolved journal orders and both locks absent. Accepted implementation unchanged. Phase 3 record creation only; no FD-D15R release yet, no broker I/O/orders. Live account binding and X2 outstanding.
