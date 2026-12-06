@@ -1,0 +1,9 @@
+REFUSED not the authorized OFC-197 closure delta authority/intent/POST = 0/0/0
+REFUSED not the authorized historical manual D13 attempt delta authority/intent/POST = 0/0/0
+REFUSED successor experiment id must differ delta authority/intent/POST = 0/0/0
+POSITIVE synthetic BUY/SELL, flat, zero human order prompts
+REFUSED not the authorized OFC-197 closure delta authority/intent/POST = 0/0/0
+REFUSED not the authorized historical manual D13 attempt delta authority/intent/POST = 0/0/0
+REFUSED successor experiment id must differ delta authority/intent/POST = 0/0/0
+REFUSED no chaining delta authority/intent/POST = 0/0/0
+REFUSED not the authorized OFC-197 closure delta authority/intent/POST = 0/0/0
