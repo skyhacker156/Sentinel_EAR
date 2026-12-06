@@ -5,9 +5,9 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: NONE; preserve state/evidence. No release reuse or rerun.
-- Decisions: OFC-198 causal disposition: recorded IOC canceled ZERO, reconciled EXACT_ZERO; mandatory stop, no subsequent experiment authorized.
-- Models: GPT causal evidence reconciliation; Claude reserve; Codex reserve (61% last reported); Gemini standby.
+- PowerShell: NONE; preserve prior D13 journal and consumed release; no broker I/O/orders.
+- Decisions: FD-AUTH-1 adopted OFC-199; single-start paper experiment successor offline preparation only; operational HOLD.
+- Models: Claude ACTIVE minimal offline successor; GPT coordination; Codex reserve pending exact candidate (61% last reported); Gemini standby.
 
 ## Evidence checkpoint
 Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Actual D11R attempt 02 PASS per founder terminal return, 15 required checks, exit 0, receipt 15->16. Founder OFC-158 local report/receipt/policy/S11 pair verification PASS. Narrow operational evidence acceptance adopted; general operational Tier 2 export and execution requirements not silently waived.
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-198 causal disposition 91988d27d02670183f8534fa33f1b12b1b2126e7. Recorded approved BUY IOC, intent seq125, canceled ZERO terminal seq130, reconciled EXACT_ZERO. Quote-to-intent 16.869s (not proof of final freshness breach); exact cause of nonfill unconfirmed. No new attempt authorized; successor scope/continuity required. No broad review.
+OFC-199 FD-AUTH-1 adopted: c4cec88cfdd7cac90c824eaf371e21f1bf5e5a95. Claude prepare minimal offline single-start successor, preserving prior NO_ENTRY evidence and all unaffected governance/certification. Zero human approval latency after START target; no guaranteed fill. No broker I/O, execution or orders authorized.
