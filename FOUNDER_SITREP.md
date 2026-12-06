@@ -5,9 +5,9 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: Step F phases 1–2 only, stage and read-only precheck; return redacted output. No release creation or brokerage I/O.
-- Decisions: Step F package reviewed source-level; OFC-190 local staging and parallel D13 offline preparation; operational releases HOLD.
-- Models: Claude ACTIVE D13 offline preparation; GPT coordination; Codex reserve (61% last founder report); Gemini standby.
+- PowerShell: NONE pending FD-STEP-F; fresh precheck required before invocation; expiry 2026-12-06T02:16:28Z.
+- Decisions: OFC-192 Step F record validated, D13 package staged; await explicit FD-STEP-F exact-digest authorization; D13 HOLD.
+- Models: GPT coordination; Claude reserve; Codex reserve (61% last reported); Gemini standby.
 
 ## Evidence checkpoint
 Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Actual D11R attempt 02 PASS per founder terminal return, 15 required checks, exit 0, receipt 15->16. Founder OFC-158 local report/receipt/policy/S11 pair verification PASS. Narrow operational evidence acceptance adopted; general operational Tier 2 export and execution requirements not silently waived.
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-190 Step F staging and D13 preparation: f485efcb6584e9d40a205c1ab7d31459366b291c. Step F package f997a62e99283a6d7b1b3aa94c15fa6e57c88a04; author synthetic pre22/post30 PASS. Prepare D13 before 300s fresh renewal clock begins. Founder stage/precheck only; Claude offline D13 runbook; no broker I/O/orders or operational release.
+OFC-192 Step F validated record: 7878537f36952e6ad6cc349fd0d4acf88caa4188. Digest c46a69dac4703b4254840a4e4053acc0234756316470135101bf55473f9af2fb; expires 2026-12-06T02:16:28Z. D13 checker staged. Await separate FD-STEP-F; no broker I/O/orders. Full precheck transcript not received; require fresh PASS22/22.
