@@ -1,9 +1,11 @@
 # OFC-200 — Successor (FD-AUTH-1 single START) readiness and execution runbooks (Claude; **preparation only**)
 
+> **Re-pinned by OFC-203** to the corrected successor `4e8a2d6` (tree `952f2632`), package commit `1d89b3a`, checker SHA-256 `4306735a…`. The FD-D13S template now names the corrected candidate (SHA-256 `5c656db8…`; it still refuses by construction) and the OFC-197 predecessor `962e94dc…`. The successor experiment id `SLPT001-P21-RT02` must differ from the predecessor's (`SLPT001-P21-RT01`), and the code now refuses any other predecessor or any START chaining.
+
 Activation NONE. There were no production changes, no releases, no credentials, no broker I/O and no orders. Prior journal and closure evidence are only read.
 
 **Prerequisites before any step beyond Phases 1–2:**
-- **Acceptance** of successor `8b577a331d9fcf1074227e460904a20d8594864d` (tree `f7a0e1c5b635774cf422c03f5a8becb050b61cdd`). It is **not yet accepted**.
+- **Acceptance** of successor `4e8a2d6d153d5aa8b44cdede4b50d090f7c18d94` (tree `952f263230a0c371da48d43e837220a121f06323`). It is **not yet accepted**.
 - A **renewed explicit FD-C-7 P-A** adoption for this successor.
 - The founder's **cap value**.
 - Separate exact-digest **FD-STEP-F (RT02)** and **FD-D13S** decisions.
@@ -12,9 +14,9 @@ Activation NONE. There were no production changes, no releases, no credentials, 
 
 | Item | Value |
 | --- | --- |
-| **Package commit** | **`f7d5ae12890dd8e37d0f7984f54150b5ba7331fd`** on `claude/ofc-040-reconstitution` |
-| `ofc200/succ_check.py` | SHA-256 **`764a291874fbdfbd1ff79b1e5d276b927c5e9d5fb79d2f17fbed633a882c6937`**; read-only; modes `pre` / `stepf-post` / `admit` / `post` |
-| `ofc200/FD-D13S_RELEASE_TEMPLATE.json` | SHA-256 `fa50ae41…4c15`; refuses by construction (verified) |
+| **Package commit** | **`1d89b3a00ed62253653f2ca95ace3a8ee0e92955`** on `claude/ofc-040-reconstitution` |
+| `ofc200/succ_check.py` | SHA-256 **`4306735aa3b63934f83d5a23960ee493fcb88c6c1ffc512785a5a4ce8455bd18`**; read-only; modes `pre` / `stepf-post` / `admit` / `post` |
+| `ofc200/FD-D13S_RELEASE_TEMPLATE.json` | SHA-256 `5c656db8…188b` (re-pinned by OFC-203); refuses by construction (verified) |
 | Pinned continuity | D2R `700c4ad4…49445352`; D11R `988d235f…0a2997`; experiment **`SLPT001-P21-RT02`** |
 | Closed D15R release | `72647316…79c1` |
 | **Predecessor** (OFC-197 NO_ENTRY) | closure `962e94dc14289492ee74b94686efef1b02409b0651004c7d82e475375cb38734`, release `3332fc3d…a5d` |
@@ -38,7 +40,7 @@ All modes check:
 | `admit` | 24 | The renewal is admissible **now** (300 s), belongs to the named Step F release, and is not superseded or used. Prints the seconds remaining. |
 | `post` | 28 | Exactly one START attempt and exactly two D13 attempts in total. The marker binds candidate, tree, policy, D11R, experiment, renewal, predecessor and `SINGLE_START`. Closure and **latency** verify. Every authorization is `SINGLE_START:<sha>` (none human). One START record with 0 human prompts. At most one entry order. Prints the outcome, the certification and the latency rows. |
 
-**Targeted validation** (Linux, CPython 3.12.3, `-B -E -s`; synthetic domain at clean `8b577a3`; the real successor `execute` path; synthetic report, policy and predecessor digests substituted in checker memory only):
+**Targeted validation** (Linux, CPython 3.12.3, `-B -E -s`; synthetic domain at clean `8b577a3`, repeated with identical results at the corrected `4e8a2d6` under OFC-203; the real successor `execute` path; synthetic report, policy and predecessor digests substituted in checker memory only):
 
 | Control | Result |
 | --- | --- |
@@ -74,8 +76,8 @@ Remove-Item Env:PYTHONPATH, Env:PYTHONHOME, Env:PYTHONSTARTUP -ErrorAction Silen
 function G { $o = & git @args; if ($LASTEXITCODE -ne 0) { throw "git failed ($LASTEXITCODE)" }; $o }
 $Root = Join-Path $env:USERPROFILE ('ofc200-succ-' + (Get-Date -Format 'yyyyMMddHHmmss'))
 $Repo = Join-Path $Root 'repo'; $Pkg = Join-Path $Root 'package'; $Out = Join-Path $Root 'stepf-rt02'; $StartOut = Join-Path $Root 'start-rt02'
-$Candidate = '8b577a331d9fcf1074227e460904a20d8594864d'; $Tree = 'f7a0e1c5b635774cf422c03f5a8becb050b61cdd'
-$PkgCommit = 'f7d5ae12890dd8e37d0f7984f54150b5ba7331fd'
+$Candidate = '4e8a2d6d153d5aa8b44cdede4b50d090f7c18d94'; $Tree = '952f263230a0c371da48d43e837220a121f06323'
+$PkgCommit = '1d89b3a00ed62253653f2ca95ace3a8ee0e92955'
 $Policy = '700c4ad4db0e7186805a67bd6e09278bfdb7ea86596585439a94eca249445352'
 $D11R = '988d235f493d714cb9ac3b29f39bdce1cf2c5b14bd43f155c902d77cdf0a2997'
 $PredSha = '962e94dc14289492ee74b94686efef1b02409b0651004c7d82e475375cb38734'
@@ -90,7 +92,7 @@ $Zip = Join-Path $Root 'pkg.zip'
 G -C $Repo archive --format=zip -o $Zip $PkgCommit experiments/sl-pt-001/state_collector/EAR-0025/ofc200
 Expand-Archive -LiteralPath $Zip -DestinationPath $Pkg
 $Check = Join-Path $Pkg 'experiments\sl-pt-001\state_collector\EAR-0025\ofc200\succ_check.py'
-if ((Get-FileHash -Algorithm SHA256 -LiteralPath $Check).Hash.ToLower() -ne '764a291874fbdfbd1ff79b1e5d276b927c5e9d5fb79d2f17fbed633a882c6937') { throw 'CHECKER MISMATCH - STOP' }
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath $Check).Hash.ToLower() -ne '4306735aa3b63934f83d5a23960ee493fcb88c6c1ffc512785a5a4ce8455bd18') { throw 'CHECKER MISMATCH - STOP' }
 $Ofc153 = Join-Path $env:TEMP 'ofc153-8344e97c76654965ab899edae0f2fa8f\evidence\check_2026-12-05T194744Z_e8d998'
 $Report = Get-ChildItem -LiteralPath $Ofc153 -Recurse -File -Filter 'preflight_report.json' -ErrorAction SilentlyContinue |
           Where-Object { (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLower() -eq $D11R } | Select-Object -First 1 -ExpandProperty FullName
