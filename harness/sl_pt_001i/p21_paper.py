@@ -47,7 +47,8 @@ from .f3_fixture import F3FixtureEngine
 from .journal import Journal
 from .ledger import Ledger
 from .broker import BrokerReadError
-from .lifecycle import GovernanceRefusal, NS, S, propose_entry, Quote
+from .lifecycle import (GovernanceRefusal, NS, S, propose_entry, Quote, ceil_to, first_contact_quantity,
+                        reservation_for)
 from .mode_a import _AUTHORITY_LOCKS, acquire_lock, release_lock, state_dir_for
 from .order_transport import AlpacaPaperBroker, PaperOrderTransport
 from .p21 import EnvelopePolicy, freeze, normalize_asset
@@ -58,11 +59,16 @@ GATES = {"smoke": ("FD-D15R", "D15R_SMOKE_NON_SUBMITTING"),
          "start": ("FD-D13S", "D13S_SINGLE_START_ROUND_TRIP")}      # FD-AUTH-1 (OFC-199): one human START
 ORDER_COMMANDS = ("run", "start")
 D13_SCOPES = ("D13_ONE_ROUND_TRIP", "D13S_SINGLE_START_ROUND_TRIP")
-START_KEYS = {"predecessor_closure_sha256", "max_buy_reservation_usd"}
-# OFC-203: the ONE authorized predecessor of the ONE single-START successor experiment (FD-AUTH-1 / FD-C-7R):
-# the historical manual D13 attempt closed NO_ENTRY in OFC-197 (IOC canceled, zero fill).
-AUTHORIZED_PREDECESSOR_CLOSURE = "962e94dc14289492ee74b94686efef1b02409b0651004c7d82e475375cb38734"
-AUTHORIZED_PREDECESSOR_RELEASE = "3332fc3dc458311b1700d3d653ad30bdf123589aa6e5f04de4b3df82a0e08a5d"
+START_KEYS = {"predecessor_closure_sha256", "max_buy_reservation_usd", "entry_limit_headroom_bps"}
+# OFC-218 (supersedes the OFC-203 binding): the ONE authorized predecessor of the ONE RT03 single-START successor is
+# the exact RT02 single-START attempt (FD-D13S release 920ed3c7..., closed NO_ENTRY: IOC canceled, zero fill).
+# OFC-203 history: RT02 itself was bound to the OFC-197 manual closure 962e94dc... / release 3332fc3d...
+AUTHORIZED_PREDECESSOR_CLOSURE = "2f973d44fe1e4176be3f3fcafe5bea3b60e3c1e8eb08acc2630a8e60f9862141"
+AUTHORIZED_PREDECESSOR_RELEASE = "920ed3c7b034346d908ec2ec52ea07e0ad722387f59f300b596608699c19c082"
+AUTHORIZED_PREDECESSOR_SCOPE = "D13S_SINGLE_START_ROUND_TRIP"
+# FD-MKT-1 (OFC-218): fixed, release-scoped BUY limit headroom, START only. L = ceil(ask * (1 + 5 bp)) at proposal, with
+# fail-closed validation that L >= the fresh send ask. No repricing, no entry retry; EXIT pricing unchanged.
+ENTRY_HEADROOM_BPS = "5"
 RESERVATION = re.compile(r"(0|[1-9][0-9]{0,3})\.[0-9]{2}")
 LATENCY_KIND, LATENCY_FILE = "P21_EXECUTION_LATENCY_V1", "P21_LATENCY.json"
 RELEASE_KEYS = {"gate", "scope", "candidate_commit", "policy_digest", "d11r_report_sha256", "experiment_id",
@@ -149,7 +155,9 @@ def check_release(command, path, typed_sha256, running_commit, now_ns):
     if not all(isinstance(rec[k], str) for k in keys) or not all(UTC.fullmatch(rec[k]) for k in times):
         refuse("release times are not YYYY-MM-DDTHH:MM:SSZ")
     if command == "start" and rec["predecessor_closure_sha256"] != AUTHORIZED_PREDECESSOR_CLOSURE:
-        refuse("single START is authorized only after the OFC-197 manual D13 NO_ENTRY closure")
+        refuse("single START is authorized only after the exact authorized predecessor closure (OFC-218: RT02 NO_ENTRY)")
+    if command == "start" and rec["entry_limit_headroom_bps"] != ENTRY_HEADROOM_BPS:
+        refuse("FD-MKT-1 entry_limit_headroom_bps must be exactly \"5\"")
     if command == "start" and not (HEX64.fullmatch(rec["predecessor_closure_sha256"])
                                    and RESERVATION.fullmatch(rec["max_buy_reservation_usd"])
                                    and Fraction(rec["max_buy_reservation_usd"]) > 0):
@@ -241,6 +249,7 @@ class P21PaperEngine(F3FixtureEngine):
         self.deadlines = {}              # FD-C-4: {"BUY": entry deadline, "EXIT": exit deadline} (UTC ns)
         self.start_approver = None       # FD-AUTH-1: set only under a released single START; never "founder"
         self.max_buy_r = None            # FD-AUTH-1: reservation cap bound by the START record (never widens)
+        self.entry_headroom = None       # FD-MKT-1: BUY headroom fraction, set only under a released single START
 
     def _read_asset(self, deadline, evidence):
         st = evidence["stage"]
@@ -358,12 +367,39 @@ class P21PaperEngine(F3FixtureEngine):
     def _proposal(self, side):
         if side == "BUY" and self.max_buy_r is not None:
             p = self._proposal_inner(side)
+            if self.entry_headroom is not None:
+                p = self._marketable_entry(p)
             if p.R > self.max_buy_r:
                 f = [f"reservation {S(p.R)} exceeds the START cap {S(self.max_buy_r)}"]
                 self.journal.append("P21_PROPOSAL_REFUSED", {"side": "BUY", "failures": f})
                 raise GovernanceRefusal(f)
             return p
         return self._proposal_inner(side)
+
+    def _marketable_entry(self, p):
+        """FD-MKT-1: re-derive the BUY from the SAME proposal quote with the fixed release headroom, before the proposal
+        is recorded: L = ceil(ask * (1 + h)), q and R by the existing first-contact sizing and reservation rule; R7/R8
+        re-checked here and the START cap checked by the caller. q never rises with L (only buy_cost_floor / L moves)."""
+        L = ceil_to(p.quote.ask * (1 + self.entry_headroom), self.policy.price_increment)
+        q = first_contact_quantity(p.quote, L, self.policy)
+        p = dataclasses.replace(p, L=L, q=q, R=reservation_for(q, L, self.policy))
+        f = []
+        if p.R > min(self.ledger.cash_available, self.policy.max_buy_reservation):
+            f.append("proposal reservation exceeds cash or R7")
+        if p.q * p.L > self.policy.max_btc_notional:
+            f.append("proposal notional exceeds R8")
+        if f:
+            self.journal.append("P21_PROPOSAL_REFUSED", {"side": "BUY", "failures": f, "proposal": p.body()})
+            raise GovernanceRefusal(f)
+        return p
+
+    def _rule_failures(self, p, a, quote, now):
+        """FD-MKT-1 fail-closed marketability: under the single START, a BUY whose limit is below the fresh send ask is
+        refused before SEND_INTENT (nothing reserved or sent; no repricing; no further entry)."""
+        f = super()._rule_failures(p, a, quote, now)
+        if p.side == "BUY" and self.entry_headroom is not None and not quote.ask <= p.L:
+            f.append(f"FD-MKT-1 BUY limit {S(p.L)} below fresh ask {S(quote.ask)}: nonmarketable, not sent")
+        return f
 
     def _proposal_inner(self, side):
         if side == "BUY" and self.entry_used():
@@ -817,23 +853,24 @@ def verify_latency(folder, *, journal):
 
 
 def verify_predecessor(journal, folder, expected_sha256, release_sha256, experiment_id):
-    """FD-AUTH-1 continuity: the predecessor is THE authorized historical manual D13 attempt (OFC-197 closure and
-    release), the latest D13 attempt in THIS journal; its exported closure is the named file and re-verifies against
-    the local journal; its outcome is NO_ENTRY with nothing bought, sold or unresolved; no trading record follows
-    its terminal anchor. OFC-203: no START attempt exists anywhere in the journal (no chaining, even after a ZERO
-    START), and the successor experiment id is new. Prior history is read, never changed."""
+    """FD-AUTH-1 continuity: the predecessor is THE authorized attempt (OFC-218: the exact RT02 single-START closure,
+    release and scope), the latest D13 attempt in THIS journal; its exported closure is the named file and re-verifies
+    against the local journal; its outcome is NO_ENTRY with nothing bought, sold or unresolved; no trading record
+    follows its terminal anchor. No chaining: the only START attempt allowed anywhere in the journal is the
+    predecessor itself, so a START closed after RT02 (RT03 included) can never be a predecessor; the successor
+    experiment id is new. Prior history is read, never changed."""
     folder = Path(folder)
     data, _ = _read(folder, CLOSURE_FILE)
     digest = hashlib.sha256(data).hexdigest()
     require(digest == expected_sha256, "predecessor closure is not the named file")
-    require(digest == AUTHORIZED_PREDECESSOR_CLOSURE, "predecessor is not the authorized OFC-197 closure")
+    require(digest == AUTHORIZED_PREDECESSOR_CLOSURE, "predecessor is not the authorized RT02 closure")
     doc = verify_closure(folder, journal=journal)
     anchor = journal[doc["journal"]["anchor_seq"]]["body"]
-    require(anchor.get("scope") == "D13_ONE_ROUND_TRIP" and doc["release"]["sha256"] == AUTHORIZED_PREDECESSOR_RELEASE,
-            "predecessor is not the authorized historical manual D13 attempt")
-    require(not [r for r in journal if r["type"] == "P21_PAPER_EXPERIMENT"
-                 and r["body"].get("scope") == "D13S_SINGLE_START_ROUND_TRIP"],
-            "a single-START experiment already exists: no chaining of START experiments")
+    require(anchor.get("scope") == AUTHORIZED_PREDECESSOR_SCOPE and doc["release"]["sha256"] == AUTHORIZED_PREDECESSOR_RELEASE,
+            "predecessor is not the authorized predecessor attempt")
+    require({r["seq"] for r in journal if r["type"] == "P21_PAPER_EXPERIMENT"
+             and r["body"].get("scope") == "D13S_SINGLE_START_ROUND_TRIP"} <= {doc["journal"]["anchor_seq"]},
+            "a single-START experiment already exists beyond the predecessor: no chaining of START experiments")
     used = {r["body"].get("experiment_id") for r in journal if r["type"] == "P21_PAPER_EXPERIMENT"
             and r["body"].get("scope") in D13_SCOPES}
     require(experiment_id not in used and experiment_id != doc["release"]["experiment_id"],
@@ -996,7 +1033,8 @@ def execute(command, policy, broker, market, state_root, binding_report, cred, r
                 verify_predecessor(eng.journal.records, predecessor, rec["predecessor_closure_sha256"], sha,
                                    rec["experiment_id"])
                 extra = {"predecessor_closure_sha256": rec["predecessor_closure_sha256"],
-                         "authorization": "SINGLE_START", "max_buy_reservation_usd": rec["max_buy_reservation_usd"]}
+                         "authorization": "SINGLE_START", "max_buy_reservation_usd": rec["max_buy_reservation_usd"],
+                         "entry_limit_headroom_bps": rec["entry_limit_headroom_bps"]}
             eng.mark(scope, rec, sha, dict({"renewal_sha256": hashlib.sha256(
                 (Path(renewal) / RENEWAL_FILE).read_bytes()).hexdigest(), "candidate_tree": candidate["tree"]}, **extra))
             eng.deadlines = {"BUY": _utc_ns(rec["entry_deadline_utc"]), "EXIT": _utc_ns(rec["exit_deadline_utc"])}
@@ -1009,9 +1047,11 @@ def execute(command, policy, broker, market, state_root, binding_report, cred, r
             eng.send_released = True
             if command == "start":
                 eng.start_approver, eng.max_buy_r = f"SINGLE_START:{sha}", Fraction(rec["max_buy_reservation_usd"])
+                eng.entry_headroom = Fraction(int(rec["entry_limit_headroom_bps"]), 10000)     # FD-MKT-1
                 eng.journal.append("P21_START_AUTHORITY", {"release_sha256": sha, "start_utc_ns": str(eng.clock()),
                                    "mode": "MACHINE_MANAGED_AFTER_SINGLE_START", "human_order_prompts": 0,
-                                   "max_buy_reservation_usd": rec["max_buy_reservation_usd"]})
+                                   "max_buy_reservation_usd": rec["max_buy_reservation_usd"],
+                                   "entry_limit_headroom_bps": rec["entry_limit_headroom_bps"]})
 
                 def approve(p):                                      # no per-order human prompt (FD-AUTH-1)
                     write(f"AUTO {p.side} {p.proposal_id[:12]} q={S(p.q)} L={S(p.L)} R={S(p.R)} (single START)")

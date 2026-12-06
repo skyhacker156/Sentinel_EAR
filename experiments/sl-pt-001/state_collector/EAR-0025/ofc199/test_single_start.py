@@ -22,7 +22,8 @@ class SingleStart(unittest.TestCase):
             return T.Paper.rec(self, command, **over)
         gate, scope = PP.GATES["start"]
         r = dict(T.Paper.rec(self, "run"), gate=gate, scope=scope, predecessor_closure_sha256=self.pred_sha,
-                 max_buy_reservation_usd="15.00", experiment_id="OFC199-RT02")
+                 max_buy_reservation_usd="15.00", experiment_id="OFC199-RT02",
+                 entry_limit_headroom_bps="5")      # OFC-218 FD-MKT-1 (required START field)
         r.update(over)
         return r
 
@@ -42,7 +43,8 @@ class SingleStart(unittest.TestCase):
         self.pred_sha = hashlib.sha256((out / PP.CLOSURE_FILE).read_bytes()).hexdigest()
         doc = PP.verify_closure(out, journal=self.journal().records)
         for k, v in (("AUTHORIZED_PREDECESSOR_CLOSURE", self.pred_sha),
-                     ("AUTHORIZED_PREDECESSOR_RELEASE", doc["release"]["sha256"])):
+                     ("AUTHORIZED_PREDECESSOR_RELEASE", doc["release"]["sha256"]),
+                     ("AUTHORIZED_PREDECESSOR_SCOPE", "D13_ONE_ROUND_TRIP")):     # OFC-218: scope is now a constant
             old = getattr(PP, k)
             setattr(PP, k, v)
             self.addCleanup(setattr, PP, k, old)
@@ -72,8 +74,8 @@ class SingleStart(unittest.TestCase):
                                     lambda: COMMIT, self.clock())
         self.assertEqual(check(self.rec("start"))[0]["scope"], "D13S_SINGLE_START_ROUND_TRIP")
         for over, needle in (({"max_buy_reservation_usd": "15"}, "malformed"), ({"max_buy_reservation_usd": "0.00"}, "malformed"),
-                             ({"predecessor_closure_sha256": "x"}, "only after the OFC-197"),
-                             ({"predecessor_closure_sha256": "9" * 64}, "only after the OFC-197"),
+                             ({"predecessor_closure_sha256": "x"}, "only after the"),
+                             ({"predecessor_closure_sha256": "9" * 64}, "only after the"),
                              ({"entry_deadline_utc": self.utc(self.clock() + 301 * NS)}, "FD-C-4")):
             with self.assertRaisesRegex(SystemExit, needle):
                 check(self.rec("start", **over))
@@ -181,7 +183,7 @@ class SingleStart(unittest.TestCase):
         # a START record naming anything but the authorized predecessor is refused at the gate
         path = self.tmp / "rel3.json"
         path.write_bytes(json.dumps(self.rec("start", predecessor_closure_sha256=start_sha)).encode())
-        with self.assertRaisesRegex(SystemExit, "only after the OFC-197"):
+        with self.assertRaisesRegex(SystemExit, "only after the"):
             PP.check_release("start", str(path), hashlib.sha256(path.read_bytes()).hexdigest(), lambda: COMMIT,
                              self.clock())
         self.assertEqual(len(self.posts()), n)
