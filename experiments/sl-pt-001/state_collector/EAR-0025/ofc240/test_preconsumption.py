@@ -190,6 +190,10 @@ class PreConsumption(unittest.TestCase):
         self.prepare()
         self.set_receipt("")
         self.assert_early_refusal(*self.release(), "binding receipt does not equal the registered paper commitment")
+        rp = Path(self.home) / "registry" / "registry.json"                  # both empty: still refused (checker
+        reg = json.loads(rp.read_bytes()); reg["paper"]["commitment"] = ""    # requires a non-empty value)
+        rp.write_bytes(json.dumps(reg).encode())
+        self.assert_early_refusal(*self.release(), "binding receipt does not equal the registered paper commitment")
 
     def test_C12_receipt_absent_still_refused(self):
         self.prepare()
