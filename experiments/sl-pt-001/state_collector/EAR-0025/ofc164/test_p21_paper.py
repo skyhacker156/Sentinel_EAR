@@ -599,25 +599,75 @@ class Inventory(unittest.TestCase):
         self.assertEqual(len(self.posts()), 1)
         self.assertTrue(all(any("not terminally resolved" in f for f in fs) for fs in seen), seen)
 
-    def test_G1_pre_start_eligibility_on_fresh_account(self):
-        for name, change in (("trading_blocked", lambda d: d.update(trading_blocked=True)),
-                             ("status", lambda d: d.update(status="INACTIVE")),
-                             ("crypto_status", lambda d: d.pop("crypto_status")),            # malformed / missing
-                             ("shorting_enabled", lambda d: d.update(shorting_enabled="false"))):
-            self.setUp()
-            folder = self.stepf()
-            handle = self.venue.handle
+    RAW_NEGATIVES = (("trading_blocked", lambda d: d.update(trading_blocked="False")),     # string, not JSON false
+                     ("account_blocked", lambda d: d.update(account_blocked="False")),
+                     ("shorting_enabled", lambda d: d.update(shorting_enabled="False")),
+                     ("trading_blocked", lambda d: d.update(trading_blocked=True)),          # genuine true
+                     ("trading_blocked", lambda d: d.update(trading_blocked=0)),             # falsy, not false
+                     ("currency", lambda d: d.update(currency="EUR")),
+                     ("currency", lambda d: d.pop("currency")),
+                     ("status", lambda d: d.update(status="INACTIVE")),
+                     ("crypto_status", lambda d: d.pop("crypto_status")),
+                     ("multiplier", lambda d: d.update(multiplier=True)))                    # bool is not 1
 
-            def changed(method, target, body, change=change):
-                st, d = handle(method, target, body)
-                if target == "/v2/account":
-                    d = dict(d)
-                    change(d)
-                return st, d
-            self.venue.handle = changed
-            with self.assertRaisesRegex(SystemExit, "not eligible: " + name):
-                self.execute("run", folder / PP.RENEWAL_FILE, folder)
-            self.assertEqual(self.posts(), [], name)
+    def patch_account(self, change):
+        handle = self.venue.handle
+
+        def changed(method, target, body):
+            st, d = handle(method, target, body)
+            if target == "/v2/account":
+                d = dict(d)
+                change(d)
+            return st, d
+        self.venue.handle = changed
+
+    def side_effects(self):
+        recs = self.journal().records if Path(state_dir_for(self.root, "paper"), "journal.jsonl").exists() else []
+        return len(self.posts()), sum(r["type"] == "SEND_INTENT" for r in recs)
+
+    def test_G1_raw_eligibility_at_step_f_and_pre_start(self):
+        valid = self.venue.handle("GET", "/v2/account", None)[1]
+        self.assertEqual(PP.raw_eligibility_failures(valid), [])                   # genuine false / USD / "1"
+        self.assertEqual(PP.raw_eligibility_failures(dict(valid, multiplier=1)), [])
+        for name, change in self.RAW_NEGATIVES:
+            with self.subTest(boundary="STEP_F", case=name):                     # rejected Step F: no receipt
+                self.setUp()
+                before = self.registry()
+                self.patch_account(change)
+                try:
+                    self.execute("stepf")
+                    refused = None
+                except (SystemExit, GovernanceRefusal) as e:
+                    refused = str(e)
+                self.assertEqual(self.side_effects(), (0, 0))
+                self.assertEqual(self.registry()["d11_receipts"], before["d11_receipts"])   # no receipt recorded
+                self.assertIsNotNone(refused)
+                self.assertIn(name, refused)
+            with self.subTest(boundary="PRE_START", case=name):
+                self.setUp()
+                folder = self.stepf()
+                self.patch_account(change)
+                try:
+                    self.execute("run", folder / PP.RENEWAL_FILE, folder)
+                    refused = None
+                except (SystemExit, GovernanceRefusal) as e:
+                    refused = str(e)
+                self.assertEqual(self.side_effects(), (0, 0))                    # independent of the exception
+                self.assertIsNotNone(refused)
+                self.assertIn(name, refused)
+
+    def test_G3_projected_renewal_eligibility(self):
+        folder = self.stepf()
+        PP.verify_renewal(folder)                                                 # valid canonical projection
+        for n, change in enumerate((lambda a: a.update(currency="EUR"), lambda a: a.update(currency="None"),
+                                    lambda a: a.update(trading_blocked="false"), lambda a: a.update(account_blocked="True"),
+                                    lambda a: a.update(multiplier="True"), lambda a: a.pop("currency"))):
+            bad = self.tmp / f"proj{n}"
+            import shutil
+            shutil.copytree(folder, bad)
+            Corrections.remanifest(self, bad, PP.RENEWAL_FILE, lambda d, c=change: c(d["account"]))
+            with self.assertRaisesRegex(ValueError, "account projection"):
+                PP.verify_renewal(bad)
 
     def test_G2_renewal_d11r_basis_bound_to_step_f_anchor(self):
         folder = self.stepf()

@@ -467,16 +467,32 @@ def export_renewal(engine, acct, release, release_sha256, candidate, out):
     return folder / RENEWAL_FILE
 
 
-ELIGIBLE = {"status": "ACTIVE", "crypto_status": "ACTIVE", "multiplier": "1",
-            "shorting_enabled": "False", "trading_blocked": "False", "account_blocked": "False"}
+RAW_TEXT = {"status": "ACTIVE", "crypto_status": "ACTIVE", "currency": "USD"}
+RAW_FALSE = ("trading_blocked", "account_blocked", "shorting_enabled")
+PROJECTED = dict(RAW_TEXT, multiplier="1", trading_blocked="False", account_blocked="False", shorting_enabled="False")
 
 
-def eligibility_failures(acct):
-    """The adopted eligibility predicates (preflight run_check: ACTIVE account, multiplier 1, shorting off; renewal:
-    crypto ACTIVE, not trading- or account-blocked), applied to the public-safe projection. A missing or malformed
-    value fails (str(None) / "false" never equal the expected text)."""
-    proj = {k: str(acct.get(k)) for k in ACCOUNT_PUBLIC} if isinstance(acct, dict) else {}
-    return sorted(k for k, v in ELIGIBLE.items() if proj.get(k) != v)
+def raw_eligibility_failures(acct):
+    """OFC-179: the adopted raw-account predicates (preflight.validate_account and the run_check multiplier/shorting
+    check) on the fresh broker response itself, without coercion: exact text for status, crypto_status and currency
+    (USD); JSON false by identity for the three flags; multiplier the text "1" or the integer 1 (bool excluded).
+    Missing or malformed values fail."""
+    if not isinstance(acct, dict):
+        return ["account body not an object"]
+    f = [k for k, want in RAW_TEXT.items() if type(acct.get(k)) is not str or acct.get(k) != want]
+    f += [k for k in RAW_FALSE if acct.get(k) is not False]
+    m = acct.get("multiplier")
+    if not (m == "1" and type(m) is str or type(m) is int and m == 1):
+        f.append("multiplier")
+    return sorted(f)
+
+
+def projected_eligibility_failures(proj):
+    """Renewal reader: validates only the canonical projected strings written after the raw check passed. It makes
+    no claim about raw JSON types (a projection cannot carry them)."""
+    if not isinstance(proj, dict):
+        return ["projection not an object"]
+    return sorted(k for k, want in PROJECTED.items() if proj.get(k) != want)
 
 
 def expected_context(candidate, policy_digest, release):
@@ -533,7 +549,7 @@ def verify_renewal(folder, *, provenance=None, journal=None, expected=None, max_
     require(doc.get("kind") == RENEWAL_KIND and doc.get("source") == PV.SOURCE, "not an operational renewal")
     acct, ob, fz, ex = doc["account"], doc["observation"], doc["feasibility"], doc["exposure"]
     require(set(acct) == {"cash", "equity", *ACCOUNT_PUBLIC}, "account projection is not the public-safe set")
-    require(not eligibility_failures(acct), "account not eligible")
+    require(not projected_eligibility_failures(acct), "account projection not eligible")
     pol = freeze(acct["cash"], acct["equity"], raw)
     require(pol.digest() == doc["policy"]["digest"] and pol.fields() == doc["policy"]["fields"],
             "policy does not reproduce from the captured account and asset")
@@ -839,7 +855,7 @@ def execute(command, policy, broker, market, state_root, binding_report, cred, r
             if command == "stepf":
                 eng.mark(scope, rec, sha, {"candidate_tree": candidate["tree"]})
                 acct = broker.get_account()
-                bad = eligibility_failures(acct)
+                bad = raw_eligibility_failures(acct)
                 if bad:
                     raise GovernanceRefusal(["Step F account not eligible: " + ",".join(bad)])
                 eng.check_feasibility("STEP_F", acct["cash"], acct["equity"])
@@ -854,7 +870,7 @@ def execute(command, policy, broker, market, state_root, binding_report, cred, r
                 (Path(renewal) / RENEWAL_FILE).read_bytes()).hexdigest(), "candidate_tree": candidate["tree"]})
             eng.deadlines = {"BUY": _utc_ns(rec["entry_deadline_utc"]), "EXIT": _utc_ns(rec["exit_deadline_utc"])}
             acct = broker.get_account()                              # fresh PRE_START: exact policy, sizing, gates
-            bad = eligibility_failures(acct)
+            bad = raw_eligibility_failures(acct)
             if bad:
                 eng.journal.append("P21_PROPOSAL_REFUSED", {"side": "BUY", "failures": ["PRE_START ineligible: " + ",".join(bad)]})
                 raise GovernanceRefusal(["PRE_START account not eligible: " + ",".join(bad)])
