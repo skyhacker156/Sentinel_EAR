@@ -5,9 +5,9 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: read-only existing journal diagnostic only; no credentials or broker I/O.
-- Decisions: RT02 terminal IOC canceled ZERO confirmed by founder-relayed closure; no new experiment authority.
-- Models: GPT evidence reconciliation; Claude/Codex reserve; Gemini standby.
+- PowerShell: NONE; diagnostic extraction complete; no retry or broker I/O.
+- Decisions: OFC-216 send quote above original BUY limit observed; cause at broker receipt unproven; no successor authorization.
+- Models: Claude bounded offline design assessment; GPT coordination; Codex reserve; Gemini standby.
 
 ## Evidence checkpoint
 Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Actual D11R attempt 02 PASS per founder terminal return, 15 required checks, exit 0, receipt 15->16. Founder OFC-158 local report/receipt/policy/S11 pair verification PASS. Narrow operational evidence acceptance adopted; general operational Tier 2 export and execution requirements not silently waived.
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-214 terminal evidence 59a310f055a35cb0f8ba2e2086304e46e80c8ccc. Both RT01/RT02 IOC at observed ask canceled ZERO. Human latency correction measured; nonfill cause not established. Existing journal diagnostic only, no third experiment or parameter changes authorized.
+OFC-216 marketability finding dd18839752b7f981057a53b01bf0e0d10e53b345. RT02 original limit43715.16, send ask43717.82, gap2.66 (~0.61bp), canceled ZERO. Claude narrow offline assessment only; no implementation or third experiment authorized.
