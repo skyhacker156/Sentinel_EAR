@@ -5,9 +5,9 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: OFC-184 phases 4–5 only after local time/hash/root/precheck verification; STOP on any failure; expiry 2026-12-06T01:58:22Z.
-- Decisions: FD-D15R exact-digest founder authorization recorded OFC-188; one GET-only rehearsal within original window; Step F/D13 HOLD.
-- Models: GPT coordination; Claude reserve; Codex reserve (61% last founder report); Gemini standby.
+- PowerShell: NONE pending exact Step F package and separate founder release; D15R must not be reused.
+- Decisions: D15R CLOSED PASS (founder actual pre20/post28, smoke exit0); OFC-189 Step F offline preparation; FD-STEP-F and D13 HOLD.
+- Models: Claude ACTIVE Step F preparation only; GPT coordination; Codex reserve (61% last founder report); Gemini standby.
 
 ## Evidence checkpoint
 Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Actual D11R attempt 02 PASS per founder terminal return, 15 required checks, exit 0, receipt 15->16. Founder OFC-158 local report/receipt/policy/S11 pair verification PASS. Narrow operational evidence acceptance adopted; general operational Tier 2 export and execution requirements not silently waived.
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-188 founder FD-D15R authorization: d5797a77f2450bc36bbfe2964d0c44a29edfffdc. Exact digest 72647316f7b814288a5db960cacc280e9f03ed9c33d33b36a9a31010f37e79c1; original expiry 2026-12-06T01:58:22Z. One GET-only smoke, DECLINE, postcheck; no orders. Actual execution not yet observed. Step F/D13 HOLD.
+OFC-189 D15R closure and Step F preparation: 4028a2ded076c459669a880d72fca8bb7135104a. Actual founder smoke SMOKE_DECLINED exit0, prefix 845ca5dc36f1, reservation $10.21; post28/28 exit0, zero monitored trading events and unresolved journal orders, locks absent. Claude prepare exact-pin GET-only Step F renewal runbook; no broker I/O/orders or release. X2 and fresh eligibility outstanding. PowerShell NONE.
