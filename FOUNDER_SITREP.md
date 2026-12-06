@@ -5,8 +5,8 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: read-only closure/latency extraction only; no credentials, retry or orders.
-- Decisions: RT02 completed NO_ENTRY; authorization latency reduced 99.62%; mandatory stop, no successor authority.
+- PowerShell: read-only existing journal diagnostic only; no credentials or broker I/O.
+- Decisions: RT02 terminal IOC canceled ZERO confirmed by founder-relayed closure; no new experiment authority.
 - Models: GPT evidence reconciliation; Claude/Codex reserve; Gemini standby.
 
 ## Evidence checkpoint
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-213 RT02 return f0de4b0214499ab063ccf4c00c041dbcacf057bd. Founder-reported post28/28 PASS, NO_ENTRY certified=yes, bought/sold/net/unresolved0, machine authorization56.1324ms, zero human prompts. Both releases consumed. Read-only exact terminal evidence extraction next. No third experiment authorized.
+OFC-214 terminal evidence 59a310f055a35cb0f8ba2e2086304e46e80c8ccc. Both RT01/RT02 IOC at observed ask canceled ZERO. Human latency correction measured; nonfill cause not established. Existing journal diagnostic only, no third experiment or parameter changes authorized.
