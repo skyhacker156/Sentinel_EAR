@@ -102,7 +102,7 @@ $Pre = $LASTEXITCODE; Pop-Location
 if ($Pre -ne 0) { throw 'PRE-CHECK FAILED - STOP; return the output' }
 ```
 
-**Expected:** `D15R_PRE_CHECK PASS` (16 checks). Stop on any FAIL.
+**Expected:** `D15R_PRE_CHECK PASS` (15 checks). Stop on any FAIL.
 
 **Phase 3 — release record.** Only if the founder decides to issue FD-D15R. This writes the founder-issued record and its digest; publishing the JSON and SHA-256 is the release.
 
