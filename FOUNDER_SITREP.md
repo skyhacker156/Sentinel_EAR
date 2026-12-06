@@ -5,9 +5,9 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: NONE; no operational release or orders.
-- Decisions: OFC-220 independent marketability PASS; RT03 acceptance HOLD on exact ID and $15 cap enforcement.
-- Models: Claude ACTIVE narrow scope/package correction; Codex reserve pending pin; GPT coordination; Gemini standby.
+- PowerShell: NONE pending independent closure and acceptance.
+- Decisions: OFC-221 author scope correction delivered; targeted independent closure pending.
+- Models: Codex ACTIVE targeted closure; Claude reserve; GPT coordination; Gemini standby.
 
 ## Evidence checkpoint
 Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Actual D11R attempt 02 PASS per founder terminal return, 15 required checks, exit 0, receipt 15->16. Founder OFC-158 local report/receipt/policy/S11 pair verification PASS. Narrow operational evidence acceptance adopted; general operational Tier 2 export and execution requirements not silently waived.
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-220 RT03 scope closure aebcc29f34d094d56de491052cb9da6c5ace5ac1. Independent return 3fd88b8d3a741568d3f2ca3c6ff81ccf385a7f4e. Marketability PASS, HOLD exact RT03 identity and $15 release ceiling; align checker and predecessor path. Claude minimal offline correction. No operational release.
+OFC-221 independent scope closure 4210013edbaea7deb9f4a65152b3f6af8ac853f0. Corrected candidate b9b9a0ef49643bd78b299fb87bd11c77014dfdf4 tree 83291825abad421b540d3613d0eedff2c19511b9. Codex repeat two failed admission controls, affected checker and direct positive only. Activation NONE.
