@@ -21,8 +21,8 @@ import sys
 import time
 from pathlib import Path
 
-CANDIDATE = "8b577a331d9fcf1074227e460904a20d8594864d"
-TREE = "f7a0e1c5b635774cf422c03f5a8becb050b61cdd"
+CANDIDATE = "4e8a2d6d153d5aa8b44cdede4b50d090f7c18d94"     # OFC-203 corrected successor
+TREE = "952f263230a0c371da48d43e837220a121f06323"
 POLICY = "700c4ad4db0e7186805a67bd6e09278bfdb7ea86596585439a94eca249445352"
 D11R = "988d235f493d714cb9ac3b29f39bdce1cf2c5b14bd43f155c902d77cdf0a2997"
 EXPERIMENT = "SLPT001-P21-RT02"
@@ -155,7 +155,7 @@ def main(argv=None):
     pred_ok, pred = False, None
     try:
         pred = PP.verify_predecessor(J if a.mode != "post" else J[:_pred_end(J, PP, a.predecessor) + 1],
-                                     a.predecessor, PREDECESSOR_CLOSURE, "0" * 64)
+                                     a.predecessor, PREDECESSOR_CLOSURE, "0" * 64, EXPERIMENT)
         pred_ok = pred["release"]["sha256"] == PREDECESSOR_RELEASE
     except Exception as e:
         print(f"      predecessor: {type(e).__name__}: {str(e)[:100]}")
