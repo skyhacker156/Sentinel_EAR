@@ -5,6 +5,7 @@ own restore; runtime revalidation retained. Real-shape RT04 history from ofc237.
 Run from harness/ with PYTHONPATH=.:tests_i:<EAR-0025>/ofc164:<EAR-0025>/ofc199:<EAR-0025>/ofc218:<EAR-0025>/ofc237
 """
 import hashlib
+import hmac
 import json
 import os
 import shutil
@@ -165,6 +166,35 @@ class PreConsumption(unittest.TestCase):
         path, sha = self.release()
         self.assert_early_refusal(path, sha, "R19 6/6")
         self.assert_early_refusal(path, sha, "R19 6/6")
+
+    # ------------------------------------------------------------ OFC-242: receipt VALUE bound to the paper commitment
+    def set_receipt(self, value):
+        rp = Path(self.home) / "registry" / "registry.json"
+        reg = json.loads(rp.read_bytes())
+        key = BD.file_sha256(str(Path(self.renewal) / PP.RENEWAL_FILE))
+        self.assertIn(key, reg["d11_receipts"])
+        self.assertTrue(hmac.compare_digest(reg["d11_receipts"][key], reg["paper"]["commitment"]))   # starts matching
+        if value is None:
+            reg["d11_receipts"].pop(key)
+        else:
+            reg["d11_receipts"][key] = value
+        rp.write_bytes(json.dumps(reg).encode())
+
+    def test_C10_receipt_value_mismatch(self):
+        """Codex OFC-241: the renewal digest is registered but its receipt value contradicts the paper commitment."""
+        self.prepare()
+        self.set_receipt("0" * 64)
+        self.assert_early_refusal(*self.release(), "binding receipt does not equal the registered paper commitment")
+
+    def test_C11_receipt_value_empty(self):
+        self.prepare()
+        self.set_receipt("")
+        self.assert_early_refusal(*self.release(), "binding receipt does not equal the registered paper commitment")
+
+    def test_C12_receipt_absent_still_refused(self):
+        self.prepare()
+        self.set_receipt(None)
+        self.assert_early_refusal(*self.release(), "renewal has no registered binding receipt")
 
     # ------------------------------------------------------------ positive: pre-check passes, then consume
     def test_P1_pass_then_consume_then_credentials(self):

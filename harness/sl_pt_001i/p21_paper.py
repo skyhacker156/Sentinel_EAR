@@ -31,6 +31,7 @@ import contextlib
 import dataclasses
 import hashlib
 import json
+import hmac
 import os
 import re
 import subprocess
@@ -955,6 +956,10 @@ def preconsumption_readiness(home, journal_dir, rec, sha, policy, predecessor, r
     for label, path in (("D11R report", None), ("renewal", Path(renewal) / RENEWAL_FILE if renewal else None)):
         if path is not None and (not path.is_file() or BD.file_sha256(str(path)) not in reg["d11_receipts"]):
             f.append(f"{label} has no registered binding receipt")
+        elif path is not None:                                 # OFC-242: the receipt VALUE must be the registered
+            rc, pc = reg["d11_receipts"][BD.file_sha256(str(path))], (paper or {}).get("commitment")   # paper commitment
+            if not (isinstance(rc, str) and isinstance(pc, str) and rc != "" and hmac.compare_digest(rc, pc)):
+                f.append(f"{label} binding receipt does not equal the registered paper commitment")
     if not os.path.isfile(jp):
         return f + ["registered paper journal not found"]
     try:
