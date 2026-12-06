@@ -144,6 +144,19 @@ class RT04(unittest.TestCase):
         for f in (self.rt03,):                                                       # history still verifies
             PP.verify_closure(f, journal=self.journal().records)
 
+    def test_S2_runtime_r17_under_transitioned_session(self):
+        """After the transition the engine runs under the bounded session end: if the send happens at or after
+        entry deadline (= session end - R17 cutoff), R17 itself is among the send-stage refusals (not only FD-C-4)."""
+        self.history()
+        n0, p0 = len(self.journal().records), len(self.posts())
+        soon = self.utc(self.clock() + 2 * NS)                                     # entry deadline 2 s ahead
+        self.advance_at_auto = 3 * NS                                              # send happens after it
+        code, out, _ = self.rt04(entry_deadline_utc=soon)
+        self.assertEqual(len(self.posts()), p0)                                    # nothing sent
+        killed = [r["body"] for r in self.tail(n0) if r["type"] == "AUTHORIZATION_KILLED"]
+        self.assertTrue(killed and "entry cutoff before session end (R17)" in json.dumps(killed), killed)
+        self.assertEqual(PP.verify_closure(out, journal=self.journal().records)["outcome"]["classification"], "NO_ENTRY")
+
     def test_N1_without_transition_readiness_refuses_before_start(self):
         J = self.history()
         n0, p0 = len(J), len(self.posts())
@@ -242,8 +255,17 @@ class RT04(unittest.TestCase):
 
 for _n in ("utc", "broker", "execute", "posts", "registry", "stepf", "journal", "answer"):
     setattr(RT04, _n, T.Paper.__dict__[_n])
-for _n in ("write", "rec"):
-    setattr(RT04, _n, M.RT03.__dict__[_n])
+RT04.rec = M.RT03.__dict__["rec"]
+RT04.advance_at_auto = 0
+
+
+def _write(self, line):
+    M.RT03.__dict__["write"](self, line)
+    if line.startswith("AUTO BUY") and self.advance_at_auto:
+        self.clock.t += self.advance_at_auto
+
+
+RT04.write = _write
 RT04.start = SS.SingleStart.start
 RT04.venue_quote = None
 
