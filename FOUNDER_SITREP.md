@@ -5,9 +5,9 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: NONE; no session opening, credentials, broker I/O or orders.
-- Decisions: FD-SESSION-2 adopted OFC-240; C1 and session timing confirmed; P-A renewed RT04 only; offline correction authorized.
-- Models: Claude ACTIVE minimal C1 correction; Codex reserve pending corrected pin; Gemini standby; GPT coordination.
+- PowerShell: NONE; no operational release or session opening.
+- Decisions: OFC-241 C1 delivered; FD-SESSION-2 and P-A RT04 adopted; independent acceptance outstanding.
+- Models: Codex ACTIVE consolidated targeted RT04+C1 verification; Claude reserve; Gemini standby; GPT coordination.
 
 ## Evidence checkpoint
 Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Actual D11R attempt 02 PASS per founder terminal return, 15 required checks, exit 0, receipt 15->16. Founder OFC-158 local report/receipt/policy/S11 pair verification PASS. Narrow operational evidence acceptance adopted; general operational Tier 2 export and execution requirements not silently waived.
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-240 FD-SESSION-2 adopted 3231364dad9a997d57a8db2c369b30c82a8499a2. Claude minimal C1 pre-consumption readiness with runtime revalidation; session end confirmed; P-A RT04 renewed. Codex reserve for consolidated targeted verification after corrected pin. No operational release. Activation NONE.
+OFC-241 consolidated independent verification 1f65fa611919ceb84d781a2d055f6850d5279fdc. Candidate 5105fb0756a3f810cb1fed8a76bce9ae6f6c4b75; package 82b4679518439b4024f427b42d02a905a0e000c3. C1 author tests pass; Codex verify targeted OFC-238+C1, no broad regression. Activation NONE.
