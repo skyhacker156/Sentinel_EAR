@@ -5,9 +5,9 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: NONE pending reviewed D15R package and separate explicit release.
-- Decisions: FD-C-ACCEPT ADOPTED under OFC-182; exact candidate accepted for one bounded paper experiment only; operational releases HOLD; full certification preserved.
-- Models: Claude ACTIVE D15R offline preparation; Codex reserve (73% founder-reported); GPT coordination; Gemini standby.
+- PowerShell: NONE pending package review and separate FD-D15R release.
+- Decisions: FD-C-ACCEPT adopted; D15R package prepared; OFC-183 independent package review active; operational releases HOLD.
+- Models: Codex ACTIVE narrow D15R package review; Claude reserve; Gemini standby; GPT coordination.
 
 ## Evidence checkpoint
 Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Actual D11R attempt 02 PASS per founder terminal return, 15 required checks, exit 0, receipt 15->16. Founder OFC-158 local report/receipt/policy/S11 pair verification PASS. Narrow operational evidence acceptance adopted; general operational Tier 2 export and execution requirements not silently waived.
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-182 founder adoption and D15R preparation: a03037f9ead150a7ddb2388543c3c87072aa3e44. Accepted candidate b4a9233d82a95e88a57b4c71674df6db783125f3 tree c2ffb0e5002c49ac2c510b3464835d470afa4754 for one bounded paper experiment only. Claude prepare exact-pin non-submitting smoke runbook and release template offline; Codex reserve. No broker I/O/orders, no operational release. PowerShell NONE.
+OFC-183 D15R package review: 44ae8cded46f9407790d13e745409b00eace9470. Claude return 2751fea2599a8c049379ddd5ba250d74e437bb55; package 9c3a0e7a9466f20a2ab94c0bc2d9cc57684c6f83. Accepted production pin unchanged. Codex narrow offline runbook/release/evidence review, no production regression rerun. PowerShell NONE; no broker I/O/orders or operational release.
