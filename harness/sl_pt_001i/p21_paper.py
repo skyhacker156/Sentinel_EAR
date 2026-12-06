@@ -20,6 +20,11 @@ certification needs positive, attributable fee evidence (none is collected here)
 FD-C-4 (OFC-170): D13 carries an entry deadline (issued + 5 min) and a risk-reducing exit deadline (+ 20 min), each
 checked at the final transport boundary; a further EXIT after a terminally resolved one is a new, manually approved
 proposal on freshly reconciled inventory. FD-C-5: 300 s Step F handoff plus fresh PRE_START; commit and tree pinned.
+FD-AUTH-1 (OFC-199): `start` (FD-D13S) is the same D13 round trip under ONE separately released human START: no
+per-order prompt; each AUTHORIZATION is recorded as machine-issued under "SINGLE_START:<release sha256>" (never as a
+human approval); the START record binds a reservation cap (never widens policy) and a verified NO_ENTRY predecessor
+closure in the same journal (history read, never changed); latency is exported as P21_LATENCY.json. The manual `run`
+path is unchanged.
 """
 import argparse
 import contextlib
@@ -49,7 +54,13 @@ from .p21 import EnvelopePolicy, freeze, normalize_asset
 
 GATES = {"smoke": ("FD-D15R", "D15R_SMOKE_NON_SUBMITTING"),
          "stepf": ("FD-STEP-F", "STEP_F_RENEWAL_GET_ONLY"),
-         "run": ("FD-D13", "D13_ONE_ROUND_TRIP")}
+         "run": ("FD-D13", "D13_ONE_ROUND_TRIP"),
+         "start": ("FD-D13S", "D13S_SINGLE_START_ROUND_TRIP")}      # FD-AUTH-1 (OFC-199): one human START
+ORDER_COMMANDS = ("run", "start")
+D13_SCOPES = ("D13_ONE_ROUND_TRIP", "D13S_SINGLE_START_ROUND_TRIP")
+START_KEYS = {"predecessor_closure_sha256", "max_buy_reservation_usd"}
+RESERVATION = re.compile(r"(0|[1-9][0-9]{0,3})\.[0-9]{2}")
+LATENCY_KIND, LATENCY_FILE = "P21_EXECUTION_LATENCY_V1", "P21_LATENCY.json"
 RELEASE_KEYS = {"gate", "scope", "candidate_commit", "policy_digest", "d11r_report_sha256", "experiment_id",
                 "issued_utc", "expires_utc"}
 OP_KIND = "P21_F3_OPERATIONAL_V1"
@@ -126,13 +137,18 @@ def check_release(command, path, typed_sha256, running_commit, now_ns):
         rec = json.loads(data, object_pairs_hook=_unique)
     except ValueError:
         refuse("release record is not JSON with unique keys")
-    keys = RELEASE_KEYS | (D13_DEADLINE_KEYS if command == "run" else set())
+    keys = RELEASE_KEYS | (D13_DEADLINE_KEYS if command in ORDER_COMMANDS else set()) | \
+        (START_KEYS if command == "start" else set())
     if not isinstance(rec, dict) or set(rec) != keys or rec["gate"] != gate or rec["scope"] != scope:
         refuse(f"release record is not a {gate} {scope} release")
-    times = ("issued_utc", "expires_utc") + (tuple(sorted(D13_DEADLINE_KEYS)) if command == "run" else ())
+    times = ("issued_utc", "expires_utc") + (tuple(sorted(D13_DEADLINE_KEYS)) if command in ORDER_COMMANDS else ())
     if not all(isinstance(rec[k], str) for k in keys) or not all(UTC.fullmatch(rec[k]) for k in times):
         refuse("release times are not YYYY-MM-DDTHH:MM:SSZ")
-    if command == "run" and not (
+    if command == "start" and not (HEX64.fullmatch(rec["predecessor_closure_sha256"])
+                                   and RESERVATION.fullmatch(rec["max_buy_reservation_usd"])
+                                   and Fraction(rec["max_buy_reservation_usd"]) > 0):
+        refuse("single-START predecessor closure digest or reservation cap malformed")
+    if command in ORDER_COMMANDS and not (
             _utc_ns(rec["entry_deadline_utc"]) == _utc_ns(rec["issued_utc"]) + ENTRY_WINDOW_S * NS
             and _utc_ns(rec["exit_deadline_utc"]) == _utc_ns(rec["entry_deadline_utc"]) + EXIT_WINDOW_S * NS
             and rec["expires_utc"] == rec["exit_deadline_utc"]):
@@ -217,13 +233,15 @@ class P21PaperEngine(F3FixtureEngine):
         self.scope, self.send_released, self.renewal = scope, False, None
         self.attempt_seq = None
         self.deadlines = {}              # FD-C-4: {"BUY": entry deadline, "EXIT": exit deadline} (UTC ns)
+        self.start_approver = None       # FD-AUTH-1: set only under a released single START; never "founder"
+        self.max_buy_r = None            # FD-AUTH-1: reservation cap bound by the START record (never widens)
 
     def _read_asset(self, deadline, evidence):
         st = evidence["stage"]
         allowed = ((st == "STEP_F" and self.scope == "stepf")
-                   or (st == "PRE_START" and self.scope == "run" and self.renewed)
+                   or (st == "PRE_START" and self.scope in ORDER_COMMANDS and self.renewed)
                    or (st == "proposal" and (self.scope == "smoke" or self.renewed))
-                   or (st == "send" and self.scope == "run" and self.send_released and self.renewed))
+                   or (st == "send" and self.scope in ORDER_COMMANDS and self.send_released and self.renewed))
         if not allowed:
             raise ValueError(f"stage {st} not authorized under {self.scope}")
         if not self._binding_ok():
@@ -232,7 +250,7 @@ class P21PaperEngine(F3FixtureEngine):
         return self.response.body
 
     def _p21_offline(self):           # lifecycle's observation-bound send admission: the D13 composition only
-        return (not self.recovery and self.scope == "run" and self.send_released and self.renewed
+        return (not self.recovery and self.scope in ORDER_COMMANDS and self.send_released and self.renewed
                 and is_order_capable(self.broker))
 
     def renew(self, *a, **k):
@@ -250,11 +268,11 @@ class P21PaperEngine(F3FixtureEngine):
     def experiment_start(self):
         """First D13 attempt ever (mission-level single-entry scope); closures use their own attempt_seq."""
         marks = [r["seq"] for r in self.journal.records if r["type"] == "P21_PAPER_EXPERIMENT"
-                 and r["body"]["scope"] == "D13_ONE_ROUND_TRIP"]
+                 and r["body"]["scope"] in D13_SCOPES]
         return marks[0] if marks else None
 
     def _deadline_failures(self, side):
-        if self.scope != "run":
+        if self.scope not in ORDER_COMMANDS:
             return []
         if side not in self.deadlines:
             return ["D13 deadlines not set"]
@@ -326,7 +344,22 @@ class P21PaperEngine(F3FixtureEngine):
                 if r["type"] == "SEND_INTENT" and r["body"]["request"]["side"] == "buy"}
         return any(r["type"] == "FILL" and r["body"]["coid"] in buys for r in self.journal.records[start:])
 
+    def approve(self, p, typed, approver="founder"):
+        """Under a single START the authorization is recorded as machine-issued under that START's release digest;
+        no human per-order approval is claimed. The manual path is unchanged."""
+        return super().approve(p, typed, self.start_approver if self.start_approver is not None else approver)
+
     def _proposal(self, side):
+        if side == "BUY" and self.max_buy_r is not None:
+            p = self._proposal_inner(side)
+            if p.R > self.max_buy_r:
+                f = [f"reservation {S(p.R)} exceeds the START cap {S(self.max_buy_r)}"]
+                self.journal.append("P21_PROPOSAL_REFUSED", {"side": "BUY", "failures": f})
+                raise GovernanceRefusal(f)
+            return p
+        return self._proposal_inner(side)
+
+    def _proposal_inner(self, side):
         if side == "BUY" and self.entry_used():
             self.journal.append("P21_PROPOSAL_REFUSED", {"side": "BUY", "failures": ["single round trip"]})
             raise GovernanceRefusal(["single round trip: an entry already filled; no subsequent entry or top-up"])
@@ -371,7 +404,7 @@ def paper_invocation(scope, policy, broker, market, state_root, binding_report, 
     """Order reused from f3_operational.f3_invocation: account read, authority lock, binding, state lock, resume."""
     if scope not in GATES or type(broker) is not AlpacaPaperBroker or type(policy) is not EnvelopePolicy:
         raise GovernanceRefusal(["P2.1 paper composition requires the paper broker and the adopted policy"])
-    if (scope == "run") != is_order_capable(broker):
+    if (scope in ORDER_COMMANDS) != is_order_capable(broker):
         raise GovernanceRefusal(["only D13 may hold an order-capable broker; smoke and Step F are GET-only"])
     adapter = PaperSealedAdapter(credential_headers, getter)
     authority = state_lock = None
@@ -704,7 +737,7 @@ def _attempt_range(journal, anchor_seq):
     P21_ATTEMPT_END, with no other attempt marker inside."""
     require(_chain_ok(journal, journal[0]["prev"]) if journal else False, "local journal chain broken or empty")
     require(0 <= anchor_seq < len(journal) and journal[anchor_seq]["type"] == "P21_PAPER_EXPERIMENT"
-            and journal[anchor_seq]["body"]["scope"] == "D13_ONE_ROUND_TRIP", "anchor is not a D13 attempt marker")
+            and journal[anchor_seq]["body"]["scope"] in D13_SCOPES, "anchor is not a D13 attempt marker")
     ends = [r["seq"] for r in journal if r["type"] == "P21_ATTEMPT_END" and r["body"]["attempt_seq"] == anchor_seq]
     require(len(ends) == 1, "attempt has no genuine terminal anchor (P21_ATTEMPT_END) or more than one")
     R = journal[anchor_seq:ends[0] + 1]
@@ -712,7 +745,7 @@ def _attempt_range(journal, anchor_seq):
     return R
 
 
-def export_closure(engine, release, release_sha256, candidate, out):
+def export_closure(engine, release, release_sha256, candidate, out, latency=False):
     """Exports only the allowlisted projection and anchor references; the journal stays local and private."""
     J = engine.journal.records
     R = _attempt_range(J, engine.attempt_seq)
@@ -724,9 +757,77 @@ def export_closure(engine, release, release_sha256, candidate, out):
            "journal": {"anchor_seq": R[0]["seq"], "anchor_hash": R[0]["hash"],
                        "end_seq": R[-1]["seq"], "end_hash": R[-1]["hash"]},
            "orders": orders, "events": events, "outcome": derive_closure(R)}
-    folder = _write(Path(out), {CLOSURE_FILE: jcs_bytes(doc) + b"\n"})
+    files = {CLOSURE_FILE: jcs_bytes(doc) + b"\n"}
+    if latency:
+        files[LATENCY_FILE] = jcs_bytes(derive_latency(R)) + b"\n"
+    folder = _write(Path(out), files)
     verify_closure(folder, journal=J, expected=dict(candidate, experiment_id=release["experiment_id"]))
+    if latency:
+        verify_latency(folder, journal=J)
     return folder / CLOSURE_FILE
+
+
+def _ms(a, b):
+    return S(Fraction(int(b) - int(a), 10**6)) if a is not None and b is not None else None
+
+
+def derive_latency(R):
+    """OFC-199 instrumentation from the attempt's own records (no new clock reads). Host clock: proposal creation,
+    authorization, intent and the transport send boundary (METADATA_TRANSPORT_GATE gate_utc_ns, taken after connect
+    and before any request byte). Venue clock: the quote timestamp, so quote-relative intervals are CROSS-CLOCK.
+    The proposal-to-authorization interval is human latency on the manual path and machine latency under START."""
+    start = next((r["body"] for r in R if r["type"] == "P21_START_AUTHORITY"), None)
+    props = {r["body"]["proposal_id"]: r["body"] for r in R if r["type"] == "PROPOSAL"}
+    auths = {r["body"]["proposal_id"]: r["body"] for r in R if r["type"] == "AUTHORIZATION"}
+    gates = {r["body"]["coid"]: r["body"] for r in R if r["type"] == "METADATA_TRANSPORT_GATE"}
+    rows = []
+    for r in R:
+        if r["type"] != "SEND_INTENT":
+            continue
+        b = r["body"]
+        p, a, g = props.get(b["proposal_id"], {}), auths.get(b["proposal_id"], {}), gates.get(b["coid"], {})
+        q, c, ap, it, gt = ((p.get("quote") or {}).get("t_ns"), p.get("created_ns"), a.get("approved_ns"),
+                            b.get("t_intent_ns"), g.get("gate_utc_ns"))
+        rows.append({"coid": b["coid"], "side": b["request"]["side"],
+                     "authorization_kind": "SINGLE_START_MACHINE" if str(a.get("approver", "")).startswith("SINGLE_START:")
+                     else "HUMAN_TYPED",
+                     "quote_to_proposal_ms_crossclock": _ms(q, c), "proposal_to_authorization_ms": _ms(c, ap),
+                     "authorization_to_intent_ms": _ms(ap, it), "intent_to_send_boundary_ms": _ms(it, gt),
+                     "quote_to_send_boundary_ms_crossclock": _ms(q, gt),
+                     "start_to_send_boundary_ms": _ms(start["start_utc_ns"], gt) if start else None})
+    return {"kind": LATENCY_KIND, "clock_basis": {"host": "engine clock (UTC ns) for creation, authorization, intent, "
+            "send boundary", "venue": "quote t_ns; *_crossclock intervals mix venue and host clocks"},
+            "start": {"release_sha256": start["release_sha256"]} if start else None, "orders": rows}
+
+
+def verify_latency(folder, *, journal):
+    folder = Path(folder)
+    data, _ = _read(folder, LATENCY_FILE)
+    doc = json.loads(data, object_pairs_hook=_unique)
+    c = json.loads(_read(folder, CLOSURE_FILE)[0])
+    R = _attempt_range(journal, c["journal"]["anchor_seq"])
+    require(doc == derive_latency(R), "latency does not re-derive from the attempt records")
+    return doc
+
+
+def verify_predecessor(journal, folder, expected_sha256, release_sha256):
+    """FD-AUTH-1 continuity: the predecessor is the latest D13 attempt in THIS journal, its exported closure is the
+    named file and re-verifies against the local journal, its outcome is NO_ENTRY with nothing bought, sold or
+    unresolved, and no trading record follows its terminal anchor. Prior history is read, never changed."""
+    folder = Path(folder)
+    data, _ = _read(folder, CLOSURE_FILE)
+    require(hashlib.sha256(data).hexdigest() == expected_sha256, "predecessor closure is not the named file")
+    doc = verify_closure(folder, journal=journal)
+    marks = [r["seq"] for r in journal if r["type"] == "P21_PAPER_EXPERIMENT" and r["body"].get("scope") in D13_SCOPES]
+    require(marks and marks[-1] == doc["journal"]["anchor_seq"], "predecessor is not the latest D13 attempt")
+    require(doc["release"]["sha256"] != release_sha256, "predecessor used this release")
+    o = doc["outcome"]
+    require(o["classification"] == "NO_ENTRY" and Fraction(o["bought_btc"]) == 0 and Fraction(o["sold_btc"]) == 0
+            and not o["unresolved"], "predecessor is not a verified NO_ENTRY")
+    later = {r["type"] for r in journal[doc["journal"]["end_seq"] + 1:]} & {"SEND_INTENT", "ORDER_ACK", "FILL",
+                                                                             "TERMINAL", "AMBIGUOUS", "LEDGER_HALT"}
+    require(not later, "trading records follow the predecessor attempt")
+    return doc
 
 
 CLOSURE_KEYS = {"kind", "source", "candidate", "policy_digest", "d11r_report_sha256", "renewal_sha256", "release",
@@ -775,13 +876,16 @@ def main(argv=None):
     ap.add_argument("--d11r-report", required=True, help="the accepted D11R report (D2R basis)")
     ap.add_argument("--journal-dir", required=True, help="the registered paper state root (outside the repository)")
     ap.add_argument("--out", required=True, help="new evidence folder (outside the repository)")
-    ap.add_argument("--renewal", help="run only: the Step F renewal folder")
+    ap.add_argument("--renewal", help="run/start: the Step F renewal folder")
+    ap.add_argument("--predecessor-closure", help="start only: the verified NO_ENTRY predecessor closure folder")
     args = ap.parse_args(argv)
     harness = Path(__file__).resolve().parent.parent
     rec, sha = check_release(args.command, args.release_record, args.release_sha256,
                              lambda: code_identity(harness)[0], _now())
-    if (args.command == "run") != bool(args.renewal):
-        refuse("--renewal is required for run and only for run")
+    if (args.command in ORDER_COMMANDS) != bool(args.renewal):
+        refuse("--renewal is required for run/start and only for them")
+    if (args.command == "start") != bool(args.predecessor_closure):
+        refuse("--predecessor-closure is required for start and only for start")
     try:
         policy = adopted_policy(args.d11r_report, args.adopt_policy_digest, rec)
     except (OSError, ValueError, KeyError) as e:
@@ -793,15 +897,16 @@ def main(argv=None):
         refuse(f"set {PRE.ENV_KEY} and {PRE.ENV_SECRET} in this shell (never printed)")
     cred = {"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": sec}
     market = LiveMarket(ReadOnlyTransport())
-    if args.command == "run":
+    if args.command in ORDER_COMMANDS:
         from .order_transport import paper_broker                   # the ONLY order-capable construction
         broker, _ = paper_broker(cred)
     else:
         broker = readonly_broker(ReadOnlyTransport(cred))
-    binding_report = (Path(args.renewal) / RENEWAL_FILE) if args.command == "run" else args.d11r_report
+    binding_report = (Path(args.renewal) / RENEWAL_FILE) if args.command in ORDER_COMMANDS else args.d11r_report
     candidate = dict(zip(("commit", "tree"), code_identity(harness)))
     return execute(args.command, policy, broker, market, args.journal_dir, str(binding_report), cred, rec, sha,
-                   candidate, Path(args.out), home=home, renewal=args.renewal, read_input=input, write=print)
+                   candidate, Path(args.out), home=home, renewal=args.renewal, read_input=input, write=print,
+                   predecessor=args.predecessor_closure)
 
 
 MAX_EXIT_ATTEMPTS = 10           # the existing Mode A exit-attempt limit (operational.run_mode_a)
@@ -837,7 +942,7 @@ def manual_exits(eng, approve, write):
 
 
 def execute(command, policy, broker, market, state_root, binding_report, cred, rec, sha, candidate, out, *, home,
-            renewal=None, read_input, write, monotonic=time.monotonic_ns, getter=None):
+            renewal=None, read_input, write, monotonic=time.monotonic_ns, getter=None, predecessor=None):
     scope = GATES[command][1]
     try:
         with paper_invocation(command, policy, broker, market, state_root, binding_report, cred, home=home,
@@ -866,8 +971,13 @@ def execute(command, policy, broker, market, state_root, binding_report, cred, r
                 write(f"STEP_F_RENEWAL_EXPORTED  folder={out}")
                 return 0
             eng.accept_renewal(renewal, rec, candidate, eng.clock())
-            eng.mark(scope, rec, sha, {"renewal_sha256": hashlib.sha256(
-                (Path(renewal) / RENEWAL_FILE).read_bytes()).hexdigest(), "candidate_tree": candidate["tree"]})
+            extra = {}
+            if command == "start":                                   # FD-AUTH-1 continuity, before the marker
+                verify_predecessor(eng.journal.records, predecessor, rec["predecessor_closure_sha256"], sha)
+                extra = {"predecessor_closure_sha256": rec["predecessor_closure_sha256"],
+                         "authorization": "SINGLE_START", "max_buy_reservation_usd": rec["max_buy_reservation_usd"]}
+            eng.mark(scope, rec, sha, dict({"renewal_sha256": hashlib.sha256(
+                (Path(renewal) / RENEWAL_FILE).read_bytes()).hexdigest(), "candidate_tree": candidate["tree"]}, **extra))
             eng.deadlines = {"BUY": _utc_ns(rec["entry_deadline_utc"]), "EXIT": _utc_ns(rec["exit_deadline_utc"])}
             acct = broker.get_account()                              # fresh PRE_START: exact policy, sizing, gates
             bad = raw_eligibility_failures(acct)
@@ -876,11 +986,20 @@ def execute(command, policy, broker, market, state_root, binding_report, cred, r
                 raise GovernanceRefusal(["PRE_START account not eligible: " + ",".join(bad)])
             eng.check_feasibility("PRE_START", acct["cash"], acct["equity"])
             eng.send_released = True
+            if command == "start":
+                eng.start_approver, eng.max_buy_r = f"SINGLE_START:{sha}", Fraction(rec["max_buy_reservation_usd"])
+                eng.journal.append("P21_START_AUTHORITY", {"release_sha256": sha, "start_utc_ns": str(eng.clock()),
+                                   "mode": "MACHINE_MANAGED_AFTER_SINGLE_START", "human_order_prompts": 0,
+                                   "max_buy_reservation_usd": rec["max_buy_reservation_usd"]})
 
-            def approve(p):
-                write(f"PROPOSAL {p.side} {p.proposal_id[:12]} q={S(p.q)} L={S(p.L)} R={S(p.R)} "
-                      f"-- type APPROVE {p.proposal_id[:12]} to approve; anything else declines")
-                return read_input("> ")
+                def approve(p):                                      # no per-order human prompt (FD-AUTH-1)
+                    write(f"AUTO {p.side} {p.proposal_id[:12]} q={S(p.q)} L={S(p.L)} R={S(p.R)} (single START)")
+                    return p.approval_token
+            else:
+                def approve(p):
+                    write(f"PROPOSAL {p.side} {p.proposal_id[:12]} q={S(p.q)} L={S(p.L)} R={S(p.R)} "
+                          f"-- type APPROVE {p.proposal_id[:12]} to approve; anything else declines")
+                    return read_input("> ")
             try:
                 eng.run(approve, max_entry_attempts=1, timeout_s=ENTRY_WINDOW_S + EXIT_WINDOW_S)
                 if manual_exits(eng, approve, write):
@@ -888,7 +1007,7 @@ def execute(command, policy, broker, market, state_root, binding_report, cred, r
             finally:                                                 # genuine terminal anchor of this attempt
                 eng.journal.append("P21_ATTEMPT_END", {"attempt_seq": eng.attempt_seq,
                                    "unresolved_orders": eng._unresolved_orders()})
-            path = export_closure(eng, rec, sha, candidate, out)
+            path = export_closure(eng, rec, sha, candidate, out, latency=command == "start")
             outcome = json.loads(path.read_bytes())["outcome"]
             write(f"{outcome['classification']}  certified={outcome['certified']}  folder={out}")
             return 0
