@@ -5,9 +5,9 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: NONE pending independent verification, candidate acceptance and separate operational releases.
-- Decisions: FD-AUTH-1 and FD-C-7R adopted; one bounded single-START successor preparation only; operational HOLD.
-- Models: Codex ACTIVE targeted delta verification; Claude ACTIVE offline runbook preparation; GPT coordination; Gemini standby.
+- PowerShell: NONE; no operational release, broker I/O or orders.
+- Decisions: FD-AUTH-1 and FD-C-7R adopted; successor acceptance HOLD on two relayed independent scope defects; offline correction only.
+- Models: Claude ACTIVE minimal correction and package repin; Codex publish existing return then targeted closure; GPT coordination; Gemini standby.
 
 ## Evidence checkpoint
 Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Actual D11R attempt 02 PASS per founder terminal return, 15 required checks, exit 0, receipt 15->16. Founder OFC-158 local report/receipt/policy/S11 pair verification PASS. Narrow operational evidence acceptance adopted; general operational Tier 2 export and execution requirements not silently waived.
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-201 FD-C-7R adoption and OFC-200 assignments: a3aecbb9f7243336eb7a5bff91ec7a3d512dc0b6. Candidate 8b577a331d9fcf1074227e460904a20d8594864d tree f7a0e1c5b635774cf422c03f5a8becb050b61cdd. Renewed P-A for one successor experiment only; full certification preserved. Codex delta and Claude offline runbook in parallel. No operational release.
+OFC-203 scope closure: a476937a9c0324c2ff6a3e83950bb0e7f98a5148. Founder-relayed Codex independent results: single-START works synthetically; two scope failures (same experiment ID and START chaining). Codex git return not located. Claude minimal correction; Codex publish then delta closure. No broad regression, no operational release.
