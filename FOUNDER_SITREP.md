@@ -5,9 +5,9 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: NONE; no session reset or broker I/O.
-- Decisions: OFC-236 session transition proposal pending founder decision; no RT04 authority.
-- Models: Claude assessment returned; Claude/Codex reserve; Gemini standby; GPT coordination.
+- PowerShell: NONE; no actual session opening, journal reset, broker I/O or orders.
+- Decisions: FD-SESSION-1 adopted OFC-237; bounded RT04 offline preparation only; preserve R17/R19/R20; no operational release.
+- Models: Claude ACTIVE bounded session lifecycle preparation; Codex reserve (5% last reported); Gemini standby; GPT coordination.
 
 ## Evidence checkpoint
 Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Actual D11R attempt 02 PASS per founder terminal return, 15 required checks, exit 0, receipt 15->16. Founder OFC-158 local report/receipt/policy/S11 pair verification PASS. Narrow operational evidence acceptance adopted; general operational Tier 2 export and execution requirements not silently waived.
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-236 session transition proposal 2445812a6a25f73a953ddcb389a07ad55ebb9808. Claude assessment ab46befe4b45243ffd09bbf1c15097abda943d03. R19 failure reproduced with real-shape historical counts; bounded legitimate session transition and prospective readiness proposed, pending founder decision. Activation NONE.
+OFC-237 FD-SESSION-1 adopted 3cb52c35eabd84d45ccc04d0eaeecd4a5d69f8c9. Claude bounded RT04 offline successor preparation bound to exact RT03 closure. Legitimate one-use session transition, prospective readiness, R17/R19/R20 preserved. P-A RT04 renewal and operational releases outstanding. Activation NONE.
