@@ -5,9 +5,11 @@ proposal bid 43706.48 / ask 43715.16; fresh send bid 43706.70 / ask 43717.82.
 Run from harness/ with
 PYTHONPATH=.:tests_i:../experiments/sl-pt-001/state_collector/EAR-0025/ofc164:../experiments/sl-pt-001/state_collector/EAR-0025/ofc199
 """
+import copy
 import hashlib
 import json
 import unittest
+from unittest import mock
 from fractions import Fraction
 
 import test_p21_paper as T
@@ -195,6 +197,38 @@ class RT03(unittest.TestCase):
         out = self.execute("run", folder / PP.RENEWAL_FILE, folder)[1]
         buy = [json.loads(r["body"]) for r in self.posts() if json.loads(r["body"])["side"] == "buy"]
         self.assertEqual(buy[0]["limit_price"], P_ASK)                         # manual D13 L = ceil(ask), unchanged
+
+    def test_G9_extra_start_beyond_predecessor_refused(self):
+        """No-chaining in isolation: an otherwise valid RT02 predecessor, but the journal holds another START mark."""
+        self.rt02_history()
+        J = copy.deepcopy(self.journal().records)
+        manual = [r for r in J if r["type"] == "P21_PAPER_EXPERIMENT" and r["body"]["scope"] == "D13_ONE_ROUND_TRIP"][-1]
+        PP.verify_predecessor(J, self.rt02, self.rt02_sha, "e" * 64, "OFC218-RT03")      # clean journal passes
+        manual["body"]["scope"] = "D13S_SINGLE_START_ROUND_TRIP"                         # an earlier, foreign START
+        clean, real = self.journal().records, PP.verify_closure                         # closure proof on the clean
+        with mock.patch.object(PP, "verify_closure", lambda f, journal, **k: real(f, journal=clean, **k)):   # chain;
+            with self.assertRaisesRegex(ValueError, "beyond the predecessor"):          # rules see the edited copy
+                PP.verify_predecessor(J, self.rt02, self.rt02_sha, "e" * 64, "OFC218-RT03")
+
+    def test_G10_predecessor_scope_must_be_start(self):
+        """Release/closure constants pointed at a MANUAL attempt while the scope constant stays START: refused."""
+        out, doc = SS.SingleStart.predecessor(self)
+        PP.AUTHORIZED_PREDECESSOR_SCOPE = "D13S_SINGLE_START_ROUND_TRIP"
+        with self.assertRaisesRegex(ValueError, "not the authorized predecessor attempt"):
+            PP.verify_predecessor(self.journal().records, out, self.pred_sha, "e" * 64, "OFC218-RT03")
+
+    def test_G11_reservation_rederived_from_widened_limit(self):
+        """At proposal ask 43716.58 the 5 bp limit moves R from 10.21 to 10.22: R must be re-derived (and the
+        request-derived reservation check in lifecycle agrees), so the BUY is sent and fills."""
+        self.rt02_history()
+        self.market.ask = self.venue.ask = Fraction("43716.58")
+        n0 = len(self.posts())
+        code, out, _ = self.rt03(send=(P_BID, "43716.58"))
+        self.assertEqual(len(self.buys(n0)), 1)
+        J = self.journal().records
+        a0 = max(r["seq"] for r in J if r["type"] == "P21_PAPER_EXPERIMENT")
+        self.assertEqual([r["body"]["R"] for r in J[a0:] if r["type"] == "PROPOSAL" and r["body"]["side"] == "BUY"],
+                         ["10.22"])
 
 
 for _n in ("utc", "broker", "execute", "posts", "registry", "stepf", "journal", "answer"):
