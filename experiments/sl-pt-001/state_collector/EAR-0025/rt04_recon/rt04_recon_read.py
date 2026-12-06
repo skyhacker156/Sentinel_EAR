@@ -9,8 +9,9 @@ must match the registered FD-2 paper binding before anything else is read, and a
 
 Never touched: the RT04 journal and closure (hashed before and after). Written: the one-use release marker, a temporary authority lock,
 and private responses under <home>/recon/<release sha256>/. The account response is never saved (FD-2: no persisted
-account identifier); any other response containing the account id or number is withheld too.
-Printed: values on the output contract only; no identifiers, no credentials. The result is a NEW checkpoint: historical RT04 broker
+account identifier); other responses are saved only after all reads, and any that carries an account identifier or credential, in any
+JSON escaping, is withheld. Printed: numbers, dates and fixed words on the output contract only. Before anything is printed or RESULT.txt is
+written, the whole output is checked against every identifier and credential seen; a match stops the run with nothing shown. The result is a NEW checkpoint: historical RT04 broker
 deltas stay UNKNOWN. Nothing is attributed to a fee.
 
 Exit: 0 complete; 3 complete with STOP flags; 1 refused, nothing sent and release unused; 2 stopped, release used.
@@ -24,6 +25,7 @@ import re
 import ssl
 import sys
 import time
+import unicodedata
 from datetime import datetime, timezone
 from decimal import Decimal, localcontext
 
@@ -89,13 +91,51 @@ def dec(v, what):
     return Decimal(v)
 
 
-def text(v):
-    """A decimal, short flag or date, or UNAVAILABLE: nothing else from the venue is ever printed."""
-    if isinstance(v, bool):
-        return "true" if v else "false"
-    if isinstance(v, str) and (DEC.fullmatch(v) or re.fullmatch(r"[A-Za-z_/]{1,20}", v) or re.fullmatch(r"\d{4}-\d\d-\d\d", v)):
+# ---------------------------------------------------------------- privacy: typed projection, then a final identifier check
+WORDS = {"status": ("ACTIVE", "INACTIVE", "filled", "canceled", "expired", "rejected", "new", "partially_filled", "executed", "correct"),
+         "crypto_status": ("ACTIVE", "INACTIVE"), "currency": ("USD",), "symbol": ("BTC/USD", "BTCUSD", "USD", "BTC"),
+         "shorting_enabled": (True, False), "trading_blocked": (True, False), "account_blocked": (True, False)}
+NUMBERS = ("multiplier", "accrued_fees", "filled_qty", "filled_avg_price", "qty", "price", "net_amount")
+FIELD_NAMES = ("activity_type", "account_id", "client_order_id", "created_at", "currency", "date", "description", "execution_id",
+               "group_id", "id", "net_amount", "order_id", "per_share_amount", "price", "qty", "status", "symbol", "system_date")
+ID_KEYS = ("id", "account_id", "account_number", "order_id", "client_order_id", "execution_id", "group_id", "asset_id")
+
+
+def show(row, k):
+    """The only way a venue field reaches the output: a fixed word, a decimal or a date, by field. Never free text."""
+    v = row.get(k)
+    if v is None:
+        return "UNAVAILABLE"
+    if k in WORDS:
+        return next((str(w).lower() if w is True or w is False else w for w in WORDS[k] if type(w) is type(v) and w == v), "OTHER")
+    if k in NUMBERS and isinstance(v, str) and DEC.fullmatch(v):
         return v
-    return "UNAVAILABLE"
+    if k == "date" and isinstance(v, str) and re.fullmatch(r"20[0-9]{2}-[0-9]{2}-[0-9]{2}", v):
+        return v
+    return "OTHER"
+
+
+def canon(v):
+    """Letters and digits only, caseless, after undoing (repeated) JSON \\uXXXX escapes and Unicode compatibility forms."""
+    v, last = str(v), None
+    while v != last:
+        last, v = v, re.sub(r"\\+u([0-9a-fA-F]{4})", lambda m: chr(int(m[1], 16)), v)
+    return "".join(c for c in unicodedata.normalize("NFKC", v).casefold() if c.isalnum())
+
+
+def carries(v, private):
+    c = canon(v)
+    return any(p in c for p in private)
+
+
+def account_ids(acct):
+    out = {canon(acct[k]) for k in ("id", "account_number") if acct.get(k) is not None}
+    need(all(len(x) >= 6 for x in out), "account identifier too short to protect")
+    return out
+
+
+def listing_ids(rows):
+    return {c for x in rows for k in ID_KEYS if x.get(k) is not None for c in (canon(x[k]),) if len(c) >= 8}
 
 
 def stamp(v, what):
@@ -189,26 +229,32 @@ def bound(acct, loc):
 
 
 def collect(loc, cred, connect, folder, clock):
-    docs, times, ids, sums = {}, {}, set(), []
+    docs, times, raws, sums = {}, {}, {}, []
+    private = {canon(v) for v in cred.values()}
     for name, path in SEQUENCE:
         raw = get(path, cred, connect)
         times[name] = clock()
         docs[name] = d = parse(raw, name)
         if path == ACCOUNT:
             bound(d, loc)                                             # before any other read
-            ids |= {str(d[k]).encode() for k in ("id", "account_number") if d.get(k)}
+            private |= account_ids(d)
             continue
         need(isinstance(d, list) and all(isinstance(x, dict) for x in d), f"{name} is not a list of records")
         need(len(d) < LIMITS.get(name, 10**9), f"{name} listing may be truncated")
-        if any(i in raw for i in ids):
-            sums.append(f"withheld (carries an account identifier)  {name}")
+        raws[name] = raw
+    for name, raw in raws.items():                                    # only now: every identifier is known
+        if carries(raw.decode("utf-8"), private):
+            sums.append(f"withheld (carries an account identifier or credential)  {name}")
             continue
         with open(os.path.join(folder, name + ".json"), "xb") as f:
             f.write(raw)
         sums.append(f"{sha(raw)}  {name}.json")
     with open(os.path.join(folder, "SHA256SUMS"), "x", encoding="ascii") as f:
         f.write("\n".join(sums) + "\n")
-    return docs, times
+    for name in raws:
+        private |= listing_ids(docs[name])
+    private |= {c for v in (loc["coid"], loc["venue_id"], *loc["fills"]) for c in (canon(v),) if len(c) >= 8}
+    return docs, times, private
 
 
 # ---------------------------------------------------------------- pure evaluation
@@ -241,7 +287,7 @@ def evaluate(docs, loc):
         out.append(("other_positions", str(other2)))
         for k in ("status", "crypto_status", "currency", "multiplier", "shorting_enabled", "trading_blocked", "account_blocked",
                   "accrued_fees"):
-            out.append(("account." + k, text(acct.get(k))))
+            out.append(("account." + k, show(acct, k)))
         if avail2 is not None and avail2 != btc2:
             flags.append("available BTC differs from held BTC")
         if other2:
@@ -257,8 +303,7 @@ def evaluate(docs, loc):
                   and dec(o.get("filled_qty"), "filled quantity") == LEDGER_BTC)
             if not ok:
                 flags.append("RT04 BUY differs from the journal")
-            out.append(("rt04_buy", f"status {text(o.get('status'))} filled_qty {text(o.get('filled_qty'))} "
-                                    f"filled_avg_price {text(o.get('filled_avg_price'))}"))
+            out.append(("rt04_buy", " ".join(f"{k} {show(o, k)}" for k in ("status", "filled_qty", "filled_avg_price"))))
             t0 = stamp(o.get("submitted_at"), "RT04 order")
             later = sum(stamp(x.get("submitted_at"), "order") >= t0 for x in orders) - 1
             if later:
@@ -281,12 +326,13 @@ def evaluate(docs, loc):
                 flags.append("other fills at or after RT04")
         for kind in ("cfee", "fee"):
             rows = docs[kind]
-            new = [x for x in rows if text(x.get("date"))[:1] != "2" or x["date"] >= FEE_SINCE]     # undated rows are shown
+            new = [x for x in rows if show(x, "date")[:1] != "2" or x["date"] >= FEE_SINCE]     # undated rows are shown
             out.append((kind + "_rows", f"since_{FEE_SINCE} {len(new)} earlier {len(rows) - len(new)}"))
             for x in new:
-                out.append((kind, " ".join(f"{k}={text(x.get(k))}" for k in ("date", "symbol", "qty", "price", "net_amount", "status"))
+                out.append((kind, " ".join(f"{k}={show(x, k)}" for k in ("date", "symbol", "qty", "price", "net_amount", "status"))
                             + f" links_rt04_order={'yes' if x.get('order_id') == loc['venue_id'] else 'no'}"
-                            + " fields=" + ",".join(sorted(k for k in x if re.fullmatch(r"[a-z_]{1,32}", k)))))
+                            + " fields=" + ",".join(k for k in FIELD_NAMES if k in x)
+                            + f" unlisted_fields={sum(k not in FIELD_NAMES for k in x)}"))
         dc, db = LEDGER_CASH - cash2, LEDGER_BTC - btc2
         out.append(("ledger_seq251", f"cash {LEDGER_CASH} btc {LEDGER_BTC:f}"))
         out.append(("delta_cash_ledger_minus_broker", f"{dc:+f}"))
@@ -328,13 +374,15 @@ def run(argv, *, home=None, connect=connection, env=os.environ, clock=time.time_
             f.write("consumed\n")
         used = True
         os.makedirs(folder, mode=0o700)
-        docs, times = collect(loc, {"APCA-API-KEY-ID": k, "APCA-API-SECRET-KEY": s}, connect, folder, clock)
+        docs, times, private = collect(loc, {"APCA-API-KEY-ID": k, "APCA-API-SECRET-KEY": s}, connect, folder, clock)
         out, flags = evaluate(docs, loc)
         need(all(sha(read_file(p, "evidence")) == h for p, h in loc["files"].items()), "RT04 evidence changed during the read")
         utc = [datetime.fromtimestamp(times[n] // 10**9, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") for n in ("account", "account_2")]
         lines = ["RT04 RECONCILIATION READ (FD-RECON-1): NEW CHECKPOINT; historical RT04 broker deltas remain UNKNOWN; no fee attributed",
                  f"checkpoint {utc[0]} to {utc[1]}"] + [f"{a}: {b}" for a, b in out] + ["evidence_unchanged: yes"]
         lines += ["STOP FLAG: " + x for x in flags] + ["RECON READ COMPLETE" + (" WITH STOP FLAGS" if flags else "")]
+        need(not any(carries(x, private) for x in lines) and not carries("\n".join(lines), private),
+             "privacy check: output matches an identifier or credential; nothing shown")
         with open(os.path.join(folder, "RESULT.txt"), "x", encoding="ascii") as f:
             f.write("\n".join(lines) + "\n")
         for x in lines:

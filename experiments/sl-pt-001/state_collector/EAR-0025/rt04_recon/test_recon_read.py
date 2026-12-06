@@ -33,7 +33,7 @@ class Conn:
 
         class R:
             status = f if isinstance(f, int) else 200
-            raw = b"{bad" if f == "bad" else json.dumps(self.e.docs[self.name]).encode()
+            raw = b"{bad" if f == "bad" else self.e.raw[self.name] if self.name in self.e.raw else json.dumps(self.e.docs[self.name]).encode()
 
             def read(s, n):
                 return s.raw
@@ -73,7 +73,7 @@ class Env:
         X.CLOSURE = X.RELEASE_FIELDS["rt04_closure_sha256"] = X.sha(open(self.closure, "rb").read())
         self.rel = os.path.join(self.t.name, "rel.json")
         self.release()
-        self.seen, self.fail, self.out, self.n = [], {}, [], NOW
+        self.seen, self.fail, self.out, self.n, self.raw = [], {}, [], NOW, {}
         acct = {"id": ACCT, "account_number": NUM, "cash": "2989.81", "status": "ACTIVE", "currency": "USD", "accrued_fees": "0",
                 "multiplier": "1", "shorting_enabled": False}
         pos = [{"symbol": "BTCUSD", "asset_class": "crypto", "side": "long", "qty": "0.000220017", "qty_available": "0.000220017"}]
@@ -140,7 +140,7 @@ class T(unittest.TestCase):
         tree = ast.parse(open(X.__file__).read())
         mods = {a.name.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names} | \
             {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
-        self.assertEqual(mods, {"hashlib", "hmac", "http", "json", "os", "re", "ssl", "sys", "time", "datetime", "decimal"})
+        self.assertEqual(mods, {"hashlib", "hmac", "http", "json", "os", "re", "ssl", "sys", "time", "unicodedata", "datetime", "decimal"})
         calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "request"]
         self.assertEqual([c.args[0].value for c in calls], ["GET"])
         strings = {n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)}
@@ -186,6 +186,83 @@ class T(unittest.TestCase):
         blob = b"".join(open(os.path.join(out, f), "rb").read() for f in os.listdir(out))
         for s in (ACCT, NUM, KEYID, SECRET):
             self.assertNotIn(s.encode(), blob)
+
+    # --- Codex ac69733: identifiers in projected values, keys and encodings
+    def saved(self):
+        out = os.path.join(self.e.home, "recon", self.e.typed)
+        return {f: open(os.path.join(out, f), "rb").read() for f in os.listdir(out)}
+
+    def number(self, v):
+        for n in ("account", "account_2"): self.e.docs[n]["account_number"] = v
+
+    def clean(self, code, *secrets):
+        """No form of a secret in stdout, RESULT.txt or any saved file."""
+        self.assertEqual(self.e.run(), code, self.e.text)
+        for s in secrets:
+            for v in [self.e.text] + [b.decode() for b in self.saved().values()]:
+                self.assertNotIn(X.canon(s), X.canon(v))
+
+    def test_codex_numeric_account_number_in_status(self):
+        self.number("123456789"); self.e.docs["fee"] = [{"date": "2026-12-06", "status": "123456789"}]
+        self.clean(0, "123456789")
+        self.assertIn("status=OTHER", self.e.text); self.assertNotIn("fee.json", self.saved())
+
+    def test_identifier_in_each_free_field(self):
+        for k in ("symbol", "status", "date"):
+            self.e.docs["cfee"] = [dict({"date": "2026-12-06"}, **{k: ACCT})]
+            self.clean(0, ACCT); self.setUp()
+
+    def test_numeric_identifier_in_each_number_stops_unshown(self):
+        for where, k in (("cfee", "qty"), ("cfee", "price"), ("fee", "net_amount"), ("account", "accrued_fees"),
+                         ("account", "multiplier"), ("orders", "filled_avg_price")):
+            self.number(123456789)
+            if where in ("cfee", "fee"): self.e.docs[where] = [{"date": "2026-12-06", k: "-1234567.89"}]
+            elif where == "account": self.e.docs["account"][k] = "123456789"
+            else: self.e.docs["orders"][0][k] = "123456789"
+            self.clean(2, "123456789")
+            self.assertEqual(len(self.e.out), 1); self.assertIn("privacy check", self.e.text); self.assertNotIn("RESULT.txt", self.saved())
+            self.setUp()
+
+    def test_identifier_as_field_name(self):
+        self.e.docs["cfee"] = [{"date": "2026-12-06", "paprivatenumber": "1"}]; self.number("paprivatenumber")
+        self.clean(0, "paprivatenumber"); self.assertIn("fields=date unlisted_fields=1", self.e.text)
+
+    def test_identifier_equal_to_listed_word_stops(self):
+        self.number("executed"); self.e.docs["cfee"] = [{"date": "2026-12-06", "status": "executed"}]
+        self.clean(2, "executed")
+
+    def test_escaped_identifiers_withheld(self):
+        esc = "".join("\\u%04x" % ord(c) for c in NUM)
+        for body in ('[{"date":"2026-12-06","status":"%s"}]' % esc, '[{"date":"2026-12-06","%s":"x"}]' % esc,
+                     '[{"date":"2026-12-06","x":{"y":["%s"]}}]' % esc, '[{"date":"2026-12-06","x":"{\\"a\\":\\"%s\\"}"}]' % esc.replace("\\", "\\\\"),
+                     '[{"date":"2026-12-06","x":"%s"}]' % NUM.lower(), '[{"date":"2026-12-06","x":"%s"}]' % "-".join(NUM),
+                     '[{"date":"2026-12-06","x":"%s"}]' % "".join(chr(ord(c) + 0xFEE0) for c in NUM)):
+            self.e.raw["fee"] = body.encode(); json.loads(body)
+            self.clean(0, NUM); self.assertNotIn("fee.json", self.saved()); self.setUp()
+
+    def test_escaped_account_response_still_protects(self):
+        a = json.dumps(self.e.docs["account"]).replace(NUM, "".join("\\u%04x" % ord(c) for c in NUM))
+        self.e.raw["account"] = self.e.raw["account_2"] = a.encode(); self.e.docs["fee"] = [{"date": "2026-12-06", "x": NUM}]
+        self.clean(0, NUM); self.assertNotIn("fee.json", self.saved())
+
+    def test_number_first_seen_on_last_read(self):
+        del self.e.docs["account"]["account_number"]; self.e.docs["cfee"] = [{"date": "2026-12-06", "x": NUM}]
+        self.clean(0, NUM)
+
+    def test_json_number_identifier_withheld(self):
+        self.number("123456789"); self.e.docs["cfee"] = [{"date": "2026-12-06", "x": 123456789}]; self.clean(0, "123456789")
+
+    def test_credential_echo_withheld(self):
+        self.e.docs["cfee"] = [{"date": "2026-12-06", "x": SECRET, "status": KEYID}]; self.clean(0, SECRET, KEYID)
+
+    def test_order_id_in_number_stops(self):
+        self.e.docs["cfee"] = [{"date": "2026-12-06", "id": "987654321", "qty": "987654321"}]
+        self.assertEqual(self.e.run(), 2); self.assertNotIn("987654321", self.e.text); self.assertNotIn("RESULT.txt", self.saved())
+
+    def test_short_account_number_stops(self): self.e.docs["account"]["account_number"] = "12"; self.stopped("too short", 1)
+
+    def test_nothing_saved_when_a_read_fails(self):
+        self.e.fail["account_2"] = "error"; self.stopped("TimeoutError", 8); self.assertEqual(self.saved(), {})
 
     def test_check_mode_writes_and_sends_nothing(self):
         before = self.e.tree()
@@ -260,7 +337,7 @@ class T(unittest.TestCase):
                                 "status": "executed"}, {"date": "2026-12-01", "qty": "9"}]
         self.assertEqual(self.e.run(), 0, self.e.text)
         self.assertIn("cfee_rows: since_2026-12-06 1 earlier 1", self.e.text)
-        self.assertIn("qty=-0.000000551 price=46169.75 net_amount=0 status=executed links_rt04_order=no fields=date,net_amount", self.e.text)
+        self.assertIn("qty=-0.000000551 price=46169.75 net_amount=0 status=executed links_rt04_order=no fields=date,net_amount,price,qty,status,symbol unlisted_fields=0", self.e.text)
         self.assertIn("no fee attributed", self.e.text); self.assertNotIn("qty=9", self.e.text)
 
 
