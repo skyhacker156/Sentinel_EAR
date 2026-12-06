@@ -5,9 +5,9 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: create RT03 Step F record offline, return digest, stop before brokerage I/O.
-- Decisions: OFC-224 actual founder local pre21/21 PASS; prepare exact GET-only Step F record.
-- Models: GPT operational coordination; Codex reserve (5%); Claude reserve; Gemini standby.
+- PowerShell: read-only RT03 journal/closure diagnostic only; no broker I/O or retry.
+- Decisions: RT03 NO_ENTRY post30/30 PASS; one proposal, zero BUY sent; authority consumed; mandatory stop.
+- Models: GPT evidence reconciliation; Codex reserve (5%); Claude reserve; Gemini standby.
 
 ## Evidence checkpoint
 Latest controlling state: Authority A accepted offline at 97cbb70; Authority B accepted offline at 4c31ef258852038fa964e46b740381f8bae40f13 under OFC-145. Codex independent parent suite and successor timing control, founder final exact-pin nine stages PASS. Historical entries below are retained, not current blockers for offline acceptance. Actual D11R attempt 02 PASS per founder terminal return, 15 required checks, exit 0, receipt 15->16. Founder OFC-158 local report/receipt/policy/S11 pair verification PASS. Narrow operational evidence acceptance adopted; general operational Tier 2 export and execution requirements not silently waived.
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-224 local readiness d57ff32df7df9978dc2973f64490f4acc8a3cbb5. Founder-relayed pre21/21 PASS exit0; RT02 predecessor verified. Prepare FD-STEP-F exact digest offline; separate authorization required. Activation NONE.
+OFC-231 RT03 return 0913bb5133e2989e2a3c6b86c8a61ae6b95726c8. Founder-reported NO_ENTRY certified=yes, post30/30 PASS, one proposal zero sent, exposure/unresolved0. Exact send-stage cause unknown. Read-only diagnostic next; no fourth experiment authorized. Activation NONE.
