@@ -10,9 +10,8 @@ Activation NONE. There were no production changes, no regression rerun, no crede
 | **Package commit** | **`f997a62e99283a6d7b1b3aa94c15fa6e57c88a04`** on `claude/ofc-040-reconstitution` |
 | `ofc189/stepf_check.py` | SHA-256 **`0171c684f46fa1cc1d7d83d66a322bfe06061a1c2d21900975b05b361b7ba5fe`** |
 | `ofc189/FD-STEP-F_RELEASE_TEMPLATE.json` | SHA-256 `f16470736165ca8bd18161e8a3bac7f1fb1fc5b37ec73575f86b3dacce54eea7`; refuses by construction (verified) |
-| Pinned continuity | D2R `700c4ad4…49445352`, D11R `988d235f…37e79c1`, experiment `SLPT001-P21-RT01`, closed D15R release `72647316f7b814288a5db960cacc280e9f03ed9c33d33b36a9a31010f37e79c1` |
+| Pinned continuity | D2R `700c4ad4…49445352`, D11R `988d235f493d714cb9ac3b29f39bdce1cf2c5b14bd43f155c902d77cdf0a2997`, experiment `SLPT001-P21-RT01`, closed D15R release `72647316f7b814288a5db960cacc280e9f03ed9c33d33b36a9a31010f37e79c1` |
 
-The D11R value above is abbreviated; the full digest is `988d235f493d714cb9ac3b29f39bdce1cf2c5b14bd43f155c902d77cdf0a2997`.
 
 ## Accepted Step F interface (inspected at `b4a9233`; no guessed flags)
 
