@@ -5,8 +5,8 @@ Updated 2026-12-05. Activation NONE. Track A HOLD. This is a navigation/status r
 Financial markets: first governed BTC/USD round trip on Alpaca Paper, manually approved entry and exit, reconciled exposure and sealed evidence. No profitability claim, live capital, automatic trading, subsequent entry or gate waiver. Other research tracks remain secondary.
 
 ## Founder action queue
-- PowerShell: stage exact candidate/package and run offline pre21; stop and return output.
-- Decisions: FD-MKT-ACCEPT adopted OFC-223; exact RT03 candidate/package accepted for one bounded experiment; offline readiness only.
+- PowerShell: create RT03 Step F record offline, return digest, stop before brokerage I/O.
+- Decisions: OFC-224 actual founder local pre21/21 PASS; prepare exact GET-only Step F record.
 - Models: GPT operational coordination; Codex reserve (5%); Claude reserve; Gemini standby.
 
 ## Evidence checkpoint
@@ -30,4 +30,4 @@ F-3 offline candidate ed4cd3f80a7323a7f5dc86ce49674e13637b7ec0, tree a2d5bbac13d
 GPT maintains this hub after material returns; use compact pin/delta/evidence/blocker/next-action updates. Codex then Claude then GPT, with role reversal for Claude-authored work where independence requires it. No redundant dispatch, routine Gemini review or full-history reread. Preserve mandated tests and gates. Founder can stop or redirect any cycle; no automatic advancement through a founder gate. Escalate only consequential issues near the mission.
 
 ## Current dispatch
-OFC-223 founder acceptance f883d671bb8797d0eb8cc899f0fb6b44ca00a2c9. Exact RT03 candidate b9b9a0ef49643bd78b299fb87bd11c77014dfdf4 and package a4300d525603f983d29f0beb6fa9e890186bd4bb accepted. Local offline precheck only; no Step F or START release. Activation NONE.
+OFC-224 local readiness d57ff32df7df9978dc2973f64490f4acc8a3cbb5. Founder-relayed pre21/21 PASS exit0; RT02 predecessor verified. Prepare FD-STEP-F exact digest offline; separate authorization required. Activation NONE.
