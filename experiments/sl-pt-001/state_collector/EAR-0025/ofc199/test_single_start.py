@@ -16,6 +16,14 @@ from sl_pt_001i.lifecycle import GovernanceRefusal
 setUpModule, tearDownModule = T.setUpModule, T.tearDownModule
 
 
+def with_session(case, r):
+    """OFC-237 FD-SESSION-1 release fields (admission requires them); session end = entry deadline + R17 cutoff."""
+    r = dict(r)
+    r.setdefault("session_transition", "FD-SESSION-1")
+    r.setdefault("session_end_utc", case.utc(PP._utc_ns(r["entry_deadline_utc"]) + PP.SESSION_R17_CUTOFF_S * T.NS))
+    return r
+
+
 class SingleStart(unittest.TestCase):
     def rec(self, command, **over):
         if command != "start":
@@ -25,7 +33,7 @@ class SingleStart(unittest.TestCase):
                  max_buy_reservation_usd="15.00", experiment_id="OFC199-RT02",
                  entry_limit_headroom_bps="5")      # OFC-218 FD-MKT-1 (required START field)
         r.update(over)
-        return r
+        return with_session(self, r) if getattr(self, "fd_session", True) else r
 
     def predecessor(self, declined=False):
         """A real manual D13 attempt on this journal that ends NO_ENTRY as in OFC-197: the BUY is APPROVED by typing
@@ -44,7 +52,8 @@ class SingleStart(unittest.TestCase):
         doc = PP.verify_closure(out, journal=self.journal().records)
         for k, v in (("AUTHORIZED_PREDECESSOR_CLOSURE", self.pred_sha),
                      ("AUTHORIZED_PREDECESSOR_RELEASE", doc["release"]["sha256"]),
-                     ("AUTHORIZED_PREDECESSOR_SCOPE", "D13_ONE_ROUND_TRIP")):     # OFC-218: scope is now a constant
+                     ("AUTHORIZED_PREDECESSOR_SCOPE", "D13_ONE_ROUND_TRIP"),
+                     ("AUTHORIZED_PRIOR_STARTS", 0)):                          # OFC-237: count is a constant     # OFC-218: scope is now a constant
             old = getattr(PP, k)
             setattr(PP, k, v)
             self.addCleanup(setattr, PP, k, old)
@@ -153,6 +162,7 @@ class SingleStart(unittest.TestCase):
                          and "exceeds the START cap" in json.dumps(r["body"])])
 
     def test_D2_entry_deadline_still_enforced_at_send(self):
+        self.fd_session = False             # no session transition: the send-stage deadline gate is what is tested
         self.predecessor()
         code, out, _ = self.start(entry_deadline_utc=self.utc(self.clock() - NS))
         self.assertEqual(len(self.posts()), 1)

@@ -31,6 +31,7 @@ class RT03(unittest.TestCase):
         self.venue = FakeAlpaca(cash="3000", bid=P_BID, ask=P_ASK, account_id=T.ACCOUNT)
         self.market = Market(self.clock, P_BID, P_ASK)
         self.send_quote = None                  # (bid, ask) switched in when the START BUY is machine-authorized
+        self.fd_session = False                 # pre-FD-SESSION-1 execute semantics (admission tests add the fields)
 
     def write(self, line):
         T.Paper.write(self, line)
@@ -58,6 +59,7 @@ class RT03(unittest.TestCase):
         self.rt02, self.rt02_sha = out, hashlib.sha256((out / PP.CLOSURE_FILE).read_bytes()).hexdigest()
         PP.AUTHORIZED_PREDECESSOR_CLOSURE, PP.AUTHORIZED_PREDECESSOR_RELEASE = self.rt02_sha, sha
         PP.AUTHORIZED_PREDECESSOR_SCOPE = "D13S_SINGLE_START_ROUND_TRIP"
+        PP.AUTHORIZED_PRIOR_STARTS = 1                                    # OFC-237 constant (restored by cleanup)
         self.pred, self.pred_sha = out, self.rt02_sha
         return out
 
@@ -68,11 +70,11 @@ class RT03(unittest.TestCase):
     def buys(self, n0):
         return [json.loads(r["body"]) for r in self.posts()[n0:] if json.loads(r["body"])["side"] == "buy"]
 
-    def test_G0_production_binding_is_exact_rt02(self):
+    def test_G0_production_binding_is_exact_rt02(self):      # OFC-237 supersedes: the binding is now RT03
         self.assertEqual(PP.AUTHORIZED_PREDECESSOR_CLOSURE,
-                         "2f973d44fe1e4176be3f3fcafe5bea3b60e3c1e8eb08acc2630a8e60f9862141")
+                         "82c23a83c7da76e25e65f10da839c6c802de063991ae7e645199c48a97d53ce1")
         self.assertEqual(PP.AUTHORIZED_PREDECESSOR_RELEASE,
-                         "920ed3c7b034346d908ec2ec52ea07e0ad722387f59f300b596608699c19c082")
+                         "3e583c71cdedaa123bbf7708e669045296963f7046d27c5a7edbad48100dc7c9")
         self.assertEqual((PP.AUTHORIZED_PREDECESSOR_SCOPE, PP.ENTRY_HEADROOM_BPS), ("D13S_SINGLE_START_ROUND_TRIP", "5"))
 
     def test_G1_rt02_quotes_rt03_fills_and_exits(self):
@@ -152,6 +154,7 @@ class RT03(unittest.TestCase):
         def check(rec):
             if rec["experiment_id"].startswith("OFC"):              # OFC-220: admission binds the RT03 identity exactly
                 rec = dict(rec, experiment_id=PP.AUTHORIZED_EXPERIMENT_ID)
+            rec = SS.with_session(self, rec)                       # OFC-237 required fields
             path.write_bytes(json.dumps(rec).encode())
             return PP.check_release("start", str(path), hashlib.sha256(path.read_bytes()).hexdigest(),
                                     lambda: COMMIT, self.clock())
@@ -237,18 +240,19 @@ class RT03(unittest.TestCase):
         path = self.tmp / "rel220.json"
         rec = dict(self.rec("start", **over))
         rec.setdefault("experiment_id", PP.AUTHORIZED_EXPERIMENT_ID)
+        rec = SS.with_session(self, rec)                           # OFC-237 required fields
         path.write_bytes(json.dumps(rec).encode())
         return PP.check_release("start", str(path), hashlib.sha256(path.read_bytes()).hexdigest(), lambda: COMMIT,
                                 self.clock())
 
-    def test_G12_admission_binds_exact_rt03_identity(self):
-        self.assertEqual(PP.AUTHORIZED_EXPERIMENT_ID, "SLPT001-P21-RT03")
-        self.assertEqual(self.gate(experiment_id="SLPT001-P21-RT03")[0]["experiment_id"], "SLPT001-P21-RT03")
-        for bad in ("SLPT001-P21-RT02", "SLPT001-P21-RT04", "SLPT001-P21-RT03X", "SLPT001-P21-RT0", "OFC218-RT03"):
-            with self.assertRaisesRegex(SystemExit, "only for experiment SLPT001-P21-RT03"):
+    def test_G12_admission_binds_exact_rt03_identity(self):    # OFC-237 supersedes: the identity is now RT04
+        self.assertEqual(PP.AUTHORIZED_EXPERIMENT_ID, "SLPT001-P21-RT04")
+        self.assertEqual(self.gate(experiment_id="SLPT001-P21-RT04")[0]["experiment_id"], "SLPT001-P21-RT04")
+        for bad in ("SLPT001-P21-RT03", "SLPT001-P21-RT05", "SLPT001-P21-RT04X", "SLPT001-P21-RT0", "OFC218-RT03"):
+            with self.assertRaisesRegex(SystemExit, "only for experiment SLPT001-P21-RT04"):
                 self.gate(experiment_id=bad)
         with self.assertRaises(SystemExit):
-            self.gate(experiment_id="slpt001-p21-rt03")
+            self.gate(experiment_id="slpt001-p21-rt04")
 
     def test_G13_admission_enforces_15_dollar_ceiling(self):
         e = {"experiment_id": PP.AUTHORIZED_EXPERIMENT_ID}

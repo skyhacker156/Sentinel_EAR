@@ -47,7 +47,7 @@ from .f3_fixture import F3FixtureEngine
 from .journal import Journal
 from .ledger import Ledger
 from .broker import BrokerReadError
-from .lifecycle import (GovernanceRefusal, NS, S, propose_entry, Quote, ceil_to, first_contact_quantity,
+from .lifecycle import (DAY_NS, GovernanceRefusal, NS, S, propose_entry, Quote, ceil_to, first_contact_quantity,
                         reservation_for)
 from .mode_a import _AUTHORITY_LOCKS, acquire_lock, release_lock, state_dir_for
 from .order_transport import AlpacaPaperBroker, PaperOrderTransport
@@ -59,20 +59,31 @@ GATES = {"smoke": ("FD-D15R", "D15R_SMOKE_NON_SUBMITTING"),
          "start": ("FD-D13S", "D13S_SINGLE_START_ROUND_TRIP")}      # FD-AUTH-1 (OFC-199): one human START
 ORDER_COMMANDS = ("run", "start")
 D13_SCOPES = ("D13_ONE_ROUND_TRIP", "D13S_SINGLE_START_ROUND_TRIP")
-START_KEYS = {"predecessor_closure_sha256", "max_buy_reservation_usd", "entry_limit_headroom_bps"}
+START_KEYS = {"predecessor_closure_sha256", "max_buy_reservation_usd", "entry_limit_headroom_bps",
+              "session_transition", "session_end_utc"}
 # OFC-218 (supersedes the OFC-203 binding): the ONE authorized predecessor of the ONE RT03 single-START successor is
 # the exact RT02 single-START attempt (FD-D13S release 920ed3c7..., closed NO_ENTRY: IOC canceled, zero fill).
 # OFC-203 history: RT02 itself was bound to the OFC-197 manual closure 962e94dc... / release 3332fc3d...
-AUTHORIZED_PREDECESSOR_CLOSURE = "2f973d44fe1e4176be3f3fcafe5bea3b60e3c1e8eb08acc2630a8e60f9862141"
-AUTHORIZED_PREDECESSOR_RELEASE = "920ed3c7b034346d908ec2ec52ea07e0ad722387f59f300b596608699c19c082"
+# OFC-237 (supersedes the OFC-218 binding): the ONE RT04 successor is bound to the exact RT03 single-START attempt
+# (FD-D13S release 3e583c71..., closed NO_ENTRY unsent: authorization killed by the exhausted seq3 session, R19).
+# History: RT03 was bound to RT02 closure 2f973d44... / release 920ed3c7...
+AUTHORIZED_PREDECESSOR_CLOSURE = "82c23a83c7da76e25e65f10da839c6c802de063991ae7e645199c48a97d53ce1"
+AUTHORIZED_PREDECESSOR_RELEASE = "3e583c71cdedaa123bbf7708e669045296963f7046d27c5a7edbad48100dc7c9"
 AUTHORIZED_PREDECESSOR_SCOPE = "D13S_SINGLE_START_ROUND_TRIP"
+AUTHORIZED_PRIOR_STARTS = 2              # RT02 and RT03: the only START attempts that may precede RT04 (no chaining)
 # FD-MKT-1 (OFC-218): fixed, release-scoped BUY limit headroom, START only. L = ceil(ask * (1 + 5 bp)) at proposal, with
 # fail-closed validation that L >= the fresh send ask. No repricing, no entry retry; EXIT pricing unchanged.
 ENTRY_HEADROOM_BPS = "5"
 # OFC-220: release admission binds the ONE RT03 experiment identity exactly, and the FD-C-7R $15 START reservation
 # ceiling (a START cap may be lower, never higher; it never widens policy).
-AUTHORIZED_EXPERIMENT_ID = "SLPT001-P21-RT03"
+AUTHORIZED_EXPERIMENT_ID = "SLPT001-P21-RT04"
 MAX_START_RESERVATION = Fraction("15.00")
+# FD-SESSION-1 (OFC-237): ONE explicitly governed new research session for RT04, opened by the released START itself
+# (never by exhaustion, never reusable). Session boundary: session_end = entry_deadline + the adopted R17 entry cutoff
+# (D2R entry_cutoff_s = 1800 s), so R17 is unweakened and closes entries exactly at the FD-C-4 entry deadline; the
+# session is bounded (issued + 2100 s), not indefinite. R19 3/session and rolling 6/24 h, R20 and history unchanged.
+SESSION_TRANSITION = "FD-SESSION-1"
+SESSION_R17_CUTOFF_S = 1800
 RESERVATION = re.compile(r"(0|[1-9][0-9]{0,3})\.[0-9]{2}")
 LATENCY_KIND, LATENCY_FILE = "P21_EXECUTION_LATENCY_V1", "P21_LATENCY.json"
 RELEASE_KEYS = {"gate", "scope", "candidate_commit", "policy_digest", "d11r_report_sha256", "experiment_id",
@@ -159,7 +170,10 @@ def check_release(command, path, typed_sha256, running_commit, now_ns):
     if not all(isinstance(rec[k], str) for k in keys) or not all(UTC.fullmatch(rec[k]) for k in times):
         refuse("release times are not YYYY-MM-DDTHH:MM:SSZ")
     if command == "start" and rec["predecessor_closure_sha256"] != AUTHORIZED_PREDECESSOR_CLOSURE:
-        refuse("single START is authorized only after the exact authorized predecessor closure (OFC-218: RT02 NO_ENTRY)")
+        refuse("single START is authorized only after the exact authorized predecessor closure (OFC-237: RT03 NO_ENTRY)")
+    if command == "start" and (rec["session_transition"] != SESSION_TRANSITION or not UTC.fullmatch(rec["session_end_utc"])
+                               or _utc_ns(rec["session_end_utc"]) != _utc_ns(rec["entry_deadline_utc"]) + SESSION_R17_CUTOFF_S * NS):
+        refuse("FD-SESSION-1: session_transition must be \"FD-SESSION-1\" and session_end_utc = entry deadline + 1800 s")
     if command == "start" and rec["entry_limit_headroom_bps"] != ENTRY_HEADROOM_BPS:
         refuse("FD-MKT-1 entry_limit_headroom_bps must be exactly \"5\"")
     if command == "start" and not (HEX64.fullmatch(rec["predecessor_closure_sha256"])
@@ -860,24 +874,69 @@ def verify_latency(folder, *, journal):
     return doc
 
 
+def session_transitions(journal):
+    return [r for r in journal if r["type"] == "SESSION_OPEN" and r["body"].get("transition")]
+
+
+def start_readiness_failures(eng, rec, now):
+    """Prospective entry capacity for the ONE entry a START may make, evaluated from the restored journal BEFORE the
+    START marker / authority (and before any session transition), with the same rules enforced at send: R19 session
+    (after the FD-SESSION-1 transition, if released) and rolling 24 h daily caps, R20 daily loss stop, R17 cutoff
+    against the session end the entry would run under. Fail-closed; changes nothing."""
+    pol, f = eng.policy, []
+    transition = rec.get("session_transition") == SESSION_TRANSITION
+    if transition:
+        end = _utc_ns(rec["session_end_utc"])
+        if end != _utc_ns(rec["entry_deadline_utc"]) + pol.entry_cutoff_s * NS:
+            f.append("FD-SESSION-1 session end is not entry deadline + the adopted R17 cutoff")
+        if session_transitions(eng.journal.records):
+            f.append("FD-SESSION-1 transition already used (one-use)")
+        session_after = 0
+    else:
+        end, session_after = eng.session_end_ns, eng.session_entries
+    if session_after + 1 > pol.max_entries_per_session:
+        f.append(f"prospective session entry capacity exhausted (R19 {session_after}/{pol.max_entries_per_session})")
+    day = len([t for t in eng.entries if t > now - DAY_NS])
+    if day + 1 > pol.max_entries_per_day:
+        f.append(f"prospective daily entry capacity exhausted (R19 {day}/{pol.max_entries_per_day} in 24 h)")
+    if sum((x for t, x in eng.realized if t > now - DAY_NS), Fraction(0)) <= -pol.daily_loss_stop:
+        f.append("daily loss stop (R20)")
+    if end is not None and now >= end - pol.entry_cutoff_s * NS:
+        f.append("entry cutoff before session end (R17)")
+    return f
+
+
+def open_research_session(eng, rec, sha):
+    """FD-SESSION-1: the single governed session transition, journaled once, bound to this release, experiment and
+    predecessor; the engine's session count restarts at 0 under a bounded end (R17 unchanged)."""
+    if rec.get("session_transition") != SESSION_TRANSITION:
+        return
+    end = _utc_ns(rec["session_end_utc"])
+    eng.journal.append("SESSION_OPEN", {"end_ns": str(end), "transition": SESSION_TRANSITION, "release_sha256": sha,
+                                        "experiment_id": rec["experiment_id"],
+                                        "predecessor_closure_sha256": rec["predecessor_closure_sha256"]})
+    eng.session_entries, eng.session_end_ns = 0, end
+
+
 def verify_predecessor(journal, folder, expected_sha256, release_sha256, experiment_id):
-    """FD-AUTH-1 continuity: the predecessor is THE authorized attempt (OFC-218: the exact RT02 single-START closure,
+    """FD-AUTH-1 continuity: the predecessor is THE authorized attempt (OFC-237: the exact RT03 single-START closure,
     release and scope), the latest D13 attempt in THIS journal; its exported closure is the named file and re-verifies
     against the local journal; its outcome is NO_ENTRY with nothing bought, sold or unresolved; no trading record
-    follows its terminal anchor. No chaining: the only START attempt allowed anywhere in the journal is the
-    predecessor itself, so a START closed after RT02 (RT03 included) can never be a predecessor; the successor
+    follows its terminal anchor. No chaining: the journal holds exactly the authorized prior START attempts (RT02,
+    RT03) and the last is the predecessor, so no other START (RT04 included) can ever be a predecessor; the successor
     experiment id is new. Prior history is read, never changed."""
     folder = Path(folder)
     data, _ = _read(folder, CLOSURE_FILE)
     digest = hashlib.sha256(data).hexdigest()
     require(digest == expected_sha256, "predecessor closure is not the named file")
-    require(digest == AUTHORIZED_PREDECESSOR_CLOSURE, "predecessor is not the authorized RT02 closure")
+    require(digest == AUTHORIZED_PREDECESSOR_CLOSURE, "predecessor is not the authorized RT03 closure")
     doc = verify_closure(folder, journal=journal)
     anchor = journal[doc["journal"]["anchor_seq"]]["body"]
     require(anchor.get("scope") == AUTHORIZED_PREDECESSOR_SCOPE and doc["release"]["sha256"] == AUTHORIZED_PREDECESSOR_RELEASE,
             "predecessor is not the authorized predecessor attempt")
-    require({r["seq"] for r in journal if r["type"] == "P21_PAPER_EXPERIMENT"
-             and r["body"].get("scope") == "D13S_SINGLE_START_ROUND_TRIP"} <= {doc["journal"]["anchor_seq"]},
+    starts = [r["seq"] for r in journal if r["type"] == "P21_PAPER_EXPERIMENT"
+              and r["body"].get("scope") == "D13S_SINGLE_START_ROUND_TRIP"]
+    require(len(starts) == AUTHORIZED_PRIOR_STARTS and (not starts or starts[-1] == doc["journal"]["anchor_seq"]),
             "a single-START experiment already exists beyond the predecessor: no chaining of START experiments")
     used = {r["body"].get("experiment_id") for r in journal if r["type"] == "P21_PAPER_EXPERIMENT"
             and r["body"].get("scope") in D13_SCOPES}
@@ -1042,7 +1101,13 @@ def execute(command, policy, broker, market, state_root, binding_report, cred, r
                                    rec["experiment_id"])
                 extra = {"predecessor_closure_sha256": rec["predecessor_closure_sha256"],
                          "authorization": "SINGLE_START", "max_buy_reservation_usd": rec["max_buy_reservation_usd"],
-                         "entry_limit_headroom_bps": rec["entry_limit_headroom_bps"]}
+                         "entry_limit_headroom_bps": rec["entry_limit_headroom_bps"],
+                         **{k: rec[k] for k in ("session_transition", "session_end_utc") if k in rec}}
+                bad = start_readiness_failures(eng, rec, eng.clock())     # prospective, BEFORE any START record
+                if bad:
+                    eng.journal.append("P21_START_READINESS_REFUSED", {"release_sha256": sha, "failures": bad})
+                    raise GovernanceRefusal(bad)
+                open_research_session(eng, rec, sha)                      # FD-SESSION-1: one use, then the marker
             eng.mark(scope, rec, sha, dict({"renewal_sha256": hashlib.sha256(
                 (Path(renewal) / RENEWAL_FILE).read_bytes()).hexdigest(), "candidate_tree": candidate["tree"]}, **extra))
             eng.deadlines = {"BUY": _utc_ns(rec["entry_deadline_utc"]), "EXIT": _utc_ns(rec["exit_deadline_utc"])}
