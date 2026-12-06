@@ -103,7 +103,7 @@ $Pred = Get-ChildItem -LiteralPath $env:USERPROFILE -Directory -Filter 'ofc189-s
 if (-not $Pred) { throw 'PREDECESSOR CLOSURE (962e94dc...) NOT FOUND - STOP (never recreate it)' }
 $StateRoot = (Get-Content -Raw -LiteralPath (Join-Path $env:LOCALAPPDATA 'SentinelEAR\registry\registry.json') | ConvertFrom-Json).paper.root
 if (-not $StateRoot) { throw 'NO REGISTERED PAPER ROOT - STOP' }
-function Chk { Push-Location (Join-Path $Repo 'harness'); try { py -3.12 -B -E -s $Check @args --d11r-report $Report --predecessor $Pred; $LASTEXITCODE } finally { Pop-Location } }
+function Chk { Push-Location (Join-Path $Repo 'harness'); try { py -3.12 -B -E -s -u $Check @args --d11r-report $Report --predecessor $Pred | Out-Host; $LASTEXITCODE } finally { Pop-Location } }
 Write-Host 'STAGED'
 ```
 
@@ -138,12 +138,12 @@ function WithCreds([scriptblock]$Body) {
     $M = [Runtime.InteropServices.Marshal]
     $b = $M::SecureStringToBSTR($k); try { $env:APCA_API_KEY_ID = $M::PtrToStringBSTR($b) } finally { $M::ZeroFreeBSTR($b) }
     $b = $M::SecureStringToBSTR($s); try { $env:APCA_API_SECRET_KEY = $M::PtrToStringBSTR($b) } finally { $M::ZeroFreeBSTR($b) }
-    Push-Location (Join-Path $Repo 'harness'); try { & $Body; $LASTEXITCODE } finally { Pop-Location }
+    Push-Location (Join-Path $Repo 'harness'); try { & $Body | Out-Host; $LASTEXITCODE } finally { Pop-Location }
   } finally { Remove-Item Env:APCA_API_KEY_ID, Env:APCA_API_SECRET_KEY -ErrorAction SilentlyContinue; if ($k) { $k.Dispose() }; if ($s) { $s.Dispose() } }
 }
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $SRel).Hash.ToLower() -ne $SSha) { throw 'RECORD CHANGED - STOP' }
 if ((Chk pre --out $Out)[-1] -ne 0) { throw 'PRE FAILED - STOP' }
-$rc = WithCreds { py -3.12 -B -E -s -m sl_pt_001i.p21_paper stepf --release-record $SRel --release-sha256 $SSha --adopt-policy-digest $Policy --d11r-report $Report --journal-dir $StateRoot --out $Out }
+$rc = WithCreds { py -3.12 -B -E -s -u -m sl_pt_001i.p21_paper stepf --release-record $SRel --release-sha256 $SSha --adopt-policy-digest $Policy --d11r-report $Report --journal-dir $StateRoot --out $Out }
 Write-Host "STEP F EXIT: $($rc[-1])"
 if ($rc[-1] -ne 0) { throw 'STEP F FAILED - STOP (no retry)' }
 if ((Chk stepf-post --out $Out --release-sha256 $SSha)[-1] -ne 0) { throw 'STEP F POST FAILED - STOP' }
@@ -172,7 +172,7 @@ $DSha = (Get-FileHash -Algorithm SHA256 -LiteralPath $DRel).Hash.ToLower(); Writ
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $DRel).Hash.ToLower() -ne $DSha) { throw 'RECORD CHANGED - STOP' }
 if ((Get-Content -Raw -LiteralPath (Join-Path $env:LOCALAPPDATA 'SentinelEAR\registry\registry.json') | ConvertFrom-Json).paper.root -ne $StateRoot) { throw 'ROOT CHANGED - STOP' }
 if ((Chk admit --renewal $Out --stepf-release-sha256 $SSha)[-1] -ne 0) { throw 'ADMISSION FAILED IMMEDIATELY BEFORE START - STOP' }
-$rc = WithCreds { py -3.12 -B -E -s -m sl_pt_001i.p21_paper start --release-record $DRel --release-sha256 $DSha --adopt-policy-digest $Policy --d11r-report $Report --journal-dir $StateRoot --out $StartOut --renewal $Out --predecessor-closure $Pred }
+$rc = WithCreds { py -3.12 -B -E -s -u -m sl_pt_001i.p21_paper start --release-record $DRel --release-sha256 $DSha --adopt-policy-digest $Policy --d11r-report $Report --journal-dir $StateRoot --out $StartOut --renewal $Out --predecessor-closure $Pred }
 Write-Host "START EXIT: $($rc[-1])"
 ```
 
@@ -186,7 +186,7 @@ Write-Host "START EXIT: $($rc[-1])"
 **Phase 6 — post-check, immediately.**
 
 ```powershell
-Chk post --renewal $Out --release-sha256 $DSha --out $StartOut | Out-Host
+$P = (Chk post --renewal $Out --release-sha256 $DSha --out $StartOut)[-1]; Write-Host "POST EXIT: $P"
 ```
 
 **Expected:** `SUCC_POST_CHECK PASS checks=28 failed=0`, plus the outcome and latency `INFO` lines. Close the window afterwards.
@@ -208,6 +208,8 @@ No fill, exit or flatness is guaranteed. **The latency rows** separate:
 **Return** (redacted): the console output of each phase and the closure, renewal and record SHA-256s. Never include credentials, account identifiers, the root, commitments or private paths.
 
 ## Limitations
+
+- **Console output.** The helpers pipe Python output to `Out-Host` (with `-u`, unbuffered) so it shows live while only the exit code is returned to the caller.
 
 - Native Windows execution is unobserved.
 - The bounded predecessor search assumes the OFC-189 `ofc189-stepf-*` layout; if it is not found, STOP and never recreate it.
