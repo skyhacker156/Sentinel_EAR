@@ -150,6 +150,8 @@ class RT03(unittest.TestCase):
         path = self.tmp / "rel.json"
 
         def check(rec):
+            if rec["experiment_id"].startswith("OFC"):              # OFC-220: admission binds the RT03 identity exactly
+                rec = dict(rec, experiment_id=PP.AUTHORIZED_EXPERIMENT_ID)
             path.write_bytes(json.dumps(rec).encode())
             return PP.check_release("start", str(path), hashlib.sha256(path.read_bytes()).hexdigest(),
                                     lambda: COMMIT, self.clock())
@@ -229,6 +231,35 @@ class RT03(unittest.TestCase):
         a0 = max(r["seq"] for r in J if r["type"] == "P21_PAPER_EXPERIMENT")
         self.assertEqual([r["body"]["R"] for r in J[a0:] if r["type"] == "PROPOSAL" and r["body"]["side"] == "BUY"],
                          ["10.22"])
+
+    def gate(self, **over):
+        self.pred_sha = PP.AUTHORIZED_PREDECESSOR_CLOSURE
+        path = self.tmp / "rel220.json"
+        rec = dict(self.rec("start", **over))
+        rec.setdefault("experiment_id", PP.AUTHORIZED_EXPERIMENT_ID)
+        path.write_bytes(json.dumps(rec).encode())
+        return PP.check_release("start", str(path), hashlib.sha256(path.read_bytes()).hexdigest(), lambda: COMMIT,
+                                self.clock())
+
+    def test_G12_admission_binds_exact_rt03_identity(self):
+        self.assertEqual(PP.AUTHORIZED_EXPERIMENT_ID, "SLPT001-P21-RT03")
+        self.assertEqual(self.gate(experiment_id="SLPT001-P21-RT03")[0]["experiment_id"], "SLPT001-P21-RT03")
+        for bad in ("SLPT001-P21-RT02", "SLPT001-P21-RT04", "SLPT001-P21-RT03X", "SLPT001-P21-RT0", "OFC218-RT03"):
+            with self.assertRaisesRegex(SystemExit, "only for experiment SLPT001-P21-RT03"):
+                self.gate(experiment_id=bad)
+        with self.assertRaises(SystemExit):
+            self.gate(experiment_id="slpt001-p21-rt03")
+
+    def test_G13_admission_enforces_15_dollar_ceiling(self):
+        e = {"experiment_id": PP.AUTHORIZED_EXPERIMENT_ID}
+        for ok in ("15.00", "14.99", "10.21", "0.01"):
+            self.assertEqual(self.gate(max_buy_reservation_usd=ok, **e)[0]["max_buy_reservation_usd"], ok)
+        for bad in ("15.01", "16.00", "100.00", "9999.99"):
+            with self.assertRaisesRegex(SystemExit, "exceeds the FD-C-7R"):
+                self.gate(max_buy_reservation_usd=bad, **e)
+        for bad in ("15", "15.000", "0.00", "-1.00", "1e1"):
+            with self.assertRaisesRegex(SystemExit, "malformed"):
+                self.gate(max_buy_reservation_usd=bad, **e)
 
 
 for _n in ("utc", "broker", "execute", "posts", "registry", "stepf", "journal", "answer"):

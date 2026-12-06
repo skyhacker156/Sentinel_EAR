@@ -69,6 +69,8 @@ class SingleStart(unittest.TestCase):
         path = self.tmp / "rel.json"
 
         def check(rec):
+            if rec["experiment_id"].startswith("OFC"):              # OFC-220: admission binds the RT03 identity exactly
+                rec = dict(rec, experiment_id=PP.AUTHORIZED_EXPERIMENT_ID)
             path.write_bytes(json.dumps(rec).encode())
             return PP.check_release("start", str(path), hashlib.sha256(path.read_bytes()).hexdigest(),
                                     lambda: COMMIT, self.clock())

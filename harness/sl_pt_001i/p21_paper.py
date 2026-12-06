@@ -69,6 +69,10 @@ AUTHORIZED_PREDECESSOR_SCOPE = "D13S_SINGLE_START_ROUND_TRIP"
 # FD-MKT-1 (OFC-218): fixed, release-scoped BUY limit headroom, START only. L = ceil(ask * (1 + 5 bp)) at proposal, with
 # fail-closed validation that L >= the fresh send ask. No repricing, no entry retry; EXIT pricing unchanged.
 ENTRY_HEADROOM_BPS = "5"
+# OFC-220: release admission binds the ONE RT03 experiment identity exactly, and the FD-C-7R $15 START reservation
+# ceiling (a START cap may be lower, never higher; it never widens policy).
+AUTHORIZED_EXPERIMENT_ID = "SLPT001-P21-RT03"
+MAX_START_RESERVATION = Fraction("15.00")
 RESERVATION = re.compile(r"(0|[1-9][0-9]{0,3})\.[0-9]{2}")
 LATENCY_KIND, LATENCY_FILE = "P21_EXECUTION_LATENCY_V1", "P21_LATENCY.json"
 RELEASE_KEYS = {"gate", "scope", "candidate_commit", "policy_digest", "d11r_report_sha256", "experiment_id",
@@ -162,6 +166,10 @@ def check_release(command, path, typed_sha256, running_commit, now_ns):
                                    and RESERVATION.fullmatch(rec["max_buy_reservation_usd"])
                                    and Fraction(rec["max_buy_reservation_usd"]) > 0):
         refuse("single-START predecessor closure digest or reservation cap malformed")
+    if command == "start" and Fraction(rec["max_buy_reservation_usd"]) > MAX_START_RESERVATION:
+        refuse("single-START reservation cap exceeds the FD-C-7R $15.00 ceiling")
+    if command == "start" and rec["experiment_id"] != AUTHORIZED_EXPERIMENT_ID:
+        refuse(f"single START is authorized only for experiment {AUTHORIZED_EXPERIMENT_ID}")
     if command in ORDER_COMMANDS and not (
             _utc_ns(rec["entry_deadline_utc"]) == _utc_ns(rec["issued_utc"]) + ENTRY_WINDOW_S * NS
             and _utc_ns(rec["exit_deadline_utc"]) == _utc_ns(rec["entry_deadline_utc"]) + EXIT_WINDOW_S * NS
