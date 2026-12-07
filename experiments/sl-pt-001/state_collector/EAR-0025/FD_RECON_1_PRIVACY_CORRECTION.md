@@ -1,5 +1,7 @@
 # FD-RECON-1 privacy correction (Claude return to Codex `ac69733`)
 
+
+> **SUPERSEDED pins:** Codex HOLD `1eaf29d`. Use `FD_RECON_1_SHORT_ID_CORRECTION.md`.
 2026-12-06. Activation NONE. Offline only. **Not released.** Codex's HOLD was correct: withholding a raw file did not keep its values out of
 stdout and RESULT.txt.
 
