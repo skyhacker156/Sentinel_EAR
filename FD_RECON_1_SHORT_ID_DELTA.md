@@ -1,0 +1,9 @@
+# FD-RECON-1 short-ID delta — HOLD
+
+Hub 2194016f4d64b897b6918c2f2e8978749f97dc8c. Prior HOLD 1eaf29daa313730332ca742c7e6582ecff7629f4. Exact synthetic replay with activity id 7283941 repeated in net_amount: d981523dca294d6ad8c6836c28c52714e4229f34 returned 0 and printed and saved it. Successor returned 2 after eight mock reads, consumed the fixture release, emitted no identifier and created no RESULT.txt.
+
+Five targeted tests passed: seven-digit replay, listing fields and nested depth, blank and eight-character boundaries, successful completion, and later-fill detection with the adjusted fixture. Production diff is confined to identifier collection/protection. Prior acceptance of unaffected controls carries forward.
+
+Execution blocker: the stated rule covers every nonblank identifier below eight normalized letters/digits. protect removes empty canonical strings before checking length. An independent end-to-end synthetic FEE row with id consisting of three hyphens and net_amount zero returned 0, consumed the fixture release and created RESULT.txt. This demonstrates a missed refusal, not disclosure of that value. Distinguish an absent/blank input from a present identifier that normalizes to empty; fail closed for the latter. Retest this boundary only. Bounded limitation: a proper short-ID refusal consumes the one-use release without yielding a result.
+
+Verified candidate 19569f9d80e4627fb99cbc885705dbcd62964424, tree 40283804075c1e0ff2d9df28384a1cccd900fb65. Reader SHA-256 3780fc62b1914ba40566d983037ea64215e914a98e62c9666ee539f1ac3e5e79; tests 2ab2c0a986b26d9d21ade4abe70db3daad36803e4b2b60fa6f6d59ed1a2a226d; proposed release 994a3f4a8ee62750f289d08fe69235f9847349d9e99c6931d74166aa3bb8287a binds reader and RT04 closure 8453cfd96b132ea11dcaa47ccc7f8fdc917cf51d6359537ba02b83a446a77b39. Unreleased. Activation NONE. Offline synthetic transport only.
