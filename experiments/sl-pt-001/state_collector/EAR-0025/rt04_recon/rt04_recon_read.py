@@ -98,7 +98,6 @@ WORDS = {"status": ("ACTIVE", "INACTIVE", "filled", "canceled", "expired", "reje
 NUMBERS = ("multiplier", "accrued_fees", "filled_qty", "filled_avg_price", "qty", "price", "net_amount")
 FIELD_NAMES = ("activity_type", "account_id", "client_order_id", "created_at", "currency", "date", "description", "execution_id",
                "group_id", "id", "net_amount", "order_id", "per_share_amount", "price", "qty", "status", "symbol", "system_date")
-ID_KEYS = ("id", "account_id", "account_number", "order_id", "client_order_id", "execution_id", "group_id", "asset_id")
 
 
 def show(row, k):
@@ -134,8 +133,21 @@ def account_ids(acct):
     return out
 
 
-def listing_ids(rows):
-    return {c for x in rows for k in ID_KEYS if x.get(k) is not None for c in (canon(x[k]),) if len(c) >= 8}
+def protect(values):
+    """Canonical identifiers for the final output check. Blank means absent. One too short to check reliably stops the run: never skipped."""
+    out = {canon(v) for v in values if v is not None} - {""}
+    need(all(len(c) >= 8 for c in out), "privacy check: identifier too short to protect; nothing shown")
+    return out
+
+
+def listing_ids(v):
+    """Every identifier field at any depth: id, *_id, account_number, replaces, replaced_by."""
+    if isinstance(v, list):
+        return [i for x in v for i in listing_ids(x)]
+    if not isinstance(v, dict):
+        return []
+    mine = [x for k, x in v.items() if (k == "id" or k.endswith("_id") or k in ("account_number", "replaces", "replaced_by"))]
+    return [x for x in mine if not isinstance(x, (dict, list))] + [i for x in v.values() for i in listing_ids(x)]
 
 
 def stamp(v, what):
@@ -252,8 +264,8 @@ def collect(loc, cred, connect, folder, clock):
     with open(os.path.join(folder, "SHA256SUMS"), "x", encoding="ascii") as f:
         f.write("\n".join(sums) + "\n")
     for name in raws:
-        private |= listing_ids(docs[name])
-    private |= {c for v in (loc["coid"], loc["venue_id"], *loc["fills"]) for c in (canon(v),) if len(c) >= 8}
+        private |= protect(listing_ids(docs[name]))
+    private |= protect((loc["coid"], loc["venue_id"], *loc["fills"]))
     return docs, times, private
 
 

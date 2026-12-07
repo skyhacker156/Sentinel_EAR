@@ -79,7 +79,7 @@ class Env:
         pos = [{"symbol": "BTCUSD", "asset_class": "crypto", "side": "long", "qty": "0.000220017", "qty_available": "0.000220017"}]
         order = {"id": OID, "client_order_id": COID, "symbol": "BTC/USD", "side": "buy", "status": "filled",
                  "filled_qty": "0.000220568", "filled_avg_price": "46169.75", "submitted_at": "2026-12-06T23:06:44.123456789Z"}
-        old = dict(order, id="old", client_order_id="SL1I-old", status="canceled", submitted_at="2026-12-05T23:06:44Z")
+        old = dict(order, id="old-order-id", client_order_id="SL1I-old-order", status="canceled", submitted_at="2026-12-05T23:06:44Z")
         fill = {"id": FID, "order_id": OID, "symbol": "BTC/USD", "qty": "0.000220568", "price": "46169.75",
                 "transaction_time": "2026-12-06T23:06:44.2Z"}
         self.docs = json.loads(json.dumps({"account": acct, "positions": pos, "orders": [order, old], "fill": [fill], "cfee": [],
@@ -259,6 +259,26 @@ class T(unittest.TestCase):
         self.e.docs["cfee"] = [{"date": "2026-12-06", "id": "987654321", "qty": "987654321"}]
         self.assertEqual(self.e.run(), 2); self.assertNotIn("987654321", self.e.text); self.assertNotIn("RESULT.txt", self.saved())
 
+    # --- Codex 1eaf29d: short identifiers
+    def short(self, where, row):
+        self.e.docs[where].append(row); self.assertEqual(self.e.run(), 2, self.e.text)
+        self.assertEqual(len(self.e.out), 1); self.assertIn("too short to protect", self.e.text)
+        self.assertNotIn("7654321", self.e.text); self.assertNotIn("RESULT.txt", self.saved())
+
+    def test_codex_seven_digit_activity_id_in_net_amount(self):
+        self.short("fee", {"id": "7654321", "date": "2026-12-06", "net_amount": "7654321"})
+
+    def test_short_identifier_any_listing_type_or_depth(self):
+        for where, row in (("cfee", {"order_id": "7"}), ("cfee", {"id": 7654321, "qty": "7654321"}), ("cfee", {"x": [{"trade_id": "7654321"}]}),
+                           ("fee", {"replaced_by": "7654321"}), ("positions", {"symbol": "ETHUSD", "asset_id": "7654321"})):
+            self.short(where, dict({"date": "2026-12-06"}, **row)); self.setUp()
+
+    def test_blank_identifier_is_absent_and_eight_is_protected(self):
+        self.e.docs["cfee"] = [{"date": "2026-12-06", "group_id": "", "order_id": None, "id": "87654321"}]
+        self.assertEqual(self.e.run(), 0, self.e.text)
+        self.setUp(); self.e.docs["cfee"] = [{"date": "2026-12-06", "id": "87654321", "net_amount": "87654321"}]
+        self.clean_stop = self.e.run(); self.assertEqual(self.clean_stop, 2); self.assertNotIn("87654321", self.e.text)
+
     def test_short_account_number_stops(self): self.e.docs["account"]["account_number"] = "12"; self.stopped("too short", 1)
 
     def test_nothing_saved_when_a_read_fails(self):
@@ -331,7 +351,7 @@ class T(unittest.TestCase):
     def test_fill_differs(self): self.e.docs["fill"][0]["price"] = "46169.76"; self.flagged("RT04 fills differ")
     def test_fill_missing(self): self.e.docs["fill"] = []; self.flagged("RT04 fills differ")
     def test_later_fill(self):
-        self.e.docs["fill"].append(dict(self.e.docs["fill"][0], id="z", order_id="z")); self.flagged("other fills")
+        self.e.docs["fill"].append(dict(self.e.docs["fill"][0], id="second-fill-id", order_id="second-order-id")); self.flagged("other fills")
     def test_fee_rows_reported_not_attributed(self):
         self.e.docs["cfee"] = [{"date": "2026-12-06", "symbol": "BTCUSD", "qty": "-0.000000551", "price": "46169.75", "net_amount": "0",
                                 "status": "executed"}, {"date": "2026-12-01", "qty": "9"}]
