@@ -1,7 +1,7 @@
 # RT04: Claude handoff to GPT
 
 
-> **UPDATE:** broker read COMPLETE; FD-RT04X-1 approved and built. Sections 1 and 4 to 6 are superseded. **Do not run section 5 again.** Current: `RT04X_CLAUDE_CANDIDATE.md`. Next: Codex check of RT04-X.
+> **UPDATE:** RT04-X COMPLETED FLAT, certified=no, net +$0.04. Everything below is historical; run nothing here. Current: `RT04X_CLAUDE_RESULT.md`.
 2026-12-06. Activation NONE. Track A HOLD. **Start here;** this is the current summary of Claude's RT04 returns. It authorizes nothing.
 
 ## 1. State

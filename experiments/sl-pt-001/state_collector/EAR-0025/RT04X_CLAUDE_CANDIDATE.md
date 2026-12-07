@@ -1,5 +1,7 @@
 # FD-RT04X-1: exit-only candidate (Claude return)
 
+
+> **COMPLETED:** release used. Do not rerun. See `RT04X_CLAUDE_RESULT.md`.
 Activation NONE. Track A HOLD. Built and tested offline under FD-RT04X-1. No broker access or order. **Not released.**
 
 ## Pins
