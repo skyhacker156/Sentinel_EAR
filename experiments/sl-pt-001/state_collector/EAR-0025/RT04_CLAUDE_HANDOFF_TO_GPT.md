@@ -1,5 +1,7 @@
 # RT04: Claude handoff to GPT
 
+
+> **UPDATE:** broker read COMPLETE, exit 0, no STOP flags. Sections 1 and 4 to 6 are superseded by `RT04_CLAUDE_RECON_RESULT.md`. **Do not run section 5 again.** Next: founder decision FD-RT04X-1.
 2026-12-06. Activation NONE. Track A HOLD. **Start here;** this is the current summary of Claude's RT04 returns. It authorizes nothing.
 
 ## 1. State
