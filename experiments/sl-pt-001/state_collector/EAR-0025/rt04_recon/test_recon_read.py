@@ -273,6 +273,13 @@ class T(unittest.TestCase):
                            ("fee", {"replaced_by": "7654321"}), ("positions", {"symbol": "ETHUSD", "asset_id": "7654321"})):
             self.short(where, dict({"date": "2026-12-06"}, **row)); self.setUp()
 
+    def test_nonblank_identifier_normalizing_to_empty(self):          # Codex 54330a7
+        for v in ("---", "-.", "\u200b", "\\u002d"):
+            self.short("fee", {"id": v, "date": "2026-12-06", "net_amount": "1"}); self.setUp()
+        for v in ("", " \t", None):
+            self.e.docs["fee"] = [{"id": v, "date": "2026-12-06", "net_amount": "1"}]
+            self.assertEqual(self.e.run(), 0, self.e.text); self.setUp()
+
     def test_blank_identifier_is_absent_and_eight_is_protected(self):
         self.e.docs["cfee"] = [{"date": "2026-12-06", "group_id": "", "order_id": None, "id": "87654321"}]
         self.assertEqual(self.e.run(), 0, self.e.text)

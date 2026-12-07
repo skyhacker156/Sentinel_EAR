@@ -134,8 +134,9 @@ def account_ids(acct):
 
 
 def protect(values):
-    """Canonical identifiers for the final output check. Blank means absent. One too short to check reliably stops the run: never skipped."""
-    out = {canon(v) for v in values if v is not None} - {""}
+    """Canonical identifiers for the final output check. None, empty or whitespace means absent. One too short to check
+    reliably, including one with no letters or digits at all, stops the run: never skipped."""
+    out = {canon(v) for v in values if v is not None and str(v).strip()}
     need(all(len(c) >= 8 for c in out), "privacy check: identifier too short to protect; nothing shown")
     return out
 
