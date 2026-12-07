@@ -80,7 +80,8 @@ class StructuralSeparation(unittest.TestCase):
                 hits.append(os.path.basename(path))
         # OFC-164 (FD-C-1, disclosed): the separately released P2.1 paper composition is the one further site; its own
         # D13-branch-only construction is checked in ofc164/test_p21_paper.py (B2).
-        self.assertEqual(sorted(hits), ["mode_a.py", "p21_paper.py"])
+        # FD-RT04X-1 (disclosed): the separately released exit-only RT04 successor is the third; see rt04x/test_rt04x.py.
+        self.assertEqual(sorted(hits), ["mode_a.py", "p21_paper.py", "rt04x.py"])
 
     def test_order_transport_cannot_cancel_or_reach_live(self):
         t = OT.PaperOrderTransport(connection_factory=lambda h, to: self.fail("connection created"))
