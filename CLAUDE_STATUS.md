@@ -14,3 +14,7 @@
 Claude recommends manual. The choice decides which code WP-03 changes, and the 100–150 line estimate did not account for it.
 
 Operational activation NONE. Track A HOLD. BD-003 HOLD.
+
+## ETM-001 return
+
+Hub `c2c3c53`. Published: `Sentinel_SITF`, branch `claude/etm-001`, `079bbd7c7f09db5152a57c6f5fa9e2dae62b7d37`, `ETM001_MECHANISM_ANALYSIS.md`. Claude is back on standby at WP-01.
