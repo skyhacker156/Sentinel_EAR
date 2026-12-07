@@ -1,0 +1,9 @@
+# RT04 / RT04-X terminal verification — documentary PASS, certified=no
+
+Checked hub ddc987820e20eb4eaa6fc4e280c0fc46592ee1fa and Claude result 7153c6a360710efcbd0735a79198bb53b7cd2ddd. Both cite the same founder terminal observation. Reported exit 0, ROUND_TRIP_COMPLETED_FLAT, approved proposal d89d43983eb0, release a32477d0f3bfd1c7ecc9ede8b89a58eca6dfefebe5fdb4491a96c35a0726dacf consumed. Authority is spent. No rerun.
+
+Both records give linked SHA-256 bd4b44d15ae498c9403f8efb782d52cd781021b4580b341a1528081ed3758072 and predecessor 8453cfd96b132ea11dcaa47ccc7f8fdc917cf51d6359537ba02b83a446a77b39. Standalone RT04 remains UNRESOLVED; the linked outcome reports exact-zero broker BTC and terminal reconciliation. These pins agree documentarily. The underlying linked JSON was unavailable for independent hashing; private journal continuity, actual counters, balances and consumption marker were not independently inspected.
+
+Independent exact arithmetic from published figures: BUY 0.000220568 × 46169.75 = $10.183569418. SELL 0.000220016 leaves a gross quantity difference of 0.000000552 BTC, unattributed. Proposal bid 46582.2 × 0.998 = limit 46489.0356. Actual SELL fill price, gross proceeds and post-sell cash adjustment cannot be derived from that limit. R20 checkpoint net = $3000.04 − $3000.00 = +$0.04. Later fee evidence could affect economic attribution. R17/R19: the reported sole exit adds no entry or session; RT04's original BUY still counts under the previously verified implementation (32ae1e98526d1369345519e9186aa9ae89108679). No independent replay of private counters.
+
+Minimum founder evidence: original byte-preserving sanitized export RT04X_LINKED_CLOSURE.json alone. It permits hashing and checking the published linked fields. Independent private journal replay remains a distinct evidence level. Positive attributable fee evidence is outstanding. Track A HOLD for new execution; Activation NONE.
