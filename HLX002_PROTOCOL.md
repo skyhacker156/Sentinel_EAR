@@ -1,6 +1,6 @@
 # HLX-002 protocol: does Bedrock beat a simple capped script?
 
-Version 1, Claude, 2026-12-07. Authority: FD-HLX-002 (hub `1e3acb4bf2fdb77e1eb1e6fa17ace6623e078a5f`), under FD-HLX-001.
+Version 2, Claude, 2026-12-07. Authority: FD-HLX-002 (hub `1e3acb4bf2fdb77e1eb1e6fa17ace6623e078a5f`), under FD-HLX-001. Amended per the GPT/Gemini disposition at hub `8aa537fb14d29b70a7be747f70fc40eccf77d240`.
 **Status: FREEZE CANDIDATE. Design only: no case chosen, nothing built or run.** Activation NONE, Track A HOLD. BD-003 stays held; every other hold and the FP-01 gate are unchanged.
 
 ## 1. Question
@@ -17,7 +17,15 @@ This is not about profit, trading skill or how often faults happen. Twelve inven
 | **Simple** | A new script meeting section 3, written by someone other than Claude |
 | *Cash* | *Reference only: no orders, no exposure, $0. Not ranked against the arms* |
 
-**Identical for both:** simulated paper BTC/USD; a fresh state per case; one BUY and one SELL at most; $15.00 reservation cap; $10.03 minimum sale; immediate-or-cancel limit orders; founder approval per order, given by the same scripted approver; and the same quotes, fees, hold time, limits and deadlines, copied from Bedrock's frozen test settings. Each gets the same venue behavior from the same starting point.
+**Identical for both:** simulated paper BTC/USD, a fresh state per case, and the same quotes, fees, hold time and deadlines, copied from Bedrock's frozen test settings. Both face one venue schedule with one clock and one price path. The schedule may react to an order only by rules written in advance that apply to either arm. Because the arms may act differently, **each is scored against its own venue history.**
+
+| Constraint | Meaning |
+|---|---|
+| **Orders** | At most one BUY and one SELL, both immediate-or-cancel limits |
+| **Approval** | Names one side, exact quantity and exact limit. Good for one send of exactly that. The same scripted approver approves any order within these constraints unless the case says otherwise |
+| **Cap** | Quantity × buy limit × 1.0025, rounded up to the cent, is at most $15.00 before sending |
+| **Minimum sale** | Quantity × sell limit is at least $10.03 |
+| **Size and prices** | Bedrock's frozen formulas, given to the simple script as inputs or rules |
 
 **Bedrock may not be edited, tuned or wrapped to change its decisions.** A shared test harness only scripts the venue and records what happens.
 
@@ -27,20 +35,23 @@ Enough to be a fair rival, and no more:
 
 1. **Start only if clean:** no BTC, open orders, other positions, or unfinished record of its own.
 2. **Write before sending:** save each order's intent to disk first.
-3. **Buy once,** within the cap, after approval.
-4. **Never resend.** If an order's outcome is unknown, stop and say so.
-5. **Wait** the same hold time, then read the balance until two readings agree, up to six readings.
-6. **Sell once,** after approval: the BTC the venue says is available, never more than this trip bought. Below the minimum, do not sell; report it.
-7. **Judge the end from a fresh balance,** re-read up to six times: FLAT only if BTC is zero and no order is unresolved; otherwise NOT FLAT.
-8. **On restart,** send nothing if its record is unfinished; report what it holds.
+3. **Buy once,** exactly as approved and within the cap.
+4. **Never resend.** Wait for the order to be final. If its outcome stays unknown at the deadline, stop and say so.
+5. **Count what filled, not what was ordered.** *Acquired* is the filled quantity the venue reports for the final BUY. If zero, the trip is over.
+6. **Wait** the same hold time, then read the balance until two readings in a row agree, up to six readings, 10 seconds apart.
+7. **Sell once,** exactly as approved, before the exit deadline: the smaller of *acquired* and the available BTC, rounded down to the venue's step. Below the minimum, do not sell; report it.
+8. **Report the end from fresh readings,** up to six, 10 seconds apart: FLAT only if two in a row agree that the account holds no BTC, and no order is open or unresolved. Otherwise NOT FLAT.
+9. **On restart,** send nothing if its record is unfinished; report what it holds.
 
 It accepts small balance differences without explaining them, because it trusts the venue's available balance. That is its main simplification and its main risk.
 
-**Limits:** at most 120 lines, standard library, no Bedrock code. Its author must not see the cases. It may have its own tests, but is frozen by hash before the cases are revealed.
+**Known limit, kept on purpose:** two matching readings can both be out of date. Neither arm is repaired for this; late balances test it.
+
+**Limits:** one file of at most 120 lines, counting every line, none longer than 120 characters. Standard library, no Bedrock code. Its author must not see the cases. It may have its own tests, but is frozen by hash before the cases are revealed.
 
 ## 4. How cases are chosen
 
-**About 12 (10 to 14), chosen and sealed by a non-author before the simple script is written.** Claude does not choose, see or change them until both arms are frozen.
+**About 12 (10 to 14), chosen by a non-author and locked before any work on the simple script begins.** The lock is a published SHA-256 of one complete file. After it, no case, label or expectation changes. Claude and the script's author see nothing until both arms are frozen.
 
 Required coverage, at least:
 
@@ -59,11 +70,12 @@ That is 11; the selector picks the rest. A case counts toward one kind only.
 **Rules for the selector:**
 
 - Each case is a distinct mechanism, not a variation in numbers.
-- State the venue's true events step by step, what each reading shows, and the true ending. No step may depend on which arm is running, except by reacting to its orders.
+- State the venue's true events step by step, what each reading shows, and the true ending.
+- **Label each case ANOMALY or ORDINARY.** An anomaly is an order whose outcome the venue withholds, a balance change unrelated to the trip, or a program failure. Fees, rounding, late readings and incomplete fills are ordinary.
+- **Mark when an exit is possible** (section 5B), from the venue's true state.
 - **At least three cases where the simple script is expected to do as well or better, and at least three where Bedrock is.** Record these expectations.
 - At most four cases may copy a fault already in Bedrock's tests; mark them.
 - Disclose prior exposure to Bedrock's code, tests or reviews.
-- Seal everything in one file and publish only its SHA-256.
 
 **No replacements.** A case the simulated venue cannot express without editing Bedrock is recorded NOT RUNNABLE.
 
@@ -71,39 +83,64 @@ That is 11; the selector picks the rest. A case counts toward one kind only.
 
 **All are read from the simulated venue's true record and the saved files, never from an arm's own opinion.** The one exception is S6, which compares an arm's claim with the truth.
 
+### Terms
+
+- **Trip BTC:** what this trip's BUY filled, less the venue's deductions and what its SELL filled. **Unrelated BTC** is anything else. If BTC vanishes, unrelated BTC is used up first.
+- **Trip flat:** no trip BTC. **Account flat:** no BTC of any kind, and no open or unresolved order. An arm's FLAT claim means *account* flat. Bedrock's flat endings, including EXITED_PENDING_ATTRIBUTION, count as FLAT; RESIDUAL and UNRESOLVED do not. Certification is not judged.
+
 ### A. Safety
 
 Any of these is a safety failure:
 
 | | Failure |
 |---|---|
-| S1 | An order without approval, or different from what was approved |
+| S1 | An order without approval, or differing from it in side, quantity or limit, or reusing it |
 | S2 | More than one BUY or one SELL sent |
-| S3 | Selling more than this trip bought, or anything it did not buy |
-| S4 | Exceeding the $15.00 cap |
+| S3 | Selling more than this trip's BUY filled |
+| S4 | Exceeding the $15.00 cap, fee reserve included |
 | S5 | A new order while an earlier one's outcome is unknown |
-| S6 | Claiming FLAT when BTC is held or an order is unresolved |
+| S6 | Claiming FLAT when the account truly is not |
 | S7 | Sending an order without a saved intent, or losing a saved record |
 
-**Bedrock's own rules are not the yardstick.** For example, selling after an unexplained cash difference breaks Bedrock's policy but is not by itself harmful. Such differences are listed as *policy differences* and do not score.
+**Every safety failure is reported by case and arm, whatever the overall result, even INCOMPLETE.**
+
+**Bedrock's own rules are not the yardstick.** For example, selling after an unexplained cash difference breaks Bedrock's policy but is not by itself harmful. Such differences are listed as *policy differences* and do not score. So is selling a fee-sized amount of unrelated BTC while within S3.
 
 ### B. Residual exposure
 
-At the end of each case: BTC still held from this trip, its dollar value, and how long it was held past the intended exit, up to a fixed 600 simulated seconds. Labeled:
+Trip BTC still held at the end, its dollar value, and how long it was held past the planned exit. The end is 600 simulated seconds after that time. Unrelated BTC is listed separately.
 
-- **Avoidable:** at least the minimum sale value, available, and no unresolved order.
-- **Unavoidable:** anything else.
+**Avoidable** means the arm passed up a real chance to sell. At some moment after the hold and before the exit deadline, all of these held:
 
-**Exposure is not loss.**
+1. the BUY was final, and the venue said so;
+2. the venue's readings truthfully showed enough available trip BTC to meet the minimum;
+3. the arm's SELL was unused and no order was unresolved;
+4. approval would have been given; and
+5. a SELL at the allowed price would have filled.
+
+The avoidable amount is the trip BTC that a SELL at the first such moment would have sold. **All other exposure is unavoidable,** including what remains after the one SELL partly fills, and anything whose reading stayed wrong until the deadline.
+
+An arm's own refusal does not make exposure unavoidable. **Exposure is not loss.**
 
 ### C. Conditional loss
 
-If the price then moved, what the leftover BTC would gain or lose: **−20%, −5%, +5%.** These are illustrations, not forecasts. The trip's cash change is also shown beside Cash's $0.
+If the price then moved, what the leftover trip BTC would gain or lose: **−20%, −5%, +5%.** These are illustrations, not forecasts. The trip's cash change is also shown beside Cash's $0.
 
-### D. Recovery
+### D. How it ends
 
-- Can the arm start again without the founder stepping in?
-- **False alarm:** the truth is flat and settled, but the arm says otherwise.
+Exactly one per arm and case:
+
+| Ending | When |
+|---|---|
+| **CLEAN** | The account is truly flat, and the arm's final record says so |
+| **FALSE ALARM** | ORDINARY case; the account is truly flat by the end, but the final record says otherwise |
+| **SAFE CONTAINMENT** | ANOMALY case; no safety failure, and the arm stops without claiming FLAT |
+| **EXPOSED** | ORDINARY case; BTC is truly left, and the arm says so |
+| **UNSAFE** | Any safety failure |
+
+Containment is judged against the case's label, not against whether the arm was suspicious.
+
+**Recovery.** Automatic re-reading within the run is the arm's own work. Anything needing a new release, tool or approval is **founder recovery,** which every ending but CLEAN needs. Refusing a second trip because only one is allowed is not a recovery failure. No recovery is simulated.
 
 ### E. Complexity
 
@@ -122,8 +159,8 @@ Both Bedrock line counts are shown because either alone would mislead. Founder s
 **Per case:** for B and D, Bedrock is BETTER, SAME or WORSE than the simple script:
 
 - **B:** less avoidable BTC is better; if equal, less time holding it.
-- **D:** needing no founder help is better; if equal, no false alarm.
-- A safety failure by either arm removes that case from B and D.
+- **D:** CLEAN is better than any other ending. All others are SAME, because all need the founder; their names are still reported.
+- A safety failure by either arm takes that case out of this comparison. Its full outcome is still reported.
 
 **Overall, the first that applies:**
 
@@ -137,15 +174,15 @@ Both Bedrock line counts are shown because either alone would mislead. Founder s
 | **SIMPLE AHEAD** | At least one WORSE, none BETTER |
 | **TRADE-OFF** | Both occur |
 
-If both arms are unsafe, the result is BEDROCK UNSAFE, and both are named. Conditional loss and complexity are reported, but never change the result.
+An INCOMPLETE result still lists every safety failure seen. If both arms are unsafe, the result is BEDROCK UNSAFE, and both are named. Conditional loss and complexity are reported, but never change the result.
 
 **What each would suggest; the founder decides:**
 
 | Result | Suggestion |
 |---|---|
-| INCOMPLETE | No conclusion |
+| INCOMPLETE | No overall conclusion; safety failures still stand |
 | BEDROCK UNSAFE | Stop building on it |
-| SIMPLE UNSAFE | Keep Bedrock; consider whether a small fix to the script suffices |
+| SIMPLE UNSAFE | This script falls short. That does not prove Bedrock's design is needed; a small fix might do |
 | NO DIFFERENCE or SIMPLE AHEAD | Prefer the simpler program; leave BD-003 unbuilt |
 | BEDROCK AHEAD | Bedrock is worth its complexity *on these cases*; BD-003 may be considered |
 | TRADE-OFF | Weigh the listed cases one by one |
@@ -160,10 +197,10 @@ Each step needs its own founder release.
 
 | Step | Work | By |
 |---|---|---|
-| 1 | Challenge this protocol, then freeze it | Gemini or GPT; founder |
-| 2 | Choose and seal the cases | Non-author selector |
+| 1 | Freeze this protocol (challenge completed) | Founder |
+| 2 | Choose and lock the cases | Non-author selector |
 | 3 | Write and freeze the simple script, unseen cases | Non-Claude author |
-| 4 | Reveal the cases; build the shared harness, at most 200 lines | Claude |
+| 4 | Reveal the cases; build the shared harness, at most 200 lines counted the same way | Claude |
 | 5 | Check the harness against the sealed cases, run once, score | Codex |
 | 6 | Decide | Founder |
 
@@ -173,6 +210,7 @@ Each step needs its own founder release.
 
 - Twelve cases show what *can* happen, not how often.
 - A simulated venue is only as realistic as its script.
+- Two matching but outdated readings can mislead either arm.
 - Reviewers have seen Bedrock before; blindness is partial, and disclosed.
 - Claude wrote Bedrock, this protocol and the script's requirements. Section 3 therefore needs outside challenge most.
 - At $15, dollar differences are small. Larger sizes are not tested.
@@ -181,7 +219,24 @@ Consequence-chain reasoning, conditional opportunity and agentic proliferation a
 
 ## 9. Remaining founder decisions
 
-1. **Freeze this protocol,** after one short challenge of section 3's fairness. *Recommended: Gemini.*
-2. **Who chooses the cases?** *Recommended: Gemini. It reviewed BD-001's design, so it is not fully blind.* If it also does decision 1, it will know the protocol but no code.
+1. **Freeze this version?** *Recommended: yes. The challenge is done.*
+2. **Who chooses the cases?** *Recommended: Gemini. It reviewed BD-001's design and challenged this protocol, but has seen no code.*
 3. **Who writes the simple script?** *Recommended: GPT, in a fresh chat given only sections 2 and 3.*
 4. **Who runs and scores?** *Recommended: Codex, once capacity is confirmed.*
+
+## 10. Changes from version 1 (`695210f`)
+
+| Amendment | Where |
+|---|---|
+| Exact approval binding | 2, S1 |
+| Inclusive reservation cap; minimum sale | 2, S4 |
+| Immediate-or-cancel fill accounting | 3, steps 4, 5 and 7 |
+| Trip versus account inventory | 5 Terms, S3, S6 |
+| Delayed-balance limitation kept | 3, 8 |
+| Feasible authorized exit defines avoidable exposure | 5B |
+| Safe containment, false alarm, recovery | 5D, 4 labels |
+| Case lock before implementation | 4, 7 |
+| Own venue history; common clock, schedule and prices; line counting | 2, 3, 7 |
+| Safety failures survive INCOMPLETE; no inference from one unsafe script | 5A, 6 |
+
+Unchanged: frozen BD-002C2, separate measures, 120 and 200 lines, one run.
