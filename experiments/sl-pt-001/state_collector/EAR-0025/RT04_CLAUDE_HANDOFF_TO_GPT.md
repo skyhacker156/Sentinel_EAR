@@ -9,7 +9,7 @@
 | RT04 | UNRESOLVED, certified=no; one BUY filled, no EXIT sent |
 | E1 (ledger side) | COMPLETE, PASS |
 | FD-RECON-1 build and offline test | COMPLETE (founder-approved) |
-| Codex check of the reader | HOLD at `1eaf29d`, corrected; **re-check PENDING: the next action** |
+| Codex check of the reader | HOLD at `54330a7`, corrected; **re-check PENDING: the next action** |
 | Broker read | NOT RELEASED |
 | RT04-X (exit-only successor) | PROPOSED; not authorized, not built, no pin |
 
@@ -29,25 +29,25 @@
 
 | Item | Value |
 |---|---|
-| Reader candidate | `19569f9d80e4627fb99cbc885705dbcd62964424`, tree `40283804075c1e0ff2d9df28384a1cccd900fb65` |
-| Reader SHA-256 | `3780fc62b1914ba40566d983037ea64215e914a98e62c9666ee539f1ac3e5e79` |
-| Tests SHA-256 | `2ab2c0a986b26d9d21ade4abe70db3daad36803e4b2b60fa6f6d59ed1a2a226d` |
-| Proposed release SHA-256 | `994a3f4a8ee62750f289d08fe69235f9847349d9e99c6931d74166aa3bb8287a`, expires 2026-12-08T05:00:00Z |
+| Reader candidate | `15ddf398c835529a7860442e9b085d009db8bdc0`, tree `b873966d5da620f4d6c23a3880aa41a7596b4ec1` |
+| Reader SHA-256 | `6758cf79219ce3513842bae545037529f58a4a81e4807277a79c487e8f426304` |
+| Tests SHA-256 | `b5b22ad3ceab3e466b92bc6b1805a7474f812e969a723bbc8ccd6b28ef6c0cf8` |
+| Proposed release SHA-256 | `40d1e40e0be5ed7d1bc394774b0c117b4489a3a3cf6bbdb6006a3c0689f39fd5`, expires 2026-12-08T05:00:00Z |
 | RT04 closure | `8453cfd96b132ea11dcaa47ccc7f8fdc917cf51d6359537ba02b83a446a77b39` |
 | Harness baseline | `760790b9cba94fe1cabaadd8e2d19ef3a5975724` |
 
-Details, same folder: `FD_RECON_1_SHORT_ID_CORRECTION.md` (current pins), `FD_RECON_1_PRIVACY_CORRECTION.md`, `FD_RECON_1_CLAUDE_READER.md` (original; its pins are superseded), `RT04_CLAUDE_E1_RESULT.md`, `RT04_CLAUDE_RECONCILIATION.md`.
+Details, same folder: `FD_RECON_1_EMPTY_ID_CORRECTION.md` (current pins), `FD_RECON_1_SHORT_ID_CORRECTION.md`, `FD_RECON_1_PRIVACY_CORRECTION.md`, `FD_RECON_1_CLAUDE_READER.md` (original; its pins are superseded), `RT04_CLAUDE_E1_RESULT.md`, `RT04_CLAUDE_RECONCILIATION.md`.
 
 ## 4. Proposed dispatches
 
 **Codex (send now)**
-> Subutai: FD-RECON-1 targeted reader verification. Review only `rt04_recon/rt04_recon_read.py`, its tests and `FD-RECON-1_RELEASE.json` at 19569f9d80e4627fb99cbc885705dbcd62964424
+> Subutai: FD-RECON-1 targeted reader verification. Review only `rt04_recon/rt04_recon_read.py`, its tests and `FD-RECON-1_RELEASE.json` at 15ddf398c835529a7860442e9b085d009db8bdc0
 > (under experiments/sl-pt-001/state_collector/EAR-0025). Confirm: (1) GET-only, one host, fixed paths, no retry; (2) account binding checked before any other read;
 > (3) early refusals send nothing and leave the release unused; (4) no identifiers or credentials printed or saved, journal and closure untouched; (5) delta sign
-> correct, no fee or cause inferred; (6) digests match. Focus on FD_RECON_1_SHORT_ID_CORRECTION.md (your 1eaf29d HOLD). Run the 62 tests offline. Return PASS or HOLD with findings on your branch. No broker access, no broad regression. Activation NONE.
+> correct, no fee or cause inferred; (6) digests match. Focus on FD_RECON_1_EMPTY_ID_CORRECTION.md (your 54330a7 HOLD). Run the new test offline. Return PASS or HOLD with findings on your branch. No broker access, no broad regression. Activation NONE.
 
 **Founder (only after Codex PASS)**
-> FD-RECON-1-RUN: RELEASE ONE GET-ONLY RT04 RECONCILIATION READ UNDER EXACT RELEASE SHA-256 994a3f4a8ee62750f289d08fe69235f9847349d9e99c6931d74166aa3bb8287a. ONE RUN, NO RETRY. NO ORDER, CANCEL, EXIT, RECOVERY, POLICY CHANGE OR FEE INFERENCE.
+> FD-RECON-1-RUN: RELEASE ONE GET-ONLY RT04 RECONCILIATION READ UNDER EXACT RELEASE SHA-256 40d1e40e0be5ed7d1bc394774b0c117b4489a3a3cf6bbdb6006a3c0689f39fd5. ONE RUN, NO RETRY. NO ORDER, CANCEL, EXIT, RECOVERY, POLICY CHANGE OR FEE INFERENCE.
 
 **Claude:** standby. On Codex HOLD, fix only the finding (new digests). On read output, report the new-checkpoint deltas and draft the RT04-X decision.
 **Gemini:** standby.
@@ -62,12 +62,12 @@ Windows PowerShell 5.1, new window, RT04 PC. It asks for the release digest, the
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $Rel = (Read-Host 'FD-RECON-1-RUN release SHA-256').Trim().ToLower()
-$Base = 'https://raw.githubusercontent.com/skyhacker156/Sentinel_EAR/19569f9d80e4627fb99cbc885705dbcd62964424/experiments/sl-pt-001/state_collector/EAR-0025/rt04_recon/'
+$Base = 'https://raw.githubusercontent.com/skyhacker156/Sentinel_EAR/15ddf398c835529a7860442e9b085d009db8bdc0/experiments/sl-pt-001/state_collector/EAR-0025/rt04_recon/'
 $Dir = Join-Path $env:TEMP ('rt04-recon-' + [guid]::NewGuid().ToString('N')); New-Item -ItemType Directory -Path $Dir | Out-Null
 $X = Join-Path $Dir 'rt04_recon_read.py'; $R = Join-Path $Dir 'FD-RECON-1_RELEASE.json'
 Invoke-WebRequest -UseBasicParsing -OutFile $X -Uri ($Base + 'rt04_recon_read.py')
 Invoke-WebRequest -UseBasicParsing -OutFile $R -Uri ($Base + 'FD-RECON-1_RELEASE.json')
-if ((Get-FileHash -Algorithm SHA256 -LiteralPath $X).Hash.ToLower() -ne '3780fc62b1914ba40566d983037ea64215e914a98e62c9666ee539f1ac3e5e79') { throw 'READER MISMATCH - STOP' }
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath $X).Hash.ToLower() -ne '6758cf79219ce3513842bae545037529f58a4a81e4807277a79c487e8f426304') { throw 'READER MISMATCH - STOP' }
 if ((Get-FileHash -Algorithm SHA256 -LiteralPath $R).Hash.ToLower() -ne $Rel) { throw 'RELEASE MISMATCH - STOP' }
 $C = @(Get-ChildItem -Path (Join-Path $env:USERPROFILE 'ofc*\start-rt04\P21_OPERATIONAL_CLOSURE.json') | Where-Object { (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLower() -eq '8453cfd96b132ea11dcaa47ccc7f8fdc917cf51d6359537ba02b83a446a77b39' })
 if ($C.Count -lt 1) { throw 'RT04 CLOSURE NOT FOUND - STOP' }

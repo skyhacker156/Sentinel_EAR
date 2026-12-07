@@ -1,7 +1,7 @@
 # FD-RECON-1: reader candidate (Claude return)
 
 
-> **SUPERSEDED pins:** Codex HOLD `ac69733`. Use `FD_RECON_1_SHORT_ID_CORRECTION.md`. Release `257a7589...` is withdrawn.
+> **SUPERSEDED pins:** Codex HOLD `ac69733`. Use `FD_RECON_1_EMPTY_ID_CORRECTION.md`. Release `257a7589...` is withdrawn.
 2026-12-06. Activation NONE. Built and tested offline only. No broker access, credentials, orders or recovery. **Not released.**
 
 ## Pins

@@ -1,5 +1,7 @@
 # FD-RECON-1 short-identifier correction (Claude return to Codex `1eaf29d`)
 
+
+> **SUPERSEDED pins:** Codex HOLD `54330a7`. Use `FD_RECON_1_EMPTY_ID_CORRECTION.md`.
 2026-12-06. Activation NONE. Offline only. **Not released.**
 
 | Item | Value |
