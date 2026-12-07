@@ -1,6 +1,17 @@
-# OPERATION BEDROCK BD-001: Financial Reality Kernel
+# OPERATION BEDROCK BD-001: Financial Reality Kernel (Rev 2)
 
 Claude to GPT, 2026-12-06. Design only. Activation NONE; Track A HOLD. Branch `claude/bedrock`, based on `af3db1a` (which is `760790b` plus the accepted RT04-X module). No production file changed.
+
+**Rev 2** replaces `4e9d0c3` after Gemini's AMEND (`gemini/methodological-returns`, `564b0da`). The original FD-BEDROCK-2 text is withdrawn.
+
+| Gemini amendment | Disposition | Where |
+|---|---|---|
+| Increment allowance can multiply | **Accepted.** An order is judged once, after it is final; plus a hard cap per round trip | Section 4, PD-2 |
+| UNKNOWN before EXACT | **Accepted.** Rev 1 did not state an order | Section 4 |
+| Durable identity, replay guard | **Accepted**, using identities the journal already holds | Section 4 |
+| Restart bypasses the kernel | **Accepted as a fail-closed guard in BD-002.** Bounded restart stays in BD-003 | Sections 4, 8 |
+| PD-1 is hypothesis only | **Accepted.** Profile values carry status UNVERIFIED | PD-1 |
+| Finer state for in-flight fills | **Deferred.** In-flight is UNKNOWN | Section 9 |
 
 ## 1. Recommendation
 
@@ -66,24 +77,30 @@ class VenueProfile:            # adopted and digest-pinned; per venue and symbol
     usd_step: Fraction         # precision at which cash is REPORTED
     btc_step: Fraction         # precision at which BTC is REPORTED
     rate: Fraction             # bound on unattributed shortfall; NOT a fee
+    status: str                # "UNVERIFIED": offline hypothesis until adopted on more evidence
     qty_step: Fraction; price_step: Fraction; min_qty: Fraction; min_notional: Fraction
 
 @dataclass(frozen=True)
-class Checkpoint:  usd: Fraction; btc: Fraction; journal_seq: int
+class Checkpoint:              # a reconciled OBSERVATION; identity = journal sequence + record hash
+    usd: Fraction; btc: Fraction; journal_seq: int; record_hash: str
+    trip: "Trip"               # running totals since the account was last flat; survives every checkpoint
 @dataclass(frozen=True)
-class Fill:        side: str; qty: Fraction; price: Fraction
+class Trip:                    # usd_diff and btc_diff are UNATTRIBUTED totals; orders = consumed order ids
+    usd_diff: Fraction; btc_diff: Fraction; bought: Fraction; sold_gross: Fraction; orders: frozenset
+@dataclass(frozen=True)
+class Fill:        fill_id: str; order_id: str; side: str; qty: Fraction; price: Fraction    # ids stay in the private journal
 @dataclass(frozen=True)
 class Expected:    usd: Fraction; btc: Fraction; base: Checkpoint; fills: tuple
 
 @dataclass(frozen=True)
 class Observed:
     usd: Fraction; btc: Fraction; btc_available: Fraction
-    open_orders: int; other_positions: int
+    open_orders: int; other_positions: int; unsettled: int      # unsettled = Sentinel orders not final
     first_ns: int; last_ns: int; stable: bool       # account and positions read twice, equal
     source: str                                     # ALPACA_PAPER; no account identifier
 
 @dataclass(frozen=True)
-class FeeEvidence: asset: str; amount: Fraction; fill_ref: str; source: str   # positive venue evidence only
+class FeeEvidence: evidence_id: str; asset: str; amount: Fraction; fill_id: str; source: str   # positive venue evidence only
 
 @dataclass(frozen=True)
 class Verdict:
@@ -95,9 +112,10 @@ class ExitPlan:    qty: Fraction; limit: Fraction; min_proceeds: Fraction
 @dataclass(frozen=True)
 class Refusal:     reasons: tuple
 
-def expect(base: Checkpoint, fills) -> Expected
-def observe(account, positions, open_orders, again, first_ns, last_ns) -> Observed | Refusal   # parses; does no I/O
+def expect(base: Checkpoint, fills) -> Expected            # raises on a repeated fill id or an already consumed order
+def observe(account, positions, open_orders, unsettled, again, first_ns, last_ns) -> Observed | Refusal   # parses; does no I/O
 def reconcile(e: Expected, o: Observed | Refusal, p: VenueProfile, now_ns, max_age_ns) -> Verdict
+def restart_failures(last: Checkpoint | None, last_ok: bool, o: Observed | Refusal) -> tuple
 def exit_plan(v: Verdict, e: Expected, o: Observed, bid, headroom_bps, p: VenueProfile) -> ExitPlan | Refusal
 def entry_scenarios(qty, limit, bid, p: VenueProfile, adverse) -> tuple   # (fill fraction, held BTC, exitable?)
 def certifiable(diffs, evidence: tuple, p: VenueProfile) -> tuple         # reasons it is not; empty = certifiable
@@ -107,14 +125,28 @@ The kernel has no I/O, clock, journal, broker, approval or policy adoption. It a
 
 ### Reconciliation rule
 
-Differences are expected minus observed. B = BTC bought and G = gross USD sold **since the last checkpoint**.
+Differences are expected minus observed. A **window** runs from one checkpoint to the next. B = BTC bought and G = gross USD sold in the window; B*, G* and the starred differences are totals for the **round trip** (flat to flat).
 
-- **EXACT:** both differences are zero.
-- **BOUNDED:** at least one new fill, and `0 <= btc_diff <= rate x B + btc_step` (zero if B = 0), and `-usd_step < usd_diff < rate x G + usd_step`.
-- **BREACH:** anything else that could be read.
-- **UNKNOWN:** missing, stale, unstable, unavailable BTC, open order, other position, or unsettled order.
+Evaluated strictly in this order; the first match wins:
 
-**No ratchet.** Accepting a BOUNDED verdict journals both values and starts a new checkpoint at the observed balances. With no new fill the next allowance is zero, so repeated checks cannot absorb repeated losses. A fee posted late is therefore a BREACH and goes to the founder.
+1. **UNKNOWN:** missing, stale, unstable, unavailable BTC, open order, other position, or any unsettled order. This holds even if every number agrees.
+2. **EXACT:** both differences are zero.
+3. **BOUNDED:** the window holds at least one new final order, **and both** tests pass:
+   - Window: `0 <= btc_diff <= rate x B + btc_step` (zero if B = 0), and `-usd_step < usd_diff < rate x G + usd_step`.
+   - Round trip: `0 <= btc_diff* <= rate x B* + btc_step`, and `-2 usd_step < usd_diff* < rate x G* + 2 usd_step`.
+4. **BREACH:** everything else.
+
+**Why the allowance cannot grow:**
+- *Splitting one order.* An unsettled order makes the state UNKNOWN, so no checkpoint can fall inside an order. Its child fills are always judged together.
+- *Splitting into many orders.* The round-trip cap does not depend on the number of orders: two cents in total (one per leg) and one BTC step, beyond the rate.
+- *Rechecking.* An accepted verdict moves the checkpoint to the observed balances and consumes its orders. With no new order the next allowance is zero, so a late fee is a BREACH.
+- *Replay.* A repeated fill id or consumed order is rejected before any arithmetic. Identity comes from the existing journal sequence, hash chain and fill ids.
+
+**The cost, stated plainly:** several rounded sell orders in one trip could hit the cap legitimately and stop as BREACH. That is the preferred error.
+
+### Restart guard
+
+At startup the broker's cash and BTC must **equal** the last passed reconciliation exactly, with no tolerance. A failed last reconciliation also refuses. Startup never moves a checkpoint and never clears trip totals. A journal with no reconciliation yet is unaffected. This is stricter than today, and a legitimate late fee will refuse startup until the founder decides; BD-003 may add bounds.
 
 ### Three separate decisions
 
@@ -125,15 +157,17 @@ Differences are expected minus observed. B = BTC bought and G = gross USD sold *
 | BREACH | Refused | Refused; separate founder release (PD-3) | No |
 | UNKNOWN | Refused | Refused; re-read only | No |
 
+BOUNDED is permission to unwind, never proof that nothing was lost.
+
 A safety halt stops new risk. It should not trap existing risk when the venue quantity is clear and journal-owned. Certification is an evidence claim and never gates an exit. "Allowed" never replaces typed approval or the existing send checks.
 
 ### Record
 
-One new type, `REALITY_CHECKPOINT`: expected, observed, signed differences, status, reasons, read times, profile digest. Written on **every** comparison, including refusals. No account identifiers; no fee field.
+One new type, `REALITY_CHECKPOINT`: expected, observed, signed differences, status, reasons, read times, profile digest, trip totals. Written on **every** comparison, including refusals. No account identifiers; no fee field.
 
 ## 5. RT04 lessons as permanent fixtures
 
-`bedrock/rt04_reality_fixtures.json`: 27 cases. The 20 numeric ones check against a reference oracle (`bedrock/check_fixtures.py`); the 7 UNKNOWN cases are behavioural.
+`bedrock/rt04_reality_fixtures.json`: 41 cases. The 30 numeric and replay cases check against a reference oracle (`bedrock/check_fixtures.py`); the 11 U and P cases test behaviour and need real code.
 
 | RT04 lesson | Fixture |
 |---|---|
@@ -147,13 +181,16 @@ One new type, `REALITY_CHECKPOINT`: expected, observed, signed differences, stat
 | Floor and headroom interact | E02 to E05 |
 | Partial fills can strand | E07 |
 | Missing evidence is not zero | U01 to U07 |
+| *Gemini:* agreement on bad data is not EXACT | P01 to P04 |
+| *Gemini:* splitting or replaying earns nothing | S01 to S04, D01, D02 |
+| *Gemini:* restart cannot launder a difference | T01 to T04 |
 
 ## 6. Policy decisions for the founder
 
 | # | Decision | Recommendation |
 |---|---|---|
-| PD-1 | Reported precision for Alpaca paper BTC/USD | Cash $0.01, BTC 0.000000001. Two observations support it; they do not show *how* Alpaca rounds, so the cash bound is two-sided |
-| PD-2 | Unattributed bound | 0.25% of fills since the last checkpoint plus one step or cent. Matches RT04-X's bounds, but **adopting it generally is a new decision** |
+| PD-1 | Reported precision for Alpaca paper BTC/USD | Cash $0.01, BTC 0.000000001, **marked UNVERIFIED**. Two observations fit it; they do not show *how* Alpaca rounds, so the cash bound is two-sided |
+| PD-2 (Rev 2) | Unattributed bound | Window: 0.25% of new fills plus one BTC step or one cent. Round trip: 0.25% of all fills plus one BTC step or two cents, however many orders. **Offline hypothesis, not a fee model** |
 | PD-3 | Exit during a BREACH | Never native. Separate release each time |
 | PD-4 | Partial buy too small to sell | Keep the $15 cap; print the stranding risk before approval; classify STRANDED; founder decides. (Being able to sell a 50% fill at a 1% adverse price needs about $20.31 per entry) |
 | PD-5 | Certification | Unchanged now. Later: allow evidence + under one step of rounding, since exact equality is unattainable |
@@ -167,8 +204,9 @@ BD-002 needs **PD-1, PD-2 and PD-3** only.
 | ID | Test | Slice |
 |---|---|---|
 | K1 | All numeric fixtures through the real kernel | 1 |
-| K2 | U01 to U07 give UNKNOWN; no entry, no exit | 1 |
-| K3 | Type misuse and float input fail | 1 |
+| K2 | U01 to U07 and P01 to P03 give UNKNOWN (no entry, no exit); P04 gives EXACT | 1 |
+| K3 | Type misuse, float input, repeated fill ids and consumed orders fail | 1 |
+| K5 | Split-order equivalence and round-trip cap (S01 to S04) | 1 |
 | K4 | Sizing's model and the reconciler agree on RT04's 0.000220016 | 1 |
 | H1 | Synthetic RT04 on `760790b` rules: refused, closure UNRESOLVED (unchanged history) | 1 |
 | H2 | Same venue through the kernel: BUY, approved exit, flat, certified=no | 1 |
@@ -179,7 +217,7 @@ BD-002 needs **PD-1, PD-2 and PD-3** only.
 | H7 | R17 and R19 unchanged; R20 total = reconciled cash - opening cash | 1 |
 | H8 | Existing V1 closures re-verify byte for byte | 1 |
 | S1 | Restart while holding: counters equal an uninterrupted run; BUY refused | 2 |
-| S2 | Restart cash outside the bound is refused, not adopted | 2 |
+| S2 | Restart guard (T01 to T04): any difference, or a failed last reconciliation, refuses | 1 |
 | S3 | Multi-attempt linked closure; sell-only never NO_ENTRY | 2 |
 | S4 | All four one-trip locks still refuse a second entry | 1 and 2 |
 
@@ -187,13 +225,13 @@ Plus deliberate breaks of each kernel bound. No broad regression; run only the t
 
 ## 8. Slices and complexity budget
 
-**BD-002, first implementation slice.** `reality.py` (`expect`, `observe`, `reconcile`, `exit_plan`) and one integration: `P21PaperEngine._broker_state_failures` asks the kernel and writes `REALITY_CHECKPOINT`. The old rule there is deleted. Exit sizing and the R20 entry follow the reconciled checkpoint. START's machine approval and manual `run` approval are unchanged. The base `Engine`, ledger and RT04-X are untouched.
+**BD-002, first implementation slice.** `reality.py` (`expect`, `observe`, `reconcile`, `exit_plan`, `restart_failures`) and one integration file, `p21_paper.py`: `_broker_state_failures` asks the kernel and writes `REALITY_CHECKPOINT`, and startup applies the restart guard. The old rule there is deleted. Exit sizing and the R20 entry follow the reconciled checkpoint. START's machine approval and manual `run` approval are unchanged. The base `Engine`, ledger and RT04-X are untouched.
 
-- **Limits:** 160 new production lines, 40 changed, one new file, one changed file, one new record type, no new dependency, 300 test lines.
-- **Done when:** K1 to K4, H1 to H8 and S4 pass, and Codex accepts the delta.
+- **Limits:** 160 new production lines, 40 changed, one new file, one changed file, one new record type, no new dependency, 350 test lines. Production limits are unchanged from Rev 1; if the amendments do not fit, stop and report.
+- **Done when:** K1 to K5, H1 to H8, S2 and S4 pass, and Codex accepts the delta.
 - **Stop if:** any limit is exceeded, a V1 closure changes, or a second existing module must change. Then report before continuing.
 
-**BD-003:** bounded restart and native exposure management; linked closure (S1 to S3). Then RT04-X becomes reference only.
+**BD-003:** restart while holding and native exposure management; linked closure (S1, S3). **No operational use of the kernel before BD-003 is accepted.** Then RT04-X becomes reference only.
 **BD-004, only if a second entry is wanted:** PD-6, `entry_scenarios`, `certifiable`.
 
 **Known compromise in BD-002:** V1 closure readers recognise only `OP_FEE_PENDING` for accepted differences. BD-002 keeps writing it, labelled unattributed, beside the new record. The name is misleading; BD-003's closure retires it.
@@ -201,10 +239,10 @@ Plus deliberate breaks of each kernel bound. No broad regression; run only the t
 ## 9. Limits of this design
 
 - All venue evidence comes from **one** round trip and two balance checkpoints. PD-1 and PD-2 may be wrong for other sizes, times or fee timing. The design's answer to being wrong is BREACH, not a wider bound.
-- `stable` means two reads agreed. It does not make them atomic.
+- `stable` means two reads agreed. It does not make them atomic, which is why order settlement is checked first.
 - Nothing here improves trading results or shows an edge. It makes the next surprise legible and exitable.
-- For Gemini's challenge: is "a BOUNDED difference may be exited before it is explained" sound, and can the no-ratchet rule be defeated by many small fills? (Each order adds at most one step and one cent; R19 caps entries.)
+- A finer state for in-flight fills may be needed if live trading ever holds several orders at once. One order at a time does not need it.
 
 ## 10. Decision requested
 
-> FD-BEDROCK-2: ADOPT PD-1, PD-2 AND PD-3 FOR OFFLINE DEVELOPMENT AND AUTHORIZE CLAUDE TO BUILD AND TEST BD-002 OFFLINE WITHIN SECTION 8'S LIMITS, FOR TARGETED CODEX VERIFICATION. ALL FOUR ONE-TRIP LOCKS, R17/R19/R20, EXISTING APPROVAL RULES AND CERTIFICATION REQUIREMENTS PRESERVED. NO BROKER ACCESS, ORDER, NEW ENTRY OR OPERATIONAL POLICY CHANGE. ACTIVATION NONE.
+> FD-BEDROCK-2R: ADOPT PD-1 (UNVERIFIED), PD-2 REV 2 AND PD-3 AS OFFLINE HYPOTHESES AND AUTHORIZE CLAUDE TO BUILD AND TEST BD-002 OFFLINE UNDER BD-001 REV 2, WITHIN SECTION 8'S LIMITS, FOR TARGETED CODEX VERIFICATION. UNKNOWN TAKES PRECEDENCE; RESTART GUARD FAIL-CLOSED. ALL FOUR ONE-TRIP LOCKS, R17/R19/R20, EXISTING APPROVAL RULES AND CERTIFICATION REQUIREMENTS PRESERVED. NO OPERATIONAL USE BEFORE BD-003 ACCEPTANCE. NO BROKER ACCESS, ORDER, NEW ENTRY OR OPERATIONAL POLICY CHANGE. ACTIVATION NONE.

@@ -28,4 +28,35 @@ for c in D["executable"]:
     limit = F(c["bid"]) * (1 - F(c["headroom_bps"], 10000))
     ok = 0 < q <= cap and q * limit >= P["exit_floor_usd"]
     assert (q if ok else None) == (F(c["want_q"]) if c["want_q"] else None), c["id"]
-print("fixtures OK:", len(D["reconcile"]), "reconcile,", len(D["executable"]), "executable,", len(D["unknown"]), "unknown (behavioural)")
+
+
+def window(w, trip):
+    """One window of a round trip under PD-2 Rev 2. Returns (verdict, new trip totals)."""
+    seen, orders, B, G, U, X = trip
+    ids = [f[0] for f in w["fills"]]
+    if len(set(ids)) != len(ids) or set(ids) & seen or w["order"] in orders:
+        return "REJECT", trip
+    b = sum((F(q) for _, s, q, _ in w["fills"] if s == "buy"), F(0))
+    g = sum((F(q) * F(p) for _, s, q, p in w["fills"] if s == "sell"), F(0))
+    du, db = F(w["usd_diff"]), F(w["btc_diff"])
+    v = kernel(du, db, b, g)
+    new = (seen | set(ids), orders | {w["order"]}, B + b, G + g, U + du, X + db)
+    _, _, B, G, U, X = new
+    if v == "BOUNDED" and not (0 <= X <= (P["rate"] * B + P["btc_step"] if B else 0)
+                               and -2 * P["usd_step"] < U < P["rate"] * G + 2 * P["usd_step"]):
+        v = "BREACH"
+    return v, new if v in ("EXACT", "BOUNDED") else trip
+
+
+for c in D["trips"]:
+    trip, got = (frozenset(), frozenset(), F(0), F(0), F(0), F(0)), []
+    for w in c["windows"]:
+        v, trip = window(w, trip)
+        got.append(v)
+    assert got == c["want"], (c["id"], got)
+for c in D["precedence"]:
+    assert ("UNKNOWN" if c["bad"] else kernel(F(0), F(0), F(0), F(0))) == c["want"], c["id"]
+for c in D["restart"]:
+    ok = c["last"] is None or (c["last_ok"] and list(map(F, c["last"])) == list(map(F, c["observed"])))
+    assert ("START" if ok else "REFUSE") == c["want"], c["id"]
+print("fixtures OK:", {k: len(v) for k, v in D.items() if isinstance(v, list)}, "total", sum(len(v) for v in D.values() if isinstance(v, list)))

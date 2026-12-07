@@ -1,5 +1,5 @@
-{"schema":"BD001-REALITY-FIXTURES-1",
- "status":"PROPOSED. Synthetic and sanitized; RT04 numbers are the published ones. Bounds are PD-1/PD-2 proposals, not adopted policy.",
+{"schema":"BD001-REALITY-FIXTURES-2",
+ "status":"PROPOSED. Synthetic and sanitized; RT04 numbers are the published ones. Bounds are PD-1/PD-2 Rev 2 proposals, not adopted policy.",
  "profile":{"usd_step":"0.01","btc_step":"0.000000001","rate":"0.0025","exit_floor_usd":"10.03"},
  "reconcile":[
   {"id":"F01","lesson":"RT04 after the BUY: refused by V1, bounded by the kernel","expected":["2989.816430582","0.000220568"],"buy":"0.000220568","sell_gross":"0","observed":["2989.82","0.000220016"],"v1":"REFUSE","want":"BOUNDED"},
@@ -26,4 +26,21 @@
   {"id":"E04","lesson":"floor, 20 bp, passes","expected_btc":"0.000220568","observed_btc":"0.000220016","bid":"45678.96","headroom_bps":20,"want_q":"0.000220016"},
   {"id":"E05","lesson":"floor, 20 bp, one cent lower","expected_btc":"0.000220568","observed_btc":"0.000220016","bid":"45678.95","headroom_bps":20,"want_q":null},
   {"id":"E06","lesson":"never sell more than the journal proves was bought","expected_btc":"0.000220568","observed_btc":"0.000220569","bid":"46582.2","headroom_bps":0,"want_q":null},
-  {"id":"E07","lesson":"95% partial BUY is stranded below the floor","expected_btc":"0.000209539","observed_btc":"0.000209015","bid":"46145.7","headroom_bps":0,"want_q":null}]}
+  {"id":"E07","lesson":"95% partial BUY is stranded below the floor","expected_btc":"0.000209539","observed_btc":"0.000209015","bid":"46145.7","headroom_bps":0,"want_q":null}],
+ "precedence":[
+  {"id":"P01","lesson":"numbers agree, observation stale","bad":"stale","want":"UNKNOWN"},
+  {"id":"P02","lesson":"numbers agree, order unsettled","bad":"unsettled","want":"UNKNOWN"},
+  {"id":"P03","lesson":"numbers agree, reads differ on cash, BTC or open orders","bad":"unstable","want":"UNKNOWN"},
+  {"id":"P04","lesson":"control: numbers agree, nothing wrong","bad":null,"want":"EXACT"}],
+ "trips":[
+  {"id":"S01","lesson":"RT04 + RT04-X, the whole real trip","windows":[{"order":"b1","fills":[["f1","buy","0.000220568","46169.75"]],"usd_diff":"-0.003569418","btc_diff":"0.000000552"},{"order":"s1","fills":[["f2","sell","0.000220016","46581.72"]],"usd_diff":"0.02872370752","btc_diff":"0"}],"want":["BOUNDED","BOUNDED"]},
+  {"id":"S02","lesson":"Gemini: one $10 sell as one fill or two child fills has one bound (0.035, exclusive)","windows":[{"order":"s1","fills":[["f1","sell","0.0001","50000"],["f2","sell","0.0001","50000"]],"usd_diff":"0.035","btc_diff":"0"}],"want":["BREACH"]},
+  {"id":"S03","lesson":"same sell, just inside the one bound","windows":[{"order":"s1","fills":[["f1","sell","0.0001","50000"],["f2","sell","0.0001","50000"]],"usd_diff":"0.034999","btc_diff":"0"}],"want":["BOUNDED"]},
+  {"id":"S04","lesson":"three separate sells, each inside its window: the round-trip cap stops the third","windows":[{"order":"s1","fills":[["f1","sell","0.0001","50000"]],"usd_diff":"0.022","btc_diff":"0"},{"order":"s2","fills":[["f2","sell","0.0001","50000"]],"usd_diff":"0.022","btc_diff":"0"},{"order":"s3","fills":[["f3","sell","0.0001","50000"]],"usd_diff":"0.022","btc_diff":"0"}],"want":["BOUNDED","BOUNDED","BREACH"]},
+  {"id":"D01","lesson":"fill id repeated","windows":[{"order":"b1","fills":[["f1","buy","0.0001","50000"],["f1","buy","0.0001","50000"]],"usd_diff":"0","btc_diff":"0"}],"want":["REJECT"]},
+  {"id":"D02","lesson":"consumed order replayed in a later window","windows":[{"order":"b1","fills":[["f1","buy","0.0001","50000"]],"usd_diff":"0.001","btc_diff":"0"},{"order":"b1","fills":[["f1","buy","0.0001","50000"]],"usd_diff":"0.001","btc_diff":"0"}],"want":["BOUNDED","REJECT"]}],
+ "restart":[
+  {"id":"T01","lesson":"exact","last":["3000.04","0"],"last_ok":true,"observed":["3000.04","0"],"want":"START"},
+  {"id":"T02","lesson":"one cent different","last":["3000.04","0"],"last_ok":true,"observed":["3000.03","0"],"want":"REFUSE"},
+  {"id":"T03","lesson":"last reconciliation failed, even though numbers match","last":["2989.82","0.000220016"],"last_ok":false,"observed":["2989.82","0.000220016"],"want":"REFUSE"},
+  {"id":"T04","lesson":"no reconciliation in the journal yet","last":null,"last_ok":false,"observed":["3000","0"],"want":"START"}]}
