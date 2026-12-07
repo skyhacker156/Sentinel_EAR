@@ -296,6 +296,52 @@ class Harness(W.RT04):
             self.assertEqual(o["classification"] == "EXITED_PENDING_ATTRIBUTION", fill == 1, (fill, o["classification"]))
             self.setUp()
 
+    # ---- FD-BEDROCK-2C: a BREACH that clears itself within the run
+    def lag(self, side, reads=4):
+        """After one fill on `side`, the venue reports its old balances for a while, then the truth."""
+        submit, handle, left = self.venue._submit, self.venue.handle, [0, None]
+        def s(b):
+            old = self.venue.cash, self.venue.btc
+            out = submit(b)
+            if b["side"] == side: left[:] = [reads, old]
+            return out
+        def h(method, target, body):
+            if method == "GET" and left[0] and target.split("?")[0] in ("/v2/account", "/v2/positions"):
+                left[0] -= 1
+                now = self.venue.cash, self.venue.btc
+                self.venue.cash, self.venue.btc = left[1]
+                try: return handle(method, target, body)
+                finally: self.venue.cash, self.venue.btc = now
+            return handle(method, target, body)
+        self.venue._submit, self.venue.handle = s, h
+
+    def test_2C_breach_then_agreement_sends_no_exit(self):
+        self.lag("buy")
+        o, sent = self.go()
+        seen = [b["status"] for b in self.points()]
+        self.assertIn("BREACH", seen)
+        self.assertIn(seen[-1], ("EXACT", "BOUNDED"))                                # it did clear itself within the run
+        self.assertEqual(self.counts(sent), (1, 0, 0))
+        self.assertGreater(self.venue.btc, 0)
+        self.assertNotIn(o["classification"], ("NO_ENTRY", "ROUND_TRIP_COMPLETED_FLAT", "EXITED_PENDING_ATTRIBUTION"))
+
+    def test_2C_control_breach_after_the_last_order(self):
+        self.lag("sell")
+        o, sent = self.go()
+        self.assertIn("BREACH", [b["status"] for b in self.points()])
+        self.assertEqual(self.counts(sent), (1, 1, 1))                               # nothing left to send; no second order either
+
+    def test_2C_breach_blocks_proposal_and_intent_on_both_sides(self):
+        with self.invocation() as (eng, _):
+            eng.deadlines = {s: self.clock() + 300 * NS for s in ("BUY", "EXIT")}
+            self.assertEqual(eng._intent_failures("BUY") + eng._intent_failures("EXIT"), [])
+            eng.journal.append("REALITY_CHECKPOINT", {"status": "BREACH"})
+            eng.journal.append("REALITY_CHECKPOINT", {"status": "EXACT"})
+            with mock.patch.object(PP.F3FixtureEngine, "_rule_failures", lambda *a: []):      # only the gate under test
+                for side in ("BUY", "EXIT"):
+                    with self.assertRaisesRegex(GovernanceRefusal, "undisposed BREACH"): eng._proposal_inner(side)
+                    self.assertEqual(eng._rule_failures(mock.Mock(side=side), None, None, 0), ["an undisposed BREACH is on record"])
+
     def test_H5_lost_sell(self):
         real = self.venue._submit
         def h(b):

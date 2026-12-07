@@ -325,10 +325,10 @@ class P21PaperEngine(F3FixtureEngine):
         closed = {r["body"]["coid"] for r in R if r["type"] in ("TERMINAL", "NOT_SENT", "REJECTED")}
         return sorted({r["body"]["coid"] for r in R if r["type"] == "SEND_INTENT"} - closed) + sorted(self.ambiguous)
 
-    def _sell_used(self):
-        """BD-002C (H5): one SELL intent per attempt, whatever became of it. A zero or partial fill stops."""
-        return ["one SELL per trip: already used"] if any(
-            r["type"] == "SEND_INTENT" and r["body"]["request"]["side"] == "sell" for r in self.journal.records[self.attempt_seq or 0:]) else []
+    def _intent_failures(self, side):    # FD-BEDROCK-2C: no native intent after an undisposed BREACH; one SELL intent per attempt (H5)
+        breach = any(r["type"] == "REALITY_CHECKPOINT" and r["body"]["status"] == "BREACH" for r in self.journal.records)
+        sold = {r["body"]["request"]["side"] for r in self.journal.records[self.attempt_seq or 0:] if r["type"] == "SEND_INTENT"} & {"sell"}
+        return ["an undisposed BREACH is on record"] * breach + ["one SELL per trip: already used"] * bool(sold and side == "EXIT")
 
     def _metadata_failures(self):        # runs pre-intent, post-intent and inside the transport send gate
         f = super()._metadata_failures()
@@ -422,17 +422,17 @@ class P21PaperEngine(F3FixtureEngine):
         f = super()._rule_failures(p, a, quote, now)
         if p.side == "BUY" and self.entry_headroom is not None and not quote.ask <= p.L:
             f.append(f"FD-MKT-1 BUY limit {S(p.L)} below fresh ask {S(quote.ask)}: nonmarketable, not sent")
-        return f + (self._sell_used() if p.side == "EXIT" else [])
+        return f + self._intent_failures(p.side)
 
     def _proposal_inner(self, side):
         if side == "BUY" and self.entry_used():
             self.journal.append("P21_PROPOSAL_REFUSED", {"side": "BUY", "failures": ["single round trip"]})
             raise GovernanceRefusal(["single round trip: an entry already filled; no subsequent entry or top-up"])
-        f = self._deadline_failures(side)
+        f = self._deadline_failures(side) + self._intent_failures(side)
         if self._unresolved_orders():     # FD-C-4: prior orders must be terminally resolved first (no blind resubmission)
             f.append("a prior order is not terminally resolved")
         if side == "EXIT":                # size a risk-reducing exit only on venue-reconciled sellable inventory
-            f += self._sell_used() or self._broker_state_failures()
+            f += [] if f else self._broker_state_failures()
         if f:
             self.journal.append("P21_PROPOSAL_REFUSED", {"side": side, "failures": f})
             raise GovernanceRefusal(f)
