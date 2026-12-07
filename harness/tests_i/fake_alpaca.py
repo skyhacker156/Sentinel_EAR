@@ -45,7 +45,7 @@ class FakeAlpaca:
                          "multiplier": "1", "trading_blocked": False, "account_blocked": False, "shorting_enabled": False}
         if method == "GET" and p == "/v2/positions":
             return 200, ([{"symbol": "BTCUSD", "asset_class": "crypto", "exchange": "CRXL", "qty": str(self._dec(self.btc)),
-                           "side": "long", "asset_id": "fake-btc"}] if self.btc else [])
+                           "side": "long", "asset_id": "fake-btc", "qty_available": str(self._dec(self.btc))}] if self.btc else [])
         if method == "GET" and p == "/v2/account/activities/FILL":
             visible = self.fills[:-1] if self.fill_lag > 0 and self.fills else list(self.fills)
             if self.fill_lag > 0 and self.fills:

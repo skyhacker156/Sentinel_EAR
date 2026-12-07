@@ -23,6 +23,7 @@ from sl_pt_001i import rt04x as X
 from sl_pt_001i.journal import Journal
 from sl_pt_001i.lifecycle import GovernanceRefusal, NS, Quote, S, ceil_to
 from sl_pt_001i.live_market import MarketDataInvalid
+from v1_rule import v1_rule
 
 setUpModule, tearDownModule = T.setUpModule, T.tearDownModule
 SHA = "e" * 64
@@ -91,7 +92,8 @@ class RT04X(W.RT04):
         self.history()
         self.clock.sleep(100)
         self.venue.live = True
-        code, self.rt04_out, rel = self.rt04()
+        with mock.patch.object(PP.P21PaperEngine, "_broker_state_failures", v1_rule):   # BD-002: RT04 ran under the V1 rule
+            code, self.rt04_out, rel = self.rt04()
         self.venue.bid, self.venue.ask = self.market.bid, self.market.ask
         doc = PP.verify_closure(self.rt04_out, journal=self.J())
         assert doc["outcome"]["classification"] == "UNRESOLVED" and F(doc["outcome"]["sold_btc"]) == 0, doc["outcome"]

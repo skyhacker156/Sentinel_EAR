@@ -44,6 +44,7 @@ from sl_pt_001.evidence import jcs_bytes, sha256_hex
 from . import binding as BD
 from . import f3_provenance_live as PV
 from . import f3_transport
+from . import reality
 from .f3_fixture import F3FixtureEngine
 from .journal import Journal, JournalError
 from .ledger import Ledger
@@ -333,46 +334,40 @@ class P21PaperEngine(F3FixtureEngine):
             self.journal.append("OP_DEADLINE", {"side": side, "why": g})
         return f + g
 
-    def _broker_state_failures(self):
-        """Exact comparison, except a venue SHORTFALL attributable under the documented rule that the fee is charged
-        on the credited asset (BUY: BTC, SELL: USD) and bounded by the adopted fee reserve f_res on this attempt's
-        credited amounts. Accepted shortfalls are resynced from the venue reading and journaled OP_FEE_PENDING (not a
-        fee: unattributed until positive venue fee evidence). Anything else fails closed."""
+    def _observe(self):                  # BD-002: reads only; a failed or malformed reading is a refusal, never a zero
+        t0, unsettled = self.clock(), bool(self._unresolved_orders() or self.ledger.open_reservations() or self.ledger.halted)
         try:
-            pos = self._broker_btc()
-            opn = self.broker.list_open_orders()
-            acct = self.broker.get_account()
-        except ValueError as e:
-            return [f"broker position identity: {e}"]
+            a, b = ((self.broker.get_account(), self.broker.get_positions(), self.broker.list_open_orders()) for _ in (1, 2))
         except BrokerReadError as e:
-            return [f"broker read failed: {e}"]
-        f = ["broker has open orders (R11/R16)"] if opn else []
-        f += self.identity_failures(acct)
-        cash = Fraction(acct["cash"])
-        if f or (cash, pos) == (self.ledger.cash, self.ledger.held_btc):
-            return f
-        mismatch = (["broker cash differs from ledger"] if cash != self.ledger.cash else []) + \
-            (["broker BTC/USD position differs from ledger"] if pos != self.ledger.held_btc else [])
-        if self.attempt_seq is None or self.ledger.open_reservations() or self.ledger.halted:
-            return mismatch
-        R = self.journal.records[self.attempt_seq:]
-        sides = {r["body"]["coid"]: r["body"]["request"]["side"] for r in R if r["type"] == "SEND_INTENT"}
-        credited = {"btc": Fraction(0), "usd": Fraction(0)}
-        for r in R:
-            if r["type"] == "FILL" and r["body"]["coid"] in sides:
-                q, px = Fraction(r["body"]["qty"]), Fraction(r["body"]["price"])
-                credited["btc" if sides[r["body"]["coid"]] == "buy" else "usd"] += q if sides[r["body"]["coid"]] == "buy" else q * px
-        pending = {k: sum((Fraction(r["body"][k]) for r in R if r["type"] == "OP_FEE_PENDING"), Fraction(0))
-                   for k in ("btc", "usd")}
-        d = {"btc": self.ledger.held_btc - pos, "usd": self.ledger.cash - cash}
-        if not all(0 <= d[k] <= self.policy.f_res * credited[k] - pending[k] for k in d):
-            return mismatch + ["venue shortfall not attributable within the documented fee rule and f_res bound"]
-        self.ledger.resync(cash, pos, "venue-reported balances; shortfall pending fee attribution (OFC-167 X1)")
-        self.journal.append("OP_FEE_PENDING", {"btc": S(d["btc"]), "usd": S(d["usd"]),
-                            "credited_btc": S(credited["btc"]), "credited_usd": S(credited["usd"]),
-                            "bound_fraction": S(self.policy.f_res),
-                            "basis": "fee charged on the credited asset (Alpaca docs); CFEE posts end of day"})
-        return []
+            return reality.Refusal((f"broker read failed: {e}",))
+        bad = self.identity_failures(b[0])
+        return reality.Refusal(tuple(bad)) if bad else reality.observe(a, b, unsettled, t0, self.clock())
+
+    def resume_authority(self):          # BD-002 restart guard, fail-closed (RT04-X recovery has its own start bounds)
+        bad = () if self.recovery else reality.restart_failures(self.journal.records, self._observe(), self.clock(), self.policy.freshness_s * NS)
+        if bad:
+            self.journal.append("AUTHORITY_REFUSED", {"failures": list(bad)})
+            raise GovernanceRefusal(list(bad))
+        super().resume_authority()
+
+    def _broker_state_failures(self):
+        """BD-002: the kernel's verdict, both sides journaled every time. A BOUNDED difference is accepted once, by that one record."""
+        o, p = self._observe(), reality.alpaca_paper(self.policy)
+        try:
+            e = reality.from_journal(self.journal.records[self.invocation_start:])
+            require((e.usd, e.btc) == (self.ledger.cash, self.ledger.held_btc), "ledger differs from its journal")
+        except ValueError as x:
+            e, o = None, reality.Refusal((str(x),))
+        v = reality.reconcile(e, o, p, self.clock(), self.policy.freshness_s * NS)
+        self.reality = v, e, o, p
+        self.journal.append("REALITY_CHECKPOINT", reality.record(v, e, o, p))
+        if v.status == "BOUNDED":
+            self.ledger.resync(o.usd, o.btc, "observed balances; unattributed difference (BD-002)")
+            self.journal.append("OP_FEE_PENDING", {"btc": S(v.btc), "usd": S(v.usd), "basis": "UNATTRIBUTED difference, not a fee (BD-002)"})
+            if self._round_open_cash is None and e.sold_gross:         # R20: the round already closed at gross proceeds
+                self.realized.append((self.clock(), -v.usd))
+                self.journal.append("ROUND_CLOSED", {"t_ns": str(self.clock()), "pnl": S(-v.usd), "residual_btc": S(o.btc)})
+        return list(v.reasons)
 
     def entry_used(self):
         start = self.experiment_start()
@@ -436,7 +431,12 @@ class P21PaperEngine(F3FixtureEngine):
         if f:
             self.journal.append("P21_PROPOSAL_REFUSED", {"side": side, "failures": f})
             raise GovernanceRefusal(f)
-        return super()._proposal(side)
+        p = super()._proposal(side)
+        if side == "EXIT" and not self.recovery:          # BD-002: sized only from the reconciled observation
+            x = reality.exit_plan(*self.reality[:3], p.quote.bid, 0, self.reality[3])
+            if x != reality.ExitPlan(p.q, p.L):
+                raise GovernanceRefusal(list(getattr(x, "reasons", ["EXIT differs from the reconciled plan"])))
+        return p
 
     def mark(self, scope, release, release_sha256, extra=None):
         self.journal.append("P21_PAPER_EXPERIMENT", dict({"scope": scope, "experiment_id": release["experiment_id"],

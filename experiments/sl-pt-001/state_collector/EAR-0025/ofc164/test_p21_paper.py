@@ -260,7 +260,7 @@ class Paper(unittest.TestCase):
             self.execute("run", folder / PP.RENEWAL_FILE, folder)
         folder = self.stepf()
         self.venue.cash -= 1                                                # account changed after Step F
-        with self.assertRaisesRegex(ValueError, "changed since Step F"):
+        with self.assertRaisesRegex(SystemExit, "last passed reconciliation"):   # BD-002: the restart guard refuses first
             self.execute("run", folder / PP.RENEWAL_FILE, folder)
         self.assertEqual(self.posts(), [])
 
@@ -538,7 +538,7 @@ class Inventory(unittest.TestCase):
             if not d:
                 return d
             n = Fraction(d[0]["qty"]) - Fraction("0.000000100")
-            return [dict(d[0], qty=self.venue._dec(n))] if n > 0 else []
+            return [dict(d[0], qty=self.venue._dec(n), qty_available=self.venue._dec(n))] if n > 0 else []   # BD-002
         self.handle_positions(under)
         out = Corrections.trade(self)
         o = PP.verify_closure(out, journal=self.journal().records)["outcome"]
