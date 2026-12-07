@@ -2,7 +2,8 @@
 
 Expected (inferred: a checkpoint plus journaled fills), Observed (a venue reading), Verdict (the two reconciled) and ExitPlan (executable,
 sized only from an observation) are distinct types. Differences are expected minus observed and always UNATTRIBUTED, never a fee.
-A checkpoint moves only when a BOUNDED verdict is accepted; EXACT accepts no difference, so it spends no allowance.
+BD-002C: an order's allowance is spent once. A BOUNDED verdict spends it at once. After EXACT the same order may still show a delayed
+deduction, until the next SEND_INTENT; that durable record ends the entitlement, so no order can excuse another's difference.
 """
 import re
 from dataclasses import dataclass
@@ -74,9 +75,14 @@ def expect(base, fills):
         bought, gross = bought + (f.qty if k > 0 else 0), gross + (f.qty * f.price if k < 0 else 0)
     return Expected(usd, btc, base, tuple(fills), bought, gross)
 
+def spend(trip, e, usd, btc):
+    """Trip totals once a window's orders and fills are consumed."""
+    return Trip(trip.usd + usd, trip.btc + btc, trip.bought + e.bought, trip.sold_gross + e.sold_gross,
+                trip.orders | {f.order_id for f in e.fills}, trip.fills | {f.fill_id for f in e.fills})
+
 def from_journal(records):
     """Expected, from one invocation's records: its baseline, or its last accepted checkpoint, and the fills since."""
-    base, fills, sides = None, [], {}
+    base, fills, sides, status = None, [], {}, None
     for r in records:
         b = r["body"]
         if r["type"] == "P21_BASELINE":
@@ -85,9 +91,17 @@ def from_journal(records):
             t = b["trip"]
             trip = Trip(*(Fraction(t[k]) for k in ("usd", "btc", "bought", "sold_gross")), frozenset(t["orders"]), frozenset(t["fills"]))
             base, fills = Checkpoint(Fraction(b["observed"]["usd"]), Fraction(b["observed"]["btc"]), r["seq"], r["hash"], trip), []
+        elif r["type"] == "REALITY_CHECKPOINT":
+            status = b["status"]
         elif r["type"] == "SEND_INTENT":
+            if fills:
+                if status != "EXACT":
+                    raise ValueError("an order was sent before the previous one was reconciled")
+                e = expect(base, fills)
+                base, fills = Checkpoint(e.usd, e.btc, r["seq"], r["hash"], spend(base.trip, e, ZERO, ZERO)), []
             sides[b["coid"]] = b["request"]["side"]
         elif r["type"] == "FILL":
+            status = None
             fills.append(Fill(str(b["fill_id"]), b["coid"], sides.get(b["coid"]), Fraction(b["qty"]), Fraction(b["price"])))
     if base is None:
         raise ValueError("no baseline")
@@ -119,8 +133,7 @@ def reconcile(e, o, p, now_ns, max_age_ns):
     du, db, t = e.usd - o.usd, e.btc - o.btc, e.base.trip
     if du == db == 0:
         return Verdict("EXACT", (), du, db, t)
-    t = Trip(t.usd + du, t.btc + db, t.bought + e.bought, t.sold_gross + e.sold_gross,
-             t.orders | {f.order_id for f in e.fills}, t.fills | {f.fill_id for f in e.fills})
+    t = spend(t, e, du, db)
 
     def within(usd, btc, bought, gross, cents):
         return (0 <= btc <= (p.rate * bought + p.btc_step if bought else 0)
@@ -152,6 +165,8 @@ def record(v, e, o, p):
 def restart_failures(records, o, now_ns, max_age_ns):
     """Fail-closed: a usable observation equal to the last reconciliation, which passed and has no trading after it."""
     bad, last = unusable(o, now_ns, max_age_ns), max((i for i, r in enumerate(records) if r["type"] == "RECONCILE"), default=None)
+    if any(r["type"] == "REALITY_CHECKPOINT" and r["body"]["status"] == "BREACH" for r in records):
+        bad += ("an undisposed BREACH is on record",)         # BD-002C: agreeing again is not a disposition; none exists yet
     if bad or last is None:
         return bad
     b = records[last]["body"]

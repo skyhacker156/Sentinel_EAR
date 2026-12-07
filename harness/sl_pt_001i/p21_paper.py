@@ -325,6 +325,11 @@ class P21PaperEngine(F3FixtureEngine):
         closed = {r["body"]["coid"] for r in R if r["type"] in ("TERMINAL", "NOT_SENT", "REJECTED")}
         return sorted({r["body"]["coid"] for r in R if r["type"] == "SEND_INTENT"} - closed) + sorted(self.ambiguous)
 
+    def _sell_used(self):
+        """BD-002C (H5): one SELL intent per attempt, whatever became of it. A zero or partial fill stops."""
+        return ["one SELL per trip: already used"] if any(
+            r["type"] == "SEND_INTENT" and r["body"]["request"]["side"] == "sell" for r in self.journal.records[self.attempt_seq or 0:]) else []
+
     def _metadata_failures(self):        # runs pre-intent, post-intent and inside the transport send gate
         f = super()._metadata_failures()
         side = (self.send_observation or {}).get("side", "BUY")
@@ -417,7 +422,7 @@ class P21PaperEngine(F3FixtureEngine):
         f = super()._rule_failures(p, a, quote, now)
         if p.side == "BUY" and self.entry_headroom is not None and not quote.ask <= p.L:
             f.append(f"FD-MKT-1 BUY limit {S(p.L)} below fresh ask {S(quote.ask)}: nonmarketable, not sent")
-        return f
+        return f + (self._sell_used() if p.side == "EXIT" else [])
 
     def _proposal_inner(self, side):
         if side == "BUY" and self.entry_used():
@@ -427,7 +432,7 @@ class P21PaperEngine(F3FixtureEngine):
         if self._unresolved_orders():     # FD-C-4: prior orders must be terminally resolved first (no blind resubmission)
             f.append("a prior order is not terminally resolved")
         if side == "EXIT":                # size a risk-reducing exit only on venue-reconciled sellable inventory
-            f += self._broker_state_failures()
+            f += self._sell_used() or self._broker_state_failures()
         if f:
             self.journal.append("P21_PROPOSAL_REFUSED", {"side": side, "failures": f})
             raise GovernanceRefusal(f)

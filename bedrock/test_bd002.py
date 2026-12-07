@@ -120,6 +120,56 @@ class Kernel(unittest.TestCase):
         for t in R.TRADED:
             self.assertTrue(R.restart_failures(records(good, t), obs(*good["observed"]), 100, 10), t)   # stale reconciliation
 
+    # ---- BD-002C (Codex 28b50a4)
+    def story(self, *steps):
+        """A journal: buy q / sell q at $50,000, 'EXACT', or 'SEND' (an intent with no fill). Returns Expected."""
+        J = [{"type": "P21_BASELINE", "seq": 0, "hash": "h", "body": {"cash": "3000", "btc": "0"}}]
+        def add(t, **b): J.append({"type": t, "seq": len(J), "hash": "h", "body": b})
+        for n, s in enumerate(steps):
+            if s == "EXACT":
+                add("REALITY_CHECKPOINT", status="EXACT"); continue
+            side, q = s if isinstance(s, tuple) else ("sell", None)
+            add("SEND_INTENT", coid=f"o{n}", request={"side": side})
+            if q: add("FILL", coid=f"o{n}", fill_id=f"f{n}", qty=q, price="50000")
+        return R.from_journal(J)
+
+    def short(self, e, btc, usd="0"):
+        return rec(e, obs(e.usd - F(usd), e.btc - F(btc)))
+
+    BUY = ("buy", "0.000220")
+
+    def test_I1_codex_counterexample_cross_order_subsidy(self):
+        e = self.story(self.BUY, "EXACT", ("sell", "0.000210"))
+        self.assertEqual(e.btc, F("0.000010"))
+        self.assertEqual(self.short(e, "0.000000001").status, "BREACH")
+        self.assertEqual(self.short(e, "0", "0.005").status, "BOUNDED")                # control: the SELL's own allowance
+
+    def test_I1_same_order_delayed_deduction(self):
+        e = self.story(self.BUY, "EXACT")
+        self.assertEqual(self.short(e, "0.000000551").status, "BOUNDED")               # after EXACT, before another order
+        self.assertEqual(self.short(e, "0.000000552").status, "BREACH")                # no additional increment
+        self.assertEqual(self.short(self.story(self.BUY, "EXACT", "EXACT"), "0.000000551").status, "BOUNDED")
+
+    def test_I1_expiry_replay_and_order(self):
+        e = self.story(self.BUY, "EXACT", "SEND")                                      # expires at the intent, filled or not
+        self.assertEqual(self.short(e, "0.000000001").status, "BREACH")
+        self.assertEqual((e.base.trip.orders, e.base.trip.fills, e.base.trip.bought), ({"o0"}, {"f0"}, F("0.00022")))   # totals kept
+        for again in (R.Fill("f0", "new", "buy", F(1), F(1)), R.Fill("new", "o0", "buy", F(1), F(1))):
+            with self.assertRaises(ValueError): R.expect(e.base, [again])
+        e = self.story(self.BUY)
+        v = self.short(e, "0.000000300")
+        spent = R.expect(R.Checkpoint(e.usd, e.btc - F("0.000000300"), 1, "h", v.trip), [])
+        self.assertEqual((v.status, self.short(spent, "0.000000001").status), ("BOUNDED", "BREACH"))   # consumed once
+        with self.assertRaisesRegex(ValueError, "before the previous one"): self.story(self.BUY, ("sell", "0.0001"))
+
+    def test_I2_undisposed_breach_blocks_restart(self):
+        ok = {"type": "RECONCILE", "body": {"ok": "yes", "ledger": {"cash": "3000", "held_btc": "0"}}}
+        def seen(s): return {"type": "REALITY_CHECKPOINT", "body": {"status": s}}
+        for J in ([ok, seen("BREACH")], [ok, seen("BREACH"), seen("EXACT")], [ok, seen("BREACH"), seen("EXACT"), ok], [seen("BREACH")]):
+            self.assertIn("an undisposed BREACH is on record", R.restart_failures(J, OBS, 100, 10))
+        for J in ([ok], [ok, seen("EXACT")], [seen("BOUNDED"), ok], [seen("UNKNOWN"), ok], []):
+            self.assertEqual(R.restart_failures(J, OBS, 100, 10), ())
+
     def test_pure(self):
         src = Path(R.__file__).read_text()
         mods = {n.module for n in ast.walk(ast.parse(src)) if isinstance(n, ast.ImportFrom)} | \
@@ -199,7 +249,7 @@ class Harness(W.RT04):
         self.assertTrue(self.points("BREACH")); self.assertFalse(self.points("BOUNDED"))
         self.assertFalse([r for r in self.J()[self.n0:] if r["type"] == "OP_FEE_PENDING"])
         self.assertTrue(all(b["observed"] and b["expected"] for b in self.points("BREACH")))    # both sides recorded
-        with self.assertRaisesRegex(SystemExit, "last passed reconciliation"): self.execute("stepf")
+        with self.assertRaisesRegex(SystemExit, "undisposed BREACH"): self.execute("stepf")
 
     def test_H4_late_difference_after_acceptance(self):
         real, n = self.venue.handle, [0]
@@ -231,6 +281,42 @@ class Harness(W.RT04):
             with mock.patch.object(R, "exit_plan", return_value=x):
                 self.assertEqual([y["side"] for y in self.go()[1]], ["buy"])
             self.setUp()
+
+    def counts(self, sent):
+        """(BUY POSTs, SELL POSTs, SELL intents): actual sends, not distinct order ids."""
+        sides = [x["side"] for x in sent]
+        intents = [r for r in self.J()[self.n0:] if r["type"] == "SEND_INTENT" and r["body"]["request"]["side"] == "sell"]
+        return sides.count("buy"), sides.count("sell"), len(intents)
+
+    def test_H5_one_sell_only(self):
+        for fill in (F(1), F(0), F(1, 2)):
+            self.venue.sell_fill = fill
+            o, sent = self.go()
+            self.assertEqual(self.counts(sent), (1, 1, 1), fill)
+            self.assertEqual(o["classification"] == "EXITED_PENDING_ATTRIBUTION", fill == 1, (fill, o["classification"]))
+            self.setUp()
+
+    def test_H5_lost_sell(self):
+        real = self.venue._submit
+        def h(b):
+            if b["side"] == "sell": raise TimeoutError("lost")
+            return real(b)
+        self.venue._submit = h
+        o, sent = self.go()
+        self.assertEqual((self.counts(sent), o["classification"]), ((1, 1, 1), "UNRESOLVED"))
+
+    def test_I1_native_delayed_deduction(self):
+        """The fee lands after the exit proposal's EXACT check: accepted for the BUY, the stale proposal dies unsent, one SELL follows."""
+        real, hit = self.venue.handle, []
+        def h(method, target, body):
+            J = self.J()
+            fill = max((r["seq"] for r in J[self.n0:] if r["type"] == "FILL"), default=None)
+            if not hit and fill and any(r["type"] == "REALITY_CHECKPOINT" and r["body"]["status"] == "EXACT" for r in J[fill:]):
+                hit.append(1); self.venue.btc -= F(1, 10**7)
+            return real(method, target, body)
+        self.venue.live, self.venue.handle = False, h
+        o, sent = self.go()
+        self.assertEqual((self.counts(sent), hit, o["classification"]), ((1, 1, 1), [1], "EXITED_PENDING_ATTRIBUTION"))
 
     def test_H5_lost_and_zero_and_partial(self):
         self.venue.submit_fault = "lost"

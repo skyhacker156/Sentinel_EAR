@@ -577,13 +577,10 @@ class Inventory(unittest.TestCase):
         self.venue._submit = delayed
         out = Corrections.trade(self)
         sells = [json.loads(r["body"]) for r in self.posts() if json.loads(r["body"])["side"] == "sell"]
-        self.assertEqual(len(sells), 2)                                    # refused, then a NEW manual proposal
-        self.assertNotEqual(sells[0]["client_order_id"], sells[1]["client_order_id"])   # never a blind resubmission
-        self.assertLess(Fraction(sells[1]["qty"]), Fraction(sells[0]["qty"]))
-        self.assertEqual(len(self.typed), 3)                                # BUY + two separately approved EXITs
-        self.assertEqual(self.venue.btc, 0)
+        self.assertEqual((len(sells), len(self.typed)), (1, 2))             # BD-002C (H5): one SELL per trip, then stop
+        self.assertGreater(self.venue.btc, 0)                               # exposure remains, for founder disposition
         o = PP.verify_closure(out, journal=self.journal().records)["outcome"]
-        self.assertEqual(o["classification"], "EXITED_PENDING_ATTRIBUTION")
+        self.assertEqual((o["classification"], o["certified"]), ("UNRESOLVED", "no"))
 
     def test_U4_no_new_proposal_while_an_order_is_unresolved(self):
         self.venue.submit_fault = "lost"
