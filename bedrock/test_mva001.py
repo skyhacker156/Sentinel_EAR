@@ -253,6 +253,59 @@ class MVA(Trip, B.Harness):
         with mock.patch.object(PP, "REREAD_DEADLINE_S", 25): self.trip("SLPT001-RT05")
         self.assertEqual((len(self.of("REALITY_PENDING")), self.sides()), (2, ["buy"]))
 
+    # ---- C1 (Codex 5aa7179): the deadline also binds the wake-up and the finished read
+    def late_sell(self, stale=0, lag=25):
+        self.lag_for("sell", lag, lambda was, now: tuple(was[i] if i == stale else now[i] for i in range(2)))
+
+    def refused(self, pending):
+        o = self.trip("SLPT001-RT05")
+        self.assertEqual((o["classification"], self.sides(), len(self.of("REALITY_PENDING"))), ("UNRESOLVED", ["buy", "sell"], pending))
+        self.assertTrue(self.points("BREACH"))
+        n = len(self.posts())
+        self.clock.sleep(2200)
+        with self.assertRaisesRegex(SystemExit, "undisposed BREACH"): self.execute("stepf")        # the late clean balance clears nothing
+        self.assertEqual(len(self.posts()), n)
+
+    def oversleep(self, seconds):
+        real = self.market.sleep
+        self.market.sleep = lambda s: real(seconds if s == PP.REREAD_WAIT_S and self.of("REALITY_PENDING") else s)
+
+    def test_C1_one_balance_late_after_sell_in_time(self):
+        for stale in (0, 1):
+            self.late_sell(stale)
+            o = self.trip("SLPT001-RT05")
+            self.assertEqual((o["classification"], self.sides(), len(self.of("REALITY_PENDING")), self.points("BREACH")),
+                             ("EXITED_PENDING_ATTRIBUTION", ["buy", "sell"], 3, []))
+            self.setUp()
+
+    def test_C1_overslept(self):
+        for seconds in (60, 65):                                                                  # at the limit is too late
+            self.late_sell(); self.oversleep(seconds); self.refused(1); self.setUp()
+        self.late_sell(lag=59); self.oversleep(59)                                                # control: just inside it
+        self.assertEqual(self.trip("SLPT001-RT05")["classification"], "EXITED_PENDING_ATTRIBUTION")
+
+    def slow_read(self, seconds):
+        """The fifth reread starts in time, 50 s in, and takes `seconds`: within the 15 s freshness limit."""
+        self.late_sell(lag=45)
+        real, hit = self.venue.handle, []
+        def h(method, target, body):
+            if len(self.of("REALITY_PENDING")) == 5 and not hit: hit.append(1); self.clock.sleep(seconds)
+            return real(method, target, body)
+        self.venue.handle = h
+
+    def test_C1_read_finishes_late(self):
+        self.slow_read(12); self.refused(5); self.setUp()
+        self.slow_read(8)
+        self.assertEqual(self.trip("SLPT001-RT05")["classification"], "EXITED_PENDING_ATTRIBUTION")
+
+    def test_C1_exit_deadline_is_the_earlier(self):
+        real = PP.P21PaperEngine._broker_state_failures
+        def near(eng):
+            if len(self.of("FILL")) == 2 and not self.of("REALITY_PENDING"): eng.deadlines["EXIT"] = self.clock() + 28 * NS
+            return real(eng)
+        self.late_sell(); self.oversleep(28)
+        with mock.patch.object(PP.P21PaperEngine, "_broker_state_failures", near): self.refused(1)
+
     def test_D2_conflict_is_not_a_delay(self):
         for pick in (lambda was, now: (was[0], now[1] / 2), lambda was, now: (was[0] - 1, was[1]), lambda was, now: (now[0] - 1, now[1])):
             self.lag_for("buy", 200, pick)

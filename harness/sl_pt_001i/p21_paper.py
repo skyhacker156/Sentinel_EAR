@@ -380,13 +380,16 @@ class P21PaperEngine(F3FixtureEngine):
         age = self.policy.freshness_s * NS
         v = reality.reconcile(e, o, p, self.clock(), age)
         stop = min(self.clock() + REREAD_DEADLINE_S * NS, self.deadlines.get("EXIT", 0))
-        for n in range(REREADS if self.scope == "trip" else 0):      # MVA-001 D2: reads only; the last verdict is the one recorded
-            if not reality.delayed(v, e, o, self.journal.records, p, self.clock(), age) or self.clock() + REREAD_WAIT_S * NS > stop:
+        for n in range(REREADS if self.scope == "trip" else 0):      # MVA-001 D2: reads only; the last timely verdict is recorded
+            if not reality.delayed(v, e, o, self.journal.records, p, self.clock(), age) or self.clock() + REREAD_WAIT_S * NS >= stop:
                 break
             self.journal.append("REALITY_PENDING", {"reread": n + 1, "observed": {"usd": S(o.usd), "btc": S(o.btc)}})
             self.market.sleep(REREAD_WAIT_S)
-            o = self._observe()
-            v = reality.reconcile(e, o, p, self.clock(), age)
+            o2 = self._observe() if self.clock() < stop else None
+            v2 = reality.reconcile(e, o2, p, self.clock(), age)
+            if self.clock() >= stop:             # C1: woke late or read late: the last timely verdict, a BREACH, stands
+                break
+            o, v = o2, v2
         self.reality = v, e, o, p
         self.journal.append("REALITY_CHECKPOINT", reality.record(v, e, o, p))
         if v.status == "BOUNDED":
