@@ -1,0 +1,20 @@
+test_clean (c1_loss.DispositionAccounting.test_clean) ... ok
+test_retry (c1_loss.DispositionAccounting.test_retry) ... FAIL
+
+======================================================================
+FAIL: test_retry (c1_loss.DispositionAccounting.test_retry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/c1_loss.py", line 47, in test_retry
+    self.probe(True)
+  File "/tmp/c1_loss.py", line 41, in probe
+    self.assertEqual(pnl, -15)
+AssertionError: Fraction(0, 1) != -15
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.659s
+
+FAILED (failures=1)
+repeat result 0 prior 2999.47 cash before/now 2999.47 2984.47 additional R20 pnl -15 additional POSTs 0
+failed reconciliation no 2984.47
+repeat result 0 prior 2999.47 cash before/now 2984.47 2984.47 additional R20 pnl 0 additional POSTs 0
