@@ -1,0 +1,16 @@
+test_clean (c1_loss.DispositionAccounting.test_clean) ... ok
+test_retry (c1_loss.DispositionAccounting.test_retry) ... ok
+test_C2_debit_counts_once (test_mva001.MVA.test_C2_debit_counts_once) ... ok
+test_C2_open_round_and_a_crash_before_acceptance (test_mva001.MVA.test_C2_open_round_and_a_crash_before_acceptance) ... ok
+test_C2_drift_after_a_clean_trip (test_mva001.MVA.test_C2_drift_after_a_clean_trip)
+No breach is on record, so only the cash difference holds the account: a crash must not let the loss through unbooked. ... ok
+test_C2_no_buy_yet_and_no_basis (test_mva001.MVA.test_C2_no_buy_yet_and_no_basis) ... ok
+test_D3_gain_never_offsets (test_mva001.MVA.test_D3_gain_never_offsets) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 6.805s
+
+OK
+repeat result 0 prior 2999.47 cash before/now 2999.47 2984.47 additional R20 pnl -15 additional POSTs 0
+failed reconciliation no 2984.47
+repeat result 0 prior 2999.47 cash before/now 2984.47 2984.47 additional R20 pnl -15 additional POSTs 0
