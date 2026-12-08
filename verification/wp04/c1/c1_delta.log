@@ -1,0 +1,15 @@
+test_btc_late (wp04_controls.SellReflection.test_btc_late) ... stale=1 waits=[10, 10, 10] pending=3 breach=0 sides=['buy', 'sell'] result=EXITED_PENDING_ATTRIBUTION
+ok
+test_cash_late (wp04_controls.SellReflection.test_cash_late) ... stale=0 waits=[10, 10, 10] pending=3 breach=0 sides=['buy', 'sell'] result=EXITED_PENDING_ATTRIBUTION
+ok
+test_deadline_after_scheduler_delay (wp04_controls.SellReflection.test_deadline_after_scheduler_delay) ... stale=0 waits=[65] pending=1 breach=1 sides=['buy', 'sell'] result=UNRESOLVED
+ok
+test_C1_one_balance_late_after_sell_in_time (test_mva001.MVA.test_C1_one_balance_late_after_sell_in_time) ... ok
+test_C1_overslept (test_mva001.MVA.test_C1_overslept) ... ok
+test_C1_read_finishes_late (test_mva001.MVA.test_C1_read_finishes_late) ... ok
+test_C1_exit_deadline_is_the_earlier (test_mva001.MVA.test_C1_exit_deadline_is_the_earlier) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 5.216s
+
+OK
