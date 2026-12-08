@@ -20,7 +20,7 @@ Two new commands. The old `run` and `start` keep their spent locks, so no self-a
 | | Change |
 |---|---|
 | **D1** | `trip` (release gate FD-TRIP): the release names the trip, its predecessor, the cap (at most $15) and its session. A used release or trip name is refused. Entry pricing is RT04's, unchanged. Every order needs typed approval |
-| **D2** | During a trip only: if balances still show their exact pre-fill values, re-read up to 5 times, 10 s apart, 60 s at most. Any other difference is a breach at once. No resend and no added tolerance |
+| **D2** | During a trip only: if cash, BTC or both still show their exact pre-fill value, re-read up to 5 times, 10 s apart, 60 s at most. Any other difference is a breach at once. No resend and no added tolerance |
 | **D3** | A trip starts only after the last one is proven closed. Otherwise the founder must first use `dispose` (FD-DISPOSE), a separate one-use, read-only release. It needs a flat account and no unresolved order, and counts any cash lost toward the daily loss limit |
 | **D4** | Entry and loss limits are recomputed from the journal at each BUY. A new session may open only after the last one ends (35 minutes after its release), so it cannot reset a live count |
 
@@ -47,7 +47,7 @@ Not tested: real Alpaca, Windows, the command line end to end, and real private 
 
 - **Approve quickly.** Besides the 90-second limit, an approval is refused once the next one-minute price bar appears. A late BUY approval ends the trip with nothing bought. A late SELL approval gets one fresh proposal, then BTC can be left held.
 - **A crash during a trip** may leave no closure file, and then nothing here restarts. That is deliberate.
-- **Only a whole-balance delay counts.** A partly updated balance is treated as a breach.
+- **Each balance must be fully old or fully updated.** Cash and BTC may update at different times, but a value in between is a breach. *(Corrected: this line wrongly said that both balances had to lag together. See below.)*
 - A failed `dispose` still uses up its release.
 
 ## File hashes
@@ -61,3 +61,25 @@ e62c5859b1a170883b466e2d24faa8079a63db39cdf85a0c9d2692f35b83b116  experiments/sl
 ```
 
 Next: GPT review, then a separate Codex dispatch (WP-04). FP-01 stays mandatory. Operational activation NONE. Track A HOLD.
+
+## D2 clarification (hub `74c0d0f`, answering `15c09c4`)
+
+**The code and test are right; my description was wrong.** Nothing changed in the candidate.
+
+| What the venue shows after a fill | What happens |
+|---|---|
+| Both balances still at their pre-fill values | Re-read |
+| One still at its pre-fill value; the other reconciles under the existing rule | Re-read |
+| Either balance at any other value, such as half updated | Breach at once |
+| Balances disagree again after having reconciled | Breach at once |
+| Reading unstable or unusable | Stop; fail closed |
+
+Existing BD-002 differences are still accepted as before, and nothing more.
+
+**This fits FD-MVA-001 as I read it: "delayed reflection only".** Cash and BTC are separate venue reports, so one arriving first is a delay, not a contradiction. Nothing is masked: a re-read accepts nothing and sends nothing, both balances must reconcile in full before the trip continues, and if they do not in time, the breach is recorded. A recorded breach is never cleared.
+
+One thing to know: while waiting, the mismatch is journaled as `REALITY_PENDING`, not as a breach.
+
+**Test gap:** one-balance-late is tested after a BUY, not after a SELL. Codex could cover it in WP-04.
+
+**Founder decision needed: none.** No blocker.
