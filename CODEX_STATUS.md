@@ -1,2 +1,3 @@
 # Codex status
-WP-04 independent runtime HOLD on candidate 5416ce30. See [WP04_RETURN.md](WP04_RETURN.md) for the SELL reread deadline counterexample, exact pins and executed controls. Activation NONE. Track A HOLD.
+
+[MVA-001-C1-V independent return](MVA001_C1_V_RETURN.md). Deadline correction PASS. WP-04 HOLD on R20 loss omission following a failed disposition and a fresh release. Activation NONE. Track A HOLD. [Predecessor return](WP04_RETURN.md).
