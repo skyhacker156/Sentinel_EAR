@@ -1,0 +1,7 @@
+test_old_link_after_declined_trip (c2_link.LinkedRestart.test_old_link_after_declined_trip) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.580s
+
+OK
+latest native closure differs from linked: True latest classification: NO_ENTRY stale linked readiness: ['predecessor continuity: RT04 is not the latest D13 attempt'] new POSTs: 0
