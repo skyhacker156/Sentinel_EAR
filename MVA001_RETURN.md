@@ -105,3 +105,34 @@ One thing to know: while waiting, the mismatch is journaled as `REALITY_PENDING`
 001eaa0d00d5c8b7e2e50b22b44401dbade0033ab3f0ac591ae7be45ccb1a088  harness/sl_pt_001i/p21_paper.py
 036691f920c626054f68aa813bac381c01f6148258b70f18a2aed32e46d96021  bedrock/test_mva001.py
 ```
+
+## C2: disposition losses counted exactly once (hub `9bb7d3c`, Codex `5c06bbf`)
+
+**Codex was right, and I found a related gap.** A failed disposition moved the cash baseline, so the retry lost the loss. Separately, a crash after its reconciliation passed but before the loss was booked could have let a BUY through with the loss uncounted.
+
+**This candidate replaces `07d8f07`.**
+
+| Item | Value |
+|---|---|
+| Candidate commit | `547fe3394df21fb812af53ad06461b14af7726aa` |
+| Tree | `424f71245cbaa291963fed258e75f3feef74d72c` |
+| This change | 23 production lines added, 5 removed, in `p21_paper.py` |
+| Total against `076ad7e` |  3 files changed, 147 insertions(+), 32 deletions(-) |
+
+**Fix:**
+
+- **Baseline:** the last round's opening cash plus results booked since, or a completed disposition's cash. If there has been no BUY, the first passed reconciliation. A failed reading never moves it. With no baseline, disposition is refused.
+- **Order:** the loss is booked before reconciliation. A failure afterwards neither drops nor repeats it.
+
+**Tests run:** 41 of 41 (39 MVA, both of Codex's loss controls unchanged). They cover failed history reads, a crash at each record, repeated dispositions, and the $15 daily stop refusing the next trip. On the old code, three of the four new tests and Codex's retry control fail.
+
+**Limits:**
+
+- On a retry, `cash_before` in the disposition record is the cash already accounted for, so it can equal `cash_now`. The loss is in the earlier `ROUND_CLOSED` record.
+- A temporary false low cash reading could be booked as a loss. That errs toward blocking trades.
+- Other suites were not rerun.
+
+```
+4cd8d8c260c1b02c3ac81e45210b968af0cbb0a3eee338aa6ebf928b563271b5  harness/sl_pt_001i/p21_paper.py
+e572590273f783fb12213c3a3580a7d75d74a3c076626c1457eb3002e5d14f0e  bedrock/test_mva001.py
+```
