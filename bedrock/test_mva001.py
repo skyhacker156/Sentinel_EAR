@@ -454,6 +454,82 @@ class MVA(Trip, B.Harness):
                         ([breach, d, breach], True), ([d, breach], True)):
             self.assertEqual(R.undisposed_breach(J), want)
 
+    # ---- C2 (Codex 5c06bbf): each debit counts in R20 exactly once, whatever fails on the way
+    def booked(self):
+        return sum(F(x["pnl"]) for x in self.of("ROUND_CLOSED"))
+
+    def cash(self):
+        return F(int(self.venue.cash * 100 + F(1, 2)), 100)
+
+    def interrupted(self, how):
+        """One failed disposition: incomplete order history at its reconciliation, or a crash at its Nth journal append of `how`."""
+        if how == "history":
+            real, n = self.venue.handle, [0]
+            def h(method, target, body):
+                code, rows = real(method, target, body)
+                if method == "GET" and "status=all" in target:
+                    n[0] += 1
+                    if n[0] == 3: return code, []
+                return code, rows
+            self.venue.handle = h
+            with self.assertRaisesRegex(SystemExit, "missing from the venue history"): self.dispose()
+            self.venue.handle = real
+            return
+        real = PP.Journal.append
+        def append(j, kind, body):
+            if kind == how: raise KeyboardInterrupt
+            return real(j, kind, body)
+        with mock.patch.object(PP.Journal, "append", append):
+            with self.assertRaises(KeyboardInterrupt): self.dispose()
+
+    def test_C2_debit_counts_once(self):
+        for fail in ((), ("history",), ("history", "history"), ("ROUND_CLOSED",), ("RECONCILE",), ("TRIP_DISPOSITION",)):
+            self.breach_then_hand_sale()
+            self.dispose()
+            self.assertEqual(self.booked(), self.cash() - 3000, fail)
+            self.venue.cash -= 15
+            posts, done = len(self.posts()), len(self.of("TRIP_DISPOSITION"))
+            for how in fail:
+                self.interrupted(how)
+                self.assertEqual(len(self.of("TRIP_DISPOSITION")), done)
+            for _ in range(2):                                                                    # and again: nothing is counted twice
+                self.dispose()
+                self.assertEqual(self.booked(), self.cash() - 3000, fail)
+            self.assertEqual(len(self.posts()), posts)
+            self.adopt(); self.clock.sleep(2200)
+            with self.assertRaisesRegex(SystemExit, "daily loss stop"): self.trip("SLPT001-RT06")  # the existing R20 gate
+            self.assertEqual(len(self.posts()), posts)
+            self.setUp()
+
+    def test_C2_open_round_and_a_crash_before_acceptance(self):
+        for how in ("history", "ROUND_CLOSED", "RECONCILE", "TRIP_DISPOSITION"):
+            self.breach_then_hand_sale()                                                          # the round itself is still open
+            self.interrupted(how); self.dispose()
+            self.assertEqual(self.booked(), self.cash() - 3000, how)
+            self.setUp()
+
+    def test_C2_drift_after_a_clean_trip(self):
+        """No breach is on record, so only the cash difference holds the account: a crash must not let the loss through unbooked."""
+        for how in ("history", "ROUND_CLOSED", "RECONCILE", "TRIP_DISPOSITION"):
+            self.trip("SLPT001-RT05"); self.clock.sleep(2200)
+            self.venue.cash -= 15
+            self.interrupted(how); self.adopt()
+            n = len(self.posts())
+            with self.assertRaisesRegex(SystemExit, "last passed reconciliation|daily loss stop"): self.trip("SLPT001-RT06")
+            self.dispose()
+            self.assertEqual((self.booked(), len(self.posts())), (self.cash() - 3000, n), how)
+            with self.assertRaisesRegex(SystemExit, "daily loss stop"): self.trip("SLPT001-RT06")
+            self.setUp()
+
+    def test_C2_no_buy_yet_and_no_basis(self):
+        def r(t, **b): return {"type": t, "body": b}
+        def rec(ok, cash): return r("RECONCILE", ok=ok, ledger={"cash": cash})
+        buy = r("SEND_INTENT", coid="c", request={"side": "buy"}, round_open_cash="3000")
+        for J, want in (([], None), ([rec("no", "9")], None), ([rec("yes", "3000"), rec("yes", "2985")], 3000), ([buy, rec("yes", "9")], 3000),
+                        ([buy, r("ROUND_CLOSED", pnl="-1"), r("ROUND_CLOSED", pnl="-2"), rec("no", "9")], 2997),
+                        ([rec("yes", "5"), buy, r("NOT_SENT", coid="c")], 5), ([buy, r("TRIP_DISPOSITION", cash_now="7")], 7)):
+            self.assertEqual(PP.accounted_cash(J), want)
+
     # ---- D4
     def test_D4_session_continuity(self):
         self.trip("SLPT001-RT05")

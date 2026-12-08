@@ -1090,18 +1090,36 @@ def check_predecessor(journal, folder, rec, sha):
     require(not any(r["body"].get("release_sha256") == sha for r in journal), "release was already used")
 
 
+def accounted_cash(records):
+    """MVA-001-C2: the cash R20 already accounts for: the latest round's opening cash plus every result booked since, or a completed
+    disposition's cash; before any BUY, the FIRST passed reconciliation. A failed or later reading never moves it."""
+    cash, not_sent = None, {r["body"]["coid"] for r in records if r["type"] == "NOT_SENT"}
+    for r in records:
+        t, b = r["type"], r["body"]
+        if t == "SEND_INTENT" and b["request"]["side"] == "buy" and b["coid"] not in not_sent:
+            cash = Fraction(b["round_open_cash"])
+        elif t == "TRIP_DISPOSITION":
+            cash = Fraction(b["cash_now"])
+        elif t == "ROUND_CLOSED" and cash is not None:
+            cash += Fraction(b["pnl"])
+        elif t == "RECONCILE" and b["ok"] == "yes" and cash is None:
+            cash = Fraction(b["ledger"]["cash"])
+    return cash
+
+
 def dispose(eng, rec, sha, folder):
     """MVA-001 D3: GET-only. No order may be unresolved and the account must read flat, stable and reconciled. Any cash lost since
-    the open round, or else since the last reconciliation, counts in R20; a gain never offsets a loss."""
+    the last accounted cash counts in R20, once; a gain never offsets a loss."""
     end, cls, unresolved = latest_attempt(eng.journal.records, folder, rec["predecessor_closure_sha256"])
     require(not unresolved, "an unresolved order or ledger halt is not disposable")
-    last = [r["body"]["ledger"]["cash"] for r in eng.journal.of_type("RECONCILE")]
-    before = eng._round_open_cash if eng._round_open_cash is not None else Fraction(last[-1]) if last else eng.ledger.cash
+    before = accounted_cash(eng.journal.records)
+    require(before is not None, "no accounted cash basis in the journal")
+    loss = min(eng.ledger.cash - before, Fraction(0))
+    if loss or eng._round_open_cash is not None:      # C2: booked first, so a failure from here on neither omits nor repeats it
+        eng.journal.append("ROUND_CLOSED", {"t_ns": str(eng.clock()), "pnl": S(loss), "residual_btc": "0", "basis": "disposition"})
     bad = eng.reconcile()
     if bad:
         raise GovernanceRefusal(bad)
-    loss = min(eng.ledger.cash - before, Fraction(0))
-    eng.journal.append("ROUND_CLOSED", {"t_ns": str(eng.clock()), "pnl": S(loss), "residual_btc": "0", "basis": "disposition"})
     eng.journal.append("TRIP_DISPOSITION", {"predecessor_closure_sha256": rec["predecessor_closure_sha256"], "release_sha256": sha,
                        "classification": cls, "cash_before": S(before), "cash_now": S(eng.ledger.cash), "attribution": "UNATTRIBUTED"})
 
