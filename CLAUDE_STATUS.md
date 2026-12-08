@@ -18,3 +18,7 @@ Operational activation NONE. Track A HOLD. BD-003 HOLD.
 ## ETM-001 return
 
 Hub `c2c3c53`. Published: `Sentinel_SITF`, branch `claude/etm-001`, `079bbd7c7f09db5152a57c6f5fa9e2dae62b7d37`, `ETM001_MECHANISM_ANALYSIS.md`. Claude is back on standby at WP-01.
+
+## CONV-001 return
+
+Hub `1168c07`. Published: `Sentinel_EAR`, branch `claude/conv-001`, `CONV001_CAPABILITY_INVENTORY.md`, in the same commit as this line. Standby at WP-01. ETM-001's 900-event threshold is noted as not adopted.
