@@ -1,0 +1,36 @@
+test_first_trip_follows_rt04x (test_mva001.AfterRT04X.test_first_trip_follows_rt04x) ... ok
+test_D1_old_paths_stay_locked (test_mva001.MVA.test_D1_old_paths_stay_locked) ... ok
+test_D1_preconsumption_is_read_only (test_mva001.MVA.test_D1_preconsumption_is_read_only) ... ok
+test_D1_release_gate (test_mva001.MVA.test_D1_release_gate) ... ok
+test_D1_reuse_refused (test_mva001.MVA.test_D1_reuse_refused) ... ok
+test_D1_spent_release_refused_before_any_effect (test_mva001.MVA.test_D1_spent_release_refused_before_any_effect) ... ok
+test_D1_two_trips_unchanged_code (test_mva001.MVA.test_D1_two_trips_unchanged_code) ... ok
+test_D2_breach_on_reread_is_kept (test_mva001.MVA.test_D2_breach_on_reread_is_kept) ... ok
+test_D2_conflict_is_not_a_delay (test_mva001.MVA.test_D2_conflict_is_not_a_delay) ... ok
+test_D2_deadline_fails_closed (test_mva001.MVA.test_D2_deadline_fails_closed) ... ok
+test_D2_delay_resolves (test_mva001.MVA.test_D2_delay_resolves) ... ok
+test_D2_not_in_the_old_paths (test_mva001.MVA.test_D2_not_in_the_old_paths) ... ok
+test_D2_one_balance_late (test_mva001.MVA.test_D2_one_balance_late) ... ok
+test_D2_regress_after_agreement_is_a_breach (test_mva001.MVA.test_D2_regress_after_agreement_is_a_breach) ... ok
+test_D2_time_limit (test_mva001.MVA.test_D2_time_limit) ... ok
+test_D2_unknown_during_reread_stops (test_mva001.MVA.test_D2_unknown_during_reread_stops) ... ok
+test_D3_disposition_kernel (test_mva001.MVA.test_D3_disposition_kernel) ... ok
+test_D3_disposition_refused (test_mva001.MVA.test_D3_disposition_refused) ... ok
+test_D3_disposition_then_trip (test_mva001.MVA.test_D3_disposition_then_trip) ... ok
+test_D3_gain_never_offsets (test_mva001.MVA.test_D3_gain_never_offsets) ... ok
+test_D3_undisposed_history_refused (test_mva001.MVA.test_D3_undisposed_history_refused) ... ok
+test_D4_daily_entries_cumulative (test_mva001.MVA.test_D4_daily_entries_cumulative) ... ok
+test_D4_daily_loss_cumulative_and_replayed (test_mva001.MVA.test_D4_daily_loss_cumulative_and_replayed) ... ok
+test_D4_r20_equals_cash (test_mva001.MVA.test_D4_r20_equals_cash) ... ok
+test_D4_send_check_reads_the_journal_not_memory (test_mva001.MVA.test_D4_send_check_reads_the_journal_not_memory) ... ok
+test_D4_session_continuity (test_mva001.MVA.test_D4_session_continuity) ... ok
+test_approval_exact_per_order (test_mva001.MVA.test_approval_exact_per_order) ... ok
+test_approval_late (test_mva001.MVA.test_approval_late) ... ok
+test_crash_mid_trip_refuses_everything (test_mva001.MVA.test_crash_mid_trip_refuses_everything) ... ok
+test_one_order_each_way (test_mva001.MVA.test_one_order_each_way) ... ok
+test_partial_and_zero_buy (test_mva001.MVA.test_partial_and_zero_buy) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 16.070s
+
+OK
