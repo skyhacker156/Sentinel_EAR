@@ -1,0 +1,11 @@
+--- a/harness/sl_pt_001i/reality.py
++++ b/harness/sl_pt_001i/reality.py
+@@ -147,7 +147,7 @@
+     """MVA-001 D2: a BREACH wholly explained by balances still at their pre-fill values, first seen since the last FILL. No tolerance
+     is added: every balance that HAS moved must reconcile by the existing rule, and any other value is a conflict, not a delay."""
+     last = next((r for r in reversed(records) if r["type"] in ("FILL", "REALITY_CHECKPOINT") and r["body"].get("status") != "UNKNOWN"), None)
+-    if v.status != "BREACH" or not e.fills or last is None or last["type"] != "FILL":
++    if v.status != "BREACH" or last is None or last["type"] != "FILL":
+         return False
+     usd, btc = (e.usd if o.usd == e.base.usd else o.usd), (e.btc if o.btc == e.base.btc else o.btc)
+     return reconcile(e, replace(o, usd=usd, btc=btc, btc_available=btc), p, now_ns, max_age_ns).status in ("EXACT", "BOUNDED")

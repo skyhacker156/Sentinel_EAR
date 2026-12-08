@@ -1,0 +1,33 @@
+import subprocess,os
+b='/home/claude/mva/harness/sl_pt_001i/'
+M=[('reality.py','last["type"] != "FILL"','False','D2 regress'),
+('reality.py','v.status != "BREACH" or not e.fills or','v.status != "BREACH" or','D2 nofills'),
+('reality.py','.status in ("EXACT", "BOUNDED")\n\ndef undis','.status != "x"\n\ndef undis','D2 conflict'),
+('reality.py','for r in records[since:]','for r in records[:0]','breach ignored'),
+('p21_paper.py','REREADS if self.scope == "trip" else 0','REREADS','old paths reread'),
+('p21_paper.py','REREADS, REREAD_WAIT_S, REREAD_DEADLINE_S = 5','REREADS, REREAD_WAIT_S, REREAD_DEADLINE_S = 0','no rereads'),
+('p21_paper.py','or self.clock() + REREAD_WAIT_S * NS > stop','','D2 no deadline'),
+('p21_paper.py','self.attempt_seq if self.scope == "trip" and self','self.attempt_seq if self','unlock run/start'),
+('p21_paper.py','if p.side == "BUY" and self.scope == "trip":','if False:','send capacity'),
+('p21_paper.py','and now < (st["session_end_ns"] or 0)','and False','session'),
+('p21_paper.py','require(not unresolved and (cls in CLOSED or disposed)','require((cls in CLOSED or disposed)','unresolved'),
+('p21_paper.py','(cls in CLOSED or disposed)','True','not closed'),
+('p21_paper.py','and r["body"].get("experiment_id") == rec["experiment_id"] for','and False for','exp reuse'),
+('p21_paper.py','r["body"].get("release_sha256") == sha for','False for','release reuse'),
+('p21_paper.py','require(linked or marks[-1] ==','require(True or marks[-1] ==','latest'),
+('p21_paper.py','== expected_sha256,\n            "predecessor closure is not the named file")\n    doc = X','!= "",\n            "predecessor closure is not the named file")\n    doc = X','sha'),
+('p21_paper.py','or (("account is not flat",) if o.btc else ())','or ()','dispose holding'),
+('p21_paper.py','require(not unresolved, "an unres','require(True, "an unres','dispose unresolved'),
+('p21_paper.py','loss = min(eng.ledger.cash - before, Fraction(0))','loss = eng.ledger.cash - before','gain'),
+('p21_paper.py','eng._round_open_cash if eng._round_open_cash is not None else Fraction(last[-1])','Fraction(last[-1])','open cash'),
+('p21_paper.py','eng.max_buy_r = Fraction','_x = Fraction','cap'),
+('p21_paper.py','if command == "start":\n                eng.start_approver','if True:\n                eng.start_approver','machine approver'),
+('p21_paper.py','require(not any(r["type"] in reality.TRADED for','require(True or not any(r["type"] in reality.TRADED for','traded after')]
+assert subprocess.run(['python3.12','-m','unittest','test_mva001'],capture_output=True).returncode==0,'baseline'
+for f,a,c,n in M:
+    s=open(b+f).read(); assert s.count(a)==1,(n,s.count(a))
+    open(b+f,'w').write(s.replace(a,c))
+    try: r=subprocess.run(['python3.12','-m','unittest','-f','test_mva001'],capture_output=True,text=True,timeout=120).returncode
+    except subprocess.TimeoutExpired: r='timeout'
+    finally: open(b+f,'w').write(s)
+    print('caught' if r else 'SURVIVED',n,flush=True)

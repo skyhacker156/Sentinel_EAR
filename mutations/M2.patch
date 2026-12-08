@@ -1,0 +1,11 @@
+--- a/harness/sl_pt_001i/p21_paper.py
++++ b/harness/sl_pt_001i/p21_paper.py
+@@ -1084,7 +1084,7 @@
+     end, cls, unresolved = latest_attempt(journal, folder, rec["predecessor_closure_sha256"])
+     disposed = any(r["type"] == "TRIP_DISPOSITION" and r["body"]["predecessor_closure_sha256"] == rec["predecessor_closure_sha256"]
+                    for r in journal[end + 1:])
+-    require(not unresolved and (cls in CLOSED or disposed), f"predecessor is {cls}, neither proven closed nor disposed of")
++    require((cls in CLOSED or disposed), f"predecessor is {cls}, neither proven closed nor disposed of")
+     require(not any(r["type"] == "P21_PAPER_EXPERIMENT" and r["body"].get("scope") in D13_SCOPES
+                     and r["body"].get("experiment_id") == rec["experiment_id"] for r in journal), "experiment id was already used")
+     require(not any(r["body"].get("release_sha256") == sha for r in journal), "release was already used")
