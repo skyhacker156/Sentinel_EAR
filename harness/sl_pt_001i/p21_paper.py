@@ -25,6 +25,9 @@ per-order prompt; each AUTHORIZATION is recorded as machine-issued under "SINGLE
 human approval); the START record binds a reservation cap (never widens policy) and a verified NO_ENTRY predecessor
 closure in the same journal (history read, never changed); latency is exported as P21_LATENCY.json. The manual `run`
 path is unchanged.
+MVA-001: `trip` (FD-TRIP) is the repeatable D13 round trip: identity, predecessor, cap and session come from the release, never
+from code; every order needs typed founder approval. `dispose` (FD-DISPOSE) is GET-only: it records the founder's disposition of
+a flat account's unresolved history. `run` and `start` keep their spent one-trip locks.
 """
 import argparse
 import contextlib
@@ -58,9 +61,13 @@ from .p21 import EnvelopePolicy, freeze, normalize_asset
 GATES = {"smoke": ("FD-D15R", "D15R_SMOKE_NON_SUBMITTING"),
          "stepf": ("FD-STEP-F", "STEP_F_RENEWAL_GET_ONLY"),
          "run": ("FD-D13", "D13_ONE_ROUND_TRIP"),
-         "start": ("FD-D13S", "D13S_SINGLE_START_ROUND_TRIP")}      # FD-AUTH-1 (OFC-199): one human START
-ORDER_COMMANDS = ("run", "start")
-D13_SCOPES = ("D13_ONE_ROUND_TRIP", "D13S_SINGLE_START_ROUND_TRIP")
+         "start": ("FD-D13S", "D13S_SINGLE_START_ROUND_TRIP"),
+         "trip": ("FD-TRIP", "D13T_MANUAL_TRIP"),                    # MVA-001
+         "dispose": ("FD-DISPOSE", "TRIP_DISPOSITION_GET_ONLY")}      # FD-AUTH-1 (OFC-199): one human START
+ORDER_COMMANDS = ("run", "start", "trip")
+D13_SCOPES = ("D13_ONE_ROUND_TRIP", "D13S_SINGLE_START_ROUND_TRIP", "D13T_MANUAL_TRIP")
+CLOSED = ("NO_ENTRY", "ROUND_TRIP_COMPLETED_FLAT", "EXITED_PENDING_ATTRIBUTION")      # MVA-001: venue BTC exactly zero, reconciled
+REREADS, REREAD_WAIT_S, REREAD_DEADLINE_S = 5, 10, 60                                 # MVA-001 D2
 START_KEYS = {"predecessor_closure_sha256", "max_buy_reservation_usd", "entry_limit_headroom_bps",
               "session_transition", "session_end_utc"}
 # OFC-218 (supersedes the OFC-203 binding): the ONE authorized predecessor of the ONE RT03 single-START successor is
@@ -85,6 +92,8 @@ MAX_START_RESERVATION = Fraction("15.00")
 # (D2R entry_cutoff_s = 1800 s), so R17 is unweakened and closes entries exactly at the FD-C-4 entry deadline; the
 # session is bounded (issued + 2100 s), not indefinite. R19 3/session and rolling 6/24 h, R20 and history unchanged.
 SESSION_TRANSITION = "FD-SESSION-1"
+TRIP_SESSION = "FD-MVA-001"             # MVA-001 D4: each trip's release opens its session, only after the previous one ended
+SESSIONS = {"start": SESSION_TRANSITION, "trip": TRIP_SESSION}
 SESSION_R17_CUTOFF_S = 1800
 RESERVATION = re.compile(r"(0|[1-9][0-9]{0,3})\.[0-9]{2}")
 LATENCY_KIND, LATENCY_FILE = "P21_EXECUTION_LATENCY_V1", "P21_LATENCY.json"
@@ -165,7 +174,7 @@ def check_release(command, path, typed_sha256, running_commit, now_ns):
     except ValueError:
         refuse("release record is not JSON with unique keys")
     keys = RELEASE_KEYS | (D13_DEADLINE_KEYS if command in ORDER_COMMANDS else set()) | \
-        (START_KEYS if command == "start" else set())
+        (START_KEYS if command in SESSIONS else {"predecessor_closure_sha256"} if command == "dispose" else set())
     if not isinstance(rec, dict) or set(rec) != keys or rec["gate"] != gate or rec["scope"] != scope:
         refuse(f"release record is not a {gate} {scope} release")
     times = ("issued_utc", "expires_utc") + (tuple(sorted(D13_DEADLINE_KEYS)) if command in ORDER_COMMANDS else ())
@@ -173,16 +182,18 @@ def check_release(command, path, typed_sha256, running_commit, now_ns):
         refuse("release times are not YYYY-MM-DDTHH:MM:SSZ")
     if command == "start" and rec["predecessor_closure_sha256"] != AUTHORIZED_PREDECESSOR_CLOSURE:
         refuse("single START is authorized only after the exact authorized predecessor closure (OFC-237: RT03 NO_ENTRY)")
-    if command == "start" and (rec["session_transition"] != SESSION_TRANSITION or not UTC.fullmatch(rec["session_end_utc"])
+    if command in SESSIONS and (rec["session_transition"] != SESSIONS[command] or not UTC.fullmatch(rec["session_end_utc"])
                                or _utc_ns(rec["session_end_utc"]) != _utc_ns(rec["entry_deadline_utc"]) + SESSION_R17_CUTOFF_S * NS):
-        refuse("FD-SESSION-1: session_transition must be \"FD-SESSION-1\" and session_end_utc = entry deadline + 1800 s")
-    if command == "start" and rec["entry_limit_headroom_bps"] != ENTRY_HEADROOM_BPS:
+        refuse(f"FD-SESSION-1: session_transition must be \"{SESSIONS[command]}\" and session_end_utc = entry deadline + 1800 s")
+    if command in SESSIONS and rec["entry_limit_headroom_bps"] != ENTRY_HEADROOM_BPS:
         refuse("FD-MKT-1 entry_limit_headroom_bps must be exactly \"5\"")
-    if command == "start" and not (HEX64.fullmatch(rec["predecessor_closure_sha256"])
+    if command == "dispose" and not HEX64.fullmatch(rec["predecessor_closure_sha256"]):
+        refuse("predecessor closure digest malformed")
+    if command in SESSIONS and not (HEX64.fullmatch(rec["predecessor_closure_sha256"])
                                    and RESERVATION.fullmatch(rec["max_buy_reservation_usd"])
                                    and Fraction(rec["max_buy_reservation_usd"]) > 0):
         refuse("single-START predecessor closure digest or reservation cap malformed")
-    if command == "start" and Fraction(rec["max_buy_reservation_usd"]) > MAX_START_RESERVATION:
+    if command in SESSIONS and Fraction(rec["max_buy_reservation_usd"]) > MAX_START_RESERVATION:
         refuse("single-START reservation cap exceeds the FD-C-7R $15.00 ceiling")
     if command == "start" and rec["experiment_id"] != AUTHORIZED_EXPERIMENT_ID:
         refuse(f"single START is authorized only for experiment {AUTHORIZED_EXPERIMENT_ID}")
@@ -326,7 +337,7 @@ class P21PaperEngine(F3FixtureEngine):
         return sorted({r["body"]["coid"] for r in R if r["type"] == "SEND_INTENT"} - closed) + sorted(self.ambiguous)
 
     def _intent_failures(self, side):    # FD-BEDROCK-2C: no native intent after an undisposed BREACH; one SELL intent per attempt (H5)
-        breach = any(r["type"] == "REALITY_CHECKPOINT" and r["body"]["status"] == "BREACH" for r in self.journal.records)
+        breach = reality.undisposed_breach(self.journal.records)
         sold = {r["body"]["request"]["side"] for r in self.journal.records[self.attempt_seq or 0:] if r["type"] == "SEND_INTENT"} & {"sell"}
         return ["an undisposed BREACH is on record"] * breach + ["one SELL per trip: already used"] * bool(sold and side == "EXIT")
 
@@ -349,7 +360,10 @@ class P21PaperEngine(F3FixtureEngine):
         return reality.Refusal(tuple(bad)) if bad else reality.observe(a, b, unsettled, t0, self.clock())
 
     def resume_authority(self):          # BD-002 restart guard, fail-closed (RT04-X recovery has its own start bounds)
-        bad = () if self.recovery else reality.restart_failures(self.journal.records, self._observe(), self.clock(), self.policy.freshness_s * NS)
+        o, age = None if self.recovery else self._observe(), self.policy.freshness_s * NS
+        bad = () if self.recovery else reality.restart_failures(self.journal.records, o, self.clock(), age)
+        if self.scope == "dispose":          # MVA-001: history is what the founder disposes of; the account itself must read flat
+            bad = reality.unusable(o, self.clock(), age) or (("account is not flat",) if o.btc else ())
         if bad:
             self.journal.append("AUTHORITY_REFUSED", {"failures": list(bad)})
             raise GovernanceRefusal(list(bad))
@@ -363,7 +377,16 @@ class P21PaperEngine(F3FixtureEngine):
             require((e.usd, e.btc) == (self.ledger.cash, self.ledger.held_btc), "ledger differs from its journal")
         except ValueError as x:
             e, o = None, reality.Refusal((str(x),))
-        v = reality.reconcile(e, o, p, self.clock(), self.policy.freshness_s * NS)
+        age = self.policy.freshness_s * NS
+        v = reality.reconcile(e, o, p, self.clock(), age)
+        stop = min(self.clock() + REREAD_DEADLINE_S * NS, self.deadlines.get("EXIT", 0))
+        for n in range(REREADS if self.scope == "trip" else 0):      # MVA-001 D2: reads only; the last verdict is the one recorded
+            if not reality.delayed(v, e, o, self.journal.records, p, self.clock(), age) or self.clock() + REREAD_WAIT_S * NS > stop:
+                break
+            self.journal.append("REALITY_PENDING", {"reread": n + 1, "observed": {"usd": S(o.usd), "btc": S(o.btc)}})
+            self.market.sleep(REREAD_WAIT_S)
+            o = self._observe()
+            v = reality.reconcile(e, o, p, self.clock(), age)
         self.reality = v, e, o, p
         self.journal.append("REALITY_CHECKPOINT", reality.record(v, e, o, p))
         if v.status == "BOUNDED":
@@ -374,8 +397,11 @@ class P21PaperEngine(F3FixtureEngine):
                 self.journal.append("ROUND_CLOSED", {"t_ns": str(self.clock()), "pnl": S(-v.usd), "residual_btc": S(o.btc)})
         return list(v.reasons)
 
+    def _entry_lock_seq(self):           # MVA-001 D1: one entry per trip; run and start stay locked by any entry ever
+        return self.attempt_seq if self.scope == "trip" and self.attempt_seq is not None else 0
+
     def entry_used(self):
-        start = self.experiment_start()
+        start = self._entry_lock_seq() or self.experiment_start()
         if start is None:
             return False
         buys = {r["body"]["coid"] for r in self.journal.records[start:]
@@ -422,6 +448,8 @@ class P21PaperEngine(F3FixtureEngine):
         f = super()._rule_failures(p, a, quote, now)
         if p.side == "BUY" and self.entry_headroom is not None and not quote.ask <= p.L:
             f.append(f"FD-MKT-1 BUY limit {S(p.L)} below fresh ask {S(quote.ask)}: nonmarketable, not sent")
+        if p.side == "BUY" and self.scope == "trip":                  # MVA-001 D4: R17/R19/R20 from the durable journal at send
+            f += readiness_failures(journal_capacity(self.journal.records), self.policy, {}, now)
         return f + self._intent_failures(p.side)
 
     def _proposal_inner(self, side):
@@ -909,12 +937,14 @@ def readiness_failures(st, pol, rec, now):
     (after the FD-SESSION-1 transition, if released) and rolling 24 h caps, R20 daily loss stop, R17 cutoff against
     the session end the entry would run under, one-use transition. Pure; changes nothing."""
     f = []
-    if rec.get("session_transition") == SESSION_TRANSITION:
+    if rec.get("session_transition") in SESSIONS.values():
         end = _utc_ns(rec["session_end_utc"])
         if end != _utc_ns(rec["entry_deadline_utc"]) + pol.entry_cutoff_s * NS:
             f.append("FD-SESSION-1 session end is not entry deadline + the adopted R17 cutoff")
-        if st["transitions"]:
+        if st["transitions"] and rec["session_transition"] == SESSION_TRANSITION:
             f.append("FD-SESSION-1 transition already used (one-use)")
+        if rec["session_transition"] == TRIP_SESSION and now < (st["session_end_ns"] or 0):
+            f.append("the previous session has not ended: its R17 cutoff and R19 count still apply")
         session_after = 0
     else:
         end, session_after = st["session_end_ns"], st["session_entries"]
@@ -972,7 +1002,7 @@ def preconsumption_readiness(home, journal_dir, rec, sha, policy, predecessor, r
     except (JournalError, OSError, ValueError, KeyError, TypeError) as e:
         return f + [f"journal integrity: {e}"]
     try:
-        verify_predecessor(records, predecessor, rec["predecessor_closure_sha256"], sha, rec["experiment_id"])
+        check_predecessor(records, predecessor, rec, sha)
     except (ValueError, OSError, KeyError, TypeError) as e:
         f.append(f"predecessor continuity: {e}")
     try:
@@ -985,10 +1015,10 @@ def preconsumption_readiness(home, journal_dir, rec, sha, policy, predecessor, r
 def open_research_session(eng, rec, sha):
     """FD-SESSION-1: the single governed session transition, journaled once, bound to this release, experiment and
     predecessor; the engine's session count restarts at 0 under a bounded end (R17 unchanged)."""
-    if rec.get("session_transition") != SESSION_TRANSITION:
+    if rec.get("session_transition") not in SESSIONS.values():
         return
     end = _utc_ns(rec["session_end_utc"])
-    eng.journal.append("SESSION_OPEN", {"end_ns": str(end), "transition": SESSION_TRANSITION, "release_sha256": sha,
+    eng.journal.append("SESSION_OPEN", {"end_ns": str(end), "transition": rec["session_transition"], "release_sha256": sha,
                                         "experiment_id": rec["experiment_id"],
                                         "predecessor_closure_sha256": rec["predecessor_closure_sha256"]})
     eng.session_entries, eng.session_end_ns = 0, end
@@ -1028,6 +1058,49 @@ def verify_predecessor(journal, folder, expected_sha256, release_sha256, experim
                                                                              "TERMINAL", "AMBIGUOUS", "LEDGER_HALT"}
     require(not later, "trading records follow the predecessor attempt")
     return doc
+
+
+def latest_attempt(journal, folder, expected_sha256):
+    """MVA-001: the named closure file, re-verified against THIS journal as its latest attempt. Returns (end seq, class, unresolved)."""
+    from . import rt04x as X
+    folder, marks = Path(folder), [r["seq"] for r in journal if r["type"] == "P21_PAPER_EXPERIMENT" and r["body"].get("scope") in D13_SCOPES]
+    linked = (folder / X.FILE).is_file()                             # RT04 only: its attempt plus RT04-X's exit
+    require(hashlib.sha256(_read(folder, X.FILE if linked else CLOSURE_FILE)[0]).hexdigest() == expected_sha256,
+            "predecessor closure is not the named file")
+    doc = X.verify_linked(folder, journal=journal) if linked else verify_closure(folder, journal=journal)
+    end = doc["rt04x"]["end_seq"] if linked else doc["journal"]["end_seq"]
+    require(linked or marks[-1] == doc["journal"]["anchor_seq"], "predecessor is not the latest D13 attempt")
+    require(not any(r["type"] in reality.TRADED for r in journal[end + 1:]), "trading records follow the predecessor attempt")
+    return end, doc["outcome"]["classification"], doc["outcome"]["unresolved"]
+
+
+def check_predecessor(journal, folder, rec, sha):
+    """MVA-001 D1/D3: a trip follows the latest attempt, proven closed or disposed of by the founder; its identity is new."""
+    if rec["gate"] != GATES["trip"][0]:
+        return verify_predecessor(journal, folder, rec["predecessor_closure_sha256"], sha, rec["experiment_id"])
+    end, cls, unresolved = latest_attempt(journal, folder, rec["predecessor_closure_sha256"])
+    disposed = any(r["type"] == "TRIP_DISPOSITION" and r["body"]["predecessor_closure_sha256"] == rec["predecessor_closure_sha256"]
+                   for r in journal[end + 1:])
+    require(not unresolved and (cls in CLOSED or disposed), f"predecessor is {cls}, neither proven closed nor disposed of")
+    require(not any(r["type"] == "P21_PAPER_EXPERIMENT" and r["body"].get("scope") in D13_SCOPES
+                    and r["body"].get("experiment_id") == rec["experiment_id"] for r in journal), "experiment id was already used")
+    require(not any(r["body"].get("release_sha256") == sha for r in journal), "release was already used")
+
+
+def dispose(eng, rec, sha, folder):
+    """MVA-001 D3: GET-only. No order may be unresolved and the account must read flat, stable and reconciled. Any cash lost since
+    the open round, or else since the last reconciliation, counts in R20; a gain never offsets a loss."""
+    end, cls, unresolved = latest_attempt(eng.journal.records, folder, rec["predecessor_closure_sha256"])
+    require(not unresolved, "an unresolved order or ledger halt is not disposable")
+    last = [r["body"]["ledger"]["cash"] for r in eng.journal.of_type("RECONCILE")]
+    before = eng._round_open_cash if eng._round_open_cash is not None else Fraction(last[-1]) if last else eng.ledger.cash
+    bad = eng.reconcile()
+    if bad:
+        raise GovernanceRefusal(bad)
+    loss = min(eng.ledger.cash - before, Fraction(0))
+    eng.journal.append("ROUND_CLOSED", {"t_ns": str(eng.clock()), "pnl": S(loss), "residual_btc": "0", "basis": "disposition"})
+    eng.journal.append("TRIP_DISPOSITION", {"predecessor_closure_sha256": rec["predecessor_closure_sha256"], "release_sha256": sha,
+                       "classification": cls, "cash_before": S(before), "cash_now": S(eng.ledger.cash), "attribution": "UNATTRIBUTED"})
 
 
 CLOSURE_KEYS = {"kind", "source", "candidate", "policy_digest", "d11r_report_sha256", "renewal_sha256", "release",
@@ -1077,21 +1150,21 @@ def main(argv=None):
     ap.add_argument("--journal-dir", required=True, help="the registered paper state root (outside the repository)")
     ap.add_argument("--out", required=True, help="new evidence folder (outside the repository)")
     ap.add_argument("--renewal", help="run/start: the Step F renewal folder")
-    ap.add_argument("--predecessor-closure", help="start only: the verified NO_ENTRY predecessor closure folder")
+    ap.add_argument("--predecessor-closure", help="start/trip/dispose: the predecessor closure folder")
     args = ap.parse_args(argv)
     harness = Path(__file__).resolve().parent.parent
     rec, sha = check_release(args.command, args.release_record, args.release_sha256,
                              lambda: code_identity(harness)[0], _now())
     if (args.command in ORDER_COMMANDS) != bool(args.renewal):
         refuse("--renewal is required for run/start and only for them")
-    if (args.command == "start") != bool(args.predecessor_closure):
-        refuse("--predecessor-closure is required for start and only for start")
+    if (args.command in (*SESSIONS, "dispose")) != bool(args.predecessor_closure):
+        refuse("--predecessor-closure is required for start, trip and dispose and only for them")
     try:
         policy = adopted_policy(args.d11r_report, args.adopt_policy_digest, rec)
     except (OSError, ValueError, KeyError) as e:
         refuse(f"adopted policy: {e}")
     home = BD.default_home()
-    if args.command == "start":                                      # FD-SESSION-2: read-only, BEFORE consumption
+    if args.command in SESSIONS:                                     # FD-SESSION-2: read-only, BEFORE consumption
         bad = preconsumption_readiness(home, args.journal_dir, rec, sha, policy, args.predecessor_closure,
                                        args.renewal, _now())
         if bad:
@@ -1176,13 +1249,16 @@ def execute(command, policy, broker, market, state_root, binding_report, cred, r
                 BD.record_d11_receipt(home, str(path), account_id)
                 write(f"STEP_F_RENEWAL_EXPORTED  folder={out}")
                 return 0
+            if command == "dispose":
+                dispose(eng, rec, sha, predecessor)
+                write("TRIP_DISPOSITION_RECORDED")
+                return 0
             eng.accept_renewal(renewal, rec, candidate, eng.clock())
             extra = {}
-            if command == "start":                                   # FD-AUTH-1 continuity, before the marker
-                verify_predecessor(eng.journal.records, predecessor, rec["predecessor_closure_sha256"], sha,
-                                   rec["experiment_id"])
+            if command in SESSIONS:                                  # FD-AUTH-1 continuity, before the marker
+                check_predecessor(eng.journal.records, predecessor, rec, sha)
                 extra = {"predecessor_closure_sha256": rec["predecessor_closure_sha256"],
-                         "authorization": "SINGLE_START", "max_buy_reservation_usd": rec["max_buy_reservation_usd"],
+                         "authorization": "SINGLE_START" if command == "start" else "MANUAL_PER_ORDER", "max_buy_reservation_usd": rec["max_buy_reservation_usd"],
                          "entry_limit_headroom_bps": rec["entry_limit_headroom_bps"],
                          **{k: rec[k] for k in ("session_transition", "session_end_utc") if k in rec}}
                 bad = start_readiness_failures(eng, rec, eng.clock())     # prospective, BEFORE any START record
@@ -1200,9 +1276,11 @@ def execute(command, policy, broker, market, state_root, binding_report, cred, r
                 raise GovernanceRefusal(["PRE_START account not eligible: " + ",".join(bad)])
             eng.check_feasibility("PRE_START", acct["cash"], acct["equity"])
             eng.send_released = True
-            if command == "start":
-                eng.start_approver, eng.max_buy_r = f"SINGLE_START:{sha}", Fraction(rec["max_buy_reservation_usd"])
+            if command in SESSIONS:
+                eng.max_buy_r = Fraction(rec["max_buy_reservation_usd"])
                 eng.entry_headroom = Fraction(int(rec["entry_limit_headroom_bps"]), 10000)     # FD-MKT-1
+            if command == "start":
+                eng.start_approver = f"SINGLE_START:{sha}"
                 eng.journal.append("P21_START_AUTHORITY", {"release_sha256": sha, "start_utc_ns": str(eng.clock()),
                                    "mode": "MACHINE_MANAGED_AFTER_SINGLE_START", "human_order_prompts": 0,
                                    "max_buy_reservation_usd": rec["max_buy_reservation_usd"],

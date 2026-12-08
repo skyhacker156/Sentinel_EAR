@@ -634,6 +634,9 @@ class Engine:
     def _p21_offline(self):
         return False
 
+    def _entry_lock_seq(self):                # a filled BUY at or after this record bars another; 0 = ever
+        return 0
+
     def _fee_evidence_failures(self, fills, coid):
         return []
 
@@ -707,7 +710,7 @@ class Engine:
                 elif floor_to(p.q * (1 - pol.f_res), pol.qty_increment) < modeled_exit_minimum(quote.bid, pol):
                     f.append("modeled post-fee EXIT below adopted floor")
                 if any(r["body"]["side"] == "BUY" and Fraction(r["body"]["filled_qty"]) > 0
-                       for r in self.journal.of_type("TERMINAL")):
+                       for r in self.journal.of_type("TERMINAL") if r["seq"] >= self._entry_lock_seq()):
                     f.append("first-contact BUY already filled")
         if p.side == "BUY":
             if self.recovery:

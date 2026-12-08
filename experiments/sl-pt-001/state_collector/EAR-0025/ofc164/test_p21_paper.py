@@ -185,7 +185,7 @@ class Paper(unittest.TestCase):
         lines = src.splitlines()
         i = lines.index(line)
         self.assertIn('if args.command in ORDER_COMMANDS:', lines[i - 2])  # inside the order-capable branch only
-        self.assertEqual(PP.ORDER_COMMANDS, ("run", "start"))               # OFC-199: D13 manual and single START
+        self.assertEqual(PP.ORDER_COMMANDS, ("run", "start", "trip"))       # OFC-199; MVA-001 adds the manual trip
         for needle in ("os.environ", "getenv"):                            # credentials read only in main, after the gate
             self.assertEqual([n for n, l in enumerate(lines) if needle in l and n < lines.index("def main(argv=None):")], [])
         gate = next(n for n, l in enumerate(lines) if "check_release(args.command" in l)

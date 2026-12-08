@@ -6,7 +6,7 @@ BD-002C: an order's allowance is spent once. A BOUNDED verdict spends it at once
 deduction, until the next SEND_INTENT; that durable record ends the entitlement, so no order can excuse another's difference.
 """
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 
 from sl_pt_001.exact import floor_to, to_decimal_string as S
@@ -143,6 +143,19 @@ def reconcile(e, o, p, now_ns, max_age_ns):
     why = (("broker cash differs from ledger",) if du else ()) + (("broker BTC/USD position differs from ledger",) if db else ())
     return Verdict("BREACH", why + ("difference is outside the adopted bound",), du, db, t)
 
+def delayed(v, e, o, records, p, now_ns, max_age_ns):
+    """MVA-001 D2: a BREACH wholly explained by balances still at their pre-fill values, first seen since the last FILL. No tolerance
+    is added: every balance that HAS moved must reconcile by the existing rule, and any other value is a conflict, not a delay."""
+    last = next((r for r in reversed(records) if r["type"] in ("FILL", "REALITY_CHECKPOINT") and r["body"].get("status") != "UNKNOWN"), None)
+    if v.status != "BREACH" or not e.fills or last is None or last["type"] != "FILL":
+        return False
+    usd, btc = (e.usd if o.usd == e.base.usd else o.usd), (e.btc if o.btc == e.base.btc else o.btc)
+    return reconcile(e, replace(o, usd=usd, btc=btc, btc_available=btc), p, now_ns, max_age_ns).status in ("EXACT", "BOUNDED")
+
+def undisposed_breach(records):   # MVA-001 D3: only a founder-released TRIP_DISPOSITION record clears earlier history; agreement never does
+    since = max((i for i, r in enumerate(records) if r["type"] == "TRIP_DISPOSITION"), default=0)
+    return any(r["type"] == "REALITY_CHECKPOINT" and r["body"]["status"] == "BREACH" for r in records[since:])
+
 def exit_plan(v, e, o, bid, headroom_bps, p):
     if not (isinstance(v, Verdict) and isinstance(e, Expected) and isinstance(o, Observed)) or v.status not in ("EXACT", "BOUNDED"):
         return Refusal(("state is not reconciled",))
@@ -165,8 +178,8 @@ def record(v, e, o, p):
 def restart_failures(records, o, now_ns, max_age_ns):
     """Fail-closed: a usable observation equal to the last reconciliation, which passed and has no trading after it."""
     bad, last = unusable(o, now_ns, max_age_ns), max((i for i, r in enumerate(records) if r["type"] == "RECONCILE"), default=None)
-    if any(r["type"] == "REALITY_CHECKPOINT" and r["body"]["status"] == "BREACH" for r in records):
-        bad += ("an undisposed BREACH is on record",)         # BD-002C: agreeing again is not a disposition; none exists yet
+    if undisposed_breach(records):
+        bad += ("an undisposed BREACH is on record",)         # BD-002C: agreeing again is not a disposition
     if bad or last is None:
         return bad
     b = records[last]["body"]
