@@ -1,0 +1,7 @@
+test_changes_during_reconcile (c2_edges.Edges.test_changes_during_reconcile) ... ok
+test_malformed_basis (c2_edges.Edges.test_malformed_basis) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.746s
+
+OK
