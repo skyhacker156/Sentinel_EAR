@@ -83,3 +83,25 @@ One thing to know: while waiting, the mismatch is journaled as `REALITY_PENDING`
 **Test gap:** one-balance-late is tested after a BUY, not after a SELL. Codex could cover it in WP-04.
 
 **Founder decision needed: none.** No blocker.
+
+## C1: reread deadline corrected (hub `36bb359`, Codex `5aa7179`)
+
+**Codex was right.** The old code checked the 60-second limit before waiting but not after. **This candidate replaces `5416ce3`**; its commit, tree and the two hashes below supersede those above.
+
+| Item | Value |
+|---|---|
+| Candidate commit | `07d8f0746b1c0637b28049f44529aad4fb2fa4dd` |
+| Tree | `282a76abcc1c94283839cb328d8c50a0d3c38db6` |
+| This change | 7 production lines added, 4 removed, in `p21_paper.py` |
+| Total against `076ad7e` |  3 files changed, 129 insertions(+), 32 deletions(-) |
+
+**Fix:** the limit, the earlier of 60 seconds or the exit deadline, is now checked before each wait, on waking, and after the read finishes. If time has run out, the last on-time verdict, a breach, is recorded. A later clean balance is not accepted and clears nothing; Step F, and so the next trip, is refused.
+
+**Tests run:** 71 of 71 (35 MVA, all 3 of Codex's controls unchanged, 33 BD-002). Of the four new tests, the three for late cases fail on the old code; the fourth covers on-time reads after a SELL, cash or BTC alone.
+
+**Limit:** the 60 seconds start when the mismatch is first found, not at the fill. The system clock is assumed to run forward. Other earlier tests were not rerun.
+
+```
+001eaa0d00d5c8b7e2e50b22b44401dbade0033ab3f0ac591ae7be45ccb1a088  harness/sl_pt_001i/p21_paper.py
+036691f920c626054f68aa813bac381c01f6148258b70f18a2aed32e46d96021  bedrock/test_mva001.py
+```
