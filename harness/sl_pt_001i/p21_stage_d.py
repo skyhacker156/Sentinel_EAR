@@ -96,7 +96,7 @@ def verify_stage_d(raw, manifest, *, f3=False):
     require(F(eq_text) == eq and p["frozen_from"] == f"verified account equity {eq_text} and asset metadata",
             "frozen equity mismatch")
     derived = {"max_buy_reservation": min(F(150), eq / 20), "max_btc_notional": min(F(300), eq / 10),
-               "equity_buy_gate": eq * F(".9"), "daily_loss_stop": min(F(15), eq * F(".03")),
+               "equity_buy_gate": max(F(2700), eq * F(".9")), "daily_loss_stop": min(F(15), eq * F(".03")),
                "qty_increment": F(a["min_trade_increment"]), "price_increment": F(a["price_increment"])}
     require(set(p) == {*FIXED, *derived, "frozen_from"} and all(p[k] == v for k, v in FIXED.items())
             and all(F(p[k]) == v for k, v in derived.items()), "canonical policy field mismatch")

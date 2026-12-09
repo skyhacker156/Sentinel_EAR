@@ -56,7 +56,7 @@ from .lifecycle import (DAY_NS, GovernanceRefusal, NS, S, propose_entry, Quote, 
                         reservation_for)
 from .mode_a import _AUTHORITY_LOCKS, acquire_lock, release_lock, state_dir_for
 from .order_transport import AlpacaPaperBroker, PaperOrderTransport
-from .p21 import EnvelopePolicy, freeze, normalize_asset
+from .p21 import EQUITY_FLOOR, EnvelopePolicy, freeze, normalize_asset
 
 GATES = {"smoke": ("FD-D15R", "D15R_SMOKE_NON_SUBMITTING"),
          "stepf": ("FD-STEP-F", "STEP_F_RENEWAL_GET_ONLY"),
@@ -243,6 +243,7 @@ def adopted_policy(report_path, typed_digest, release):
     require(typed_digest == release["policy_digest"] == pp.get("digest"), "typed digest differs from adopted policy")
     pol = policy_from_fields(pp["fields"])
     require(pol.digest() == typed_digest, "adopted policy digest does not reproduce")
+    require(pol.equity_buy_gate >= EQUITY_FLOOR, "adopted policy equity floor is below $2700 (R12)")
     return pol
 
 

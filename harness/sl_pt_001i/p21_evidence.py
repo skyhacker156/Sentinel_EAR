@@ -145,7 +145,7 @@ def audit(journal, raw_assets, *, f3=False, provenance=None):
                 eq = F(b["account_equity"])
                 require(all(F(policy[key]) == value for key, value in {
                     "max_buy_reservation": min(F(150), eq / 20), "max_btc_notional": min(F(300), eq / 10),
-                    "equity_buy_gate": eq * F(".9"), "daily_loss_stop": min(F(15), eq * F(".03")),
+                    "equity_buy_gate": max(F(2700), eq * F(".9")), "daily_loss_stop": min(F(15), eq * F(".03")),
                 }.items()) and reserve <= F(b["account_cash"]) and eq >= F(policy["equity_buy_gate"]),
                     "equity-derived limits or available cash mismatch")
                 feasibility += 1

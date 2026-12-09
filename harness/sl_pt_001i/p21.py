@@ -21,6 +21,9 @@ ASSET_FLAGS = {"symbol": "BTC/USD", "class": "crypto", "status": "active",
                "tradable": True, "fractionable": True}
 
 
+EQUITY_FLOOR = Fraction(2700)   # FD-MVA-001-POLICY 1: no re-adoption may lower the R12 entry floor
+
+
 @dataclass(frozen=True)
 class EnvelopePolicy(HeadroomPolicy):
     """The inherited minimum is the entry bound, never live metadata."""
@@ -88,7 +91,8 @@ def freeze(account_cash, account_equity, raw_asset):
         raise ValueError("BUY metadata outside founder envelope")
     base = freeze_policy_from_account(account_cash, account_equity, asset,
                                      minimum_profile=CONSERVATIVE_PROFILE, proposal_bid_headroom_bps=20,
-                                     min_order_size=CAP)
+                                     min_order_size=CAP,
+                                     equity_buy_gate=max(EQUITY_FLOOR, Fraction(account_equity) * Fraction(9, 10)))
     return EnvelopePolicy(**vars(base))
 
 
