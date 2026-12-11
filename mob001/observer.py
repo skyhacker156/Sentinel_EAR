@@ -170,7 +170,7 @@ def write_line(file, obj):
 
 async def capture(directory, duration):
     from websockets.asyncio.client import connect
-    limit_scale = 5 if duration == 1800 else 1
+    limit_scale = {900: 3, 1800: 5}.get(duration, 1)
     directory.mkdir(exist_ok=False)
     observer = Observer()
     last_display = None
@@ -238,7 +238,7 @@ if __name__ == "__main__":
     modes = cli.add_subparsers(dest="mode", required=True)
     cap = modes.add_parser("capture")
     cap.add_argument("directory", type=Path)
-    cap.add_argument("--seconds", type=int, choices=(*range(1, 361), 1800), default=330, metavar="1..360|1800")
+    cap.add_argument("--seconds", type=int, choices=(*range(1, 361), 900, 1800), default=330, metavar="1..360|900|1800")
     rep = modes.add_parser("replay")
     rep.add_argument("source", type=Path)
     rep.add_argument("target", type=Path)
