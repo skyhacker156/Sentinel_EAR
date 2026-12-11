@@ -1,4 +1,4 @@
-"""Targeted synthetic tests for scl003c2_independent.py (offline, no market data).
+"""Targeted synthetic tests for scl003c2_independent.py v4 / SCL-003C3-V (offline, no market data).
 
 Usage: python3.12 test_scl003c2.py OBSERVER_PY VERIFIER_PY WORKDIR
 The observer is used only to generate reference rows (the object under verification).
@@ -63,10 +63,11 @@ def observe(name, recs):
     subprocess.run([sys.executable, OBS, "replay", str(d / "raw.jsonl"), str(d / "derived.jsonl")],
                    check=True, capture_output=True)
     der = [json.loads(l) for l in open(d / "derived.jsonl")]
-    seen, disp = set(), []
-    for r in der:                       # one displayed row per receipt second, like the terminal
-        sec = r["received"][:19]
-        if sec not in seen: seen.add(sec); disp.append(r)
+    disp, last = [], None
+    for r in der:                       # capture display rule: print when second or status changes
+        key = (r["received"][:19], tuple(r["status"]))
+        if key != last: disp.append(r)
+        last = key
     write(d / "display.txt", disp)
     return d, der, disp
 
@@ -95,8 +96,10 @@ def reference_canon(disp):
     return (f"display={len(disp)};valid={len(rows)};evaluable={len(Rs)};dec={c['dec']};Fprev={c['Fprev']};dF={c['dF']};"
             f"up={c['up']};all4={c['all4']};armB={c['armB']};wins={sum(v > 0 for v in Rs)};mean_gross_pct={mean}")
 
-def verify(d, _unused=None):
+WIN = ["--capture-window", iso(0.05)[:19], iso(200.5)[:19]]
+def verify(d, _unused=None, window=True):
     cmd = [sys.executable, VER, str(d / "raw.jsonl"), str(d / "derived.jsonl"), str(d / "display.txt"), "--detail"]
+    if window: cmd += WIN
     out = subprocess.run(cmd, check=True, capture_output=True, text=True).stdout
     pub_text = out.split("--- PRIVATE DETAIL")[0]
     priv = json.loads(out.split("do not publish ---", 1)[1])
@@ -113,7 +116,9 @@ pub, text = verify(d, h)
 check("T1 clean tape: C1-C7 all pass, disposition PASS", pub["disposition"] == "PASS")
 check("T1 evaluation matches separate reference evaluator", pub["_priv"]["evaluation_canonical"] == canon)
 check("T1 rows compared (flow and move non-empty)", all(int(v.split("/")[1]) > 0 for v in pub["row_matches"].values()))
-check("T7 public output carries no prices", "1000." not in text and "price" not in text)
+import re
+check("T7 default output: no prices, no evaluation summaries or hashes (P1)",
+      "1000." not in text and "canonical" not in text and len(re.findall(r"[0-9a-f]{64}", text)) == 3)
 d8 = WD / "evalshift"; d8.mkdir(exist_ok=True)
 write(d8 / "raw.jsonl", base); write(d8 / "derived.jsonl", der)
 disp8 = copy.deepcopy(disp); j = next(i for i, r in enumerate(disp8) if r.get("move_60s_pct"))
@@ -121,7 +126,8 @@ for r in disp8[j:j + 40]:
     if r.get("move_60s_pct"): r["move_60s_pct"] = "-5"   # displayed values no longer the observer's
 write(d8 / "display.txt", disp8)
 p8, _ = verify(d8)
-check("T8 displayed values altered: rows unmatched and C7 fails", p8["display"]["unmatched"] > 0 and not p8["criteria"]["C7_evaluation"])
+check("T8 displayed values altered: not an exact reconstruction, C7 fails",
+      not p8["display"]["exact_reconstruction"] and not p8["criteria"]["C7_evaluation"])
 
 inv = copy.deepcopy(base)
 for r in inv:
@@ -131,7 +137,9 @@ for r in inv:
         r["raw"] = json.dumps(m)
 d2, _, _ = observe("inverted", inv)
 p2, _ = verify(d2)
-check("T2 inverted maker side: C4 fails, inversion flagged", not p2["criteria"]["C4_side"] and p2["side_inverted_convention_suspected"])
+check("T2 inverted maker side: C4 fails; disagreement reported as diagnostic only (V4)",
+      p2["criteria"]["C4_side"] is False and "diagnostic only" in p2["quote_rule_diagnostic"]
+      and "side_inverted_convention_suspected" not in p2)
 check("T2 inverted maker side: C5 still consistent (same-code agreement is not side validity)", p2["criteria"]["C5_flow"])
 
 d3 = WD / "corrupt"; d3.mkdir(exist_ok=True)
@@ -152,8 +160,44 @@ check("T4 dropped frame: sequence gap detected, C1 fails", p4["integrity"]["sequ
 dup = copy.deepcopy(base); dup[61]["received"] = dup[60]["received"]
 d5, der5, disp5 = observe("duptime", dup)
 p5, _ = verify(d5, hashlib.sha256(reference_canon(disp5).encode()).hexdigest())
-check("T5 duplicate receipt timestamp: display rows still all matched (K3)", p5["display"]["unmatched"] == 0)
+check("T5 duplicate receipt timestamp: display reconstructed exactly", p5["display"]["exact_reconstruction"])
 check("T5 duplicate receipt timestamp: verdict PASS", p5["disposition"] == "PASS")
+
+# --- SCL-003C3-V controls
+uns = copy.deepcopy(base)
+for r in uns[200:]:
+    m = json.loads(r["raw"]) if r["kind"] == "frame" else None
+    if m and m["channel"] == "l2_data":
+        m["events"][0]["updates"][0]["event_time"] = iso(1); r["raw"] = json.dumps(m); break
+d9, _, _ = observe("unsorted", uns)
+p9, _ = verify(d9)
+check("T9 unsorted exchange-time book states: C4 INCONCLUSIVE, not repaired, HOLD (V1)",
+      p9["criteria"]["C4_side"] == "INCONCLUSIVE" and not p9["integrity"]["l2_exchange_time_monotone"]
+      and p9["disposition"] == "HOLD")
+
+d10 = WD / "obsnull"; d10.mkdir(exist_ok=True)
+write(d10 / "raw.jsonl", base); der10 = copy.deepcopy(der)
+k = [i for i, r in enumerate(der10) if r.get("flow_60s")][50]; der10[k]["flow_60s"] = None
+write(d10 / "derived.jsonl", der10); write(d10 / "display.txt", disp)
+p10, _ = verify(d10)
+check("T10 unexpected observer null: gated, C5 fails (V3)",
+      p10["observer_null_where_independent_defined"]["flow_60s"] == 1 and not p10["criteria"]["C5_flow"])
+
+d11 = WD / "omit"; d11.mkdir(exist_ok=True)
+write(d11 / "raw.jsonl", base); write(d11 / "derived.jsonl", der)
+write(d11 / "display.txt", disp[:100] + disp[101:])
+p11, _ = verify(d11)
+check("T11 display row omitted: C7 fails (V3)", not p11["criteria"]["C7_evaluation"])
+
+d12 = WD / "reorder"; d12.mkdir(exist_ok=True)
+write(d12 / "raw.jsonl", base); write(d12 / "derived.jsonl", der)
+ro = disp[:]; ro[100], ro[101] = ro[101], ro[100]; write(d12 / "display.txt", ro)
+p12, _ = verify(d12)
+check("T12 display rows reordered: C7 fails (V3)", not p12["criteria"]["C7_evaluation"])
+
+p13, _ = verify(d, window=False)
+check("T13 recording outside the SCL-003 capture window: C0 fails (V3 binding)",
+      not p13["criteria"]["C0_recording_binding"] and p13["disposition"] == "HOLD")
 
 print(f"{sum(ok for _, ok in results)}/{len(results)} checks passed")
 sys.exit(0 if all(ok for _, ok in results) else 1)
