@@ -187,7 +187,7 @@ async def capture(directory, duration):
         try:
             async with asyncio.timeout(duration):
                 async with connect("wss://advanced-trade-ws.coinbase.com", open_timeout=5,
-                                   close_timeout=1, max_size=4*1024*1024, proxy=None) as ws:
+                                   close_timeout=1, max_size=32*1024*1024, proxy=None) as ws:
                     for channel in CHANNELS:
                         await ws.send(json.dumps({"type": "subscribe", "channel": channel,
                                                   "product_ids": [PRODUCT]}))
