@@ -34,7 +34,8 @@ def ratio(left, right):
 
 class Observer:
     def __init__(self):
-        self.seq = {}
+        self.seq = -1
+        self.initialized = set()
         self.last = {}
         self.start = {}
         self.prices = deque()
@@ -47,17 +48,17 @@ class Observer:
 
     def message(self, msg, now):
         channel = msg["channel"]
+        seq = msg["sequence_num"]
+        expected = self.seq + 1
+        if type(seq) is not int or seq != expected:
+            reason = "duplicate or reordered" if type(seq) is int and seq < expected else "sequence discontinuity"
+            raise ValueError(channel + " " + reason)
+        self.seq = seq
         if channel == "subscriptions":
             return
         channel = "level2" if channel == "l2_data" else channel
         if channel not in CHANNELS:
             raise ValueError("unexpected channel")
-        seq = msg["sequence_num"]
-        expected = self.seq.get(channel, -1) + 1
-        if type(seq) is not int or seq != expected:
-            reason = "duplicate or reordered" if type(seq) is int and seq < expected else "sequence discontinuity"
-            raise ValueError(channel + " " + reason)
-        self.seq[channel] = seq
         age = now - seconds(msg["timestamp"])
         if not 0 <= age <= STALE:
             raise ValueError(channel + " stale or future exchange timestamp")
@@ -72,7 +73,7 @@ class Observer:
                 self.counter = count
                 continue
             kind = event["type"]
-            if kind != ("snapshot" if seq == 0 else "update"):
+            if kind != ("update" if channel in self.initialized else "snapshot"):
                 raise ValueError(channel + " missing or unexpected snapshot")
             if channel == "level2":
                 if event["product_id"] != PRODUCT:
@@ -107,6 +108,7 @@ class Observer:
                             raise ValueError("stale trade")
                         qty = number(row["size"])
                         self.flow.append((now, {"SELL": qty, "BUY": -qty}[row["side"]]))
+            self.initialized.add(channel)
         self.start.setdefault(channel, now)
         self.last[channel] = now
 

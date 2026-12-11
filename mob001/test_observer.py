@@ -12,10 +12,11 @@ def stamp(t):
     return datetime.fromtimestamp(1700000000+t, timezone.utc).isoformat()
 
 
-def frame(ch, t=0, seq=0):
-    kind = "snapshot" if not seq else "update"
+def frame(ch, t=0, seq=0, kind="snapshot", counter=0):
     if ch == "heartbeats":
-        event = {"heartbeat_counter": str(seq)}
+        event = {"heartbeat_counter": str(counter)}
+    elif ch == "subscriptions":
+        event = {"subscriptions": {}}
     elif ch == "level2":
         levels = [("bid", "99.95", "3"), ("offer", "100.05", "1"), ("bid", "99", "900")]
         event = {"type": kind, "product_id": "BTC-USD", "updates": [
@@ -33,8 +34,9 @@ def frame(ch, t=0, seq=0):
 
 def fixture(duration):
     for t in range(0, duration+1, 5):
-        for ch in CHANNELS:
-            yield frame(ch, t, t//5)
+        for index, ch in enumerate(CHANNELS):
+            yield frame(ch, t, t//5 * len(CHANNELS) + index,
+                        "update" if t else "snapshot", t//5)
     yield {"kind": "bounded stop", "received": stamp(duration)}
 
 
@@ -50,12 +52,12 @@ class Tests(unittest.TestCase):
         self.assertTrue(all(result[k] is None for k in FIELDS))
 
     def test_faults_latch(self):
-        for ch, t, seq, reason in [("level2",1,0,"duplicate"), ("ticker",1,2,"sequence"),
+        for ch, t, seq, reason in [("level2",1,0,"duplicate"), ("ticker",1,5,"sequence"),
                                     ("heartbeats",6,1,"stale")]:
             with self.subTest(ch=ch):
                 s = Observer()
-                for c in CHANNELS:
-                    s.observe(frame(c))
+                for index, c in enumerate(CHANNELS):
+                    s.observe(frame(c, seq=index))
                 r = s.observe(frame(ch,t,seq))
                 self.assertIn(reason, r["status"][0])
                 self.assertTrue(all(s.observe(frame(ch,7,3))[k] is None for k in FIELDS))
@@ -70,7 +72,7 @@ class Tests(unittest.TestCase):
             self.assertIn("snapshot", s.observe(row)["status"][0])
         s = Observer()
         s.observe(frame("market_trades"))
-        row = frame("market_trades",1,1)
+        row = frame("market_trades",1,1,"update")
         msg = json.loads(row["raw"])
         msg["events"][0]["trades"][0]["trade_id"] = "0-BUY"
         row["raw"] = json.dumps(msg)
@@ -78,8 +80,8 @@ class Tests(unittest.TestCase):
 
     def test_loss(self):
         s = Observer()
-        for c in CHANNELS:
-            r = s.observe(frame(c))
+        for index, c in enumerate(CHANNELS):
+            r = s.observe(frame(c, seq=index))
         self.assertIsNone(r["flow_60s"])
         lost = s.observe({"kind":"connection lost", "received":stamp(1)})
         self.assertEqual(lost["status"], ["connection lost"])
@@ -96,6 +98,52 @@ class Tests(unittest.TestCase):
             partial.write_text(raw.read_text().splitlines(True)[0])
             with self.assertRaisesRegex(ValueError, "terminal"):
                 replay(partial, root/"c")
+
+
+class SequenceTests(unittest.TestCase):
+    # Founder channel order, synthetic payloads. Snapshots at 1, 4 and 6.
+    order = ("subscriptions level2 level2 subscriptions market_trades subscriptions ticker "
+             "subscriptions level2 ticker level2 market_trades heartbeats level2 ticker level2 "
+             "market_trades level2 level2 market_trades ticker level2 level2 market_trades ticker").split()
+
+    def prefix(self, length):
+        state = Observer()
+        for seq, ch in enumerate(self.order[:length]):
+            kind = "snapshot" if seq in (1, 4, 6) else "update"
+            result = state.observe(frame(ch, seq=seq, kind=kind))
+            self.assertIsNone(state.fault, (seq, result))
+        return state
+
+    def test_observed_interleaving(self):
+        state = self.prefix(25)
+        self.assertEqual(state.seq, 24)
+        self.assertEqual(state.initialized, {"level2", "market_trades", "ticker"})
+        result = state.observe({"kind":"tick", "received":stamp(0)})
+        self.assertEqual(result["status"], [])
+        self.assertEqual(result["spread"], "0.10")
+
+    def test_sequence_faults(self):
+        for label, ch, seq, reason in [
+            ("missed ack", "level2", 8, "sequence discontinuity"),
+            ("duplicate", "ticker", 6, "duplicate or reordered"),
+            ("reordered ack", "subscriptions", 3, "duplicate or reordered"),
+            ("gap on ack", "subscriptions", 9, "sequence discontinuity"),
+        ]:
+            with self.subTest(label=label):
+                state = self.prefix(7)
+                result = state.observe(frame(ch, seq=seq, kind="update"))
+                self.assertIn(reason, result["status"][0])
+                after = state.observe(frame("subscriptions", seq=7))
+                self.assertEqual(after["status"], result["status"])
+                self.assertTrue(all(after[k] is None for k in FIELDS))
+
+    def test_update_before_snapshot(self):
+        for seq in (1, 4, 6):
+            with self.subTest(seq=seq):
+                state = self.prefix(seq)
+                result = state.observe(frame(self.order[seq], seq=seq, kind="update"))
+                self.assertIn("snapshot", result["status"][0])
+                self.assertTrue(all(result[k] is None for k in FIELDS))
 
 
 class CaptureTests(unittest.IsolatedAsyncioTestCase):
