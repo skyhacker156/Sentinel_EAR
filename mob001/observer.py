@@ -170,6 +170,7 @@ def write_line(file, obj):
 
 async def capture(directory, duration):
     from websockets.asyncio.client import connect
+    limit_scale = 5 if duration == 1800 else 1
     directory.mkdir(exist_ok=False)
     observer = Observer()
     last_display = None
@@ -193,7 +194,7 @@ async def capture(directory, duration):
                     for channel in CHANNELS:
                         await ws.send(json.dumps({"type": "subscribe", "channel": channel,
                                                   "product_ids": [PRODUCT]}))
-                    for _ in range(20000):
+                    for _ in range(20000 * limit_scale):
                         try:
                             raw = await asyncio.wait_for(ws.recv(), 1)
                         except TimeoutError:
@@ -202,7 +203,7 @@ async def capture(directory, duration):
                         if not isinstance(raw, str):
                             raise ValueError("binary frame")
                         record("frame", raw)
-                        if out.tell() >= 32*1024*1024:
+                        if out.tell() >= limit_scale * 32*1024*1024:
                             break
         except TimeoutError:
             record("timeout")
@@ -237,7 +238,7 @@ if __name__ == "__main__":
     modes = cli.add_subparsers(dest="mode", required=True)
     cap = modes.add_parser("capture")
     cap.add_argument("directory", type=Path)
-    cap.add_argument("--seconds", type=int, choices=range(1, 361), default=330, metavar="1..360")
+    cap.add_argument("--seconds", type=int, choices=(*range(1, 361), 1800), default=330, metavar="1..360|1800")
     rep = modes.add_parser("replay")
     rep.add_argument("source", type=Path)
     rep.add_argument("target", type=Path)
