@@ -54,8 +54,9 @@ class Verdict:                    # status: UNKNOWN, EXACT, BOUNDED or BREACH, e
 class ExitPlan:
     qty: Fraction; limit: Fraction
 
-def alpaca_paper(pol):            # PD-1/PD-2 hypothesis: balances reported to $0.01 and 1e-9 BTC. The engine keeps its live quantity minimum
-    return VenueProfile(Fraction(1, 100), Fraction(1, 10**9) if pol.symbol=="BTC/USD" else ZERO, pol.f_res, pol.qty_increment, pol.price_increment, ZERO, pol.exit_cost_floor)
+def alpaca_paper(pol):
+    # FD-PD2X: provisional Paper reporting allowance for the bound base, never fee evidence.
+    return VenueProfile(Fraction(1, 100), Fraction(1, 10**9), pol.f_res, pol.qty_increment, pol.price_increment, ZERO, pol.exit_cost_floor)
 
 def decimal(v):
     if not isinstance(v, str) or not DECIMAL.fullmatch(v):
