@@ -21,7 +21,7 @@ def _aligned_exit_delay(now_ns, minimum_s):
 
 
 def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_attempts=10, query_wait_s=30,
-               fill_wait_s=5, max_entry_attempts=3, *, proposal_factory=None):
+               fill_wait_s=5, max_entry_attempts=3, *, proposal_factory=None, manual_exit=None):
     """approve(proposal) -> typed text ('APPROVE <id12>' approves; anything else declines)."""
     if engine.authority != "ACTIVE":
         raise GovernanceRefusal(["order authority SUSPENDED: run resume_authority() (authoritative reconciliation)"])
@@ -89,10 +89,12 @@ def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_atte
             break                                                     # a Founder decline ends the entry phase
     align_exit = (first_contact and entered and not engine.recovery
                   and engine.exit_candidate() and not engine.ambiguous)
-    if entered:
+    if entered and manual_exit is None:
         market.sleep(_aligned_exit_delay(clk(), hold_s) if align_exit else hold_s)
     tries = 0
     while engine.exit_candidate() and tries < max_exit_attempts and not engine.ambiguous:
+        if manual_exit is not None and not manual_exit():
+            break
         tries += 1
         try:
             px = (proposal_factory("EXIT") if proposal_factory is not None else
@@ -108,7 +110,9 @@ def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_atte
         if first_contact and px.q * px.L < pol.exit_cost_floor:
             log.append(("EXIT", "RESIDUAL_BELOW_COST_FLOOR"))
             break
-        attempt(px)
+        status = attempt(px)
+        if manual_exit is not None and status is None and log[-1][1] == "DECLINED":
+            continue  # fresh S and fresh proposal required, never retry a submitted SELL
         if first_contact:
             break
         if engine.exit_candidate():
