@@ -18,7 +18,7 @@ from fractions import Fraction
 
 from sl_pt_001.evidence import jcs_bytes, sha256_hex
 from sl_pt_001.exact import round_limit, floor_to, ceil_to, ceil_cent, to_decimal_string
-from .broker import TransportUncertain, TransportNotSent, TERMINAL, classify_submit, btc_position, BrokerReadError
+from .broker import StubBroker, TransportUncertain, TransportNotSent, TERMINAL, classify_submit, btc_position, BrokerReadError
 from .ledger import LedgerDiscrepancy
 import dataclasses, hashlib, datetime as _dt
 
@@ -121,6 +121,7 @@ class Quote:
     bid: Fraction
     ask: Fraction
     t_ns: int
+    symbol: str = "BTC/USD"
 
     @property
     def mid(self):
@@ -146,7 +147,7 @@ class Proposal:
         return {"mode": self.mode, "side": self.side, "q": S(self.q), "L": S(self.L), "R": S(self.R),
                 "reason": self.reason, "bar_t_ns": str(self.bar_t_ns), "created_ns": str(self.created_ns),
                 "tif": "ioc", "quote": {"bid": S(self.quote.bid), "ask": S(self.quote.ask), "t_ns": str(self.quote.t_ns)},
-                "policy_digest": self.policy_digest, "symbol": "BTC/USD", "type": "limit",
+                "policy_digest": self.policy_digest, "symbol": self.quote.symbol, "type": "limit",
                 **({"observation_digest": self.observation_digest, "metadata_excursion": self.metadata_excursion}
                    if self.observation_digest else {})}
 
@@ -311,6 +312,9 @@ class Engine:
 
     def __init__(self, ledger, journal, broker, policy, clock, latest_bar_t, session_end_ns=None, attested_account=None,
                  account_verifier=None, recovery=False):
+        self.instrument = broker.symbol if type(broker) is StubBroker else "BTC/USD"
+        if policy.symbol != self.instrument:
+            raise GovernanceRefusal(["instrument outside broker scope"])
         self.ledger, self.journal, self.broker, self.policy = ledger, journal, broker, policy
         # EAR-0024 (CX-02): the operator-attested account number, held IN MEMORY ONLY for this invocation; it is
         # never journaled, hashed or written. None = no identity check (offline unit engines only; mode_a requires it).
@@ -380,7 +384,7 @@ class Engine:
 
     # ---------------- broker state (I2-G05)
     def _broker_btc(self):
-        qty, foreign = btc_position(self.broker.get_positions())
+        qty, foreign = btc_position(self.broker.get_positions(), self.instrument)
         self.foreign_positions = foreign
         return qty
 
@@ -395,9 +399,10 @@ class Engine:
         except BrokerReadError as e:
             return [f"broker read failed: {e}"]
         if opn: f.append("broker has open orders (R11/R16)")
+        if type(self.broker) is StubBroker and self.foreign_positions: f.append("foreign position")
         f += self.identity_failures(acct)                                  # EAR-0024 (CX-02): again at pre-send
         if Fraction(acct["cash"]) != self.ledger.cash: f.append("broker cash differs from ledger")
-        if pos != self.ledger.held_btc: f.append("broker BTC/USD position differs from ledger")
+        if pos != self.ledger.held_btc: f.append(f"broker {self.instrument} position differs from ledger")
         return f
 
     # ---------------- authority (I1-G05)
@@ -433,7 +438,8 @@ class Engine:
             filled = Fraction(order["filled_qty"])
             return (order.get("_http") == 200 and order.get("client_order_id") == coid
                     and isinstance(venue_id, str) and bool(venue_id) and order.get("id") == venue_id
-                    and order.get("symbol", "").replace("/", "") == "BTCUSD"
+                    and req["symbol"] == self.instrument
+                    and order.get("symbol") in (self.instrument, self.instrument.replace("/", ""))
                     and all(order[k] == req[k] for k in ("side", "type", "time_in_force"))
                     and all(Fraction(order[k]) == Fraction(req[k]) for k in ("qty", "limit_price"))
                     and 0 <= filled <= Fraction(req["qty"])
@@ -550,7 +556,7 @@ class Engine:
         self.journal.append("CONTINUITY", {"status": "ESTABLISHED" if anchors else "GENESIS",
                                            "anchors_verified": len(anchors)})   # counts only: no identifiers
         self.l3_baseline = sorted(str(o.get("id")) for o in hist if o.get("client_order_id") not in intents_all)
-        prev = self.ledger.resync(acct["cash"], pos, "broker account + BTC/USD position")
+        prev = self.ledger.resync(acct["cash"], pos, f"broker account + {self.instrument} position")
         if self._pending_dust_ack is not None and self._pending_dust_ack == self.ledger.held_btc:
             self.ledger.dust_ack = self._pending_dust_ack
         if self._recovered_exit and self._round_open_cash is not None and \
@@ -762,6 +768,9 @@ class Engine:
         except Exception as e:                                          # Q1-Q5 failure or data unavailable
             self._kill(a, p, f + [f"fresh quote unavailable ({type(e).__name__}: {e})"])
         now = self.clock()
+        bound = self.broker.symbol if type(self.broker) is StubBroker else "BTC/USD"
+        if not (quote.symbol == p.quote.symbol == self.policy.symbol == self.instrument == bound):
+            f.append("instrument mismatch before intent")
         f += self._rule_failures(p, a, quote, now)
         f += self._metadata_failures()
         if send_metadata:
@@ -775,7 +784,7 @@ class Engine:
             self._kill(a, p, f, quote=quote, checked_ns=now)
         coid = "SL1I-" + a.auth_id[:32]
         side = "buy" if p.side == "BUY" else "sell"
-        body = {"symbol": "BTC/USD", "qty": S(p.q), "side": side, "type": "limit", "time_in_force": "ioc",
+        body = {"symbol": self.instrument, "qty": S(p.q), "side": side, "type": "limit", "time_in_force": "ioc",
                 "limit_price": S(p.L), "client_order_id": coid}
         if p.side == "BUY":
             if reservation_for(Fraction(body["qty"]), Fraction(body["limit_price"]), self.policy) != p.R:
