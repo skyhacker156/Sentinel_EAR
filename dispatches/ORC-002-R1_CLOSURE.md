@@ -3,7 +3,7 @@
 Recorded by Claude at founder direction on 2026-12-11. This is a coordination record only. No implementation, acquisition or financial execution was performed.
 
 ## Basis
-- **Collector:** codex/orc-002 @ 2ae1226abdfc73fe45686a7bd808f66298eca81b. Claude authored this collector; no independent non-author verification has been recorded.
+- **Collector:** codex/orc-002 @ 2ae1226abdfc73fe45686a7bd808f66298eca81b. Claude authored this collector. **Correction (ORC-002-C1-V):** the earlier statement here that no non-author verification had been recorded was wrong. Independent offline verification ORC-002-V, e254d86c5fbe607cf3e72d17aa62d78cad8fbde9 (codex/orc-002-v), had already been published before R1: offline PASS, venue evidence HOLD.
 - **Specification:** ORC-002-P @ 15b38844f218e0258df1c29e38f26899792dcb0b, the original version, which is preserved unchanged.
 
 ## Recording, as reported by the founder (not reproduced by Claude)
