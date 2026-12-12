@@ -59,7 +59,9 @@ def plan(p, risk, policy):
 def key():
     if sys.platform=='win32':
         import msvcrt
-        return msvcrt.getwch().upper() if msvcrt.kbhit() else ''
+        if sys.stdin.isatty():
+            return msvcrt.getwch().upper() if msvcrt.kbhit() else ''
+        raise ValueError('Use an interactive Windows console')
     import select
     if select.select([sys.stdin],[],[],0)[0]:
         line=sys.stdin.readline()
@@ -294,6 +296,7 @@ def main():
     panel.risk=budget(input('Acceptable dollar loss (example 0.10): '))
     if paper:
         # Selection is historical context only. Reprice in the bound paper venue.
+        require(sys.stdin.isatty(), 'Paper requires interactive input')
         print('Recorded screen only. The paper engine requires a new BTC/USD quote and account checks.')
         require(feed.focus == BTC and panel.risk < 15, 'BTC/USD only')
         from sl_pt_001i import p21_paper
