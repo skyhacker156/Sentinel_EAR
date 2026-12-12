@@ -7,7 +7,10 @@ external paper positions, JSON plus terminal output at every refresh. The founde
 Rankings are HEURISTIC. No probability in this output is validated. Break-even is an arithmetic win-rate requirement.
 """
 import argparse
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
+from queue import Queue, Empty
+from threading import Thread
+import subprocess
 from fractions import Fraction as F
 import hashlib
 import json
@@ -36,6 +39,66 @@ STANDING = ['HALF-LIFE-001: profitable exit snapshots lasted about 1 s; manual l
 
 class Refused(ValueError):
     pass
+
+
+class SessionStop(BaseException):
+    """Do not let ordinary per-candidate error handling swallow a session stop."""
+
+
+class Session:
+    def __init__(self, minutes, poll):
+        self.end = time.monotonic() + minutes * 60
+        self.poll, self.expiries = poll, []
+        self.handle = lambda k: None
+
+    def remaining(self):
+        left = self.end - time.monotonic()
+        for expiry in self.expiries:
+            left = min(left, (expiry - datetime.now(timezone.utc)).total_seconds())
+        return left
+
+    def check(self):
+        if self.remaining() <= 0:
+            raise SessionStop('duration or standing authorization expired')
+        k = self.poll()
+        if k == 'Q':
+            raise SessionStop('founder_quit')
+        self.handle(k)
+
+    def call(self, fn):
+        # One outstanding synchronous GET at most. No follow-up on timeout/quit.
+        # A daemon may finish the already-started request during CLI shutdown.
+        self.check()
+        result = Queue(1)
+        def work():
+            try:
+                result.put((True, fn()))
+            except BaseException as exc:
+                result.put((False, exc))
+        Thread(target=work, daemon=True).start()
+        while True:
+            self.check()
+            try:
+                ok, value = result.get(timeout=min(.1, max(.001, self.remaining())))
+            except Empty:
+                continue
+            self.check()
+            if not ok:
+                raise value
+            return value
+
+
+class RawCap:
+    def __init__(self, raw, session):
+        self.raw, self.session, self.used = raw, session, 0
+
+    def write(self, line):
+        self.session.check()
+        if self.used + len(line) > MAX_BYTES:
+            raise SessionStop('storage bound reached')
+        n = self.raw.write(line)
+        self.used += n
+        return n
 
 
 def S(x):
@@ -67,17 +130,21 @@ def advisory_policies(assets, planning_cash=F(3000)):
 
 
 # ---- 2. Continuous bounded WebSocket source in the existing raw.jsonl format -----------------------------------
-def live_source(out, minutes, keep, connect=None, public=None):
+def live_source(out, minutes, keep, connect=None, public=None, session=None):
     from bb001.board import Public, utc
     if not 0 < minutes <= MAX_MINUTES:
         raise Refused(f'minutes must be 1..{MAX_MINUTES}')
     if connect is None:
         from websockets.sync.client import connect
+    session = session or Session(minutes, lambda: '')
+    session.check()
     raw = (out / 'raw.jsonl').open('xb')
+    capped = RawCap(raw, session)
     try:
-        api = (public or Public)(raw)
-        api.end = time.monotonic() + 20
+        api = (public or Public)(capped)
+        api.end = time.monotonic() + min(20, session.remaining())
         products, _, state = api.get('/products')
+        session.check()
         if state != 'ok':
             raise Refused(f'Coinbase inventory {state}')
         products = [p for p in products if isinstance(p, dict) and p.get('id') in keep]
@@ -85,20 +152,23 @@ def live_source(out, minutes, keep, connect=None, public=None):
             raise Refused('no Coinbase product matches an Alpaca USD pair')
         yield time.time(), products
         ids = [s for s, p in bb.universe(products).items() if p.status == 'online' and p.disabled is not True]
-        end, used = time.monotonic() + minutes * 60, 0
-        with connect(bb.URL, open_timeout=8, close_timeout=3, max_size=1 << 20, proxy=None) as ws:
+        session.check()
+        with connect(bb.URL, open_timeout=min(8, session.remaining()), close_timeout=1, max_size=1 << 20, proxy=None) as ws:
+            session.check()
             ws.send(json.dumps(dict(type='subscribe', product_ids=ids, channels=['matches', 'heartbeat', 'ticker'])))
-            while (left := end - time.monotonic()) > 0:
+            last = time.monotonic()
+            while True:
+                session.check()
                 try:
-                    body = ws.recv(timeout=min(left, 30))
+                    body = ws.recv(timeout=min(.25, session.remaining()))
                 except TimeoutError:
-                    raise Refused('no market frames for 30 s')
+                    if time.monotonic() - last >= 30:
+                        raise Refused('no market frames for 30 s')
+                    continue
                 now = time.time()
+                last = time.monotonic()
                 line = (json.dumps(dict(received=utc(now), body=body)) + '\n').encode()
-                used += len(line)
-                if used > MAX_BYTES:
-                    raise Refused('storage bound reached')
-                raw.write(line)
+                capped.write(line)
                 yield now, json.loads(body)
     finally:
         raw.close()
@@ -123,11 +193,12 @@ def reprice(row, policy, risk, cash, quote_fn, now_ns, bar_ns):
         raise Refused(f'venue identity mismatch {q.symbol!r}')
     if not 0 < q.bid < q.ask:
         raise Refused('Alpaca quote not two-sided')
+    now_ns = now_ns() if callable(now_ns) else now_ns
     age = (now_ns - int(q.t_ns)) / life.NS
     if not 0 <= age <= policy.freshness_s:
         raise Refused(f'Alpaca quote stale ({age:.1f} s > {policy.freshness_s} s)')
     sp = float(10000 * (q.ask - q.bid) / ((q.ask + q.bid) / 2))
-    out['alpaca'] = dict(bid=S(q.bid), ask=S(q.ask), spread_bp=round(sp, 2), age_s=round(age, 2),
+    out['alpaca'] = dict(bid=S(q.bid), ask=S(q.ask), spread_bp=round(sp, 2), age_s=round(age, 2), quote_ns=int(q.t_ns),
                          spread_ratio=round(sp / row['spread_bp'], 2) if row['spread_bp'] > 0 else None)
     p = life.propose_entry('OPERATIONAL_TEST', q, bar_ns, now_ns, cash, policy)
     if p.R > cash:
@@ -184,11 +255,12 @@ def watch(positions, levels, quote_fn, now_ns):
         row = dict(p, classification='EXTERNAL_UNGOVERNED' + (' (FD-LTC-EXT-1)' if sym == 'LTC/USD' else ''))
         try:
             q = quote_fn(sym)
-            age = (now_ns - int(q.t_ns)) / life.NS
-            if q.symbol != sym or not 0 < q.bid < q.ask or not 0 <= age <= 15:
+            receipt = now_ns() if callable(now_ns) else now_ns
+            age = (receipt - int(q.t_ns)) / life.NS
+            if q.symbol != sym or not 0 < q.bid < q.ask or not 0 <= age <= 5:
                 raise Refused('stale or mismatched quote')
             value = qty * q.bid * (1 - FEE)
-            row.update(bid=S(q.bid), ask=S(q.ask), age_s=round(age, 2), est_value_at_bid_after_fee=S(value))
+            row.update(bid=S(q.bid), ask=S(q.ask), age_s=round(age, 2), quote_ns=int(q.t_ns), est_value_at_bid_after_fee=S(value))
             if p.get('avg_entry_price'):
                 row['est_pnl_vs_entry'] = S(value - qty * F(str(p['avg_entry_price'])))
             if sym in levels:
@@ -203,27 +275,66 @@ def watch(positions, levels, quote_fn, now_ns):
 
 
 # ---- standing authorizations --------------------------------------------------------------------------------
-def authorization(path, name, now=None):
-    if path is None:
-        raise Refused(f'{name} record required (--{name.lower().replace("_", "-")[3:]}-auth)')
+GRANTS = {
+    'FD-RECON-STANDING': {
+        'scope': 'continuous Coinbase public WebSocket plus keyless Alpaca market quotes, founder-attended sessions only',
+        'limits': '<= 240 min per run, 1 GiB raw, no credentials, no orders'},
+    'FD-READ-STANDING': {
+        'scope': 'GET-only Alpaca Paper /v2/account, /v2/positions, /v2/assets?asset_class=crypto during attended sessions',
+        'keys': 'shell environment only, never written; no order endpoints'}
+}
+
+
+def running_pin(repo):
+    def git(*args):
+        return subprocess.check_output(['git', '-C', str(repo), *args], text=True, timeout=5).strip()
+    pin = git('rev-parse', 'HEAD')
+    if not re.fullmatch(r'[0-9a-f]{40}', pin) or git('status', '--porcelain', '--untracked-files=no'):
+        raise Refused('live operation requires a clean tracked checkout at the authorized pin')
+    return pin
+
+
+def authorization(path, name, now=None, *, pin=None, session=None):
+    if path is None or pin is None:
+        raise Refused(f'{name} exact pin-bound record required')
     data = Path(path).read_bytes()
-    text = data.decode('utf-8-sig')
-    m = re.search(r'expires_utc:\s*(\S+)', text)
-    if name not in text or not m:
-        raise Refused(f'{path} is not a {name} record with expires_utc')
-    if datetime.fromisoformat(m.group(1)) <= (now or datetime.now(timezone.utc)):
-        raise Refused(f'{name} expired')
+    lines = data.decode('utf-8-sig').splitlines()
+    required = dict(GRANTS[name], decision='AUTHORIZE', candidate_commit=pin)
+    if not lines or lines[0] != name:
+        raise Refused(f'{name} wrong record')
+    fields = {}
+    for line in lines[1:]:
+        k, sep, v = line.partition(': ')
+        if not sep or k in fields:
+            raise Refused(f'{name} malformed or duplicate field')
+        fields[k] = v
+    if set(fields) != set(required) | {'issued_utc', 'expires_utc'} or any(fields.get(k) != v for k, v in required.items()):
+        raise Refused(f'{name} exact grant, scope, limits or pin mismatch')
+    try:
+        issued = datetime.fromisoformat(fields['issued_utc'])
+        expires = datetime.fromisoformat(fields['expires_utc'])
+        current = now or datetime.now(timezone.utc)
+        valid = issued.utcoffset() == expires.utcoffset() == timedelta(0) and issued <= current < expires <= issued + timedelta(hours=8)
+    except (ValueError, TypeError):
+        valid = False
+    if not valid:
+        raise Refused(f'{name} invalid or expired authorization window')
+    if session is not None:
+        session.expiries.append(expires)
     return hashlib.sha256(data).hexdigest()
 
 
 # ---- 5. Refresh loop, JSON and terminal --------------------------------------------------------------------
 class Run:
     def __init__(self, out, risk, policies, quote_fn, account_fn=None, manual=(), levels=None, live=True,
-                 poll=lambda: '', echo=print):
+                 poll=lambda: '', echo=print, session=None):
         self.out, self.risk, self.policies, self.quote_fn = out, risk, policies, quote_fn
         self.account_fn, self.manual, self.levels, self.live = account_fn, list(manual), levels or {}, live
         self.poll, self.echo, self.n, self.focus = poll, echo, 0, None
         self.log = out / 'lite.jsonl'
+        self.session, self.last = session, []
+        if session:
+            session.handle = self.handle_key
 
     def record(self, doc):
         line = json.dumps(doc, sort_keys=True, default=str)
@@ -234,7 +345,9 @@ class Run:
     def refresh(self, feed, now_ns=None):
         self.n += 1
         rows = feed.screen(limit=None)
-        now_ns = now_ns or time.time_ns()
+        clock = time.time_ns if now_ns is None else (now_ns if callable(now_ns) else lambda: now_ns)
+        if self.session:
+            self.session.check()
         acct, positions = None, list(self.manual)
         if self.account_fn:
             try:
@@ -251,17 +364,42 @@ class Run:
                 refused.append(dict(symbol=pol.symbol, why='replay: recorded data is not current; no proposal'))
                 continue
             try:
-                cands.append(reprice(row, pol, self.risk, cash, self.quote_fn, now_ns, feed.bar_t()))
+                cands.append(reprice(row, pol, self.risk, cash, self.quote_fn, clock, feed.bar_t()))
             except (Refused, ValueError, ZeroDivisionError) as exc:
                 refused.append(dict(symbol=pol.symbol, why=str(exc)))
             if len(cands) == 5:
                 break
         if self.focus and all(c['symbol'] != self.focus for c in cands):
             refused.append(dict(symbol=self.focus, why='focused candidate not proposable at this refresh'))
+        watched = watch(positions, self.levels, self.quote_fn, clock)
+        if self.session:
+            self.session.check()
+        publish_ns = clock()
+        fresh = []
+        for c in cands:
+            a = c['alpaca']
+            age = (publish_ns - a['quote_ns']) / life.NS
+            cb_age = (publish_ns / life.NS - bb.timestamp(c['coinbase']['quote_utc'])) if self.session else 0
+            if not 0 <= age <= 5 or not 0 <= cb_age <= 5:
+                refused.append(dict(symbol=c['symbol'], why='stale at publication'))
+            else:
+                a['age_s'] = round(age, 2)
+                fresh.append(c)
+        cands = fresh
+        for p in watched:
+            if 'quote_ns' in p:
+                age = (publish_ns - p['quote_ns']) / life.NS
+                if not 0 <= age <= 5:
+                    for k in ('bid', 'ask', 'age_s', 'quote_ns', 'est_value_at_bid_after_fee', 'est_pnl_vs_entry', 'state', 'to_stop_bp', 'to_target_bp'):
+                        p.pop(k, None)
+                    p['quote'] = 'REFUSED stale at publication'
+                else:
+                    p['age_s'] = round(age, 2)
         doc = dict(kind='RADAR_LITE_REFRESH', n=self.n, utc=utcnow(), feed_utc=bb.utc(feed.now), labels=LABELS,
                    loss_budget=S(self.risk), universe=len(feed.rows), screened=len(rows), focus=self.focus,
                    candidates=cands, refused=refused, account=acct,
-                   positions=watch(positions, self.levels, self.quote_fn, now_ns))
+                   positions=watched)
+        self.last = cands
         self.record(doc)
         self.show(doc)
         return doc
@@ -284,16 +422,23 @@ class Run:
               f"  est P&L {p.get('est_pnl_vs_entry', '-')}  {p.get('state', '')} {p.get('quote', '')}")
         e(' keys: 1-5 focus | Q quit')
 
+    def handle_key(self, k):
+        if k in '12345' and k and int(k) <= len(self.last):
+            self.focus = self.last[int(k) - 1]['symbol']
+            self.record(dict(kind='FOCUS', utc=utcnow(), symbol=self.focus))
+            self.echo(f' focus {self.focus}')
+
     def wait(self, feed, seconds, last):
-        for _ in range(max(0, int(seconds))):
-            k = self.poll()
-            if k == 'Q':
-                return False
-            if k in '12345' and k and int(k) <= len(last):
-                self.focus = last[int(k) - 1]['symbol']
-                self.record(dict(kind='FOCUS', utc=utcnow(), symbol=self.focus))
-                self.echo(f' focus {self.focus}')
-            if not feed.advance(1):
+        self.last = last
+        for i in range(max(1, int(seconds))):
+            if self.session:
+                self.session.check()
+            else:
+                k = self.poll()
+                if k == 'Q':
+                    return False
+                self.handle_key(k)
+            if i < seconds and not feed.advance(1):
                 return False
         return True
 
@@ -345,46 +490,58 @@ def main(argv=None, *, quote_fn=None, connect=None, public=None, opener=None, po
         raise Refused('output must be outside the repository')
     out.mkdir(parents=True)
     meta = dict(kind='RADAR_LITE_START', utc=utcnow(), argv=[x for x in (argv or sys.argv[1:])], labels=LABELS)
-    cred = None
-    if a.live:
-        if not (sys.stdin.isatty() or poll):
-            raise Refused('live operation must be attended (interactive console)')
-        meta['FD-RECON-STANDING_sha256'] = authorization(a.recon_auth, 'FD-RECON-STANDING')
-    if a.live_read:
-        meta['FD-READ-STANDING_sha256'] = authorization(a.read_auth, 'FD-READ-STANDING')
-        k, s = os.environ.get('APCA_API_KEY_ID'), os.environ.get('APCA_API_SECRET_KEY')
-        if not k or not s:
-            raise Refused('set APCA_API_KEY_ID and APCA_API_SECRET_KEY in this shell (never written)')
-        cred = {'APCA-API-KEY-ID': k, 'APCA-API-SECRET-KEY': s}
-    get = http_get(cred) if cred else None
-    if a.assets:
-        assets = json.loads(a.assets.read_text(encoding='utf-8-sig'))
-    elif get:
-        assets = get('/v2/assets?asset_class=crypto')
-    elif a.demo:
-        assets = json.loads((repo / 'radar001' / 'demo.json').read_text(encoding='utf-8'))['assets']
-    else:
-        raise Refused('supply --assets FILE or --live-read for Alpaca asset grids')
-    policies = advisory_policies(assets)
-    meta.update(alpaca_pairs=len(policies), ltc_record='FD-LTC-EXT-1: external TradingView paper BUY 0.30 LTC/USD @ 39.8837 '
-                '(founder-reported); open/closed state taken only from reads at each refresh')
     (out / 'start.json').write_text(json.dumps(meta, indent=1, sort_keys=True), encoding='utf-8')
-    if not a.no_open and os.name == 'nt':
-        (opener or os.startfile)(str(out))
-    keep = {k for k in policies}
-    if a.live:
-        source = live_source(out, a.minutes, keep, connect=connect, public=public)
-    elif a.raw:
-        source = recording(a.raw)
-    else:
-        source = demo()
-    feed = Feed(source)
-    run = Run(out, risk, policies, quote_fn or (alpaca_quote if a.live else (lambda s: (_ for _ in ()).throw(Refused('offline')))),
-              account_fn=(lambda: read_account(get)) if get else None, manual=parse_positions(a.position),
-              levels=parse_levels(a.levels), live=bool(a.live or quote_fn), poll=poll or key)
-    print(f'RADAR-LITE advisory | no order capability | output {out}')
-    stop = 'feed_ended'
+    stop, run, source = 'feed_ended', None, None
     try:
+        if not 1 <= a.minutes <= MAX_MINUTES:
+            raise Refused('minutes outside session bounds')
+        if a.live_read and not a.live:
+            raise Refused('--live-read requires --live')
+        session = Session(a.minutes, poll or key) if a.live else None
+        cred = None
+        if a.live:
+            if not sys.stdin.isatty():
+                raise Refused('live operation must be attended (interactive console)')
+            pin = running_pin(repo)
+            meta['FD-RECON-STANDING_sha256'] = authorization(a.recon_auth, 'FD-RECON-STANDING', pin=pin, session=session)
+            if a.live_read:
+                meta['FD-READ-STANDING_sha256'] = authorization(a.read_auth, 'FD-READ-STANDING', pin=pin, session=session)
+                k, secret = os.environ.get('APCA_API_KEY_ID'), os.environ.get('APCA_API_SECRET_KEY')
+                if not k or not secret:
+                    raise Refused('Paper environment credentials required')
+                cred = {'APCA-API-KEY-ID': k, 'APCA-API-SECRET-KEY': secret}
+            session.check()
+        raw_get = http_get(cred) if cred else None
+        get = (lambda path: session.call(lambda: raw_get(path))) if raw_get else None
+        if a.assets:
+            assets = json.loads(a.assets.read_text(encoding='utf-8-sig'))
+        elif get:
+            assets = get('/v2/assets?asset_class=crypto')
+        elif a.demo:
+            assets = json.loads((repo / 'radar001' / 'demo.json').read_text(encoding='utf-8'))['assets']
+        else:
+            raise Refused('supply --assets FILE or --live-read for Alpaca asset grids')
+        policies = advisory_policies(assets)
+        meta.update(alpaca_pairs=len(policies), ltc_record='FD-LTC-EXT-1: external TradingView paper BUY 0.30 LTC/USD @ 39.8837 '
+                    '(founder-reported); open/closed state taken only from reads at each refresh')
+        (out / 'start.json').write_text(json.dumps(meta, indent=1, sort_keys=True), encoding='utf-8')
+        if not a.no_open and os.name == 'nt':
+            (opener or os.startfile)(str(out))
+        if a.live:
+            source = live_source(out, a.minutes, set(policies), connect=connect, public=public, session=session)
+        elif a.raw:
+            source = recording(a.raw)
+        else:
+            source = demo()
+        quote = quote_fn or (alpaca_quote if a.live else (lambda s: (_ for _ in ()).throw(Refused('offline'))))
+        if session:
+            raw_quote = quote
+            quote = lambda symbol: session.call(lambda: raw_quote(symbol))
+        run = Run(out, risk, policies, quote, account_fn=(lambda: read_account(get)) if get else None,
+                  manual=parse_positions(a.position), levels=parse_levels(a.levels), live=bool(a.live or quote_fn),
+                  poll=poll or key, session=session)
+        feed = Feed(source)
+        print(f'RADAR-LITE advisory | no order capability | output {out}')
         while feed.pending is not None:
             d = run.refresh(feed)
             if not run.wait(feed, a.refresh - 10, d['candidates']):
@@ -392,12 +549,22 @@ def main(argv=None, *, quote_fn=None, connect=None, public=None, opener=None, po
                 break
     except KeyboardInterrupt:
         stop = 'founder_interrupt'
-    except (Refused, ValueError, OSError, StopIteration) as exc:
-        stop = f'refused: {exc}'
+    except SessionStop as exc:
+        stop = str(exc)
+    except Exception as exc:
+        # Keep terminal evidence for startup failures too; avoid raw transport exception text.
+        stop = f'refused: {exc}' if isinstance(exc, Refused) else f'refused: {type(exc).__name__}'
     finally:
+        if source is not None:
+            try:
+                source.close()
+            except Exception:
+                pass
+        if run is None:
+            run = Run(out, risk, {}, lambda s: None)
         run.record(dict(kind='RADAR_LITE_STOP', utc=utcnow(), stop=stop, refreshes=run.n))
         print(f'stopped: {stop} | {run.n} refreshes | {out}')
-    return 0 if stop in ('founder_quit', 'founder_interrupt', 'feed_ended') else 2
+    return 0 if stop in ('founder_quit', 'founder_interrupt', 'feed_ended', 'duration or standing authorization expired') else 2
 
 
 if __name__ == '__main__':

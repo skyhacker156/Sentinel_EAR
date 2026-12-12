@@ -1,5 +1,6 @@
 """RADAR-LITE-001 offline tests. No network: WebSocket, Coinbase inventory, Alpaca quotes and account reads injected."""
 import io
+from unittest.mock import patch
 import json
 import sys
 import tempfile
@@ -99,17 +100,24 @@ class Lite(unittest.TestCase):
             self.assertEqual(run.focus, d['candidates'][0]['symbol'])
 
     def test_authorization_records(self):
+        pin = 'a' * 40
+        now = datetime.now(timezone.utc)
+        grant = 'FD-RECON-STANDING'
+        fields = dict(lite.GRANTS[grant], decision='AUTHORIZE', candidate_commit=pin,
+                      issued_utc=now.isoformat(), expires_utc=(now + timedelta(hours=1)).isoformat())
         with tempfile.TemporaryDirectory() as t:
             p = Path(t) / 'fd.txt'
-            p.write_text('FD-RECON-STANDING\nexpires_utc: ' + (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat())
-            self.assertEqual(len(lite.authorization(p, 'FD-RECON-STANDING')), 64)
+            def write(f):
+                p.write_text(grant + '\n' + '\n'.join(f'{k}: {v}' for k,v in f.items()))
+            write(fields)
+            self.assertEqual(len(lite.authorization(p, grant, now, pin=pin)), 64)
+            for bad in (dict(decision='DENY'), dict(candidate_commit='b'*40), dict(scope='none'),
+                        dict(expires_utc=now.isoformat()), dict(limits='unlimited')):
+                write(dict(fields, **bad))
+                with self.assertRaises(lite.Refused):
+                    lite.authorization(p, grant, now, pin=pin)
             with self.assertRaises(lite.Refused):
-                lite.authorization(p, 'FD-READ-STANDING')
-            p.write_text('FD-RECON-STANDING\nexpires_utc: 2000-01-01T00:00:00+00:00')
-            with self.assertRaises(lite.Refused):
-                lite.authorization(p, 'FD-RECON-STANDING')
-            with self.assertRaises(lite.Refused):
-                lite.authorization(None, 'FD-RECON-STANDING')
+                lite.authorization(None, grant, now, pin=pin)
 
     def test_live_source_bounded_and_raw_replayable(self):
         frames = [json.dumps(m) for _, m in list(demo())[1:400]]
@@ -165,9 +173,50 @@ class Lite(unittest.TestCase):
 
     def test_live_requires_recon_authorization(self):
         with tempfile.TemporaryDirectory() as t:
-            with self.assertRaises(lite.Refused):
-                lite.main(['--live', '--risk', '0.1', '--assets', str(Path(__file__).with_name('demo.json')),
-                           '--out', t, '--no-open'], poll=lambda: 'Q')
+            self.assertEqual(2, lite.main(['--live', '--risk', '0.1', '--assets', str(Path(__file__).with_name('demo.json')),
+                           '--out', t, '--no-open'], poll=lambda: 'Q'))
+
+    def test_c1_shared_inventory_and_frame_cap(self):
+        with tempfile.TemporaryDirectory() as t, patch.object(lite, 'MAX_BYTES', 100):
+            class Pub:
+                def __init__(self, raw): self.raw = raw
+                def get(self, path):
+                    self.raw.write(b'x' * 101)
+            with self.assertRaises(lite.SessionStop):
+                next(lite.live_source(Path(t), 1, {'ETH-USD'}, public=Pub, connect=lambda *a, **k: None))
+            self.assertEqual((Path(t)/'raw.jsonl').stat().st_size, 0)
+
+    def test_c1_expired_session_and_zero_wait_poll(self):
+        session = lite.Session(1, lambda: '')
+        session.expiries.append(datetime.now(timezone.utc) - timedelta(seconds=1))
+        with self.assertRaises(lite.SessionStop):
+            session.call(lambda: self.fail('expired GET ran'))
+        with tempfile.TemporaryDirectory() as t:
+            run = lite.Run(Path(t), F('.1'), {}, quotes(), poll=lambda: 'Q')
+            self.assertFalse(run.wait(Feed(demo()), 0, []))
+
+    def test_c1_receipt_and_publication_freshness(self):
+        with tempfile.TemporaryDirectory() as t:
+            clock = [time.time_ns()]
+            def quote(sym):
+                clock[0] += 2 * life.NS
+                p = F(PRICES.get(sym, 40))
+                return life.Quote(p*F('0.9998'), p*F('1.0002'), clock[0]-life.NS, sym)
+            feed = Feed(demo())
+            feed.advance(20)
+            run = lite.Run(Path(t), F('.1'), lite.advisory_policies(ASSETS), quote, echo=lambda *a: None)
+            doc = run.refresh(feed, now_ns=lambda: clock[0])
+            self.assertTrue(doc['candidates'])
+            self.assertTrue(any('stale at publication' in r['why'] for r in doc['refused']))
+            self.assertTrue(all(0 <= c['alpaca']['age_s'] <= 5 for c in doc['candidates']))
+
+    def test_c1_demo_live_read_refuses_before_get(self):
+        with tempfile.TemporaryDirectory() as t, patch.object(lite, 'http_get') as get:
+            rc = lite.main(['--demo', '--live-read', '--risk', '.1', '--out', t])
+            self.assertEqual(rc, 2)
+            get.assert_not_called()
+            latest = json.loads((next(Path(t).iterdir())/'latest.json').read_text())
+            self.assertEqual(latest['kind'], 'RADAR_LITE_STOP')
 
 
 if __name__ == '__main__':
