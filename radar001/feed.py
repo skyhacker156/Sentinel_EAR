@@ -43,9 +43,13 @@ class Feed:
         self.now = self.pending[0]
         self.focus = None
         self.bar = 0
+        self.horizon = None
+        self.marks = {}
 
     def advance(self, seconds):
         end = self.now + seconds
+        if self.horizon is not None and self.now < self.horizon < end:
+            self.advance(self.horizon-self.now)
         while self.pending and self.pending[0] <= end:
             ts, msg = self.pending
             if ts < self.now or msg.get('type') == 'error':
@@ -62,12 +66,16 @@ class Feed:
                                ('best_bid','best_ask','best_bid_size','best_ask_size')]
                     t = bb.timestamp(msg['time'])
                     if 0 < b < a and min(u,v)>0 and t <= ts:
-                        self.quotes[key] = (life.Quote(b,a,int(t*life.NS)), min(b*u,a*v))
+                        self.quotes[key] = (life.Quote(b,a,int(t*life.NS),key.replace("-", "/")), min(b*u,a*v))
+                    else:
+                        self.quotes.pop(key,None)
                 except (KeyError,ValueError,TypeError,ZeroDivisionError,OverflowError):
                     self.quotes.pop(key,None)
             self.pending = next(self.source,None)
         if self.pending:
             self.now = end
+        if self.now == self.horizon:
+            self.marks = self.quotes.copy()
         return self.pending is not None
 
     def clock(self):
@@ -75,6 +83,8 @@ class Feed:
 
     def quote(self):
         q = self.quotes[self.focus][0]
+        if q.symbol != self.focus.replace("-", "/"):
+            raise ValueError("quote identity mismatch")
         if not 0 <= self.clock()-q.t_ns <= bb.STALE*life.NS:
             raise ValueError('stale replay quote')
         return q
@@ -85,12 +95,13 @@ class Feed:
     def sleep(self, seconds):
         self.advance(seconds)
 
-    def screen(self):
+    def screen(self, limit=5):
         self.advance(5)
         for symbol,p in self.rows.items():
             p.read(symbol,self.now)
         self.advance(5)
         self.bar = self.clock()
+        self.horizon = self.now + 10
         result = []
         for s,p in self.rows.items():
             r = p.read(s,self.now)
@@ -107,4 +118,4 @@ class Feed:
             result.append(dict(symbol=s,score=score,move_bp=move,spread_bp=spread,
                                depth_usd=float(depth),trades=flow,asof=bb.utc(self.now),
                                quote_utc=bb.utc(q.t_ns/life.NS),bid=float(q.bid),ask=float(q.ask)))
-        return sorted(result,key=lambda r:(-r['score'],r['symbol']))[:5]
+        return sorted(result,key=lambda r:(-r['score'],r['symbol']))[:limit]
