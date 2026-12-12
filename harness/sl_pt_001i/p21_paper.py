@@ -1158,7 +1158,7 @@ def verify_closure(folder, *, journal, expected=None):
 
 
 # ---------------------------------------------------------------- CLI (each command refused without its release)
-def main(argv=None):
+def main(argv=None, *, radar=None):
     from . import preflight as PRE
     from .live_market import LiveMarket
     from .mode_a import readonly_broker
@@ -1174,6 +1174,8 @@ def main(argv=None):
     ap.add_argument("--renewal", help="run/start: the Step F renewal folder")
     ap.add_argument("--predecessor-closure", help="start/trip/dispose: the predecessor closure folder")
     args = ap.parse_args(argv)
+    if radar is not None and args.command != "trip":
+        refuse("RADAR requires manual trip")
     harness = Path(__file__).resolve().parent.parent
     rec, sha = check_release(args.command, args.release_record, args.release_sha256,
                              lambda: code_identity(harness)[0], _now())
@@ -1207,7 +1209,7 @@ def main(argv=None):
     candidate = dict(zip(("commit", "tree"), code_identity(harness)))
     return execute(args.command, policy, broker, market, args.journal_dir, str(binding_report), cred, rec, sha,
                    candidate, Path(args.out), home=home, renewal=args.renewal, read_input=input, write=print,
-                   predecessor=args.predecessor_closure)
+                   predecessor=args.predecessor_closure, radar=radar)
 
 
 MAX_EXIT_ATTEMPTS = 10           # the existing Mode A exit-attempt limit (operational.run_mode_a)
@@ -1243,7 +1245,9 @@ def manual_exits(eng, approve, write):
 
 
 def execute(command, policy, broker, market, state_root, binding_report, cred, rec, sha, candidate, out, *, home,
-            renewal=None, read_input, write, monotonic=time.monotonic_ns, getter=None, predecessor=None):
+            renewal=None, read_input, write, monotonic=time.monotonic_ns, getter=None, predecessor=None, radar=None):
+    if radar is not None and command != "trip":
+        refuse("RADAR requires manual trip")
     scope = GATES[command][1]
     try:
         with paper_invocation(command, policy, broker, market, state_root, binding_report, cred, home=home,
@@ -1317,8 +1321,15 @@ def execute(command, policy, broker, market, state_root, binding_report, cred, r
                           f"-- type APPROVE {p.proposal_id[:12]} to approve; anything else declines")
                     return read_input("> ")
             try:
-                eng.run(approve, max_entry_attempts=1, timeout_s=ENTRY_WINDOW_S + EXIT_WINDOW_S)
-                if manual_exits(eng, approve, write):
+                options = {}
+                if radar is not None:
+                    radar.bind(eng, eng.market)
+                    approve = radar.confirm
+                    options["manual_exit"] = radar.monitor
+                result = eng.run(approve, max_entry_attempts=1, timeout_s=ENTRY_WINDOW_S + EXIT_WINDOW_S, **options)
+                if radar is not None:
+                    radar.outcome(result)
+                if radar is None and manual_exits(eng, approve, write):
                     eng.closure()                                    # re-close after any further manual exit
             finally:                                                 # genuine terminal anchor of this attempt
                 eng.journal.append("P21_ATTEMPT_END", {"attempt_seq": eng.attempt_seq,
