@@ -1,0 +1,98 @@
+{
+  "source": "SYNTHETIC EXAMPLE - no broker evidence",
+  "paper": true,
+  "account": {
+    "status": "ACTIVE",
+    "crypto_status": "ACTIVE",
+    "account_blocked": false,
+    "trading_blocked": false,
+    "resolved": true,
+    "cash": "3000",
+    "equity": "3000",
+    "equity_floor": "2700"
+  },
+  "open_orders": [],
+  "positions": [],
+  "eligible_symbols": [
+    "BTC/USD",
+    "ETH/USD",
+    "SOL/USD",
+    "ADA/USD",
+    "DOGE/USD",
+    "LINK/USD"
+  ],
+  "assets": [
+    {
+      "symbol": "BTC/USD",
+      "status": "active",
+      "tradable": true,
+      "limit_ioc": true,
+      "min_order_size": "0.000000001",
+      "min_trade_increment": "0.000000001",
+      "price_increment": "0.01",
+      "buy_floor_usd": "10.03",
+      "sell_floor_usd": "10.03",
+      "class": "crypto"
+    },
+    {
+      "symbol": "ETH/USD",
+      "status": "active",
+      "tradable": true,
+      "limit_ioc": true,
+      "min_order_size": "0.000001",
+      "min_trade_increment": "0.000001",
+      "price_increment": "0.01",
+      "buy_floor_usd": "10.03",
+      "sell_floor_usd": "10.03",
+      "class": "crypto"
+    },
+    {
+      "symbol": "SOL/USD",
+      "status": "active",
+      "tradable": true,
+      "limit_ioc": true,
+      "min_order_size": "0.00001",
+      "min_trade_increment": "0.00001",
+      "price_increment": "0.001",
+      "buy_floor_usd": "10.03",
+      "sell_floor_usd": "10.03",
+      "class": "crypto"
+    },
+    {
+      "symbol": "ADA/USD",
+      "status": "active",
+      "tradable": true,
+      "limit_ioc": true,
+      "min_order_size": "0.001",
+      "min_trade_increment": "0.001",
+      "price_increment": "0.00001",
+      "buy_floor_usd": "10.03",
+      "sell_floor_usd": "10.03",
+      "class": "crypto"
+    },
+    {
+      "symbol": "DOGE/USD",
+      "status": "active",
+      "tradable": true,
+      "limit_ioc": true,
+      "min_order_size": "0.01",
+      "min_trade_increment": "0.01",
+      "price_increment": "0.000001",
+      "buy_floor_usd": "10.03",
+      "sell_floor_usd": "10.03",
+      "class": "crypto"
+    },
+    {
+      "symbol": "LINK/USD",
+      "status": "active",
+      "tradable": true,
+      "limit_ioc": true,
+      "min_order_size": "0.0001",
+      "min_trade_increment": "0.0001",
+      "price_increment": "0.0001",
+      "buy_floor_usd": "10.03",
+      "sell_floor_usd": "10.03",
+      "class": "crypto"
+    }
+  ]
+}
