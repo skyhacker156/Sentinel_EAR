@@ -102,6 +102,9 @@ def run_mode_a(engine, market, approve, hold_s=120, timeout_s=900, max_exit_atte
                                "OPERATIONAL_EXIT"))
         except Exception as e:                                        # data invalid: retry, exposure not abandoned
             log.append(("EXIT", "NO_PROPOSAL", f"{type(e).__name__}: {e}"))
+            if manual_exit is not None:
+                print("No exit proposal. Returning to monitor. No order submitted.", type(e).__name__)
+                continue
             if not align_exit:
                 market.sleep(30)
             elif tries < max_exit_attempts:
