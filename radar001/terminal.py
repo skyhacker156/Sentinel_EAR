@@ -12,10 +12,12 @@ from sl_pt_001i import lifecycle as life, operational, radar
 from sl_pt_001i.broker import StubBroker
 from sl_pt_001i.journal import Journal
 from sl_pt_001i.ledger import Ledger
+from radar001.eligibility import inventory
 from radar001.feed import Feed, demo, recording, bb
 
 FEE = F(str(radar.TAKER_BPS))/10000
 BTC = 'BTC-USD'
+DEMO = Path(__file__).with_name('demo.json')
 
 
 def require(ok, why):
@@ -86,16 +88,29 @@ class Panel:
         self.folder,self.risk,self.read,self.poll,self.pause=folder,risk,read,poll,pause
         self.levels = None
         self.reason = None
+        self.selected = None
+        self.symbol = None
 
     def log(self,event,**fields):
         with (self.folder/'session.jsonl').open('a',encoding='utf8') as f:
-            print(json.dumps(dict(at=bb.utc(),event=event,**fields),default=str),file=f)
+            print(json.dumps(dict(at=bb.utc(),event=event,instrument=fields.pop("instrument",self.symbol),**fields),default=str),file=f)
+
+    def select(self, row):
+        require(self.selected is None, 'One selection only')
+        self.selected=dict(row)
+        self.symbol=row['instrument']
+        self.log('selection',candidate=row)
 
     def bind(self,engine,market):
+        require(self.symbol == engine.policy.symbol == engine.instrument, 'Wrong instrument')
+        self.digest = engine.policy.digest()
         self.eng,self.market=engine,market
         self.initial=engine.ledger.cash
         self.paper=type(engine.broker) is not StubBroker
+        if not self.paper:
+            require(self.selected['constraints']==self.digest, 'Asset terms changed')
         if self.paper:
+            require(self.symbol=='BTC/USD', 'No multi-symbol broker authority')
             from sl_pt_001i.p21_paper import P21PaperEngine, AlpacaPaperBroker
             require(type(engine) is P21PaperEngine and type(engine.broker) is AlpacaPaperBroker,
                     'Only the governed Alpaca Paper composition is allowed')
@@ -105,10 +120,20 @@ class Panel:
     def guard(self,p):
         e=self.eng
         fresh(p.quote,e.clock())
+        require(p.quote.symbol==self.symbol==e.policy.symbol==e.instrument
+                and e.policy.digest()==p.policy_digest==self.digest, 'Instrument or policy changed')
+        if not self.paper:
+            require(self.market.focus == self.selected['symbol'] and self.risk==F(self.selected['risk'])
+                    and p.quote==self.market.quote()
+                    and e.broker.symbol==self.symbol, 'Selected quote changed')
+            if p.side=='BUY':
+                require(p.proposal_id==self.selected['proposal'], 'Re-screen changed entry')
         require(e.authority=='ACTIVE' and not e.ambiguous and not e.ledger.halted
                 and not e.foreign_positions and e.broker.list_open_orders()==[]
                 and all(o['state']=='TERMINAL' for o in e.orders.values()),
                 'Account unresolved or outstanding order. No cancel, replacement or second exit.')
+        if not self.paper and e.policy.max_order_size:
+            require(p.q<=F(e.policy.max_order_size),'Quantity exceeds pair maximum')
         if p.side=='BUY':
             require(not e.orders and e.exposure_state()=='FLAT' and e.ledger.held_btc==0
                     and e.ledger.cash>=max(2700,e.policy.equity_buy_gate)
@@ -127,8 +152,8 @@ class Panel:
                   'quote UTC', bb.utc(p.quote.t_ns/life.NS))
             if p.side=='BUY':
                 self.levels=d=plan(p,self.risk,self.eng.policy)
-                self.log('plan',proposal=p.proposal_id,**d)
-                print(f"BTC/USD BUY limit IOC  {life.S(p.q)} BTC @ ${life.S(p.L)}  "
+                self.log('plan',proposal=p.proposal_id,policy=self.digest,**d)
+                print(f"{self.symbol} BUY limit IOC  {life.S(p.q)} {self.symbol.split('/')[0]} @ ${life.S(p.L)}  "
                       f"size ${float(d['notional']):.4f}  reserved ${float(p.R):.2f}")
                 print(f"Stop bid ${float(d['stop']):.9f}  target bid ${float(d['target']):.9f}  "
                       f"loss budget ${float(self.risk):.2f}")
@@ -141,7 +166,7 @@ class Panel:
                 if self.paper:
                     spent=sum(v[3]*v[4] for v in self.eng.ledger.events if v[0]=='FILL')
                     net=p.q*p.L*(1-FEE)-spent
-                print(f"BTC/USD SELL limit IOC  {life.S(p.q)} BTC @ ${life.S(p.L)}  {self.reason}  "
+                print(f"{self.symbol} SELL limit IOC  {life.S(p.q)} {self.symbol.split('/')[0]} @ ${life.S(p.L)}  {self.reason}  "
                       f"estimated cash change at limit ${float(net):+.5f}")
                 self.log('exit_request',requested_by='founder',reason=self.reason,proposal=p.proposal_id,qty=p.q,limit=p.L)
             typed=self.read(f"Type {p.approval_token} to confirm {'BUY' if p.side=='BUY' else 'SELL'} or Enter to decline: ")
@@ -168,8 +193,8 @@ class Panel:
         if self.reason and not self.paper:
             self.market.advance(1)
         self.reason=None
-        print('Verified buy',life.S(sum(ev[3] for ev in buys)),'BTC. Sellable inventory subject to reconciliation.')
-        print('Distances are USD per BTC. Move is since previous update.')
+        print('Verified buy',life.S(sum(ev[3] for ev in buys)),self.symbol, 'Sellable inventory subject to reconciliation.')
+        print('Distances are USD per base unit. Move is since previous update.')
         print('[S] SELL NOW   Manual confirmation required. No active protection.')
         previous=None
         while True:
@@ -182,6 +207,7 @@ class Panel:
             try:
                 q=self.market.quote()
                 fresh(q,e.clock())
+                require(q.symbol==self.symbol, 'Monitor instrument mismatch')
                 qty=e.ledger.btc_available
                 # Estimate entry fees once even when broker posting is delayed.
                 expected_qty=min(qty,sum(ev[3] for ev in buys)*(1-FEE))
@@ -194,7 +220,7 @@ class Panel:
                 move=f'{change:+.1f}bp' if change is not None else 'n/a'
                 self.log('observation',quote_ns=q.t_ns,bid=q.bid,ask=q.ask,qty=qty,move_bp=change,
                          pnl=pnl,to_target=up,to_stop=down,spread_bp=spread)
-                print(f"BTC/USD {float(q.bid):.5f}/{float(q.ask):.5f}  spread {float(spread):.2f}bp move {move}  "
+                print(f"{self.symbol} {float(q.bid):.5f}/{float(q.ask):.5f}  spread {float(spread):.2f}bp move {move}  "
                       f"net est ${float(pnl):+.4f}  target gap ${float(up):+.5f}  "
                       f"stop cushion ${float(down):+.5f}  {crossing(q.bid,self.levels)}  [S]",flush=True)
             except (ValueError,OSError,KeyError) as exc:
@@ -220,25 +246,58 @@ class Panel:
         for event in result['log']:
             if len(event)>1 and event[1] in ('REFUSED','NO_PROPOSAL','DECLINED'):
                 print(*event)
-        self.log('outcome',milestone=result['milestone'],buy=result['filled_buy_btc'],
+        self.log('outcome',score=self.selected['score'],source_quote=self.selected['quote_utc'],
+                 flat=not remaining and result['milestone']=='ROUND_TRIP_COMPLETED',milestone=result['milestone'],buy=result['filled_buy_btc'],
                  sell=result['filled_exit_btc'],residual=remaining,cash_change=delta,
                  exit_reason=self.reason if F(result['filled_exit_btc']) else None)
-        print(result['milestone'],'filled BTC buy',life.S(F(result['filled_buy_btc'])),'sell',life.S(F(result['filled_exit_btc'])),
+        print(result['milestone'],self.symbol,'filled buy',life.S(F(result['filled_buy_btc'])),'sell',life.S(F(result['filled_exit_btc'])),
               'remaining',life.S(remaining),f'cash change ${float(delta):+.5f}')
         if remaining:
             print('RESIDUAL POSITION. No automatic orders. Verify account before further action.')
 
 
-def simulate(feed,panel,broker=None):
-    require(feed.focus==BTC,'BTC/USD only')
-    pol=life.FirstContactPolicy(max_buy_reservation=F(15),freshness_s=5,
-                                min_order_size=F('0.00001676'),qty_increment=F('1e-9'),
-                                price_increment=F('1e-9'))
-    broker=broker or StubBroker(3000,fee_rate=FEE)
-    require(type(broker) is StubBroker,'Simulation requires StubBroker')
+def shortlist(feed, snapshot, risk, paper=False):
+    cash, policies = inventory(snapshot)
+    picks = []
+    for row in feed.screen(limit=None):
+        key = row['symbol']
+        if key not in policies or (paper and key != BTC) or feed.pending is None:
+            continue
+        policy = policies[key]
+        quote, depth = feed.quotes[key]
+        if quote.symbol != policy.symbol:
+            continue
+        try:
+            fresh(quote,feed.clock())
+            proposal=life.propose_entry('OPERATIONAL_TEST',quote,feed.bar_t(),feed.clock(),cash,policy)
+            d=plan(proposal,risk,policy)
+            exit_limit=life.marketable_limit(quote,'EXIT',policy.price_increment)
+            if (depth < d['notional'] or proposal.R > cash
+                    or (policy.max_order_size and proposal.q > F(policy.max_order_size))
+                    or max(abs(x-quote.mid) for x in (proposal.L,exit_limit)) > policy.band*quote.mid
+                    or proposal.q*exit_limit < policy.exit_cost_floor):
+                continue
+        except (ValueError,ZeroDivisionError):
+            continue
+        picks.append(dict(row,instrument=policy.symbol,constraints=policy.digest(),
+                          proposal=proposal.proposal_id,quantity=life.S(proposal.q),
+                          limit=life.S(proposal.L),reservation=life.S(proposal.R),risk=life.S(risk)))
+        if len(picks)==5:
+            break
+    return picks
+
+
+def simulate(feed,panel,broker=None,*,snapshot):
+    cash, policies = inventory(snapshot)
+    require(panel.selected and panel.selected['symbol']==feed.focus and feed.focus in policies
+            and panel.risk==F(panel.selected['risk']), 'Selection, budget or eligibility changed')
+    pol=policies[feed.focus]
+    broker=broker or StubBroker(cash,fee_rate=FEE,symbol=pol.symbol)
+    require(type(broker) is StubBroker and broker.symbol==pol.symbol and broker.cash==cash,
+            'Wrong simulation broker, cash or symbol')
     journal=Journal(panel.folder/'orders.jsonl')
     require(not journal.records,'Existing journal refused')
-    eng=life.Engine(Ledger(3000),journal,broker,pol,feed.clock,feed.bar_t)
+    eng=life.Engine(Ledger(cash),journal,broker,pol,feed.clock,feed.bar_t)
     eng.resume_authority()
     panel.bind(eng,feed)
     result=operational.run_mode_a(eng,feed,panel.confirm,max_entry_attempts=1,
@@ -247,9 +306,27 @@ def simulate(feed,panel,broker=None):
     return result
 
 
+def markouts(feed,panel,picks):
+    """Separate 10s quote-based labels, computed only after the founder decision."""
+    if feed.now < feed.horizon:
+        feed.advance(feed.horizon-feed.now)
+    for row in picks:
+        quote,depth=feed.marks.get(row['symbol'], (None,None))
+        net=None
+        if (quote and quote.symbol==row['instrument'] and
+                0<=int(feed.horizon*life.NS)-quote.t_ns<=bb.STALE*life.NS
+                and depth>=F(row['quantity'])*quote.bid):
+            net=float(10000*(quote.bid*(1-FEE)/F(row['limit'])-(1+FEE)))
+        panel.log('quote_markout',instrument=row['instrument'],horizon_s=10,
+                  selected=panel.symbol==row['instrument'],entry_id=row['proposal'],
+                  bid=quote.bid if quote else None,quote_ns=quote.t_ns if quote else None,
+                  net_bp=net,available=net is not None)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--raw',type=Path,help='ORC raw.jsonl replay')
+    parser.add_argument('--snapshot',type=Path,help='Offline paper inventory and eligibility JSON')
     parser.add_argument('--out',type=Path,required=True)
     parser.add_argument('--trip',nargs=argparse.REMAINDER,help='separately released manual trip arguments')
     args=parser.parse_args()
@@ -260,40 +337,35 @@ def main():
           'OFFLINE | simulated time and fills | no account connection')
     if not paper:
         print('Replay pauses at confirmation prompts. Recorded quotes are not current.')
+    require(not args.raw or args.snapshot, 'Supply --snapshot with a recording. No assumed broker eligibility.')
+    snapshot=json.loads((args.snapshot or DEMO).read_text(encoding='utf-8-sig'))
+    if not args.raw:
+        print('Synthetic prices and asset universe. No venue evidence.')
     feed=Feed(recording(args.raw) if args.raw else demo())
-    panel=Panel(args.out,None)
-    picks=feed.screen()
+    risk=budget(input('Acceptable dollar loss (example 0.10): '))
+    panel=Panel(args.out,risk)
+    picks=shortlist(feed,snapshot,risk,paper)
     panel.log('screen',mode='trip' if paper else 'simulation',source=args.raw or 'synthetic',
-              universe=len(feed.rows),candidates=picks)
+              universe=len(feed.rows),candidates=picks,loss_budget=life.S(risk),
+              ranking='move_bp-spread_bp+log1p(depth_usd)+log1p(trades)',fee_bp=25)
     print('Rank heuristic only | move and spread in bp | top depth USD | observed trades')
     for i,r in enumerate(picks,1):
         print(f"{i} {r['symbol']:<13} {r['score']:+7.2f}  {r['move_bp']:+7.2f}  "
               f"{r['spread_bp']:6.2f}  ${r['depth_usd']:10.2f}  {r['trades']:5}  "
-              f"{'BTC route' if r['symbol']==BTC else 'observe only'}")
+              f"reserve ${r['reservation']}")
     if not picks:
-        print('No candidates with fresh, continuous observations.')
+        print('No eligible setup for this loss budget and snapshot.')
         return 0
     choice=input('Candidate number (Enter to pass): ').strip()
     if not choice:
+        if not paper:
+            markouts(feed,panel,picks)
         return 0
     require(choice in [str(i+1) for i in range(len(picks))],'Invalid candidate number')
     row=picks[int(choice)-1]
     feed.focus=row['symbol']
-    panel.log('selection',candidate=row)
+    panel.select(row)
     print(feed.focus,'bid/ask',row['bid'],row['ask'],'at',row['quote_utc'])
-    if feed.focus!=BTC:
-        print('Observation only. The governed execution symbol is BTC/USD.')
-        for _ in range(30):
-            if not feed.advance(1):
-                break
-            try:
-                q=feed.quote()
-            except ValueError:
-                continue
-            panel.log('observation',symbol=feed.focus,quote_ns=q.t_ns,bid=q.bid,ask=q.ask)
-            print(row['symbol'],bb.utc(feed.now),float(q.bid),float(q.ask))
-        return 0
-    panel.risk=budget(input('Acceptable dollar loss (example 0.10): '))
     if paper:
         # Selection is historical context only. Reprice in the bound paper venue.
         require(sys.stdin.isatty(), 'Paper requires interactive input')
@@ -301,12 +373,13 @@ def main():
         require(feed.focus == BTC and panel.risk < 15, 'BTC/USD only')
         from sl_pt_001i import p21_paper
         return p21_paper.main(['trip',*args.trip],radar=panel)
-    result=simulate(feed,panel)
+    result=simulate(feed,panel,snapshot=snapshot)
+    markouts(feed,panel,picks)
     return 0 if result['milestone'] in ('ROUND_TRIP_COMPLETED','NO_ENTRY') else 2
 
 
 if __name__=='__main__':
     try:
         sys.exit(main())
-    except (ValueError,life.GovernanceRefusal,OSError,StopIteration,EOFError,KeyboardInterrupt) as exc:
+    except (ValueError,KeyError,TypeError,life.GovernanceRefusal,OSError,StopIteration,EOFError,KeyboardInterrupt) as exc:
         sys.exit(f'HOLD {type(exc).__name__} {exc}. Check journal and any residual. No retry.')
