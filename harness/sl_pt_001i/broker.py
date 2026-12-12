@@ -72,20 +72,19 @@ def classify_submit(resp):
 BTC_POSITION_SYMBOLS = {"BTCUSD", "BTC/USD"}
 
 
-def btc_position(positions):
-    """I2-G05: the BTC/USD position only, by instrument identity. Returns (qty, foreign_symbols). Raises on a
-    duplicated BTC position or a BTC row that is not crypto. Other instruments are reported, never aggregated."""
+def btc_position(positions, symbol="BTC/USD"):
+    """One exact crypto pair. BTC/USD by default. Other instruments are never aggregated."""
     qty, n, foreign = Fraction(0), 0, []
     for x in positions or []:
         sym = x.get("symbol")
-        if sym in BTC_POSITION_SYMBOLS:
+        if sym in (symbol, symbol.replace("/", "")):
             if x.get("asset_class", "crypto") != "crypto":
-                raise ValueError(f"BTC position with asset_class {x.get('asset_class')!r}")
+                raise ValueError(f"{symbol} position with asset_class {x.get('asset_class')!r}")
             n += 1; qty = Fraction(x["qty"])
         else:
             foreign.append(sym)
     if n > 1:
-        raise ValueError("more than one BTC/USD position row")
+        raise ValueError(f"more than one {symbol} position row")
     return qty, sorted(foreign)
 
 
@@ -180,7 +179,8 @@ class StubBroker:
     fee_rate applies to fills (paper fees UNVERIFIED: 0); fee_in_btc=True charges BUY fees in BTC (Alpaca docs).
     """
 
-    def __init__(self, cash, btc=Fraction(0), fee_rate=Fraction(0), default="full", fee_in_btc=False):
+    def __init__(self, cash, btc=Fraction(0), fee_rate=Fraction(0), default="full", fee_in_btc=False, *, symbol="BTC/USD"):
+        self.symbol = symbol
         self.cash, self.btc, self.fee_rate, self.default = Fraction(cash), Fraction(btc), Fraction(fee_rate), default
         self.fee_in_btc = fee_in_btc
         self.other_positions = []            # e.g. [{"symbol": "ETHUSD", "asset_class": "crypto", "qty": "1"}]
@@ -211,6 +211,8 @@ class StubBroker:
             why = send_gate()
             if why:
                 raise TransportNotSent("send gate: " + "; ".join(why))
+        if body["symbol"] != self.symbol:
+            raise TransportNotSent("stub instrument mismatch")
         self.calls.append(("submit", body["client_order_id"]))
         coid = body["client_order_id"]
         if any(o["client_order_id"] == coid for o in self.orders.values()):
@@ -287,7 +289,7 @@ class StubBroker:
                 "shorting_enabled": False}
 
     def get_positions(self):
-        rows = [{"symbol": "BTCUSD", "asset_class": "crypto", "qty": str(self.btc)}] if self.btc else []
+        rows = [{"symbol": self.symbol.replace("/", ""), "asset_class": "crypto", "qty": str(self.btc)}] if self.btc else []
         return rows + list(self.other_positions)
 
     def get_fills(self):
