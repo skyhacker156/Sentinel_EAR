@@ -57,7 +57,8 @@ class Collect(unittest.TestCase):
         with tempfile.NamedTemporaryFile('wb', suffix='.jsonl', delete=False) as f:
             f.write(raw.getvalue())
         try:
-            self.assertEqual(c.check(f.name), dict(ticker_frames=1, complete=1, missing={}))
+            self.assertEqual(c.check(f.name), dict(timed_quotes=1, complete=1, missing={},
+                                                   untimed_snapshots=0, snapshot_products=[]))
         finally:
             Path(f.name).unlink()
 
@@ -67,8 +68,55 @@ class Collect(unittest.TestCase):
             p = Path(tmp) / 'raw.jsonl'
             p.write_text(json.dumps(dict(received='x', body=bad)) + '\n' + 'junk\n')
             r = c.check(p)
-        self.assertEqual((r['ticker_frames'], r['complete']), (1, 0))
+        self.assertEqual((r['timed_quotes'], r['complete']), (1, 0))
         self.assertEqual(set(r['missing']), {'best_bid_size', 'best_ask', 'best_ask_size'})
+
+    def test_snapshot_preflight(self):
+        import subprocess
+        import sys
+        snapshot = json.dumps(dict(type='ticker', product_id='B-USD', trade_id=1, sequence=2))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'raw.jsonl'
+            for extra, code in [([], 2), ([TICKER], 0), ([TICKER, '{"type":"ticker","time":null}'], 2)]:
+                frames = [snapshot, snapshot] + extra
+                raw = io.BytesIO()
+                stats = {}
+                with patch.object(c, 'MAX_FRAMES', len(frames)):
+                    asyncio.run(c.watch(Socket(frames), Path(tmp), rows(), raw, 0, {}, stats))
+                path.write_bytes(raw.getvalue())
+                self.assertEqual([json.loads(v)['body'] for v in raw.getvalue().splitlines()], frames)
+                self.assertEqual(stats['raw_write']['count'], len(frames))
+                run = subprocess.run([sys.executable, '-m', 'orc002.collect', '--check', str(path)],
+                                     capture_output=True)
+                self.assertEqual(run.returncode, code)
+                report = json.loads(run.stdout)
+                self.assertEqual(report['timed_quotes'], len(extra))
+                self.assertEqual(report['untimed_snapshots'], 2)
+                self.assertEqual(report['snapshot_products'], ['B-USD'])
+
+    def test_persistence(self):
+        stats = {}
+        for age in [6, 9, 1, 8, 10, 10, 11, 12]:
+            self.assertFalse(c.overloaded(stats, {'a': age, 'b': age}, 3))
+        self.assertFalse(c.overloaded(stats, {'a': 30}, 3))
+        for age in [6, 9, 12]:
+            self.assertEqual(c.overloaded(stats, {'a': age, 'b': age}, 3), age == 12)
+
+    def test_buffered_yield(self):
+        import time
+        markers = []
+
+        class Busy(Socket):
+            async def send(self, body):
+                asyncio.get_running_loop().call_soon(lambda: markers.append(len(self.frames)))
+
+            async def recv(self):
+                time.sleep(.002)
+                return await super().recv()
+
+        with patch.object(c, 'MAX_FRAMES', 16):
+            asyncio.run(c.watch(Busy([TICKER]*16), None, rows(), io.BytesIO(), 0, {}))
+        self.assertGreater(markers[0], 0)
 
     def test_stops(self):
         for key, value, reason in [('MAX_FRAMES', 1, 'frame_limit'), ('MAX_BYTES', 1, 'storage_limit'),
