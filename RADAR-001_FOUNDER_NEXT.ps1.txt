@@ -1,0 +1,25 @@
+# RADAR-001 consolidation | founder next commands (prepared, not executed)
+$FD = "C:\Users\gosur\SentinelEvidence\RADAR001"; New-Item -ItemType Directory -Force $FD | Out-Null
+
+# A. Decision record (hash-bound)
+@"
+FD-LTC-EXT-1 | $(Get-Date -Format o)
+External TradingView paper BUY 0.30 LTC/USD @ 39.8837 (founder-observed), displayed position 0.29925 LTC.
+Classified external and ungoverned; not part of the Sentinel journal. Disposition: manual TradingView SELL of the full position.
+Governed execution and screening snapshots stay blocked until the account is verified flat with cash = equity.
+"@ | Set-Content -Encoding UTF8 "$FD\FD-LTC-EXT-1.txt"
+Get-FileHash -Algorithm SHA256 "$FD\FD-LTC-EXT-1.txt"
+
+# B. MANUAL in TradingView: SELL 0.29925 LTC (entire qty_available). Do not round up. Then export order history (CSV) to $FD.
+Get-FileHash -Algorithm SHA256 (Get-ChildItem $FD -Filter *.csv | Select-Object -Last 1).FullName
+
+# C. Keyless Alpaca quote comparison (public market data, no keys; run only under your data authorization)
+cd C:\Users\gosur\Sentinel_EAR\harness
+git checkout --detach 26363549fb2260264aa638bbcb7cca2a6064a84c
+py -3.12 -c "from sl_pt_001i.live_market import LiveMarket; from sl_pt_001i.transport import ReadOnlyTransport; import sys
+for s in sys.argv[1:]:
+    q=LiveMarket(ReadOnlyTransport(),symbol=s).quote(); print(s,float(q.bid),float(q.ask),round(float(10000*(q.ask-q.bid)/((q.ask+q.bid)/2)),2),'bp')" LTC/USD ETH/USD SOL/USD
+
+# D. Flat confirmation (needs FD-RADAR-RO-1; GET-only)
+py -3.12 -m sl_pt_001i.preflight check --live-read-only --out "$FD"
+# PASS requires: no positions, no open orders. Stop if any LTC dust remains.
