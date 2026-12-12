@@ -1,0 +1,42 @@
+# RADAR-LITE-001 | founder PowerShell 5.1 (prepared by Claude; not executed)
+# 0. Pin and offline tests (safe now)
+cd C:\Users\gosur\Sentinel_EAR
+git fetch origin
+git checkout --detach bf24a9751e74a55ce43854cb46c89a64ded8498b      # after the branch is pushed (see the git am step)
+py -3.12 -m pip install "websockets==17.4"
+py -3.12 -m unittest radar001.test_lite radar001.test_terminal radar001.test_adapter radar001.test_pd2x   # expect Ran 59 ... OK
+
+# 1. Offline rehearsal (synthetic; no network). Q to quit.
+py -3.12 -m radar001.lite --demo --risk 0.10 --refresh 10 --minutes 5
+
+# 2. Standing authorizations (ONLY after independent acceptance). Edit hours if needed.
+$FD = "$env:USERPROFILE\SentinelEvidence\RADAR001"; New-Item -ItemType Directory -Force $FD | Out-Null
+$exp = (Get-Date).ToUniversalTime().AddHours(8).ToString("yyyy-MM-ddTHH:mm:ss+00:00")
+@"
+FD-RECON-STANDING
+candidate_commit: bf24a9751e74a55ce43854cb46c89a64ded8498b
+scope: continuous Coinbase public WebSocket plus keyless Alpaca market quotes, founder-attended sessions only
+limits: <= 240 min per run, 1 GiB raw, no credentials, no orders
+expires_utc: $exp
+"@ | Set-Content -Encoding UTF8 "$FD\FD-RECON-STANDING.txt"
+@"
+FD-READ-STANDING
+candidate_commit: bf24a9751e74a55ce43854cb46c89a64ded8498b
+scope: GET-only Alpaca Paper /v2/account, /v2/positions, /v2/assets?asset_class=crypto during attended sessions
+keys: shell environment only, never written; no order endpoints
+expires_utc: $exp
+"@ | Set-Content -Encoding UTF8 "$FD\FD-READ-STANDING.txt"
+Get-FileHash -Algorithm SHA256 "$FD\FD-RECON-STANDING.txt","$FD\FD-READ-STANDING.txt"
+
+# 3. ONE LAUNCH COMMAND (attended). Keys are read into this shell only.
+$env:APCA_API_KEY_ID = Read-Host "Paper key id"
+$s = Read-Host "Paper secret" -AsSecureString
+$env:APCA_API_SECRET_KEY = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s)); Remove-Variable s
+py -3.12 -m radar001.lite --live --live-read --risk 0.10 --minutes 60 --refresh 30 `
+  --recon-auth "$FD\FD-RECON-STANDING.txt" --read-auth "$FD\FD-READ-STANDING.txt" `
+  --levels "LTC/USD:stop=39.40:target=40.60"
+# Optional --levels values are YOURS (examples above are placeholders). Q or Ctrl+C ends; folder opens automatically.
+Remove-Item Env:APCA_API_SECRET_KEY, Env:APCA_API_KEY_ID
+
+# 4. Market-only variant (no keys): supply an Alpaca assets file instead of --live-read
+# py -3.12 -m radar001.lite --live --assets "$FD\assets_crypto.json" --risk 0.10 --recon-auth "$FD\FD-RECON-STANDING.txt"
