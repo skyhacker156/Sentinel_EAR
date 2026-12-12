@@ -1,0 +1,86 @@
+# RADAR-001-C3-V | Founder PowerShell 5.1 sequence (prepared by Claude, not executed)
+# Scope: current market screening and read-only paper readiness only. No orders, no releases, no trip.
+# Stop at the first failure. All outputs go OUTSIDE C:\Users\gosur\Sentinel_EAR.
+
+# ---------- 0. Authorization records (hash-bound, kept outside the repo) ----------
+$FD = "C:\Users\gosur\SentinelEvidence\RADAR001"
+New-Item -ItemType Directory -Force $FD | Out-Null
+@"
+FD-RADAR-RO-1 | Founder authorization | $(Get-Date -Format o)
+Read-only Alpaca Paper readiness for RADAR-001 at candidate 26363549fb2260264aa638bbcb7cca2a6064a84c.
+Authorized: preflight check --live-read-only; preflight scan --live-read-only; GET /v2/assets?asset_class=crypto;
+in-memory GET /v2/account, /v2/positions, /v2/orders?status=open to build eligibility.json (no account identifiers persisted).
+Not authorized: orders, cancels, releases, D11R, Step F, trip, policy adoption. Expires at end of today (America/New_York).
+"@ | Set-Content -Encoding UTF8 "$FD\FD-RADAR-RO-1.txt"
+@"
+FD-ORC002-R2 | Founder authorization | $(Get-Date -Format o)
+One ORC recording (900 s) with collector codex/orc-002-c1 9e2d65409c2927809f4d30990ada18654cf22033, websockets==17.4,
+clock check before the run, post-run --check. Public market data only. Use: RADAR-001 offline screening input.
+No retry without a new authorization. Not authorized: any broker access or trading.
+"@ | Set-Content -Encoding UTF8 "$FD\FD-ORC002-R2.txt"
+Get-FileHash -Algorithm SHA256 "$FD\FD-RADAR-RO-1.txt","$FD\FD-ORC002-R2.txt" | Format-List Path,Hash
+
+# ---------- 1. Pin and offline tests ----------
+cd C:\Users\gosur\Sentinel_EAR
+git fetch origin
+git checkout --detach 26363549fb2260264aa638bbcb7cca2a6064a84c
+git rev-parse HEAD                     # expect 26363549fb2260264aa638bbcb7cca2a6064a84c
+py -3.12 -m unittest -q radar001.test_terminal radar001.test_adapter radar001.test_pd2x   # expect Ran 48 ... OK
+
+# ---------- 2. Read-only readiness (FD-RADAR-RO-1) ----------
+$env:APCA_API_KEY_ID = Read-Host "Paper key id"
+$s = Read-Host "Paper secret" -AsSecureString
+$env:APCA_API_SECRET_KEY = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+cd C:\Users\gosur\Sentinel_EAR\harness
+py -3.12 -m sl_pt_001i.preflight check --live-read-only --out "$FD"
+py -3.12 -m sl_pt_001i.preflight scan  --live-read-only --out "$FD"
+# Stop if check shows any FAIL for account, positions or open orders.
+
+$H = @{ "APCA-API-KEY-ID" = $env:APCA_API_KEY_ID; "APCA-API-SECRET-KEY" = $env:APCA_API_SECRET_KEY }
+$P = "https://paper-api.alpaca.markets"
+Invoke-WebRequest -UseBasicParsing -Method Get -Headers $H -Uri "$P/v2/assets?asset_class=crypto" -OutFile "$FD\assets_crypto.json"
+Get-FileHash -Algorithm SHA256 "$FD\assets_crypto.json"
+$acct = Invoke-RestMethod -Method Get -Headers $H -Uri "$P/v2/account"           # in memory only
+$pos  = @(Invoke-RestMethod -Method Get -Headers $H -Uri "$P/v2/positions")
+$ord  = @(Invoke-RestMethod -Method Get -Headers $H -Uri "$P/v2/orders?status=open")
+"cash=$($acct.cash) equity=$($acct.equity) positions=$($pos.Count) open_orders=$($ord.Count)"
+# STOP if positions > 0, open_orders > 0, or cash -ne equity (gap G4). Needs a separate disposition first.
+
+# Build eligibility.json (founder INPUT, not broker evidence; D11R/Step F re-bind id and terms under seal)
+$assets = Get-Content -Raw "$FD\assets_crypto.json" | ConvertFrom-Json
+$usd = $assets | Where-Object { $_.symbol -match '^[A-Z0-9]{1,32}/USD$' -and $_.status -eq 'active' -and $_.tradable -eq $true }
+$rows = foreach ($a in $usd) {
+  $r = [ordered]@{ symbol=$a.symbol; class=$a.class; status=$a.status; tradable=$a.tradable; limit_ioc=$true
+       id=$a.id; fractionable=$a.fractionable; min_order_size="$($a.min_order_size)"
+       min_trade_increment="$($a.min_trade_increment)"; price_increment="$($a.price_increment)"
+       buy_floor_usd="10.03"; sell_floor_usd="10.03" }
+  if ($a.PSObject.Properties.Name -contains 'max_order_size' -and $a.max_order_size) { $r.max_order_size = "$($a.max_order_size)" }
+  [pscustomobject]$r }
+$snap = [ordered]@{ source="FOUNDER INPUT from GET /v2/assets $(Get-Date -Format o)"; paper=$true
+  account=[ordered]@{ status=$acct.status; crypto_status=$acct.crypto_status; account_blocked=[bool]$acct.account_blocked
+    trading_blocked=[bool]$acct.trading_blocked; resolved=$true; cash="$($acct.cash)"; equity="$($acct.equity)"; equity_floor="2700" }
+  open_orders=@(); positions=@(); eligible_symbols=@($usd.symbol); assets=@($rows) }
+$snap | ConvertTo-Json -Depth 6 | Set-Content -Encoding UTF8 "$FD\eligibility.json"
+Remove-Variable acct,pos,ord,H,s; Remove-Item Env:APCA_API_SECRET_KEY, Env:APCA_API_KEY_ID
+"symbols in snapshot: $($usd.Count)"
+
+# ---------- 3. Current market recording (FD-ORC002-R2) ----------
+w32tm /stripchart /computer:time.windows.com /samples:3 /dataonly
+# STOP if any offset exceeds +/-1 s (Claude-proposed threshold); resync first: w32tm /resync
+cd C:\Users\gosur\Sentinel_EAR
+git worktree add --detach C:\Users\gosur\Sentinel_EAR_orc 9e2d65409c2927809f4d30990ada18654cf22033
+cd C:\Users\gosur\Sentinel_EAR_orc
+py -3.12 -m pip install "websockets==17.4"
+py -3.12 -m unittest -q orc002.test_collect                  # expect 8 OK
+$rec = Join-Path $FD ("ORC_R2_" + (Get-Date -Format yyyyMMddTHHmmss))
+py -3.12 -m orc002.collect --out $rec                         # about 15 minutes; exit 2 = controlled stop, do not retry
+py -3.12 -m orc002.collect --check "$rec\raw.jsonl"           # must exit 0
+Get-FileHash -Algorithm SHA256 "$rec\raw.jsonl"
+
+# ---------- 4. Offline screening and manual selection (no broker, no keys) ----------
+cd C:\Users\gosur\Sentinel_EAR                                 # still at 26363549
+$out = Join-Path $FD ("RADAR_SCREEN_" + [guid]::NewGuid().ToString("N"))
+py -3.12 -m radar001.terminal --raw "$rec\raw.jsonl" --snapshot "$FD\eligibility.json" --out $out
+# Enter the dollar-loss budget, pick a pair by its number, review terms, then decline (Enter) and Q. The simulation only.
+Get-Content (Join-Path $out "session.jsonl") -Tail 8
+# Report the selected symbol, asset_id, risk and session.jsonl hash. NEXT (separate authorization): FD-B-2 D11R for that pair.
