@@ -425,7 +425,7 @@ def summarize(rp, rows):
     return out
 
 
-def run(raw, outdir):
+def replay_file(raw):
     rp = Replay()
     with open(raw, 'rb') as fh:
         for line in fh:
@@ -433,6 +433,11 @@ def run(raw, outdir):
     if rp.prev:
         rp.snapshot_grid(rp.prev[2])
     rp.finish()
+    return rp
+
+
+def run(raw, outdir):
+    rp = replay_file(raw)
     rows = build_rows(rp)
     summary = summarize(rp, rows)
     outdir = Path(outdir)

@@ -1,0 +1,86 @@
+"""PRED-002-I-C1 admission rules shared by capture (before any connection) and evaluation.
+
+A capture runs only under an exact founder authorization file bound to this candidate's code
+digest and to the fixed limits of its purpose. Sizing and evaluation are separate purposes;
+a sizing session is never admissible as evaluation data.
+"""
+from datetime import datetime
+import hashlib
+import json
+from pathlib import Path
+import re
+
+HERE = Path(__file__).resolve().parent
+CODE = ('admission.py', 'capture.py', 'evaluate.py', 'replay.py')
+SEC = 1_000_000_000
+# Fixed per purpose; the authorization must state exactly these values.
+LIMITS = {
+    'sizing': dict(seconds=900, frames=500_000, bytes=1 << 30),
+    'evaluation': dict(seconds=14_400, frames=5_000_000, bytes=8 << 30),
+}
+N_EVAL = 6  # fixed evaluation campaign; evaluated once, only when all six are complete
+EVAL_NOT_BEFORE = '2026-12-13T00:00:00Z'  # evaluation sessions start after the C1 freeze
+MAX_WINDOW_NS = 24 * 3600 * SEC
+KEYS = ('release_id', 'purpose', 'candidate_digest', 'seconds', 'frames', 'bytes',
+        'not_before_utc', 'not_after_utc', 'campaign_index', 'sizing_release_id', 'sizing_raw_sha256')
+ID = re.compile(r'[A-Za-z0-9._-]{1,64}')
+HEX = re.compile(r'[0-9a-f]{64}')
+
+
+class AdmissionError(ValueError):
+    pass
+
+
+def utc_ns(s):
+    if not isinstance(s, str) or not s.endswith('Z'):
+        raise AdmissionError('times must be UTC strings ending in Z')
+    dt = datetime.fromisoformat(s[:-1] + '+00:00')
+    return int(dt.timestamp()) * SEC + dt.microsecond * 1000
+
+
+def candidate_digest():
+    """Digest of the four code files; CRLF normalized so a Windows checkout binds identically."""
+    h = hashlib.sha256()
+    for name in CODE:
+        body = (HERE / name).read_bytes().replace(b'\r\n', b'\n')
+        h.update(name.encode() + b'\0' + hashlib.sha256(body).digest())
+    return h.hexdigest()
+
+
+def check_authorization(raw_bytes, at_ns):
+    """Return the parsed authorization or raise AdmissionError. at_ns = time of use."""
+    try:
+        a = json.loads(raw_bytes)
+    except ValueError:
+        raise AdmissionError('authorization is not JSON')
+    if not isinstance(a, dict) or tuple(sorted(a)) != tuple(sorted(KEYS)):
+        raise AdmissionError(f'authorization keys must be exactly {sorted(KEYS)}')
+    if not isinstance(a['release_id'], str) or not ID.fullmatch(a['release_id']):
+        raise AdmissionError('release_id')
+    if a['purpose'] not in LIMITS:
+        raise AdmissionError('purpose must be sizing or evaluation')
+    if a['candidate_digest'] != candidate_digest():
+        raise AdmissionError('authorization is bound to a different candidate')
+    for k, v in LIMITS[a['purpose']].items():
+        if type(a[k]) is not int or a[k] != v:
+            raise AdmissionError(f'{k} must equal {v} for {a["purpose"]}')
+    lo, hi = utc_ns(a['not_before_utc']), utc_ns(a['not_after_utc'])
+    if not lo < hi <= lo + MAX_WINDOW_NS:
+        raise AdmissionError('validity window must be positive and at most 24 h')
+    if not lo <= at_ns <= hi:
+        raise AdmissionError('outside authorization window')
+    if a['purpose'] == 'sizing':
+        if any(a[k] is not None for k in ('campaign_index', 'sizing_release_id', 'sizing_raw_sha256')):
+            raise AdmissionError('sizing authorization must not carry evaluation fields')
+    else:
+        if type(a['campaign_index']) is not int or not 1 <= a['campaign_index'] <= N_EVAL:
+            raise AdmissionError(f'campaign_index must be 1..{N_EVAL}')
+        if not isinstance(a['sizing_release_id'], str) or not ID.fullmatch(a['sizing_release_id']):
+            raise AdmissionError('sizing_release_id')
+        if a['sizing_release_id'] == a['release_id']:
+            raise AdmissionError('evaluation release cannot be its own sizing release')
+        if not isinstance(a['sizing_raw_sha256'], str) or not HEX.fullmatch(a['sizing_raw_sha256']):
+            raise AdmissionError('sizing_raw_sha256')
+        if lo < utc_ns(EVAL_NOT_BEFORE):
+            raise AdmissionError('evaluation window starts before the C1 freeze')
+    return a

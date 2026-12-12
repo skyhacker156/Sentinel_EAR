@@ -8,6 +8,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
+from pred002 import admission as adm
 from pred002 import capture as cap
 from pred002 import evaluate as ev
 from pred002 import replay as rp
@@ -273,7 +274,7 @@ class Causality(unittest.TestCase):
         self.assertIsNone(rp.ratio(D(0), D(0)))
 
 
-def synthetic_sessions(effect, seed, n_sessions=2, per=700):
+def synthetic_sessions(effect, seed, n_sessions=adm.N_EVAL, per=250):
     import random
     rnd = random.Random(seed)
     out = []
@@ -300,19 +301,147 @@ class Evaluate(unittest.TestCase):
         r = ev.evaluate(synthetic_sessions(-0.5, 3))
         self.assertFalse(r['checks']['A1_sign']['pass_'])
         self.assertFalse(r['accepted'])
-        small = ev.evaluate(synthetic_sessions(0.5, 4, per=100))
+        small = ev.evaluate(synthetic_sessions(0.5, 4, per=100))  # 900 rows per half < 1500
         self.assertFalse(small['checks']['sample']['pass_'])
         self.assertFalse(small['accepted'])
 
     def test_low_coverage_fails(self):
         ss = synthetic_sessions(0.5, 5)
-        for r in ss[0]:  # SOL coverage -> 50%
-            if r['symbol'] == 'SOL-USD':
-                r['valid'] = 'False'
-        self.assertFalse(ev.evaluate(ss)['checks']['coverage']['pass_'])
+        for sess in ss[:3]:  # SOL coverage -> 50%
+            for r in sess:
+                if r['symbol'] == 'SOL-USD':
+                    r['valid'] = 'False'
+        r = ev.evaluate(ss)  # SOL has no training rows: not evaluable, not accepted, no crash
+        self.assertFalse(r['checks']['coverage']['pass_'])
+        self.assertFalse(r['accepted'])
 
     def test_solver(self):
         self.assertEqual([round(x, 9) for x in ev.solve([[2.0, 1.0], [1.0, 3.0]], [3.0, 5.0])], [0.8, 1.4])
+
+
+FREEZE = adm.utc_ns(adm.EVAL_NOT_BEFORE)
+HOUR = 3600 * SEC
+
+
+def iso_z(ns):
+    return iso(ns)
+
+
+def authorization(purpose='sizing', index=None, start=None, now=False, **over):
+    import time
+    lo = (time.time_ns() - HOUR) if now else (start if start is not None else FREEZE + HOUR)
+    a = dict(release_id=f'R-{purpose}-{index}', purpose=purpose, candidate_digest=adm.candidate_digest(),
+             not_before_utc=iso_z(lo), not_after_utc=iso_z(lo + 2 * HOUR), campaign_index=index,
+             sizing_release_id=None, sizing_raw_sha256=None, **adm.LIMITS[purpose])
+    if purpose == 'evaluation':
+        a.update(sizing_release_id='R-size', sizing_raw_sha256='a' * 64)
+    a.update(over)
+    return a
+
+
+def make_session(root, index, start, purpose='evaluation', name=None, **over):
+    import hashlib
+    d = Path(root) / (name or f's{index}')
+    d.mkdir()
+    auth = json.dumps(authorization(purpose, index if purpose == 'evaluation' else None,
+                                    start=start - HOUR // 2, **over)).encode()
+    sid = f'sess{index}{name or ""}'
+    (d / 'authorization.json').write_bytes(auth)
+    (d / 'session.json').write_text(json.dumps(dict(
+        session=sid, release_id=json.loads(auth)['release_id'], purpose=purpose,
+        campaign_index=json.loads(auth)['campaign_index'], candidate_digest=adm.candidate_digest(),
+        authorization_sha256=hashlib.sha256(auth).hexdigest(), start_utc_ns=start)))
+    lines = [json.dumps(dict(ord=k, session=sid, utc_ns=start + k * SEC, mono_ns=k * SEC,
+                             body=json.dumps(dict(type='heartbeat', product_id='BTC-USD', last_trade_id=1,
+                                                  time=iso(start + k * SEC))))) for k in range(3)]
+    (d / 'raw.jsonl').write_text('\n'.join(lines) + '\n')
+    return d
+
+
+class Admission(unittest.TestCase):
+    def test_authorization_rules(self):
+        now = FREEZE + 2 * HOUR
+        ok = lambda **o: adm.check_authorization(json.dumps(authorization(start=FREEZE + HOUR, **o)).encode(), now)
+        self.assertEqual(ok()['purpose'], 'sizing')
+        e = authorization('evaluation', 1, start=FREEZE + HOUR)
+        self.assertEqual(adm.check_authorization(json.dumps(e).encode(), now)['campaign_index'], 1)
+        bad = [dict(seconds=1000), dict(frames=1), dict(bytes=1 << 31), dict(candidate_digest='0' * 64),
+               dict(campaign_index=1), dict(release_id='bad id'), dict(purpose='live')]
+        for o in bad:
+            with self.assertRaises((adm.AdmissionError, KeyError), msg=o):
+                ok(**o)
+        extra = dict(authorization(start=FREEZE + HOUR), note='x')
+        for body, at in ((extra, now), (authorization(start=FREEZE + HOUR), now + 3 * HOUR),
+                         (dict(e, campaign_index=7), now), (dict(e, sizing_raw_sha256='xyz'), now),
+                         (dict(e, sizing_release_id=e['release_id']), now),
+                         (dict(e, seconds=900, frames=500_000, bytes=1 << 30), now),
+                         (authorization('evaluation', 1, start=FREEZE - 3 * HOUR), FREEZE - 2 * HOUR),
+                         (dict(e, not_after_utc=iso(FREEZE + 30 * HOUR)), now)):
+            with self.assertRaises(adm.AdmissionError, msg=body):
+                adm.check_authorization(json.dumps(body).encode(), at)
+
+    def campaign(self, root, changes=None):
+        changes = changes or {}
+        return [make_session(root, i, FREEZE + HOUR + i * 10 * HOUR, **changes.get(i, {}))
+                for i in range(1, adm.N_EVAL + 1)]
+
+    def test_valid_campaign_is_admitted_and_replayed(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = ev.admit(self.campaign(d))
+            self.assertEqual(len(out), adm.N_EVAL)
+
+    def test_rejections(self):
+        cases = {
+            'too few': lambda ds: ds[:-1],
+            'misordered': lambda ds: [ds[1], ds[0]] + ds[2:],
+            'duplicate directory': lambda ds: ds[:-1] + [ds[0]],
+        }
+        for name, f in cases.items():
+            with tempfile.TemporaryDirectory() as d, self.subTest(name):
+                with self.assertRaises(adm.AdmissionError):
+                    ev.admit(f(self.campaign(d)))
+
+    def test_index_order_must_match_time_order(self):
+        with tempfile.TemporaryDirectory() as d:  # chronological, but indices 2 then 1
+            ds = [make_session(d, 2, FREEZE + 2 * HOUR), make_session(d, 1, FREEZE + 12 * HOUR)]
+            ds += [make_session(d, i, FREEZE + i * 10 * HOUR) for i in range(3, adm.N_EVAL + 1)]
+            with self.assertRaisesRegex(adm.AdmissionError, 'campaign_index'):
+                ev.admit(ds)
+
+    def test_duplicate_copy_overlap_sizing_and_gate(self):
+        import shutil
+        with tempfile.TemporaryDirectory() as d:
+            ds = self.campaign(d)
+            copy = Path(d) / 'copy'
+            shutil.copytree(ds[0], copy)
+            meta = json.loads((copy / 'session.json').read_text())
+            auth = json.loads((copy / 'authorization.json').read_text())
+            auth['campaign_index'] = meta['campaign_index'] = 2
+            (copy / 'authorization.json').write_text(json.dumps(auth))
+            meta['authorization_sha256'] = __import__('hashlib').sha256((copy / 'authorization.json').read_bytes()).hexdigest()
+            meta['release_id'] = auth['release_id']
+            (copy / 'session.json').write_text(json.dumps(meta))
+            with self.assertRaisesRegex(adm.AdmissionError, 'duplicate|overlaps'):
+                ev.admit([ds[0], copy] + ds[2:])
+        with tempfile.TemporaryDirectory() as d:  # session 2 starts inside session 1
+            ds = [make_session(d, 1, FREEZE + 2 * HOUR), make_session(d, 2, FREEZE + 2 * HOUR + SEC)]
+            ds += [make_session(d, i, FREEZE + i * 10 * HOUR) for i in range(3, adm.N_EVAL + 1)]
+            with self.assertRaisesRegex(adm.AdmissionError, 'overlaps'):
+                ev.admit(ds)
+        with tempfile.TemporaryDirectory() as d:
+            ds = self.campaign(d)
+            sz = make_session(d, 9, FREEZE + 70 * HOUR, purpose='sizing', name='sz')
+            with self.assertRaisesRegex(adm.AdmissionError, 'sizing'):
+                ev.admit(ds[:-1] + [sz])
+        with tempfile.TemporaryDirectory() as d:
+            ds = self.campaign(d, {3: dict(sizing_raw_sha256='b' * 64)})
+            with self.assertRaisesRegex(adm.AdmissionError, 'sizing gates'):
+                ev.admit(ds)
+        with tempfile.TemporaryDirectory() as d:
+            ds = self.campaign(d)
+            (ds[2] / 'authorization.json').write_text((ds[2] / 'authorization.json').read_text() + ' ')
+            with self.assertRaisesRegex(adm.AdmissionError, 'does not match'):
+                ev.admit(ds)
 
 
 class Socket:
@@ -353,11 +482,18 @@ class Capture(unittest.TestCase):
 
     def test_refusals_before_any_network(self):
         with tempfile.TemporaryDirectory() as d:
-            with self.assertRaises(SystemExit):
-                asyncio.run(cap.capture(Path(d) / 'x', '', 900, 1000, 1 << 30))
-            with self.assertRaises(SystemExit):
-                asyncio.run(cap.capture(Path(d) / 'x', 'ID', cap.CEIL_SECONDS + 1, 1000, 1 << 30))
+            bad = Path(d) / 'auth.json'
+            for body in (b'', b'{}', json.dumps(dict(authorization(), seconds=1000)).encode()):
+                bad.write_bytes(body)
+                with self.assertRaises(SystemExit):
+                    asyncio.run(cap.capture(Path(d) / 'x', bad))
             self.assertFalse((Path(d) / 'x').exists())
+            good = Path(d) / 'good.json'
+            good.write_text(json.dumps(authorization(now=True)))
+            (Path(d) / 'exists').mkdir()
+            with self.assertRaises(SystemExit):
+                asyncio.run(cap.capture(Path(d) / 'exists', good))
+            self.assertEqual(cap.admit(good, Path(d) / 'new')[0]['purpose'], 'sizing')
 
     def test_capture_output_replays(self):
         frames = [json.dumps(ACK)] + [json.dumps(dict(type='snapshot', product_id='BTC-USD', bids=BOOK[0], asks=BOOK[1]))]

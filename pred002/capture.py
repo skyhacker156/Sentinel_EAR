@@ -1,7 +1,10 @@
 """PRED-002-I capture. Capture-only sibling of ORC-002-C1. NOT AUTHORIZED TO RUN without a
-separate founder release; refuses to start without --authorization.
+separate founder release file (see pred002/admission.py and the protocol, section 7).
 
-  python -m pred002.capture --out NEW_DIRECTORY --authorization RELEASE_ID [--seconds 900]
+  python -m pred002.capture --out NEW_DIRECTORY --authorization AUTHORIZATION.json
+
+Limits are taken only from the authorization, which must match this candidate's code digest
+and the fixed limits of its purpose (sizing or evaluation). Checked before any connection.
 
 One public Coinbase Exchange socket, fixed BTC-USD, ETH-USD, SOL-USD, channels matches,
 heartbeat, level2_batch. No ticker, no REST, no reconnect. Every delivered frame is archived
@@ -14,20 +17,18 @@ import asyncio
 from collections import Counter
 import json
 from pathlib import Path
+import hashlib
 import time
 import uuid
 
 from orc002.collect import overloaded, sample
+from pred002.admission import AdmissionError, candidate_digest, check_authorization
 
 URL = 'wss://ws-feed.exchange.coinbase.com'
 PRODUCTS = ('BTC-USD', 'ETH-USD', 'SOL-USD')
 CHANNELS = ('matches', 'heartbeat', 'level2_batch')
 TICK, ACK_WAIT = 10.0, 10.0
-# Hard ceilings from PRED-002-CAP (sizing scenarios only; no authority granted by them).
-CEIL_SECONDS, CEIL_FRAMES, CEIL_BYTES = 4 * 3600, 5_000_000, 8 << 30
 RESERVE, MAX_MESSAGE, MAX_QUEUE = 16 << 20, 16 << 20, 32
-# Defaults are the bounded sizing trial (PRED-002-I_PROTOCOL.md section 6).
-DEFAULT_SECONDS, DEFAULT_FRAMES, DEFAULT_BYTES = 900, 500_000, 1 << 30
 
 
 def acks_complete(msg):
@@ -116,14 +117,30 @@ async def receive(ws, raw, limits, stats, session):
                 stats['bad_heartbeat'] = stats.get('bad_heartbeat', 0) + 1
 
 
-async def capture(out, authorization, seconds, max_frames, max_bytes):
-    if not authorization:
-        raise SystemExit('refused: separate founder authorization ID required')
-    if not (0 < seconds <= CEIL_SECONDS and 0 < max_frames <= CEIL_FRAMES and RESERVE < max_bytes <= CEIL_BYTES):
-        raise SystemExit('refused: limits exceed PRED-002-CAP ceilings')
+def admit(auth_path, out):
+    """All checks that must pass before a connection is opened. Returns (auth, auth_bytes)."""
+    auth_bytes = Path(auth_path).read_bytes()
+    auth = check_authorization(auth_bytes, time.time_ns())
+    if out.exists():
+        raise AdmissionError('output directory already exists')
+    return auth, auth_bytes
+
+
+async def capture(out, auth_path):
+    try:
+        auth, auth_bytes = admit(auth_path, out)
+    except (AdmissionError, OSError) as exc:
+        raise SystemExit(f'refused: {exc}')
     from websockets.asyncio.client import connect
     out.mkdir(exist_ok=False)
     session = uuid.uuid4().hex
+    (out / 'authorization.json').write_bytes(auth_bytes)
+    (out / 'session.json').write_text(json.dumps(dict(
+        session=session, release_id=auth['release_id'], purpose=auth['purpose'],
+        campaign_index=auth['campaign_index'], candidate_digest=candidate_digest(),
+        authorization_sha256=hashlib.sha256(auth_bytes).hexdigest(), start_utc_ns=time.time_ns()),
+        sort_keys=True, indent=1), encoding='utf8')
+    seconds, max_frames, max_bytes = auth['seconds'], auth['frames'], auth['bytes']
     stats = {}
     stop = 'not_started'
     with (out / 'raw.jsonl').open('xb') as raw:
@@ -138,7 +155,8 @@ async def capture(out, authorization, seconds, max_frames, max_bytes):
             stop = type(exc).__name__ + ': ' + str(exc)[:200]
         finally:
             raw.flush()
-            summary = dict(stop=stop, session=session, authorization=authorization,
+            summary = dict(stop=stop, session=session, release_id=auth['release_id'],
+                           purpose=auth['purpose'], end_utc_ns=time.time_ns(),
                            limits=dict(seconds=seconds, frames=max_frames, bytes=max_bytes),
                            raw_bytes=raw.tell(), stats=stats)
             (out / 'summary.json').write_text(json.dumps(summary, sort_keys=True, indent=1), encoding='utf8')
@@ -149,9 +167,6 @@ async def capture(out, authorization, seconds, max_frames, max_bytes):
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--out', type=Path, required=True)
-    p.add_argument('--authorization', required=True)
-    p.add_argument('--seconds', type=int, default=DEFAULT_SECONDS)
-    p.add_argument('--frames', type=int, default=DEFAULT_FRAMES)
-    p.add_argument('--bytes', type=int, default=DEFAULT_BYTES)
+    p.add_argument('--authorization', type=Path, required=True)
     a = p.parse_args()
-    raise SystemExit(asyncio.run(capture(a.out, a.authorization, a.seconds, a.frames, a.bytes)))
+    raise SystemExit(asyncio.run(capture(a.out, a.authorization)))
