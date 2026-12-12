@@ -33,6 +33,11 @@ def budget(value):
     return risk
 
 
+def terms(policy):
+    return {k: life.S(getattr(policy,k)) for k in
+            ('qty_increment','price_increment','min_order_size','buy_cost_floor','exit_cost_floor','f_res','equity_buy_gate')}
+
+
 def plan(p, risk, policy):
     # Quantity is fixed by the kernel's first-contact minimum. Never resize a sealed proposal.
     q, limit, step = p.q, p.L, policy.price_increment
@@ -101,6 +106,26 @@ class Panel:
         self.symbol=row['instrument']
         self.log('selection',candidate=row)
 
+    def check_release(self,policy,rec):
+        from sl_pt_001i.paper_pair import released
+        row = self.selected
+        require(row and policy.asset_id and released(rec)==(policy.symbol,policy.asset_id)
+                ==(self.symbol,row['asset_id']) and row['symbol']==self.symbol.replace('/','-')
+                and row['maximum']==policy.max_order_size and F(row['risk'])==self.risk and rec['policy_digest']==policy.digest(),
+                'Release differs from selected instrument, policy or risk')
+        expected = dict(row['terms'])
+        require(policy.equity_buy_gate >= max(2700,F(expected.pop('equity_buy_gate')))
+                and policy.f_res==FEE and 0<F(rec['max_buy_reservation_usd'])<=15,
+                'Equity, fees or reservation outside RADAR terms')
+        actual = terms(policy)
+        actual.pop('equity_buy_gate')
+        if self.symbol=='BTC/USD':
+            require(F(expected.pop('min_order_size'))<=F(actual.pop('min_order_size')), 'BTC minimum outside envelope')
+        require(expected==actual,'Selected asset terms changed')
+        self.released_digest=policy.digest()
+        self.log('release_match',asset_id=policy.asset_id,policy=self.released_digest,terms=terms(policy),
+                 maximum=policy.max_order_size,risk=self.risk)
+
     def bind(self,engine,market):
         require(self.symbol == engine.policy.symbol == engine.instrument, 'Wrong instrument')
         self.digest = engine.policy.digest()
@@ -110,7 +135,8 @@ class Panel:
         if not self.paper:
             require(self.selected['constraints']==self.digest, 'Asset terms changed')
         if self.paper:
-            require(self.symbol=='BTC/USD', 'No multi-symbol broker authority')
+            require(self.digest==getattr(self,'released_digest',None) and market.symbol==self.symbol
+                    and engine.broker.asset_id==self.selected['asset_id'], 'Paper binding changed')
             from sl_pt_001i.p21_paper import P21PaperEngine, AlpacaPaperBroker
             require(type(engine) is P21PaperEngine and type(engine.broker) is AlpacaPaperBroker,
                     'Only the governed Alpaca Paper composition is allowed')
@@ -132,8 +158,8 @@ class Panel:
                 and not e.foreign_positions and e.broker.list_open_orders()==[]
                 and all(o['state']=='TERMINAL' for o in e.orders.values()),
                 'Account unresolved or outstanding order. No cancel, replacement or second exit.')
-        if not self.paper and e.policy.max_order_size:
-            require(p.q<=F(e.policy.max_order_size),'Quantity exceeds pair maximum')
+        if self.selected['maximum']:
+            require(p.q<=F(self.selected['maximum']),'Quantity exceeds pair maximum')
         if p.side=='BUY':
             require(not e.orders and e.exposure_state()=='FLAT' and e.ledger.held_btc==0
                     and e.ledger.cash>=max(2700,e.policy.equity_buy_gate)
@@ -261,9 +287,11 @@ def shortlist(feed, snapshot, risk, paper=False):
     picks = []
     for row in feed.screen(limit=None):
         key = row['symbol']
-        if key not in policies or (paper and key != BTC) or feed.pending is None:
+        if key not in policies or feed.pending is None:
             continue
         policy = policies[key]
+        if paper and (not policy.asset_id or max(policy.buy_cost_floor,policy.exit_cost_floor)>F('10.03')):
+            continue
         quote, depth = feed.quotes[key]
         if quote.symbol != policy.symbol:
             continue
@@ -279,7 +307,8 @@ def shortlist(feed, snapshot, risk, paper=False):
                 continue
         except (ValueError,ZeroDivisionError):
             continue
-        picks.append(dict(row,instrument=policy.symbol,constraints=policy.digest(),
+        picks.append(dict(row,instrument=policy.symbol,asset_id=policy.asset_id,
+                          terms=terms(policy),maximum=policy.max_order_size,constraints=policy.digest(),
                           proposal=proposal.proposal_id,quantity=life.S(proposal.q),
                           limit=life.S(proposal.L),reservation=life.S(proposal.R),risk=life.S(risk)))
         if len(picks)==5:
@@ -369,8 +398,8 @@ def main():
     if paper:
         # Selection is historical context only. Reprice in the bound paper venue.
         require(sys.stdin.isatty(), 'Paper requires interactive input')
-        print('Recorded screen only. The paper engine requires a new BTC/USD quote and account checks.')
-        require(feed.focus == BTC and panel.risk < 15, 'BTC/USD only')
+        print('Recorded screen only. New venue quote and account checks required for',panel.symbol)
+        require(panel.risk < 15, 'Loss exceeds reservation ceiling')
         from sl_pt_001i import p21_paper
         return p21_paper.main(['trip',*args.trip],radar=panel)
     result=simulate(feed,panel,snapshot=snapshot)

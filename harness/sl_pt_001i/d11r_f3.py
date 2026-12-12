@@ -28,7 +28,7 @@ from pathlib import Path
 
 from . import binding as BD
 from . import f3_provenance_live as PV
-from . import f3_transport
+from . import f3_transport, paper_pair as pair
 from .lifecycle import Quote, S, propose_entry
 from .p21 import freeze, normalize_asset
 
@@ -68,7 +68,7 @@ def _unique(pairs):
     return out
 
 
-def check_release(path, typed_sha256, running_commit):
+def check_release(path, typed_sha256, running_commit, *, with_pair=False):
     """running_commit: zero-argument callable, evaluated only after the record itself is valid."""
     if not path or not typed_sha256:
         refuse("no FD-B-2 release record and typed SHA-256 supplied")
@@ -84,14 +84,18 @@ def check_release(path, typed_sha256, running_commit):
         rec = json.loads(data, object_pairs_hook=_unique)
     except ValueError:
         refuse("release record is not JSON with unique keys")
-    if not isinstance(rec, dict) or set(rec) != RELEASE_KEYS or rec["gate"] != GATE or rec["scope"] != SCOPE:
+    if not isinstance(rec, dict) or set(rec) not in (RELEASE_KEYS, RELEASE_KEYS | pair.KEYS) or rec["gate"] != GATE or rec["scope"] != SCOPE:
         refuse("release record is not an FD-B-2 one-run D11R release")
     if not isinstance(rec["issued_utc"], str) or not ISSUED.fullmatch(rec["issued_utc"]):
         refuse("release issued_utc is not YYYY-MM-DDTHH:MM:SSZ")
     if not isinstance(rec["candidate_commit"], str) or not HEX40.fullmatch(rec["candidate_commit"]) \
             or rec["candidate_commit"] != running_commit():
         refuse("release names a different commit than the running checkout")
-    return typed_sha256
+    try:
+        symbol, asset_id = pair.released(rec)
+    except ValueError as exc:
+        refuse(str(exc))
+    return (typed_sha256, symbol, asset_id) if with_pair else typed_sha256
 
 
 def consume_release(home, release_sha256):
@@ -129,32 +133,34 @@ def _check(rep, name, ok, detail):
     rep["checks"].append({"check": name, "result": "PASS" if ok else "FAIL", "detail": detail, "required": "yes"})
 
 
-def operative_p21(rep, tap, now_ns, raw):
+def operative_p21(rep, tap, now_ns, raw, *, symbol=pair.BTC, asset_id=""):
     """Adopted P2.1 policy and D11R feasibility from the same sealed raw asset. Returns (policy, proposal)."""
     acct = rep["data"].get("account") or {}
     if "cash" not in acct or "equity" not in acct:
         raise Fail("account cash/equity unavailable")
     try:
-        policy = freeze(acct["cash"], acct["equity"], raw)
+        policy = freeze(acct["cash"], acct["equity"], raw, symbol=symbol, asset_id=asset_id)
     except ValueError:
         raise Fail("asset metadata outside the adopted P2.1 envelope (CAP) or invalid") from None
     from .preflight import _quotes
-    qt = _quotes(tap.quote_body).get("BTC/USD")
+    qt = _quotes(tap.quote_body).get(symbol)
     if not qt:
-        raise Fail("no BTC/USD quote from the preflight quote response")
-    quote = Quote(Fraction(str(qt["bid"])), Fraction(str(qt["ask"])), qt["t_ns"])
+        raise Fail("no selected quote from the preflight quote response")
+    quote = Quote(Fraction(str(qt["bid"])), Fraction(str(qt["ask"])), qt["t_ns"], symbol)
     if not 0 < quote.bid < quote.ask or not 0 <= now_ns - quote.t_ns <= policy.freshness_s * NS:
         raise Fail("feasibility quote invalid or stale")
     bar = now_ns // (60 * NS) * 60 * NS - 60 * NS                     # last completed minute (run_check's window)
     cash, equity = Fraction(acct["cash"]), Fraction(acct["equity"])
     p = propose_entry("OPERATIONAL_TEST", quote, bar, now_ns, cash, policy)
+    if policy.max_order_size and p.q > Fraction(policy.max_order_size):
+        raise Fail("quantity exceeds selected asset maximum")
     if p.R > min(cash, policy.max_buy_reservation) or p.q * p.L > policy.max_btc_notional \
             or equity < policy.equity_buy_gate:
         raise Fail("feasibility cash or R7/R8/R12 failure")
     return policy, p
 
 
-def sealed_observation(rep, credential_headers, home, prior_report, account_id, tap, clock):
+def sealed_observation(rep, credential_headers, home, prior_report, account_id, tap, clock, *, symbol=pair.BTC, asset_id=""):
     proj, ok, detail, ok21, detail21 = None, False, "not attempted", False, "not attempted"
     policy = p = None
     try:
@@ -166,14 +172,14 @@ def sealed_observation(rep, credential_headers, home, prior_report, account_id, 
         call = time.monotonic_ns()
         stop = PV.engine_stop(call, 0)
         try:
-            result = f3_transport.alpaca_asset_get(credential_headers, stop)
+            result = f3_transport.alpaca_asset_get(credential_headers, stop, symbol=symbol)
         except (f3_transport.Refused, f3_transport.DeadlineExceeded, f3_transport.TransportFailure) as e:
             raise Fail(f"sealed GET {type(e).__name__}") from None
         recv_mono, recv_utc = time.monotonic_ns(), time.time_ns()
         if recv_mono >= stop:
             raise Fail("engine receipt at or after the deadline")
         try:
-            policy, p = operative_p21(rep, tap, clock(), result.body)   # B-140-1: sampled after sealed receipt
+            policy, p = operative_p21(rep, tap, clock(), result.body, symbol=symbol, asset_id=asset_id)   # B-140-1: sampled after sealed receipt
             ok21, detail21 = True, {"policy_digest": policy.digest(), "q_btc": S(p.q), "L": S(p.L),
                                     "reservation_usd": S(p.R)}
         except Fail as e:
@@ -186,14 +192,16 @@ def sealed_observation(rep, credential_headers, home, prior_report, account_id, 
                                           engine_call_mono_ns=call, approval_stop_mono_ns=0,
                                           approval_deadline_utc_ns=0, engine_received_mono_ns=recv_mono,
                                           engine_received_utc_ns=recv_utc, binding_verified=True,
-                                          policy_digest=policy.digest())
-            fields = normalize_asset(result.body)
+                                          policy_digest=policy.digest(), symbol=symbol)
+            fields = normalize_asset(result.body, policy)
             public, _ = PV.public_observation(record, fields, 0)        # journal_seq 0: report, no journal
-            PV.verify_pair(public, record, result.body, normalize=normalize_asset, journal_seq=0,
+            PV.verify_pair(public, record, result.body, normalize=lambda b: normalize_asset(b, policy), journal_seq=0, symbol=symbol,
                            expect={"stage": "D11R", "side": "BUY", "proposal_id": "", "policy_digest": policy.digest()})
         except ValueError:
             raise Fail("provenance validation failed") from None
         asset = rep["data"].get("asset") or {}          # second, separately parsed reading (validate_asset)
+        if asset_id and (asset.get("id") != asset_id or asset.get("symbol") != symbol):
+            raise Fail("preflight identity disagrees with release")
         if not all(k in asset and Fraction(str(asset[k])) == Fraction(fields[k])
                    for k in ("min_order_size", "min_trade_increment", "price_increment")):
             raise Fail("sealed asset GET disagrees with the preflight asset response")
@@ -238,7 +246,7 @@ def run_gated(args):
     if args.command != "check" or not args.live_read_only or args.minimum_profile or args.proposal_bid_headroom_bps:
         refuse("--p21 is only 'check --live-read-only' without sizing options")
     harness = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    release = check_release(args.release_record, args.release_sha256, lambda: code_commit(harness))
+    release, symbol, asset_id = check_release(args.release_record, args.release_sha256, lambda: code_commit(harness), with_pair=True)
     home = BD.default_home()
     try:
         lock = BD.acquire_authority(home)
@@ -250,10 +258,10 @@ def run_gated(args):
         tap = QuoteTap(t)
         d = PF._out_dir(args.out, "check", now_ns)
         sink = []
-        rep = PF.run_check(tap, now_ns, probe, clock=_now, account_sink=sink)
+        rep = PF.run_check(tap, now_ns, probe, clock=_now, account_sink=sink, symbol=symbol)
         rep["clock_skew"] = PF.clock_skew(tap.responses)
         rep["source"] = source
-        sealed_observation(rep, dict(t._cred), home, args.prior_report, sink[0] if sink else None, tap, _now)
+        sealed_observation(rep, dict(t._cred), home, args.prior_report, sink[0] if sink else None, tap, _now, symbol=symbol, asset_id=asset_id)
         PF.write_artifacts(d, {"preflight_report.json": rep})
         print(f"{rep['verdict']}  source={source}  folder={d}")
         code = 0

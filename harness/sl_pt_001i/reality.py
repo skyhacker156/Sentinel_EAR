@@ -55,7 +55,7 @@ class ExitPlan:
     qty: Fraction; limit: Fraction
 
 def alpaca_paper(pol):            # PD-1/PD-2 hypothesis: balances reported to $0.01 and 1e-9 BTC. The engine keeps its live quantity minimum
-    return VenueProfile(Fraction(1, 100), Fraction(1, 10**9), pol.f_res, pol.qty_increment, pol.price_increment, ZERO, pol.exit_cost_floor)
+    return VenueProfile(Fraction(1, 100), Fraction(1, 10**9) if pol.symbol=="BTC/USD" else ZERO, pol.f_res, pol.qty_increment, pol.price_increment, ZERO, pol.exit_cost_floor)
 
 def decimal(v):
     if not isinstance(v, str) or not DECIMAL.fullmatch(v):
@@ -107,11 +107,11 @@ def from_journal(records):
         raise ValueError("no baseline")
     return expect(base, fills)
 
-def observe(first, again, unsettled, first_ns, last_ns):     # parses two (account, positions, open orders) readings
+def observe(first, again, unsettled, first_ns, last_ns, *, symbol="BTC/USD", asset_id=""):     # parses two (account, positions, open orders) readings
     def one(account, positions, orders):
-        mine = [x for x in positions if x["symbol"] in ("BTC/USD", "BTCUSD")]
-        if len(mine) > 1 or any(x["asset_class"] != "crypto" or x["side"] != "long" for x in mine):
-            raise ValueError("BTC position not one long crypto row")
+        mine = [x for x in positions if x["symbol"] in (symbol, symbol.replace("/", ""))]
+        if len(mine) > 1 or any((asset_id and x.get("asset_id") != asset_id) or x["asset_class"] != "crypto" or x["side"] != "long" for x in mine):
+            raise ValueError("selected position not one long crypto row")
         btc, available = (decimal(mine[0]["qty"]), decimal(mine[0]["qty_available"])) if mine else (ZERO, ZERO)
         return decimal(account["cash"]), btc, available, len(positions) - len(mine), len(orders)
     try:

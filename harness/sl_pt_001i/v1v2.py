@@ -25,10 +25,10 @@ def v2_independent(body_raw):
     return "FAIL"
 
 
-def check_bars_response(header_raw, body_raw):
+def check_bars_response(header_raw, body_raw, *, symbol="BTC/USD"):
     if header_raw is None and body_raw is None:      # no response: R4.2i §10.4 row, V1..V11 NOT_EVALUATED
         return {"V1": "NOT_EVALUATED", "V2": "NOT_EVALUATED", "subreason": "FETCH_FAILED", "bars": []}
-    out = dict(_frozen_check(header_raw, body_raw))
+    out = dict(_frozen_check(header_raw, body_raw, symbol=symbol))
     if out["V2"] == "NOT_EVALUATED":
         out["V2"] = v2_independent(body_raw)
         out["V2_corrected"] = "yes"

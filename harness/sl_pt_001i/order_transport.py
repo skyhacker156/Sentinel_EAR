@@ -26,6 +26,7 @@ from .broker import (guard, PAPER_HOST, TransportNotSent, TransportUncertain, En
 
 ORDER_METHODS = frozenset({"GET", "POST"})
 MAX_BYTES = 8 * 1024 * 1024
+from .paper_pair import pair
 BTC_SYMBOLS = ("BTC/USD", "BTCUSD")
 
 
@@ -132,12 +133,16 @@ class AlpacaPaperBroker:
     """The engine's broker contract over AlpacaPaperClient. Read failures raise BrokerReadError."""
     LISTING_LIMIT = 500
 
-    def __init__(self, client):
+    def __init__(self, client, *, symbol="BTC/USD", asset_id=""):
+        self.symbol, self.asset_id = pair(symbol, asset_id)
+        self.aliases = (symbol, symbol.replace("/", ""))
         self.c = client
         self.order_ids = {}                                            # venue order id -> COID (this session's)
 
     def _note(self, o):
         if isinstance(o, dict) and o.get("id") and o.get("client_order_id"):
+            if self.asset_id and (o.get("asset_id") != self.asset_id or o.get("symbol") not in self.aliases):
+                raise TransportUncertain("paper order acknowledgement identity mismatch")
             self.order_ids[o["id"]] = o["client_order_id"]
 
     def _read(self, fn, what):
@@ -152,7 +157,14 @@ class AlpacaPaperBroker:
         raise BrokerReadError(f"{what}: HTTP {r.get('_http') if isinstance(r, dict) else '?'}")
 
     def submit_order(self, body, send_gate=None):
+        if body.get("symbol") != self.symbol or (self.asset_id and
+                (send_gate is None or body.get("type") != "limit" or body.get("time_in_force") != "ioc"
+                 or body.get("side") not in ("buy", "sell"))):
+            raise TransportNotSent("paper order outside selected instrument or release")
         r = self.c.submit_order(body, send_gate=send_gate)                                  # Transport* exceptions propagate to the engine
+        if self.asset_id and isinstance(r,dict) and r.get("_http") in (200,201) and (
+                not r.get("id") or r.get("client_order_id") != body.get("client_order_id")):
+            raise TransportUncertain("paper acknowledgement lacks matching order identity")
         self._note(r)
         return r
 
@@ -164,7 +176,8 @@ class AlpacaPaperBroker:
         if not isinstance(r, dict):
             return {"_http": None, "_malformed": True}
         if r.get("_http") == 200 and not r.get("_malformed"):
-            if r.get("client_order_id") != coid or r.get("symbol") not in BTC_SYMBOLS:
+            if r.get("client_order_id") != coid or r.get("symbol") not in self.aliases or (
+                    self.asset_id and r.get("asset_id") != self.asset_id):
                 return {"_http": None, "error": "by-COID read returned a different COID or instrument"}
             self._note(r)
         return r
@@ -178,7 +191,8 @@ class AlpacaPaperBroker:
         except (TransportNotSent, TransportUncertain) as e:
             return {"_http": None, "error": str(e)}                    # not a list: inconclusive for the engine
         for o in r if isinstance(r, list) else []:
-            if o.get("client_order_id", "").startswith("SL1I-"):
+            if (str(o.get("client_order_id", "")).startswith("SL1I-")
+                    and o.get("symbol") in self.aliases and (not self.asset_id or o.get("asset_id")==self.asset_id)):
                 self._note(o)
         return r
 
@@ -196,7 +210,9 @@ class AlpacaPaperBroker:
                                      "fill activities"), "fill activities")
         out = []
         for a in rows:
-            if a.get("symbol") not in BTC_SYMBOLS:
+            if a.get("symbol") not in self.aliases or (self.asset_id and a.get("asset_id",self.asset_id) != self.asset_id):
+                if a.get("order_id") in self.order_ids:
+                    raise BrokerReadError("fill instrument differs from order")
                 continue
             out.append({"id": a.get("id"), "order_id": a.get("order_id"), "client_order_id": self.order_ids.get(a.get("order_id")),
                         "qty": a.get("qty"), "price": a.get("price"), "side": a.get("side"),
@@ -204,7 +220,7 @@ class AlpacaPaperBroker:
         return out
 
 
-def paper_broker(credentials, connection_factory=_https_connection):
+def paper_broker(credentials, connection_factory=_https_connection, *, symbol="BTC/USD", asset_id=""):
     """The order-capable broker for attended Mode A. credentials: {"APCA-API-KEY-ID": .., "APCA-API-SECRET-KEY": ..}."""
     t = PaperOrderTransport(connection_factory=connection_factory)
-    return AlpacaPaperBroker(AlpacaPaperClient(transport=t, auth_headers=dict(credentials))), t
+    return AlpacaPaperBroker(AlpacaPaperClient(transport=t, auth_headers=dict(credentials)), symbol=symbol, asset_id=asset_id), t

@@ -28,6 +28,7 @@ PROV_SCHEMA = "OFC-102-P2.1/asset-provenance-v2"
 OBS_SCHEMA = "OFC-102-P2.1/asset-operational-v2"
 SOURCE = "ALPACA_PAPER"
 HOST = "paper-api.alpaca.markets"
+from .paper_pair import endpoint
 ENDPOINT = "/v2/assets/BTC%2FUSD"
 KEPT_HEADERS = ("content-type", "date", "x-request-id")
 TLS_ALLOWED = {"TLSv1.2": ("TLSv1.2", "TLSv1.3"), "TLSv1.3": ("TLSv1.3",)}
@@ -66,11 +67,11 @@ def engine_stop(engine_call_mono_ns, approval_stop_mono_ns, configured_timeout_n
 
 def provenance_record(result, *, stage, side, proposal_id, engine_call_mono_ns, approval_stop_mono_ns,
                       approval_deadline_utc_ns, engine_received_mono_ns, engine_received_utc_ns, binding_verified,
-                      policy_digest, configured_timeout_ns=CONFIGURED_TIMEOUT_NS, tls_floor="TLSv1.2"):
+                      policy_digest, configured_timeout_ns=CONFIGURED_TIMEOUT_NS, tls_floor="TLSv1.2", symbol="BTC/USD"):
     t = result.timings
     rec = {
         "schema": PROV_SCHEMA, "stage": stage, "side": side, "proposal_id": proposal_id or "",
-        "host": HOST, "endpoint": ENDPOINT, "peer_ip": str(result.peer[0]), "peer_port": str(result.peer[1]),
+        "host": HOST, "endpoint": endpoint(symbol), "peer_ip": str(result.peer[0]), "peer_port": str(result.peer[1]),
         "tls_version": result.tls_version, "tls_leaf_sha256": result.tls_leaf_sha256,
         "http_status": str(result.status),
         "response_headers": {k: result.headers[k] for k in KEPT_HEADERS if k in result.headers},
@@ -85,16 +86,16 @@ def provenance_record(result, *, stage, side, proposal_id, engine_call_mono_ns, 
         "received_utc_ns": str(t["received_utc_ns"]), "received_mono_ns": str(t["received_mono_ns"]),
         "engine_received_utc_ns": str(engine_received_utc_ns), "engine_received_mono_ns": str(engine_received_mono_ns),
     }
-    validate_provenance(rec, tls_floor=tls_floor)
+    validate_provenance(rec, tls_floor=tls_floor, symbol=symbol)
     return rec
 
 
-def validate_provenance(rec, *, tls_floor="TLSv1.2"):
+def validate_provenance(rec, *, tls_floor="TLSv1.2", symbol="BTC/USD"):
     errors = []
     if set(rec) != PROV_KEYS:
         errors.append(f"keys {sorted(set(rec) ^ PROV_KEYS)}")
     else:
-        if rec["schema"] != PROV_SCHEMA or rec["host"] != HOST or rec["endpoint"] != ENDPOINT:
+        if rec["schema"] != PROV_SCHEMA or rec["host"] != HOST or rec["endpoint"] != endpoint(symbol):
             errors.append("schema/host/endpoint")
         if rec["stage"] not in STAGES or rec["side"] not in ("BUY", "EXIT"):
             errors.append("stage/side")
@@ -135,18 +136,18 @@ def validate_provenance(rec, *, tls_floor="TLSv1.2"):
 
 
 def public_observation(prov, fields, journal_seq):
-    obs = {"schema": OBS_SCHEMA, "source": SOURCE, "endpoint": ENDPOINT, "fields": fields,
+    obs = {"schema": OBS_SCHEMA, "source": SOURCE, "endpoint": endpoint(fields["symbol"]), "fields": fields,
            "raw_sha256": prov["body_sha256"], "start_utc_ns": prov["start_utc_ns"],
            "received_utc_ns": prov["received_utc_ns"], "journal_seq": str(journal_seq),
            "provenance_sha256": sha(canon(prov))}
     return obs, sha(canon(obs))
 
 
-def verify_pair(obs, prov, raw, *, normalize, journal_seq, expect, tls_floor="TLSv1.2"):
+def verify_pair(obs, prov, raw, *, normalize, journal_seq, expect, tls_floor="TLSv1.2", symbol="BTC/USD"):
     """Offline reader-boundary check. normalize(raw)->fields is the engine's own raw normalizer (a separate
     implementation may be supplied by an independent verifier). expect = {stage, side, proposal_id, policy_digest}."""
-    validate_provenance(prov, tls_floor=tls_floor)
-    if set(obs) != OBS_KEYS or obs["schema"] != OBS_SCHEMA or obs["source"] != SOURCE or obs["endpoint"] != ENDPOINT:
+    validate_provenance(prov, tls_floor=tls_floor, symbol=symbol)
+    if set(obs) != OBS_KEYS or obs["schema"] != OBS_SCHEMA or obs["source"] != SOURCE or obs["endpoint"] != endpoint(symbol):
         raise ValueError("public observation form")
     if obs["provenance_sha256"] != sha(canon(prov)) or obs["raw_sha256"] != prov["body_sha256"] \
             or sha(raw) != prov["body_sha256"] or str(len(raw)) != prov["body_len"]:

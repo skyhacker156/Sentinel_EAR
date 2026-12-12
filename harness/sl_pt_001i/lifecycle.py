@@ -312,7 +312,7 @@ class Engine:
 
     def __init__(self, ledger, journal, broker, policy, clock, latest_bar_t, session_end_ns=None, attested_account=None,
                  account_verifier=None, recovery=False):
-        self.instrument = broker.symbol if type(broker) is StubBroker else "BTC/USD"
+        self.instrument = self._bound_pair(broker, policy)
         if policy.symbol != self.instrument:
             raise GovernanceRefusal(["instrument outside broker scope"])
         self.ledger, self.journal, self.broker, self.policy = ledger, journal, broker, policy
@@ -339,6 +339,9 @@ class Engine:
                                         **({"scope": "EXIT_ONLY" if recovery else "ORDINARY"} if isinstance(policy, FirstContactPolicy) else {})})
 
     # ---------------- durable state (I2-G02)
+    def _bound_pair(self, broker, policy):
+        return broker.symbol if type(broker) is StubBroker else "BTC/USD"
+
     def _restore(self):
         J = self.journal.records
         closed = {r["body"]["coid"] for r in J if r["type"] in ("TERMINAL", "NOT_SENT", "REJECTED") or
@@ -768,7 +771,7 @@ class Engine:
         except Exception as e:                                          # Q1-Q5 failure or data unavailable
             self._kill(a, p, f + [f"fresh quote unavailable ({type(e).__name__}: {e})"])
         now = self.clock()
-        bound = self.broker.symbol if type(self.broker) is StubBroker else "BTC/USD"
+        bound = self._bound_pair(self.broker, self.policy)
         if not (quote.symbol == p.quote.symbol == self.policy.symbol == self.instrument == bound):
             f.append("instrument mismatch before intent")
         f += self._rule_failures(p, a, quote, now)

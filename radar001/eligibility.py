@@ -2,12 +2,13 @@
 from dataclasses import dataclass
 from fractions import Fraction as F
 import re
-from sl_pt_001i import lifecycle as life, radar
+from sl_pt_001i import lifecycle as life, radar, paper_pair
 
 
 @dataclass(frozen=True)
 class PairPolicy(life.FirstContactPolicy):
     max_order_size: str = ''
+    asset_id: str = ''
 
 
 def inventory(snapshot):
@@ -35,6 +36,11 @@ def inventory(snapshot):
         if sym not in eligible or sym not in allowed or asset.get('tradable') is not True or asset.get('limit_ioc') is not True:
             continue
         try:
+            aid = asset.get('id','')
+            if aid:
+                paper_pair.pair(sym,aid)
+            if asset.get('fractionable') is not True:
+                aid = ''
             mn,qty,px,buy,sell = [F(str(asset[k])) for k in
                 ('min_order_size','min_trade_increment','price_increment','buy_floor_usd','sell_floor_usd')]
             maximum = life.S(F(str(asset['max_order_size']))) if 'max_order_size' in asset else ''
@@ -44,7 +50,7 @@ def inventory(snapshot):
                 life.S(n)
         except (ValueError,ZeroDivisionError,KeyError):
             continue
-        policies[sym.replace('/','-')] = PairPolicy(max_order_size=maximum,
+        policies[sym.replace('/','-')] = PairPolicy(max_order_size=maximum, asset_id=aid,
             symbol=sym, min_order_size=mn, qty_increment=qty, price_increment=px,
             buy_cost_floor=max(buy,F('10.03')), exit_cost_floor=max(sell,F('10.03')),
             max_buy_reservation=F(15), equity_buy_gate=floor, freshness_s=5,

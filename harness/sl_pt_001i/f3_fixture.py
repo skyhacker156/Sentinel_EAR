@@ -66,7 +66,8 @@ class F3FixtureEngine(OfflineEnvelopeEngine):
                     approval_stop_mono_ns=evidence.get("approval_stop_mono_ns"),
                     approval_deadline_utc_ns=evidence["approval_deadline_ns"],
                     engine_received_mono_ns=evidence["received_mono_ns"], engine_received_utc_ns=evidence["received_utc_ns"],
-                    binding_verified=True, policy_digest=evidence["policy_digest"])
+                    binding_verified=True, policy_digest=evidence["policy_digest"],
+                    **({"symbol": self.policy.symbol} if self.policy.asset_id else {}))
         public, _ = self.PROV.public_observation(record, observation["fields"], observation["journal_seq"])
         self.private_provenance[public["provenance_sha256"]] = record
         if self.provenance_dir is not None:
@@ -93,7 +94,7 @@ class F3FixtureEngine(OfflineEnvelopeEngine):
 
     def _remember_quote(self, quote):
         super()._remember_quote(quote)
-        self.journal.append("F3_QUOTE", {"bid": S(quote.bid), "ask": S(quote.ask), "t_ns": str(quote.t_ns)})
+        self.journal.append("F3_QUOTE", {"symbol": quote.symbol, "bid": S(quote.bid), "ask": S(quote.ask), "t_ns": str(quote.t_ns)})
 
     def _metadata_failures(self):
         failures = super()._metadata_failures()

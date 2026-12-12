@@ -111,6 +111,7 @@ def system_resolver(host, port):
 # ---------------------------------------------------------------- sealed credential-bearing entry point
 ORIGIN_HOST = "paper-api.alpaca.markets"
 ORIGIN_PORT = 443
+from .paper_pair import endpoint
 ORIGIN_TARGET = "/v2/assets/BTC%2FUSD"
 CREDENTIAL_HEADERS = frozenset({"apca-api-key-id", "apca-api-secret-key", "authorization"})
 TLS_FLOORS = {"TLSv1.2": ("TLSv1.2", "TLSv1.3"), "TLSv1.3": ("TLSv1.3",)}
@@ -128,25 +129,25 @@ def strict_tls_context(floor):
     return ctx
 
 
-def alpaca_asset_get(credential_headers, stop_mono_ns, *, tls_floor="TLSv1.2"):
+def alpaca_asset_get(credential_headers, stop_mono_ns, *, tls_floor="TLSv1.2", symbol="BTC/USD"):
     """The ONLY path that may carry credentials. Fixed origin, exact GET path, port 443, strict TLS, system resolver.
     No injection parameters exist on this signature by design (OFC-110 S-7)."""
     hdrs = dict(credential_headers)
     hdrs["Accept"] = "application/json"
-    return deadline_get(ORIGIN_HOST, ORIGIN_TARGET, hdrs, stop_mono_ns, port=ORIGIN_PORT,
+    return deadline_get(ORIGIN_HOST, endpoint(symbol), hdrs, stop_mono_ns, port=ORIGIN_PORT,
                         ssl_context=strict_tls_context(tls_floor), resolver=system_resolver,
-                        tls_versions=TLS_FLOORS[tls_floor], _seal=_SEALED)
+                        tls_versions=TLS_FLOORS[tls_floor], _seal=_SEALED, _symbol=symbol)
 
 
 def deadline_get(host, target, headers, stop_mono_ns, *, port=443, ssl_context=None, resolver=system_resolver,
                  connect_hook=None, max_bytes=64 * 1024, clock=time.monotonic_ns, wall=time.time_ns,
-                 tls_versions=TLS_FLOORS["TLSv1.2"], _seal=None):
+                 tls_versions=TLS_FLOORS["TLSv1.2"], _seal=None, _symbol="BTC/USD"):
     """Generic bounded transport used by loopback fixtures. Refuses credential headers unless reached through
     alpaca_asset_get (pre-I/O). Python cannot make _SEALED unreachable; the guarantee is structural: credentials
     on any unsealed call are refused before I/O, and the sealed path has no injection parameters."""
     if _seal is not _SEALED and any(k.strip().lower() in CREDENTIAL_HEADERS for k in headers):
         raise Refused("credential headers only via alpaca_asset_get")
-    if _seal is _SEALED and (host, target, port) != (ORIGIN_HOST, ORIGIN_TARGET, ORIGIN_PORT) or (
+    if _seal is _SEALED and (host, target, port) != (ORIGIN_HOST, endpoint(_symbol), ORIGIN_PORT) or (
             _seal is _SEALED and ssl_context is None):
         raise Refused("sealed call off fixed origin")
     t = {"start_mono_ns": clock(), "start_utc_ns": wall(), "stop_mono_ns": stop_mono_ns}

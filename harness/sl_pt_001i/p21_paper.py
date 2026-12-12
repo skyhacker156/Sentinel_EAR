@@ -47,7 +47,7 @@ from sl_pt_001.evidence import jcs_bytes, sha256_hex
 from . import binding as BD
 from . import f3_provenance_live as PV
 from . import f3_transport
-from . import reality
+from . import reality, paper_pair as pair
 from .f3_fixture import F3FixtureEngine
 from .journal import Journal, JournalError
 from .ledger import Ledger
@@ -175,6 +175,14 @@ def check_release(command, path, typed_sha256, running_commit, now_ns):
         refuse("release record is not JSON with unique keys")
     keys = RELEASE_KEYS | (D13_DEADLINE_KEYS if command in ORDER_COMMANDS else set()) | \
         (START_KEYS if command in SESSIONS else {"predecessor_closure_sha256"} if command == "dispose" else set())
+    if isinstance(rec, dict) and pair.KEYS.intersection(rec):
+        if command not in ("stepf", "trip"):
+            refuse("selected pair only allowed for Step F and manual trip")
+        try:
+            pair.released(rec)
+        except ValueError as exc:
+            refuse(str(exc))
+        keys |= pair.KEYS
     if not isinstance(rec, dict) or set(rec) != keys or rec["gate"] != gate or rec["scope"] != scope:
         refuse(f"release record is not a {gate} {scope} release")
     times = ("issued_utc", "expires_utc") + (tuple(sorted(D13_DEADLINE_KEYS)) if command in ORDER_COMMANDS else ())
@@ -226,6 +234,8 @@ def consume_release(home, release_sha256):
 def policy_from_fields(fields):
     kw = {}
     for f in dataclasses.fields(EnvelopePolicy):
+        if f.name in ("asset_id","max_order_size") and f.name not in fields:
+            continue
         v = fields["entry_minimum_upper" if f.name == "min_order_size" else f.name]
         kw[f.name] = Fraction(v) if isinstance(f.default, Fraction) else int(v) if type(f.default) is int else v
     pol = EnvelopePolicy(**kw)
@@ -242,6 +252,7 @@ def adopted_policy(report_path, typed_digest, release):
             "D11R report is not a passing P2.1 report")
     require(typed_digest == release["policy_digest"] == pp.get("digest"), "typed digest differs from adopted policy")
     pol = policy_from_fields(pp["fields"])
+    require((pol.symbol, pol.asset_id) == pair.released(release), "policy instrument differs from release")
     require(pol.digest() == typed_digest, "adopted policy digest does not reproduce")
     require(pol.equity_buy_gate >= EQUITY_FLOOR, "adopted policy equity floor is below $2700 (R12)")
     return pol
@@ -251,9 +262,10 @@ def adopted_policy(report_path, typed_digest, release):
 class PaperSealedAdapter:
     """The sealed F-3 asset GET (f3_transport, unchanged). `getter` exists for offline injection only."""
 
-    def __init__(self, credential_headers, getter=None):
+    def __init__(self, credential_headers, getter=None, *, symbol=pair.BTC):
+        self.symbol = symbol
         self._headers = dict(credential_headers)
-        self._get = getter or f3_transport.alpaca_asset_get
+        self._get = getter or (lambda headers, stop: f3_transport.alpaca_asset_get(headers, stop, symbol=self.symbol))
         self.calls = 0
 
     def __repr__(self):
@@ -287,7 +299,14 @@ class P21PaperEngine(F3FixtureEngine):
         self.max_buy_r = None            # FD-AUTH-1: reservation cap bound by the START record (never widens)
         self.entry_headroom = None       # FD-MKT-1: BUY headroom fraction, set only under a released single START
 
+    def _bound_pair(self, broker, policy):
+        if type(broker) is not AlpacaPaperBroker or (broker.symbol, broker.asset_id) != (policy.symbol, policy.asset_id):
+            raise GovernanceRefusal(["paper broker instrument mismatch"])
+        return broker.symbol
+
     def _read_asset(self, deadline, evidence):
+        if self.adapter.symbol != self.instrument:
+            raise GovernanceRefusal(["asset endpoint mismatch"])
         st = evidence["stage"]
         allowed = ((st == "STEP_F" and self.scope == "stepf")
                    or (st == "PRE_START" and self.scope in ORDER_COMMANDS and self.renewed)
@@ -312,7 +331,7 @@ class P21PaperEngine(F3FixtureEngine):
         for row in fills:
             if isinstance(row, dict) and row.get("client_order_id") == coid and row.get("id") not in noted:
                 noted.add(row.get("id"))
-                self.journal.append("OP_FEE_UNVERIFIED", {"coid": coid, "fill_id": str(row.get("id")),
+                self.journal.append("OP_FEE_UNVERIFIED", {"symbol": self.instrument, "coid": coid, "fill_id": str(row.get("id")),
                                     "evidence": "paper FILL activity has no fee field; ledger uses gross fill"})
         return []
 
@@ -344,6 +363,8 @@ class P21PaperEngine(F3FixtureEngine):
 
     def _metadata_failures(self):        # runs pre-intent, post-intent and inside the transport send gate
         f = super()._metadata_failures()
+        if (self.broker.symbol,self.broker.asset_id) != (self.instrument,self.policy.asset_id):
+            f.append("selected instrument changed before send")
         side = (self.send_observation or {}).get("side", "BUY")
         g = self._deadline_failures(side)
         if g and not any(r["type"] == "OP_DEADLINE" and r["body"]["side"] == side
@@ -358,7 +379,9 @@ class P21PaperEngine(F3FixtureEngine):
         except BrokerReadError as e:
             return reality.Refusal((f"broker read failed: {e}",))
         bad = self.identity_failures(b[0])
-        return reality.Refusal(tuple(bad)) if bad else reality.observe(a, b, unsettled, t0, self.clock())
+        if self.policy.asset_id:
+            bad += raw_eligibility_failures(a[0]) + raw_eligibility_failures(b[0])
+        return reality.Refusal(tuple(bad)) if bad else reality.observe(a, b, unsettled, t0, self.clock(), symbol=self.instrument, asset_id=self.policy.asset_id)
 
     def resume_authority(self):          # BD-002 restart guard, fail-closed (RT04-X recovery has its own start bounds)
         o, age = None if self.recovery else self._observe(), self.policy.freshness_s * NS
@@ -450,6 +473,8 @@ class P21PaperEngine(F3FixtureEngine):
         """FD-MKT-1 fail-closed marketability: under the single START, a BUY whose limit is below the fresh send ask is
         refused before SEND_INTENT (nothing reserved or sent; no repricing; no further entry)."""
         f = super()._rule_failures(p, a, quote, now)
+        if self.policy.max_order_size and p.q > Fraction(self.policy.max_order_size):
+            f.append("quantity exceeds selected asset maximum")
         if p.side == "BUY" and self.entry_headroom is not None and not quote.ask <= p.L:
             f.append(f"FD-MKT-1 BUY limit {S(p.L)} below fresh ask {S(quote.ask)}: nonmarketable, not sent")
         if p.side == "BUY" and self.scope == "trip":                  # MVA-001 D4: R17/R19/R20 from the durable journal at send
@@ -476,6 +501,8 @@ class P21PaperEngine(F3FixtureEngine):
         return p
 
     def mark(self, scope, release, release_sha256, extra=None):
+        if self.policy.asset_id:
+            extra = dict(extra or {}, symbol=self.instrument, asset_id=self.policy.asset_id)
         self.journal.append("P21_PAPER_EXPERIMENT", dict({"scope": scope, "experiment_id": release["experiment_id"],
                             "release_sha256": release_sha256, "candidate_commit": release["candidate_commit"],
                             "policy_digest": self.policy.digest(), "expires_utc": release["expires_utc"],
@@ -508,7 +535,9 @@ def paper_invocation(scope, policy, broker, market, state_root, binding_report, 
         raise GovernanceRefusal(["P2.1 paper composition requires the paper broker and the adopted policy"])
     if (scope in ORDER_COMMANDS) != is_order_capable(broker):
         raise GovernanceRefusal(["only D13 may hold an order-capable broker; smoke and Step F are GET-only"])
-    adapter = PaperSealedAdapter(credential_headers, getter)
+    if (broker.symbol, broker.asset_id) != (policy.symbol,policy.asset_id) or getattr(market,"symbol",pair.BTC) != policy.symbol:
+        raise GovernanceRefusal(["broker, market and policy disagree"])
+    adapter = PaperSealedAdapter(credential_headers, getter, symbol=policy.symbol)
     authority = state_lock = None
     try:
         acct = broker.get_account()
@@ -596,7 +625,7 @@ def export_renewal(engine, acct, release, release_sha256, candidate, out):
            "feasibility": {"q": b["q"], "L": b["L"], "R": b["R"], "account_cash": b["account_cash"],
                            "account_equity": b["account_equity"], "result": "PASS"}}
     data = jcs_bytes(doc) + b"\n"
-    folder = _write(Path(out), {RENEWAL_FILE: data, ASSET_FILE: raw})
+    folder = _write(Path(out), {RENEWAL_FILE: data, pair.asset_file(pol.symbol): raw})
     verify_renewal(folder, provenance=engine.provenance_dir, journal=J,
                    expected=expected_context(candidate, pol.digest(), release))
     return folder / RENEWAL_FILE
@@ -648,6 +677,9 @@ def _renewal_journal_failures(doc, J):
     f = []
     if not (mk["seq"] < md["seq"] < fs["seq"] < rc["seq"] <= hd["seq"]) or hd["hash"] != j["head_hash"]:
         f.append("renewal journal order or head differs")
+    if doc["policy"]["fields"].get("asset_id") and any(
+            mk["body"].get(k) != doc["policy"]["fields"][k] for k in pair.KEYS):
+        f.append("renewal instrument differs from marker")
     if not (mk["type"] == "P21_PAPER_EXPERIMENT" and mk["body"]["scope"] == "STEP_F_RENEWAL_GET_ONLY"
             and mk["body"]["experiment_id"] == doc["release"]["experiment_id"]
             and mk["body"]["release_sha256"] == doc["release"]["sha256"]
@@ -662,7 +694,7 @@ def _renewal_journal_failures(doc, J):
             and md["body"]["observation"]["f3_operational"]["public"] == ob["s11_public"]):
         f.append("renewal observation differs from the journal")
     fb, fz = fs["body"], doc["feasibility"]
-    if not (fs["type"] == "P21_FEASIBILITY" and fb["stage"] == "STEP_F"
+    if not (fs["type"] == "P21_FEASIBILITY" and fb["symbol"] == doc["policy"]["fields"]["symbol"] and fb["stage"] == "STEP_F"
             and fb["observation_digest"] == ob["observation_digest"]
             and (fb["q"], fb["L"], fb["R"], fb["account_cash"], fb["account_equity"]) ==
             (fz["q"], fz["L"], fz["R"], fz["account_cash"], fz["account_equity"])
@@ -679,19 +711,20 @@ def verify_renewal(folder, *, provenance=None, journal=None, expected=None, max_
     with `journal` and `provenance` (required by D13), linkage to the actual local records."""
     folder = Path(folder)
     data, _ = _read(folder, RENEWAL_FILE)
-    raw, _ = _read(folder, ASSET_FILE)
     doc = json.loads(data, object_pairs_hook=_unique)
     require(doc.get("kind") == RENEWAL_KIND and doc.get("source") == PV.SOURCE, "not an operational renewal")
     acct, ob, fz, ex = doc["account"], doc["observation"], doc["feasibility"], doc["exposure"]
     require(set(acct) == {"cash", "equity", *ACCOUNT_PUBLIC}, "account projection is not the public-safe set")
     require(not projected_eligibility_failures(acct), "account projection not eligible")
-    pol = freeze(acct["cash"], acct["equity"], raw)
+    symbol, asset_id = pair.pair(doc["policy"]["fields"]["symbol"], doc["policy"]["fields"].get("asset_id",""))
+    raw, _ = _read(folder, pair.asset_file(symbol))
+    pol = freeze(acct["cash"], acct["equity"], raw, symbol=symbol, asset_id=asset_id)
     require(pol.digest() == doc["policy"]["digest"] and pol.fields() == doc["policy"]["fields"],
             "policy does not reproduce from the captured account and asset")
     require(hashlib.sha256(raw).hexdigest() == ob["raw_sha256"] == ob["s11_public"]["raw_sha256"], "raw asset unlinked")
     require(normalize_asset(raw, pol) == ob["fields"] == ob["s11_public"]["fields"], "asset fields unlinked")
     q = doc["quote"]
-    quote = Quote(Fraction(q["bid"]), Fraction(q["ask"]), int(q["t_ns"]))
+    quote = Quote(Fraction(q["bid"]), Fraction(q["ask"]), int(q["t_ns"]), pol.symbol)
     created = int(doc["created_ns"])
     require(0 < quote.bid < quote.ask and 0 <= created - quote.t_ns <= pol.freshness_s * NS, "quote invalid or stale")
     require(0 <= created - int(ob["received_utc_ns"]) <= pol.metadata_age_s * NS, "metadata stale at feasibility")
@@ -714,7 +747,7 @@ def verify_renewal(folder, *, provenance=None, journal=None, expected=None, max_
         path = Path(provenance) / (ob["s11_public"]["provenance_sha256"] + ".json")
         require(path.is_file(), "private provenance record missing")
         record = json.loads(path.read_bytes())
-        PV.verify_pair(ob["s11_public"], record, raw, normalize=normalize_asset,
+        PV.verify_pair(ob["s11_public"], record, raw, normalize=lambda b: normalize_asset(b,pol), symbol=pol.symbol,
                        journal_seq=ob["s11_public"]["journal_seq"],
                        expect={"stage": "STEP_F", "side": "BUY", "policy_digest": pol.digest(), "proposal_id": ""})
     if max_age_ns is not None:
@@ -750,7 +783,11 @@ def _fee_evidenced(R, fills, sides, pend):
     total = {"btc": Fraction(0), "usd": Fraction(0)}
     for f in fills:
         b = ev.get(f["fill_id"])
-        want = "BTC" if sides[f["coid"]] == "buy" else "USD"
+        base = next((r["body"]["request"]["symbol"].split("/")[0] for r in R
+                    if r["type"]=="SEND_INTENT" and r["body"]["coid"]==f["coid"]), None)
+        if not base:
+            return False
+        want = base if sides[f["coid"]] == "buy" else "USD"
         if b is None or b["asset"] != want:
             return False
         try:
@@ -759,7 +796,7 @@ def _fee_evidenced(R, fills, sides, pend):
             return False
         if amount < 0:
             return False
-        total[want.lower()] += amount
+        total["usd" if want == "USD" else "btc"] += amount
     return bool(fills) and total == pend
 
 
@@ -1187,6 +1224,13 @@ def main(argv=None, *, radar=None):
         policy = adopted_policy(args.d11r_report, args.adopt_policy_digest, rec)
     except (OSError, ValueError, KeyError) as e:
         refuse(f"adopted policy: {e}")
+    if args.command == "trip" and policy.asset_id and radar is None:
+        refuse("selected pair requires RADAR numeric selection")
+    if radar is not None:
+        try:
+            radar.check_release(policy, rec)
+        except (ValueError,KeyError) as exc:
+            refuse(str(exc))
     home = BD.default_home()
     if args.command in SESSIONS:                                     # FD-SESSION-2: read-only, BEFORE consumption
         bad = preconsumption_readiness(home, args.journal_dir, rec, sha, policy, args.predecessor_closure,
@@ -1199,12 +1243,12 @@ def main(argv=None, *, radar=None):
     if not key or not sec:
         refuse(f"set {PRE.ENV_KEY} and {PRE.ENV_SECRET} in this shell (never printed)")
     cred = {"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": sec}
-    market = LiveMarket(ReadOnlyTransport())
+    market = LiveMarket(ReadOnlyTransport(), symbol=policy.symbol)
     if args.command in ORDER_COMMANDS:
         from .order_transport import paper_broker                   # the ONLY order-capable construction
-        broker, _ = paper_broker(cred)
+        broker, _ = paper_broker(cred, symbol=policy.symbol, asset_id=policy.asset_id)
     else:
-        broker = readonly_broker(ReadOnlyTransport(cred))
+        broker = readonly_broker(ReadOnlyTransport(cred), symbol=policy.symbol, asset_id=policy.asset_id)
     binding_report = (Path(args.renewal) / RENEWAL_FILE) if args.command in ORDER_COMMANDS else args.d11r_report
     candidate = dict(zip(("commit", "tree"), code_identity(harness)))
     return execute(args.command, policy, broker, market, args.journal_dir, str(binding_report), cred, rec, sha,
@@ -1248,6 +1292,14 @@ def execute(command, policy, broker, market, state_root, binding_report, cred, r
             renewal=None, read_input, write, monotonic=time.monotonic_ns, getter=None, predecessor=None, radar=None):
     if radar is not None and command != "trip":
         refuse("RADAR requires manual trip")
+    if pair.released(rec) != (policy.symbol, policy.asset_id):
+        refuse("selected pair mismatch")
+    if policy.asset_id and command not in ("stepf","trip"):
+        refuse("pair scope refused")
+    if command == "trip" and policy.asset_id:
+        if radar is None:
+            refuse("pair requires manual selection")
+        radar.check_release(policy,rec)
     scope = GATES[command][1]
     try:
         with paper_invocation(command, policy, broker, market, state_root, binding_report, cred, home=home,

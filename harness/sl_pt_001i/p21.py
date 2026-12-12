@@ -15,6 +15,7 @@ from .operational import run_mode_a
 
 SCHEMA = "OFC-102-P2.1"
 OBS_SCHEMA = SCHEMA + "/asset"
+from . import paper_pair as pair
 CAP = Fraction("0.000050")
 DECIMAL = re.compile(r"[0-9]+(?:\.[0-9]+)?")
 ASSET_FLAGS = {"symbol": "BTC/USD", "class": "crypto", "status": "active",
@@ -28,6 +29,8 @@ EQUITY_FLOOR = Fraction(2700)   # FD-MVA-001-POLICY 1: no re-adoption may lower 
 class EnvelopePolicy(HeadroomPolicy):
     """The inherited minimum is the entry bound, never live metadata."""
     min_order_size: Fraction = CAP
+    asset_id: str = ""
+    max_order_size: str = ""
     proposal_bid_headroom_bps: int = 20
     schema: str = SCHEMA
     metadata_age_s: int = 15
@@ -39,10 +42,15 @@ class EnvelopePolicy(HeadroomPolicy):
 
     def __post_init__(self):
         super().__post_init__()
+        pair.pair(self.symbol, self.asset_id)
+        if self.max_order_size and (not self.asset_id or _amount(self.max_order_size) <= 0):
+            raise ValueError("invalid asset maximum")
+        if self.min_order_size <= 0:
+            raise ValueError("invalid asset minimum")
         if (self.min_order_size, self.proposal_bid_headroom_bps, self.schema,
             self.metadata_age_s, self.metadata_timeout_s, self.exit_excursion,
             self.strict_exit_grid_steps, self.lower_predicate, self.entry_inventory) != (
-                CAP, 20, SCHEMA, 15, 4, "yes", 1, "positive", "reconciled_exact_zero"):
+                CAP if self.symbol == pair.BTC else self.min_order_size, 20, SCHEMA, 15, 4, "yes", 1, "positive", "reconciled_exact_zero"):
             raise ValueError("different from adopted FD-102A parameters")
 
     @property
@@ -52,7 +60,12 @@ class EnvelopePolicy(HeadroomPolicy):
     def fields(self):
         fields = {k: S(v) if isinstance(v, Fraction) else str(v) for k, v in vars(self).items()}
         fields["entry_minimum_upper"] = fields.pop("min_order_size")
+        if not self.asset_id:
+            fields.pop("asset_id")
+        if not self.max_order_size:
+            fields.pop("max_order_size")
         return fields
+
 
     def digest(self):
         return sha256_hex(jcs_bytes(self.fields()))
@@ -64,36 +77,52 @@ def _amount(value):
     return Fraction(value)
 
 
-def normalize_asset(raw, policy=None):
+def normalize_asset(raw, policy=None, *, symbol=pair.BTC, asset_id=""):
     def unique(pairs):
         result = dict(pairs)
         if len(result) != len(pairs):
             raise ValueError("duplicate asset field")
         return result
 
+    if policy:
+        symbol, asset_id = policy.symbol, policy.asset_id
+    pair.pair(symbol, asset_id)
+    flags = dict(ASSET_FLAGS, symbol=symbol)
+    if asset_id:
+        flags["id"] = asset_id
     data = json.loads(raw, object_pairs_hook=unique)
     if not isinstance(data, dict) or any(type(data.get(k)) is not type(v) or data[k] != v
-                                         for k, v in ASSET_FLAGS.items()):
-        raise ValueError("wrong BTC/USD asset or eligibility")
-    fields = dict(ASSET_FLAGS, tradable="yes", fractionable="yes")
+                                         for k, v in flags.items()):
+        raise ValueError("wrong selected asset or eligibility")
+    fields = dict(flags, tradable="yes", fractionable="yes")
     for key in ("min_order_size", "min_trade_increment", "price_increment"):
         fields[key] = S(_amount(data.get(key)))
+    if asset_id and data.get("max_order_size") is not None:
+        fields["max_order_size"] = S(_amount(data["max_order_size"]))
+    if policy and fields.get("max_order_size","") != policy.max_order_size:
+        raise ValueError("selected maximum changed")
     if policy and (Fraction(fields["min_trade_increment"]) != policy.qty_increment
                    or Fraction(fields["price_increment"]) != policy.price_increment):
         raise ValueError("asset increments changed")
+    if policy and asset_id and symbol != pair.BTC and Fraction(fields["min_order_size"]) != policy.min_order_size:
+        raise ValueError("selected minimum changed")
     return fields
 
 
-def freeze(account_cash, account_equity, raw_asset):
+def freeze(account_cash, account_equity, raw_asset, *, symbol=pair.BTC, asset_id=""):
     """Offline feasibility policy route. Keep equity-derived fields exact."""
-    asset = normalize_asset(raw_asset)
-    if Fraction(asset["min_order_size"]) > CAP:
+    asset = normalize_asset(raw_asset, symbol=symbol, asset_id=asset_id)
+    upper = CAP if symbol == pair.BTC else Fraction(asset["min_order_size"])
+    if Fraction(asset["min_order_size"]) > upper:
         raise ValueError("BUY metadata outside founder envelope")
     base = freeze_policy_from_account(account_cash, account_equity, asset,
                                      minimum_profile=CONSERVATIVE_PROFILE, proposal_bid_headroom_bps=20,
-                                     min_order_size=CAP,
+                                     min_order_size=upper, symbol=symbol,
                                      equity_buy_gate=max(EQUITY_FLOOR, Fraction(account_equity) * Fraction(9, 10)))
-    return EnvelopePolicy(**vars(base))
+    values = vars(base).copy()
+    if asset_id:
+        values["max_buy_reservation"] = min(Fraction(15), base.max_buy_reservation)
+    return EnvelopePolicy(**values, asset_id=asset_id, max_order_size=asset.get("max_order_size",""))
 
 
 class OfflineEnvelopeEngine(Engine):
@@ -164,14 +193,14 @@ class OfflineEnvelopeEngine(Engine):
                     or (approval_deadline_ns is not None and utc > approval_deadline_ns)):
                 raise ValueError("metadata response missed deadline or clock moved backwards")
             fields = normalize_asset(raw, self.policy)
-            observation = {"schema": OBS_SCHEMA, "source": self.OBS_SOURCE, "endpoint": "/v2/assets/BTC%2FUSD",
+            observation = {"schema": OBS_SCHEMA, "source": self.OBS_SOURCE, "endpoint": pair.endpoint(self.policy.symbol),
                            "fields": fields, "raw_sha256": raw_digest, "received_utc_ns": str(utc),
                            "fixture_binding": self.binding, "journal_seq": str(len(self.journal.records))}
             self._attach_provenance(observation, evidence, raw)
             digest = sha256_hex(jcs_bytes(observation))
             evidence.update(observation=observation, observation_digest=digest)
             self.observations[digest] = evidence
-            if side == "BUY" and Fraction(fields["min_order_size"]) > CAP:
+            if side == "BUY" and Fraction(fields["min_order_size"]) > self.policy.min_order_size:
                 raise ValueError("BUY metadata outside founder envelope")
         except (ValueError, OSError, TypeError) as exc:
             evidence["failure"] = str(exc)
@@ -198,10 +227,13 @@ class OfflineEnvelopeEngine(Engine):
         if stage not in ("D11R", "STEP_F", "PRE_START"):
             raise ValueError("unsupported offline feasibility stage")
         obs = self.observe(stage, "BUY")
-        observed_policy = freeze(account_cash, account_equity, self.raw_assets[obs["raw_sha256"]])
+        observed_policy = freeze(account_cash, account_equity, self.raw_assets[obs["raw_sha256"]],
+                                 symbol=self.policy.symbol, asset_id=self.policy.asset_id)
         if observed_policy.fields() != self.policy.fields():
             raise GovernanceRefusal(["exact adopted policy fields changed"])
         quote = self.market.quote()
+        if quote.symbol != self.policy.symbol:
+            raise GovernanceRefusal(["wrong quote symbol"])
         bar = self.market.bar_t()
         now = self.clock()
         errors = self._age_failure(obs)
@@ -210,6 +242,8 @@ class OfflineEnvelopeEngine(Engine):
         if errors:
             raise GovernanceRefusal(errors)
         p = propose_entry("OPERATIONAL_TEST", quote, bar, now, Fraction(account_cash), self.policy)
+        if self.policy.max_order_size and p.q > Fraction(self.policy.max_order_size):
+            raise GovernanceRefusal(["quantity exceeds selected asset maximum"])
         if (p.R > min(Fraction(account_cash), self.policy.max_buy_reservation)
                 or p.q * p.L > self.policy.max_btc_notional
                 or Fraction(account_equity) < self.policy.equity_buy_gate):
@@ -222,6 +256,8 @@ class OfflineEnvelopeEngine(Engine):
     def _proposal(self, side):
         obs = self.observe("proposal", side)
         quote = self.market.quote()
+        if quote.symbol != self.policy.symbol:
+            raise GovernanceRefusal(["wrong quote symbol"])
         bar = self.market.bar_t()
         now = self.clock()
         failures = self._age_failure(obs)
@@ -245,7 +281,7 @@ class OfflineEnvelopeEngine(Engine):
             self.journal.append("P21_PROPOSAL_REFUSED", dict(obs, failures=failures, proposal=p.body()))
             raise GovernanceRefusal(failures)
         return replace(p, observation_digest=obs["observation_digest"],
-                       metadata_excursion="yes" if self._minimum(obs) > CAP else "no")
+                       metadata_excursion="yes" if self._minimum(obs) > self.policy.min_order_size else "no")
 
     def _send_metadata(self, p, a):
         self.send_observation = None
@@ -259,7 +295,7 @@ class OfflineEnvelopeEngine(Engine):
         obs = self.send_observation
         return {"proposal_observation_digest": p.observation_digest,
                 "send_observation_digest": obs["observation_digest"] if obs else "UNAVAILABLE",
-                "metadata_excursion": "yes" if obs and self._minimum(obs) > CAP else "no",
+                "metadata_excursion": "yes" if obs and self._minimum(obs) > self.policy.min_order_size else "no",
                 "checked_bar_ns": str(self.checked_bar) if self.checked_bar is not None else "UNAVAILABLE"}
 
     def _metadata_failures(self):

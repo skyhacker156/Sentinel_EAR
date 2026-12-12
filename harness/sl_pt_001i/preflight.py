@@ -70,11 +70,11 @@ def validate_account(b):
     return summary, f
 
 
-def validate_asset(b):
+def validate_asset(b, symbol="BTC/USD"):
     f = []
     if not isinstance(b, dict):
         return {}, ["asset body not an object"]
-    if b.get("symbol") != "BTC/USD": f.append(f"asset symbol {b.get('symbol')!r}")
+    if b.get("symbol") != symbol: f.append(f"asset symbol {b.get('symbol')!r}")
     if b.get("class") != "crypto": f.append(f"asset class {b.get('class')!r}")
     if b.get("status") != "active": f.append(f"asset status {b.get('status')!r}")
     if b.get("tradable") is not True: f.append("asset not tradable")
@@ -82,7 +82,7 @@ def validate_asset(b):
         v = _dec(b.get(k))
         if v is None or v <= 0:
             f.append(f"asset {k} missing or not a positive decimal: {b.get(k)!r}")
-    return {k: b.get(k) for k in ("symbol", "class", "status", "tradable", "fractionable", "min_order_size",
+    return {k: b.get(k) for k in ("id", "symbol", "class", "status", "tradable", "fractionable", "min_order_size",
                                   "min_trade_increment", "price_increment", "exchange")}, f
 
 
@@ -93,7 +93,7 @@ def _order_row(o):
 
 # ------------------------------------------------------------------ check
 def run_check(t, now_ns, probe_coid=None, clock=None, attested=None, account_sink=None, minimum_profile=None,
-              proposal_bid_headroom_bps=None):
+              proposal_bid_headroom_bps=None, symbol="BTC/USD"):
     probe_coid = probe_coid or "SL1I-PREFLIGHT-" + secrets.token_hex(8)
     checks, data = [], {}
 
@@ -115,15 +115,15 @@ def run_check(t, now_ns, probe_coid=None, clock=None, attested=None, account_sin
     chk("account multiplier 1 and shorting off", acct.get("multiplier") in ("1", 1) and acct.get("shorting_enabled") is False,
         {"multiplier": acct.get("multiplier"), "shorting_enabled": acct.get("shorting_enabled")})
 
-    r = t.get(PAPER + "/v2/assets/" + urlq("BTC/USD", safe=""))
-    asset, f = validate_asset(r.body) if r.cls == "OK" else ({}, [f"response {r.cls}"])
-    chk("asset BTC/USD metadata", r.cls == "OK" and not f, f or "ok"); data["asset"] = asset
+    r = t.get(PAPER + "/v2/assets/" + urlq(symbol, safe=""))
+    asset, f = validate_asset(r.body, symbol) if r.cls == "OK" else ({}, [f"response {r.cls}"])
+    chk(f"asset {symbol} metadata", r.cls == "OK" and not f, f or "ok"); data["asset"] = asset
 
     r = t.get(PAPER + "/v2/positions")
     if r.cls == "OK" and isinstance(r.body, list):
         try:
-            q, foreign = btc_position(r.body)
-            chk("positions identity", True, {"btc_qty": S(q), "other_instruments": foreign})
+            q, foreign = btc_position(r.body, symbol)
+            chk("positions identity", not r.body if symbol!="BTC/USD" else True, {"btc_qty": S(q), "other_instruments": foreign})
             data["positions"] = {"btc_qty": S(q), "other_instruments": foreign}
         except (ValueError, KeyError) as e:
             chk("positions identity", False, str(e))
@@ -150,31 +150,31 @@ def run_check(t, now_ns, probe_coid=None, clock=None, attested=None, account_sin
     ok = r.cls == "OK" and isinstance(r.body, list)
     chk("FILL activities readable", ok, f"response {r.cls}" if not ok else f"{len(r.body)} rows (page 1)")
 
-    r = t.get(DATA + "/latest/quotes?symbols=" + urlq("BTC/USD", safe=""))
-    qt = _quotes(r.body).get("BTC/USD") if r.cls == "OK" else None
+    r = t.get(DATA + "/latest/quotes?symbols=" + urlq(symbol, safe=""))
+    qt = _quotes(r.body).get(symbol) if r.cls == "OK" else None
     t_q = clock() if clock else now_ns                     # age measured when the quote ARRIVED (not at start)
     age = (t_q - qt["t_ns"]) / NS if qt else None
-    chk("keyless BTC/USD latest quote", qt is not None and 0 < qt["bid"] < qt["ask"],
+    chk(f"keyless {symbol} latest quote", qt is not None and 0 < qt["bid"] < qt["ask"],
         {"class": r.cls, "bid": qt and qt["bid"], "ask": qt and qt["ask"], "age_s": age})
     chk("quote age <= 15 s", age is not None and -2 <= age <= RD.LIMITS["max_quote_age_s"], {"age_s": age})   # I9-G03: required
 
     end = now_ns // (60 * NS) * 60 * NS; start = end - 15 * 60 * NS
-    bars, pag = _fetch_bars(t, ["BTC/USD"], start, end)
-    comp = AQ.completeness(bars["bars"], ["BTC/USD"], start, end, conflicts=bars["conflicts"])["BTC/USD"]
-    chk("keyless BTC/USD 1-min bars, pagination explicit", pag == "COMPLETE", {"pagination": pag, "coverage": comp})
-    chk("BTC/USD 1-min bars complete and valid", comp["status"] == "COMPLETE",      # I8-G09: pagination alone is not
+    bars, pag = _fetch_bars(t, [symbol], start, end)
+    comp = AQ.completeness(bars["bars"], [symbol], start, end, conflicts=bars["conflicts"])[symbol]
+    chk(f"keyless {symbol} 1-min bars, pagination explicit", pag == "COMPLETE", {"pagination": pag, "coverage": comp})
+    chk(f"{symbol} 1-min bars complete and valid", comp["status"] == "COMPLETE",      # I8-G09: pagination alone is not
         {"status": comp["status"], "missing": comp["missing"], "invalid_values": comp["invalid_values"],   # bar evidence
          "out_of_interval_or_off_grid": comp["out_of_interval_or_off_grid"],
          "boundary_bars_set_aside": bars.get("boundary_set_aside")})
 
     proposed = None
-    if acct and asset and not [c for c in checks if c["check"] in ("account", "asset BTC/USD metadata") and c["result"] != "PASS"]:
+    if acct and asset and not [c for c in checks if c["check"] in ("account", f"asset {symbol} metadata") and c["result"] != "PASS"]:
         pol = freeze_policy_from_account(acct["cash"], acct["equity"], asset, minimum_profile=minimum_profile,
-                                         proposal_bid_headroom_bps=proposal_bid_headroom_bps)
+                                         proposal_bid_headroom_bps=proposal_bid_headroom_bps, symbol=symbol)
         q = smallest_exitable_q(pol)
         L = Fraction(str(qt["ask"])) if qt else None
         if minimum_profile is not None and qt and 0 < qt["bid"] < qt["ask"]:
-            quote = Quote(Fraction(str(qt["bid"])), L, qt["t_ns"])
+            quote = Quote(Fraction(str(qt["bid"])), L, qt["t_ns"], symbol)
             L = marketable_limit(quote, "BUY", pol.price_increment)
             try:
                 q = first_contact_quantity(quote, L, pol)

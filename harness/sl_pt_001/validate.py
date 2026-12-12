@@ -268,7 +268,7 @@ def header_value(fields, name):
 
 
 # ------------------------------------------------------------------------------------------ V1 and V2
-def check_bars_response(header_raw, body_raw):
+def check_bars_response(header_raw, body_raw, *, symbol=SYMBOL):
     """V1 and V2 on the bars response (§4.7; D-1; D-8).
 
     V1: HTTP 200; no Content-Encoding other than identity; well-formed JSON; response key next_page_token
@@ -294,13 +294,13 @@ def check_bars_response(header_raw, body_raw):
     if not isinstance(doc, dict) or not isinstance(doc.get("bars"), dict):
         out["subreason"] = "INCOMPLETE_RESPONSE" if isinstance(doc, dict) else "FETCH_FAILED"
         return out
-    if set(doc["bars"]) != {SYMBOL}:
+    if set(doc["bars"]) != {symbol}:
         return out                                                     # wrong or extra symbol (U95)
-    if "next_page_token" not in doc or not isinstance(doc["bars"][SYMBOL], list):
+    if "next_page_token" not in doc or not isinstance(doc["bars"][symbol], list):
         out["subreason"] = "INCOMPLETE_RESPONSE"                      # U94: key absent
         return out
     bars = []
-    for b in doc["bars"][SYMBOL]:
+    for b in doc["bars"][symbol]:
         if not isinstance(b, dict) or not all(k in b for k in ("t",) + BAR_FIELDS):
             out["subreason"] = "INCOMPLETE_RESPONSE"
             return out
@@ -315,7 +315,7 @@ def check_bars_response(header_raw, body_raw):
     return out
 
 
-def check_quote_response(header_raw, body_raw):
+def check_quote_response(header_raw, body_raw, *, symbol=SYMBOL):
     """The quote response (§4.11; U95; U113; §4.3 D-8; §10.4 G8-01).
     - no response (both None): the quote is absent and no response is available; V1 is not failed (U113);
     - a Content-Encoding other than identity fails V1 (§4.3 D-8: "a response with any Content-Encoding other than
@@ -344,9 +344,9 @@ def check_quote_response(header_raw, body_raw):
     quotes = doc.get("quotes") if isinstance(doc, dict) else None
     if not isinstance(quotes, dict):
         return absent
-    if set(quotes) != {SYMBOL}:
+    if set(quotes) != {symbol}:
         return {"V1_quote": "FAIL", "quote": None, "available": True}          # U95
-    q = quotes[SYMBOL]
+    q = quotes[symbol]
     if not isinstance(q, dict):
         return absent
     row = {k: _numeric_or_marker(q[k]) for k in ("bp", "ap", "bs", "as") if k in q}

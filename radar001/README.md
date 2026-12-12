@@ -1,13 +1,13 @@
-# RADAR-001-C1 | Multi-instrument offline terminal
+# RADAR-001-C2 | Selected-pair paper adapter (offline candidate)
 
-Built from handoff b3ccbd0dafe20a1b556f518ecdda415fa9815267 (code 29b3619468a7f334b8cfc70e2ecdab13f39809f3). C1 tested code a06524f9e474cb7fe0cb6edec0586030d3f8bb3f. Existing releases and evidence remain untouched. Activation NONE.
+Built from handoff 5641e1cc1a1c21d7f67b2d20451e55acf4bbb47e. C1 tested code a06524f9e474cb7fe0cb6edec0586030d3f8bb3f. Existing releases and evidence remain untouched. Activation NONE.
 
 ## Rehearse in PowerShell
 
 From this checkout's root, standard Python 3.12 suffices.
 
 ```powershell
-py -3.12 -m unittest -q radar001.test_terminal
+py -3.12 -m unittest -q radar001.test_terminal radar001.test_adapter
 $out = Join-Path $env:TEMP ("RADAR_" + [guid]::NewGuid().ToString("N"))
 py -3.12 -m radar001.terminal --out $out
 Get-Content (Join-Path $out "session.jsonl") -Tail 6
@@ -30,16 +30,25 @@ The intersection with the recorded board uses exact BASE-USD to BASE/USD identit
 
 The existing first-contact rule sizes the smallest modeled exitable quantity on the pair grid, retaining the $10.03 minimum cost assumptions or higher instrument floors, and the $15 maximum BUY reservation. The dollar budget sets the stop bid and can exclude an instrument. The illustrative target is 1.5 times modeled net loss. Break-even is loss divided by loss plus gain under two exact outcomes. Estimated friction assumes 25 bp each side plus spread. These levels place no protective orders or target orders. Loss can exceed the requested budget. Existing orders block submission. No blind cancellation, automatic exit or repeat submission of a partial exit.
 
-The existing single-position ledger uses legacy BTC field names internally. The exact offline StubBroker, policy, quote, proposal hash, confirmation and order reconciliation bind the pair. No new execution kernel. The pre-existing hosted FD-TRIP path still permits only BTC/USD and requires separate release and live venue checks. No hosted multi-symbol adapter is claimed.
+## Selected-pair paper path (HOLD)
 
-## Evidence and test results
+The existing paper journal stays account-wide, including prior BTC activity. Legacy ledger and closure fields named btc denote base units of the instrument in the attempt marker. C2 records symbol and asset_id in that marker and policy. BUY fee denomination is the selected base and SELL is USD. A bounded discrepancy remains unattributed without linked fee evidence. The 25 bp estimate requires checking for the selected asset. TradingView is visual only. Do not place parallel orders there.
 
-session.jsonl records the screen, selection, plan, observations, confirmations, fills and outcome. orders.jsonl is the engine journal for a simulated selection. After the decision, quote_markout records the ten-second future bid versus the screened limit after assumed fees for each displayed pair, including passes. Missing or insufficient quotes are null. These are hypothetical quote labels, not fills. Keep synthetic and historical samples separate. One run cannot calibrate win probabilities.
+For hosted screening each eligible asset additionally requires the broker id (canonical lowercase UUID) and fractionable true. The demo omits IDs. Selection uses historical observations. A new Alpaca Paper quote sets the actual proposed limit and size. Snapshot constraints must match the adopted grids, maximum if supplied and modeled $10.03 cost floors. Higher required cost floors are excluded from hosted screening. BTC retains its original minimum envelope. Other pairs freeze their observed minimum. A different pair or changed asset needs a matching release. There is no automatic substitution.
 
-Linux Python 3.12, 31 targeted tests passed with socket connections blocked. Five slots completed confirmed simulated round trips. Checks covered asset and account exclusion, backfill, price grids, budget, exact token, swapped quote before intent, changed constraints, missing horizon, stale data, discretionary exit, target without action, declined and partial exits and hosted refusal. A separate CLI rehearsal selected slot 2, recorded two ETH/USD intents, bought and sold 0.003382 simulated ETH and closed flat. Windows, current broker eligibility and hosted fills are unverified.
+After independent review, separately authorize a read-only inventory and account check, select a pair, then release FD-B-2 D11R for that pair. Use the registered account, prior receipt and existing journal. D11R, Step F and FD-TRIP records each require the same additional JSON strings symbol (e.g. ETH/USD) and asset_id. Adopt the exact D11R digest, then use separate GET-only Step F and one-use manual FD-TRIP releases with matching experiment, candidate, report, predecessor and current session capacity. The handoff expires in 300 seconds. An existing BTC release cannot authorize the selection. The account must pass current eligibility, multiplier 1, shorting disabled, flat and unblocked, with no outstanding orders or unresolved journal state. Any stricter account-derived equity gate applies.
 
-## Founder decision required
+Only after those releases, the terminal invocation takes the following form. Variables represent the actual approved local inputs. No releases, credentials or evidence paths are supplied here. Use fresh output directories outside the checkout.
 
-Authorize a separate offline extension of the governed Alpaca Paper BTC-only binding to the exact founder-selected, account-eligible USD spot crypto pair for one manual round trip. Bind both sides, asset ID, price and quantity grids, venue quotes, inventory, fees, journal and release to that pair. Retain the existing caps, stricter equity floor, one position, limit IOC, long only, no leverage, separate confirmations and all historical holds. No live access or orders under that extension.
+```powershell
+py -3.12 -m radar001.terminal --raw $raw --snapshot $snapshot --out $screenOut --trip `
+  --release-record $tripRecord --release-sha256 $tripSHA --adopt-policy-digest $policyDigest `
+  --d11r-report $report --journal-dir $registeredRoot --out $closureOut `
+  --renewal $stepFFolder --predecessor-closure $predecessorFolder
+```
 
-Before any hosted order, independently verify that adapter and applicable WP05-R12 controls, separately authorize read-only account, inventory and fresh quote readiness, then issue a new one-use release for the exact verified commit, account and selected symbol with accepted predecessor and renewal. No existing BTC release conveys that authority.
+Select the released symbol by its displayed number. Check the new proposed terms before approving. S requests a discretionary exit at any point in the exit window, subject to a fresh quote, sellable inventory, venue floors and explicit confirmation. One SELL intent only. Partial fills or an expired window can leave exposure requiring separate disposition.
+
+## Verification
+
+44 targeted tests passed on Linux Python 3.12 with socket connections blocked. C2 synthetic ETH/USD tests cover release scope, metadata, quote and bar identity, Step F export and verification, PRE_START and the BUY prompt with no order intent, position and fill linkage, fee denomination and refusals. C1 simulations exercise confirmed entry and discretionary exit on five slots. No Windows, hosted execution, venue eligibility or fill evidence is claimed. Keep session.jsonl alongside the existing journal and closure. Screening scores are heuristic and replay markouts are hypothetical.

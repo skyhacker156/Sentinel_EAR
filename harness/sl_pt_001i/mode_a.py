@@ -88,8 +88,8 @@ def _readonly_client_transport(ro):
     return call
 
 
-def readonly_broker(ro):
-    return AlpacaPaperBroker(AlpacaPaperClient(transport=_readonly_client_transport(ro)))
+def readonly_broker(ro, *, symbol="BTC/USD", asset_id=""):
+    return AlpacaPaperBroker(AlpacaPaperClient(transport=_readonly_client_transport(ro)), symbol=symbol, asset_id=asset_id)
 
 
 STATE_SOURCES = ("paper", "offline")
