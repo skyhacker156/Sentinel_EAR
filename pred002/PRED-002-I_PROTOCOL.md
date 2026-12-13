@@ -1,6 +1,6 @@
 # PRED-002-I — FROZEN prospective protocol (C2: 50 attended 15-minute sessions)
 
-**Freeze point:** the C2 commit on `claude/pred-002-i-c2` that introduces this revision; checksums are in `pred002/MANIFEST.sha256`. C2 supersedes the `f92bbae` and `8d47ba7` freezes, neither of which governed any session (none was ever captured). Sessions are bound to the code by `candidate_digest` (section 7): any change to `admission.py`, `campaign.py`, `capture.py`, `replay.py` or `evaluate.py` changes the digest, and sessions captured under another digest are refused automatically.
+**Freeze point:** the C3 commit on `claude/pred-002-i-c3` that introduces this revision; checksums are in `pred002/MANIFEST.sha256`. C3 supersedes the `f92bbae`, `8d47ba7` and `7567ae7` freezes, none of which governed any session (none was ever captured). Sessions are bound to the code by `candidate_digest` (section 7): any change to `admission.py`, `campaign.py`, `capture.py`, `replay.py` or `evaluate.py` changes the digest, and sessions captured under another digest are refused automatically.
 
 **Authority:** offline design and implementation only (founder PRED-002-I). Nothing here authorizes capture, acquisition, broker access or execution. PRED-001A STOP and all historical holds are preserved. No observations of any kind have been accessed under this protocol.
 
@@ -25,6 +25,8 @@ Do continuous public order-book changes carry **incremental** information about 
   - `*_migr`: depth change caused only by the band moving with the mid (separate; not in NLI).
 - **Depletion classification (secondary only):** `exec_attributed`, `cancel_inferred`, `depl_ambiguous` and `exec_masked`, as defined in the `replay.py` docstring. A batch is classified only once the product's next batch has been received. *Cancellations are inferred, never observed:* batch data carry no order IDs, within-batch churn nets out, and silent loss cannot be ruled out.
 - **Signed flow:** taker side = opposite of maker `side`. `last_match` is ignored. A lookback with no trades gives `flow = 0`.
+
+**Pre-evaluation hold HOLD-TS1 (equal timestamp, recorded C3, open).** `replay.snapshot_grid(t)` runs before a frame received at exactly `utc_ns == t` is applied, so such a frame is *excluded* from the snapshot at t. The text above says frames received ≤ t. There is no future leakage either way: an exclusive cutoff is the more conservative of the two. The founder must choose one convention, aligning the code or this text, before any evaluation. `evaluate.py` and `campaign evaluate` refuse to run while the hold is open. Integrity checks and capture are unaffected.
 
 ## 4. Primary hypothesis (one test)
 
@@ -90,6 +92,8 @@ Purpose: measure rates and integrity, not predictive value. The output is never 
 - **Preconditions** (carried over from ORC-002-C1): `websockets==17.4`; a clock sync check before the run (Windows: `w32tm /query /status`); an empty new output directory; the raw SHA-256 recorded by the founder.
 - **Report:** stop reason; 9/9 acknowledgements; per product/channel frames, bytes and largest frame; maximum frames per second; heartbeat age; per-pair lag p50/p99/max; invalidations with reasons; trade-continuity counts; book-valid share of 10 s snapshots; share of finalized depletion that is ambiguous; disk free before and after.
 - **The sizing run itself is unchanged** (900 s, 500,000 frames, 1 GiB, purpose `sizing`). It remains excluded from evaluation and can never fill a campaign slot.
+- **Gate check:** `python -m pred002.campaign sizing-check ROOT` (count-only; writes `sizing_check.json`). In addition to the items below, it rejects the evidence for any unparseable outer line or inner body, any ordinal not equal to its line number from 0, any line from another session, a missing final newline, or a mismatch between `summary.json` byte/frame counts and the raw file. It records the raw SHA-256, which the founder seals independently before replay. Book validity uses **all 10 s snapshots** as its denominator, not the 30 s decision rows.
+- **Capture frame ceiling (C3):** capacity is checked before each receive, so no frame beyond the limit is received and discarded.
 - **Gate before writing the 50-slot schedule** (evidence for a founder decision, not automatic): stop = `duration`; 9/9 acknowledgements; book valid in ≥ 95% of snapshots per symbol; zero trade-continuity faults; per-pair lag p99 < 1 s; largest frame < 16 MiB; frames and bytes < 50% of the 900 s limits (an evaluation slot has the same limits); **eligible decision rows ≥ 68** in the sizing replay `summary.json`, using `primary_eligible_rows` summed over symbols (a count only; no values inspected).
 
 ## 7. Exact authorization (enforced by `admission.py` before any connection, and again at evaluation)
@@ -122,7 +126,7 @@ Each step needs its own founder authorization; none is granted here.
 ```
 python -m pred002.campaign sizing ROOT --release-id PRED002-SZ-1 --start-utc 2026-12-14T15:00:00Z
 python -m pred002.capture --out ROOT\sizing --authorization ROOT\sizing_authorization.json
-python -m pred002.replay ROOT\sizing\raw.jsonl ROOT\sizing\replay          # gate counts, section 6
+python -m pred002.campaign sizing-check ROOT                               # count-only gate, section 6
 python -m pred002.campaign schedule ROOT                                   # after writing ROOT\schedule.json
 python -m pred002.campaign slot ROOT --index 1                             # one 15-min session in slot 1's window
 python -m pred002.campaign progress ROOT                                   # after every slot; push progress.json

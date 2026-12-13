@@ -1,6 +1,7 @@
 """PRED-002-I-C2 founder-local campaign commands (run from the repository root).
 
   python -m pred002.campaign sizing ROOT --release-id ID --start-utc 2026-12-14T15:00:00Z
+  python -m pred002.campaign sizing-check ROOT             # count-only sizing gate on ROOT/sizing (section 6)
   python -m pred002.campaign schedule ROOT                 # validate ROOT/schedule.json, print SHA-256
   python -m pred002.campaign slot ROOT --index K           # write slot K authorization and capture 15 min
   python -m pred002.campaign missed ROOT --index K         # mark slot K missed (only after its window)
@@ -54,6 +55,78 @@ def cmd_sizing(a):
     with path.open('x', encoding='utf8') as fh:
         json.dump(auth, fh, indent=1)
     print(f'wrote {path}\nnext: python -m pred002.capture --out {root / "sizing"} --authorization {path}')
+
+
+def sizing_evidence(d):
+    """Count-only sizing gate (protocol section 6). Never reads features, returns or model output."""
+    from pred002 import replay as rp
+    d = Path(d)
+    meta = json.loads((d / 'session.json').read_text(encoding='utf8'))
+    summ = json.loads((d / 'summary.json').read_text(encoding='utf8'))
+    auth_bytes = (d / 'authorization.json').read_bytes()
+    checks = {}
+    auth = adm.check_authorization(auth_bytes, meta['start_utc_ns'])
+    checks['sizing_purpose'] = auth['purpose'] == 'sizing' == meta['purpose'] and \
+        hashlib.sha256(auth_bytes).hexdigest() == meta['authorization_sha256']
+    raw = (d / 'raw.jsonl').read_bytes()
+    lines = raw.split(b'\n')
+    if lines and lines[-1] == b'':
+        lines.pop()
+    bad_outer = bad_body = ordinal_breaks = foreign = 0
+    for i, line in enumerate(lines):
+        try:
+            r = json.loads(line)
+        except ValueError:
+            bad_outer += 1
+            continue
+        if r.get('ord') != i:
+            ordinal_breaks += 1
+        if r.get('session') != meta['session']:
+            foreign += 1
+        try:
+            body = json.loads(r['body'])
+            if not isinstance(body, dict):
+                raise ValueError
+        except (ValueError, KeyError, TypeError):
+            bad_body += 1
+    stats = summ.get('stats', {})
+    checks['raw_integrity'] = (bad_outer == 0 and ordinal_breaks == 0 and foreign == 0 and raw.endswith(b'\n')
+                               and summ.get('raw_bytes') == len(raw) == stats.get('bytes')
+                               and stats.get('frames') == len(lines))
+    checks['no_unparseable_bodies'] = bad_body == 0
+    checks['stop_duration'] = summ.get('stop') == 'duration'
+    r = rp.replay_file(d / 'raw.jsonl')
+    checks['acks_9_of_9'] = r.ack_ok
+    validity, lag99, faults = {}, {}, 0
+    for sym, q in r.p.items():
+        snaps = r.snaps[sym]  # denominator: every 10 s snapshot of the session, not 30 s decisions
+        validity[sym] = dict(valid=sum(v['valid'] for v in snaps.values()), snapshots=len(snaps))
+        lag99[sym] = rp.pct(q.lags, .99) / 1e6 if q.lags else None
+        faults += q.tf['skipped'] + q.tf['repeated_or_reversed'] + q.tf['hb_disagree']
+    checks['book_valid_95pct_of_10s_snapshots'] = all(
+        v['snapshots'] and v['valid'] / v['snapshots'] >= 0.95 for v in validity.values())
+    checks['zero_trade_continuity_faults'] = faults == 0
+    checks['lag_p99_below_1s'] = all(x is not None and x < 1000 for x in lag99.values())
+    largest = max((v[2] for v in stats.get('per_stream', {}).values()), default=0)
+    checks['largest_frame_below_16MiB'] = 0 < largest < 16 << 20
+    lim = adm.LIMITS['evaluation']
+    checks['frames_bytes_below_half_limits'] = len(lines) < lim['frames'] / 2 and len(raw) < lim['bytes'] / 2
+    eligible = sum(1 for x in rp.build_rows(r) if x['valid'] and x['nli'] is not None and x['ret_30s_bp'] is not None)
+    checks['eligible_rows_at_least_68'] = eligible >= 68
+    counts = dict(lines=len(lines), raw_bytes=len(raw), raw_sha256=hashlib.sha256(raw).hexdigest(),
+                  unparseable_outer=bad_outer, unparseable_bodies=bad_body, ordinal_breaks=ordinal_breaks,
+                  foreign_session_lines=foreign, book_validity_10s=validity, lag_p99_ms=lag99,
+                  trade_continuity_faults=faults, largest_frame_bytes=largest, eligible_rows=eligible)
+    return dict(passed=all(checks.values()), checks=checks, counts=counts,
+                note='counts only; sizing is excluded from evaluation; no features, returns or model output')
+
+
+def cmd_sizing_check(a):
+    out = sizing_evidence(Path(a.root) / 'sizing')
+    (Path(a.root) / 'sizing_check.json').write_text(json.dumps(out, indent=1, default=str), encoding='utf8')
+    for k, v in out['checks'].items():
+        print(f"{'PASS' if v else 'FAIL'}  {k}")
+    print('SIZING GATE', 'PASSED' if out['passed'] else 'FAILED', '- raw sha256', out['counts']['raw_sha256'])
 
 
 def cmd_schedule(a):
@@ -126,7 +199,8 @@ def cmd_progress(a):
 
 
 def cmd_evaluate(a):
-    from pred002.evaluate import admit, evaluate
+    from pred002.evaluate import admit, evaluate, refuse_if_held
+    refuse_if_held()
     root = Path(a.root)
     dirs = present(root)
     print(json.dumps(evaluate(admit(root / 'schedule.json', dirs)), indent=1, default=str))
@@ -135,7 +209,7 @@ def cmd_evaluate(a):
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest='cmd', required=True)
-    for name in ('sizing', 'schedule', 'slot', 'missed', 'progress', 'evaluate'):
+    for name in ('sizing', 'sizing-check', 'schedule', 'slot', 'missed', 'progress', 'evaluate'):
         q = sub.add_parser(name)
         q.add_argument('root')
         if name == 'sizing':
@@ -145,6 +219,6 @@ if __name__ == '__main__':
             q.add_argument('--index', type=int, required=True)
     a = p.parse_args()
     try:
-        globals()['cmd_' + a.cmd](a)
+        globals()['cmd_' + a.cmd.replace('-', '_')](a)
     except (adm.AdmissionError, OSError, KeyError, ValueError) as exc:
         raise SystemExit(f'refused: {exc}')

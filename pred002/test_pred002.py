@@ -273,6 +273,92 @@ class SessionYield(unittest.TestCase):
             self.assertGreaterEqual(sum(r['valid'] for r in btc) / len(btc), 0.9)
 
 
+def sizing_dir(root, mutate=None):
+    import hashlib
+    t = fifteen_minutes(5)
+    lines = list(t.lines)
+    if mutate:
+        lines = mutate(lines)
+    d = Path(root) / 'sizing'
+    d.mkdir()
+    first = json.loads(lines[0])['utc_ns']
+    auth = json.dumps(authorization(start=first - HOUR)).encode()
+    raw = b'\n'.join(lines) + b'\n'
+    (d / 'raw.jsonl').write_bytes(raw)
+    (d / 'authorization.json').write_bytes(auth)
+    (d / 'session.json').write_text(json.dumps(dict(session='s', release_id='R-sizing-None', purpose='sizing',
+        campaign_index=None, candidate_digest=adm.candidate_digest(),
+        authorization_sha256=hashlib.sha256(auth).hexdigest(), start_utc_ns=first - SEC)))
+    (d / 'summary.json').write_text(json.dumps(dict(stop='duration', raw_bytes=len(raw),
+        stats=dict(frames=len(lines), bytes=len(raw), per_stream={'BTC-USD|l2update': [1, 1, 900]}))))
+    return d
+
+
+class SizingEvidence(unittest.TestCase):
+    def test_clean_sizing_passes_with_10s_denominator(self):
+        from pred002 import campaign as cp
+        with tempfile.TemporaryDirectory() as d:
+            out = cp.sizing_evidence(sizing_dir(d))
+            self.assertTrue(out['passed'], out['checks'])
+            v = out['counts']['book_validity_10s']['BTC-USD']
+            self.assertGreaterEqual(v['snapshots'], 89)  # 10 s snapshots over 900 s, not 30 decisions
+            self.assertEqual(out['counts']['eligible_rows'], 84)
+            self.assertNotIn('ret_', json.dumps(out))
+
+    def test_unparseable_body_ordinal_gap_and_bytes_fail(self):
+        from pred002 import campaign as cp
+
+        def garble(lines):
+            r = json.loads(lines[100])
+            r['body'] = '{"type": "l2update", '
+            return lines[:100] + [json.dumps(r).encode()] + lines[101:]
+        with tempfile.TemporaryDirectory() as d:
+            out = cp.sizing_evidence(sizing_dir(d, garble))
+            self.assertEqual(out['counts']['unparseable_bodies'], 1)
+            self.assertFalse(out['checks']['no_unparseable_bodies'])
+            self.assertFalse(out['passed'])
+        with tempfile.TemporaryDirectory() as d:
+            out = cp.sizing_evidence(sizing_dir(d, lambda ls: ls[:50] + ls[51:]))
+            self.assertEqual(out['counts']['ordinal_breaks'], len(fifteen_minutes(5).lines) - 51)
+            self.assertFalse(out['checks']['raw_integrity'])
+        with tempfile.TemporaryDirectory() as d:
+            sd = sizing_dir(d)
+            summ = json.loads((sd / 'summary.json').read_text())
+            summ['raw_bytes'] += 1
+            (sd / 'summary.json').write_text(json.dumps(summ))
+            self.assertFalse(cp.sizing_evidence(sd)['checks']['raw_integrity'])
+
+    def test_low_book_validity_fails_on_10s_share(self):
+        from pred002 import campaign as cp
+
+        def stall(lines):  # drop all BTC heartbeats after 600 s -> stale book for the last ~5 minutes
+            cut = json.loads(lines[0])['utc_ns'] + 600 * SEC
+            keep = [x for x in lines if not (json.loads(x)['utc_ns'] > cut and 'heartbeat' in json.loads(x)['body']
+                                               and 'BTC-USD' in json.loads(x)['body'])]
+            return [json.dumps(dict(json.loads(x), ord=i)).encode() for i, x in enumerate(keep)]
+        with tempfile.TemporaryDirectory() as d:
+            out = cp.sizing_evidence(sizing_dir(d, stall))
+            self.assertFalse(out['checks']['book_valid_95pct_of_10s_snapshots'])
+
+
+class Holds(unittest.TestCase):
+    def test_evaluation_refused_while_equal_timestamp_hold_open(self):
+        self.assertTrue(any(h.startswith('HOLD-TS1-equal-timestamp') for h in ev.PRE_EVALUATION_HOLDS))
+        with self.assertRaisesRegex(adm.AdmissionError, 'evaluation held'):
+            ev.refuse_if_held()
+        from pred002 import campaign as cp
+        with self.assertRaisesRegex(adm.AdmissionError, 'evaluation held'):
+            cp.cmd_evaluate(argparse_ns(root='.'))
+
+    def test_equal_timestamp_behaviour_is_as_recorded(self):
+        # Documents the held convention: a frame received exactly at a grid time is NOT in that snapshot.
+        t = base(T0 - 3 * SEC)
+        t.add(T0, dict(type='l2update', product_id='BTC-USD', changes=[['buy', '99.99', '9']]), recv=T0)
+        t.hb(T0 + SEC, 10)
+        r = t.replay()
+        self.assertEqual(r.snaps['BTC-USD'][T0]['cum']['bid_add'], 0)
+
+
 class Causality(unittest.TestCase):
     def test_features_at_t_ignore_frames_received_after_t(self):
         a, b = rp.build_rows(session(0).replay()), rp.build_rows(session(1).replay())
@@ -594,11 +680,13 @@ def argparse_ns(**kw):
 class Socket:
     def __init__(self, frames):
         self.frames = list(frames)
+        self.receives = 0
 
     async def send(self, body):
         self.sent = json.loads(body)
 
     async def recv(self):
+        self.receives += 1
         if self.frames:
             return self.frames.pop(0)
         await asyncio.sleep(3600)
@@ -626,6 +714,12 @@ class Capture(unittest.TestCase):
         self.assertEqual(self.run_receive([json.dumps(dict(type='error', message='x'))])[0], 'venue_error')
         self.assertEqual(self.run_receive([json.dumps(ACK)] * 5, (5, 2, 1 << 30))[0], 'frame_limit')
         self.assertEqual(self.run_receive([json.dumps(ACK)] * 5, (5, 100, cap.RESERVE + 400))[0], 'storage_limit')
+
+    def test_frame_cap_checked_before_next_receive(self):
+        # Codex C2-V controls: synthetic two-frame ceiling
+        for frames in ([json.dumps(ACK), '{}', '{}'], [json.dumps(ACK), '{}']):
+            stop, ws, lines, _ = self.run_receive(frames, (5, 2, 1 << 30))
+            self.assertEqual((stop, ws.receives, len(lines)), ('frame_limit', 2, 2), len(frames))
 
     def test_refusals_before_any_network(self):
         with tempfile.TemporaryDirectory() as d:

@@ -25,6 +25,18 @@ from pred002.admission import N_EVAL, AdmissionError, check_authorization, check
 SYMS = ('BTC-USD', 'ETH-USD', 'SOL-USD')
 Y, BASE, BOOK = 'ret_30s_bp', ('mom_bp', 'flow'), 'nli'
 MIN_TRAIN, MIN_TEST, MIN_COVERAGE, ALPHA, NW_LAG = 1500, 1500, 0.70, 0.01, 4
+# Pre-evaluation holds (C3). Evaluation is refused while any is open; each needs a founder-authorized
+# resolution that changes the candidate digest. Integrity checks (progress, sizing-check) are unaffected.
+PRE_EVALUATION_HOLDS = (
+    'HOLD-TS1-equal-timestamp: replay.snapshot_grid(t) runs before a frame received exactly at t is applied, so '
+    'a grid snapshot at t excludes frames with utc_ns == t; protocol section 3 says frames received <= t. '
+    'Choose one convention (code or protocol) before evaluation.',
+)
+
+
+def refuse_if_held():
+    if PRE_EVALUATION_HOLDS:
+        raise AdmissionError('evaluation held: ' + ' | '.join(PRE_EVALUATION_HOLDS))
 
 
 def missed(d, i, sch_hash):
@@ -215,6 +227,7 @@ if __name__ == '__main__':
     if len(sys.argv) < 3:
         raise SystemExit(__doc__)
     try:
+        refuse_if_held()
         sessions = admit(sys.argv[1], sys.argv[2:])
     except (AdmissionError, OSError, KeyError, ValueError) as exc:
         raise SystemExit(f'refused: {exc}')

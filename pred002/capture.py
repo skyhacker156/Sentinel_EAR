@@ -69,14 +69,14 @@ async def receive(ws, raw, limits, stats, session):
                 return 'persistent_overload'
             ages.clear()
             tick = now_m + TICK
+        if frames >= max_frames:  # C3: capacity is checked before the next receive, never after
+            return 'frame_limit'
         wait = min(tick, end, ack_by if not acked else end) - time.monotonic()
         try:
             body = await asyncio.wait_for(ws.recv(), max(wait, 0))
         except TimeoutError:
             continue
         utc_ns, mono_ns = time.time_ns(), time.monotonic_ns()  # immediately after recv
-        if frames >= max_frames:
-            return 'frame_limit'
         line = (json.dumps(dict(ord=frames, session=session, utc_ns=utc_ns, mono_ns=mono_ns,
                                 body=body), separators=(',', ':')) + '\n').encode()
         if len(body) > MAX_MESSAGE:
