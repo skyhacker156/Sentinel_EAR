@@ -1,0 +1,38 @@
+{
+  "slots_done": 1,
+  "slots_total": 50,
+  "cumulative_eligible": {
+    "train": 84,
+    "holdout": 0
+  },
+  "required": {
+    "train": 1500,
+    "holdout": 1500
+  },
+  "slots": [
+    {
+      "slot": 1,
+      "status": "captured",
+      "stop": "duration",
+      "frames": 46664,
+      "raw_sha256": "e1e607e5744dc7891a8759694dfa8473ac7568d71e3695609b0358703572d6c8",
+      "BTC-USD": {
+        "decision_rows": 30,
+        "valid": 29,
+        "eligible": 28
+      },
+      "ETH-USD": {
+        "decision_rows": 30,
+        "valid": 29,
+        "eligible": 28
+      },
+      "SOL-USD": {
+        "decision_rows": 30,
+        "valid": 29,
+        "eligible": 28
+      },
+      "eligible_total": 84
+    }
+  ],
+  "note": "integrity and counts only; no features, returns or model output"
+}
