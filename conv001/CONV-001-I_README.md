@@ -28,7 +28,7 @@ Claude, 2026-12-12. Offline implementation only. No model elicitation, PRED-002 
 
 ## Tests (executed by Claude)
 
-`python -m unittest conv001.test_conv`: **11/11 OK**.
+`python -m unittest conv001.test_conv`: **15/15 OK** (C1 adds 4). See `CONV-001-I-C1_DELTA.md`.
 - **Synthetic controls:** positive → SHOWN (F = 8, M = 0.9757); negative → NOT SHOWN (F = 3, M = −0.0271); VOID (model A with 3 non-numeric primary responses) → VOID.
 - **Mutation:** 5 of 5 killed: conflicting response → first value; missing triple scored; void rule off; bounds off; manifest unchecked.
 
@@ -45,7 +45,7 @@ For each session, needing separate authorization to begin:
 ```
 python conv001\conv.py next C:\conv001_run                     # prints the two clipboard commands for the next step
 ```
-Open a **fresh chat with memory off**, using the product sealed for that label. Paste the prompt, send it, copy the **entire** reply, and save it with the printed `Get-Clipboard` command. Use no follow-ups and no re-asking. A refusal is saved as-is.
+The save command must keep `-Encoding UTF8`. Windows PowerShell 5.1 then writes a UTF-8 BOM plus CRLF, which the scorer reads correctly (C1) without changing the file. Without `-Encoding UTF8`, PowerShell 5.1 writes ANSI, and the scorer refuses that file by name until it is re-saved. Open a **fresh chat with memory off**, using the product sealed for that label. Paste the prompt, send it, copy the **entire** reply, and save it with the printed `Get-Clipboard` command. Use no follow-ups and no re-asking. A refusal is saved as-is.
 
 ```
 python conv001\conv.py status C:\conv001_run                   # count only

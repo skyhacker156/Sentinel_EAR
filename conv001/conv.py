@@ -133,6 +133,16 @@ def manifest_ok(run):
     return not bad, bad
 
 
+def read_response(path):
+    """C1: PowerShell 5.1 `Set-Content -Encoding UTF8` prepends a UTF-8 BOM. Decode with utf-8-sig so a
+    leading BOM is ignored in memory; the file itself is never modified (verbatim evidence)."""
+    p = Path(path)
+    try:
+        return p.read_bytes().decode('utf-8-sig') if p.exists() else ''
+    except UnicodeDecodeError:
+        raise SystemExit(f'refused: {p.name} is not UTF-8; re-save it with Set-Content -Encoding UTF8 (file left unchanged)')
+
+
 # ---------- coding (section 3) ----------
 def code(text):
     vals = set()
@@ -220,7 +230,7 @@ def score(run, check_manifest=True):
     resp = {}
     for sid, m, kind, s, _ in sessions():
         p = run / 'responses' / f'{sid}.txt'
-        text = p.read_text(encoding='utf-8') if p.exists() else ''
+        text = read_response(p)
         if not text.strip():
             raise SystemExit(f'refused: response {sid} is empty; score only after all 54 are filled')
         resp[(m, kind, s)] = code(text)
@@ -306,10 +316,10 @@ def secondary(stops):
     nm = sum(null) / len(null) if null else None
     phi = [abs(y_of(stops[(m, 'P', s)], s) - y_of(stops[(m, 'C', s)], s)) for m in MODELS for s in SCEN
            if stops[(m, 'P', s)] is not None and stops[(m, 'C', s)] is not None]
-    reps = {f'{m}-R{s}': (f6(abs(y_of(stops[(m, 'R', s)], s) - y_of(stops[(m, 'P', s)], s)))
+    reps = {f'{m}-R{s}': (abs(y_of(stops[(m, 'R', s)], s) - y_of(stops[(m, 'P', s)], s))
                           if stops[(m, 'R', s)] is not None and stops[(m, 'P', s)] is not None else None)
-            for m in MODELS for s in REPEATS}
-    rho_vals = [Fraction(v) for v in reps.values() if v is not None]
+            for m in MODELS for s in REPEATS}  # C1: exact Fractions until reporting
+    rho_vals = [v for v in reps.values() if v is not None]
     Phi = statistics.median(phi) if phi else None
     rho = statistics.median(rho_vals) if rho_vals else None
     if Phi is None or rho is None:
@@ -319,7 +329,8 @@ def secondary(stops):
     return dict(proximity_obs=f6(obs), proximity_null_mean=f6(nm),
                 proximity_null_p95=f6(null[int(0.95 * (len(null) - 1))]) if null else None,
                 excess_concentration=f6(obs - nm) if obs is not None and nm is not None else None,
-                framing_Phi=f6(Phi), repeat_rho=f6(rho), framing_flag=flag, repeat_diffs=reps)
+                framing_Phi=f6(Phi), repeat_rho=f6(rho), framing_flag=flag,
+                repeat_diffs={k: f6(v) for k, v in reps.items()})
 
 
 # ---------- synthetic controls ----------
@@ -370,7 +381,7 @@ def main(argv):
     elif cmd == 'next' and len(argv) == 3:
         run = Path(argv[2])
         for r in csv.DictReader((run / 'sessions.csv').open(encoding='utf-8')):
-            if not (run / 'responses' / f"{r['session_id']}.txt").read_text(encoding='utf-8').strip():
+            if not read_response(run / 'responses' / f"{r['session_id']}.txt").strip():
                 print(f"step {r['step']}/54: model {r['model']} -> open a FRESH chat (memory off), then:\n"
                       f"  Get-Content -Raw {run / 'prompts' / r['prompt_file']} | Set-Clipboard\n"
                       f"  (paste, send, copy the whole reply)\n"
@@ -379,7 +390,7 @@ def main(argv):
         else:
             print('all 54 responses filled; next: score')
     elif cmd == 'status' and len(argv) == 3:
-        done = sum(bool((Path(argv[2]) / 'responses' / f'{x[0]}.txt').read_text(encoding='utf-8').strip()) for x in sessions())
+        done = sum(bool(read_response(Path(argv[2]) / 'responses' / f'{x[0]}.txt').strip()) for x in sessions())
         print(f'{done}/54 responses filled; manifest ok: {manifest_ok(argv[2])[0]}')
     elif cmd == 'score' and len(argv) == 3:
         out = score(argv[2])

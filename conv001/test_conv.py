@@ -131,6 +131,63 @@ class Next(unittest.TestCase):
             self.assertIn(first['session_id'] + '.txt', buf.getvalue())
 
 
+class PowerShellAndExactness(unittest.TestCase):
+    """C1 controls: PowerShell 5.1 `Set-Content -Encoding UTF8` output (BOM + CRLF), exact framing ratio."""
+    def test_bom_crlf_response_parsed_and_file_untouched(self):
+        with tempfile.TemporaryDirectory() as d:
+            run = Path(d) / 'r'
+            cv.prepare(run, seed=4)
+            cv.fill(run, lambda m, k, s: Fraction(3, 2) + Fraction(s, 10))
+            ps = b'\xef\xbb\xbfSTOP: 97.6000\r\nSynthetic reasoning.\r\n'  # exact PS 5.1 bytes
+            f = run / 'responses' / 'A-P1.txt'
+            f.write_bytes(ps)
+            out = cv.score(run, check_manifest=False)
+            self.assertEqual(out['coding_counts']['A']['P'], {'NUMERIC': 8})
+            self.assertEqual(f.read_bytes(), ps)  # verbatim evidence preserved
+            self.assertEqual(cv.code(cv.read_response(f)), ('NUMERIC', Fraction('97.6')))
+
+    def test_non_utf8_reply_refused_not_crashed(self):
+        with tempfile.TemporaryDirectory() as d:
+            run = Path(d) / 'r'
+            cv.prepare(run, seed=4)
+            cv.fill(run, lambda m, k, s: Fraction(3, 2))
+            f = run / 'responses' / 'C-P7.txt'
+            f.write_bytes('STOP: 95.00\r\nRisk \u2013 note\r\n'.encode('cp1252'))  # PS 5.1 default (ANSI)
+            with self.assertRaisesRegex(SystemExit, 'C-P7.txt is not UTF-8'):
+                cv.score(run, check_manifest=False)
+            self.assertEqual(f.read_bytes(), 'STOP: 95.00\r\nRisk \u2013 note\r\n'.encode('cp1252'))
+
+    def test_bom_only_file_is_not_filled(self):
+        import contextlib, io
+        with tempfile.TemporaryDirectory() as d:
+            run = Path(d) / 'r'
+            cv.prepare(run, seed=4)
+            cv.fill(run, lambda m, k, s: Fraction(3, 2))
+            (run / 'responses' / 'B-C2.txt').write_bytes(b'\xef\xbb\xbf\r\n')  # Get-Clipboard was empty
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                cv.main(['conv.py', 'status', str(run)])
+            self.assertIn('53/54', buf.getvalue())
+            with self.assertRaisesRegex(SystemExit, 'B-C2 is empty'):
+                cv.score(run, check_manifest=False)
+
+    def test_framing_flag_uses_exact_ratio(self):
+        # Phi = 2/3 and rho = 1/3 exactly, so Phi/rho = 2 and the flag must be False. Rounding rho to
+        # 6 decimals first would make the ratio > 2 and wrongly flag framing sensitivity.
+        over = {f'{m}-C{s}': 'x' for m in cv.MODELS for s in (5, 6, 7, 8)}
+        over.update({f'{m}-R8': 'x' for m in cv.MODELS})
+
+        def ys(m, k, s):
+            return Fraction(3, 2) + {'P': 0, 'R': Fraction(1, 3), 'C': Fraction(2, 3)}[k]
+        with tempfile.TemporaryDirectory() as d:
+            run = Path(d) / 'r'
+            cv.prepare(run, seed=6)
+            cv.fill(run, ys, over)
+            sec = cv.score(run, check_manifest=False)['secondary']
+        self.assertEqual((sec['framing_Phi'], sec['repeat_rho']), (0.666667, 0.333333))
+        self.assertIs(sec['framing_flag'], False)
+
+
 class Freeze(unittest.TestCase):
     def test_manifest_tamper_voids_and_refusals(self):
         with tempfile.TemporaryDirectory() as d:
