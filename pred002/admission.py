@@ -20,6 +20,16 @@ LIMITS = {
 }
 N_EVAL = 50  # fixed campaign: slots 1-25 training, 26-50 held out; evaluated once, after slot 50
 EVAL_NOT_BEFORE = '2026-12-13T00:00:00Z'  # evaluation sessions start after the C1 freeze
+# C5: sizing evidence captured under an earlier candidate stays admissible as SIZING EVIDENCE ONLY
+# (offline sizing-check and the campaign gate), and only while the acquisition and measurement code
+# it ran under is byte-identical here. New captures and every evaluation authorization still need
+# the current digest. SZ-2 (raw e12b5c3a...a9ff) was captured under C4.
+COMPATIBLE_SIZING = {
+    '4eb39e69ffebbc59c8691cbbb29b1a1fbe727385cdc64b2d37f5bacc171d0f2f': {
+        'capture.py': '5c635c248d02a2c12005db7b0fc1973869071e613ce6cb41b577f8a0861b7788',
+        'replay.py': 'd9b8e6239aaf89e635d7e4d8e17c5ab72dfa3ac364848868cb5f6c37362296c7',
+    },
+}
 MAX_SLOT_NS = 3600 * SEC  # a scheduled slot window (permitted start times) is at most 1 h
 MAX_WINDOW_NS = 24 * 3600 * SEC
 KEYS = ('release_id', 'purpose', 'candidate_digest', 'seconds', 'frames', 'bytes',
@@ -49,8 +59,19 @@ def candidate_digest():
     return h.hexdigest()
 
 
-def check_authorization(raw_bytes, at_ns):
-    """Return the parsed authorization or raise AdmissionError. at_ns = time of use."""
+def file_sha(name):
+    return hashlib.sha256((HERE / name).read_bytes().replace(b'\r\n', b'\n')).hexdigest()
+
+
+def sizing_compatible(digest):
+    pins = COMPATIBLE_SIZING.get(digest)
+    return pins is not None and all(file_sha(n) == h for n, h in pins.items())
+
+
+def check_authorization(raw_bytes, at_ns, sizing_evidence=False):
+    """Return the parsed authorization or raise AdmissionError. at_ns = time of use.
+    sizing_evidence=True (offline sizing-check only) also accepts a sizing authorization bound to a
+    COMPATIBLE_SIZING digest whose pinned capture/replay files are byte-identical here."""
     try:
         a = json.loads(raw_bytes)
     except ValueError:
@@ -61,7 +82,8 @@ def check_authorization(raw_bytes, at_ns):
         raise AdmissionError('release_id')
     if a['purpose'] not in LIMITS:
         raise AdmissionError('purpose must be sizing or evaluation')
-    if a['candidate_digest'] != candidate_digest():
+    if a['candidate_digest'] != candidate_digest() and not (
+            sizing_evidence and a['purpose'] == 'sizing' and sizing_compatible(a['candidate_digest'])):
         raise AdmissionError('authorization is bound to a different candidate')
     for k, v in LIMITS[a['purpose']].items():
         if type(a[k]) is not int or a[k] != v:

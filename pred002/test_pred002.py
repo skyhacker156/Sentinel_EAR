@@ -382,21 +382,72 @@ class SizingEvidence(unittest.TestCase):
 
 
 class Holds(unittest.TestCase):
-    def test_evaluation_refused_while_equal_timestamp_hold_open(self):
-        self.assertTrue(any(h.startswith('HOLD-TS1-equal-timestamp') for h in ev.PRE_EVALUATION_HOLDS))
-        with self.assertRaisesRegex(adm.AdmissionError, 'evaluation held'):
-            ev.refuse_if_held()
-        from pred002 import campaign as cp
-        with self.assertRaisesRegex(adm.AdmissionError, 'evaluation held'):
-            cp.cmd_evaluate(argparse_ns(root='.'))
+    def test_hold_ts1_resolved_and_no_hold_open(self):
+        self.assertEqual(ev.PRE_EVALUATION_HOLDS, ())
+        ev.refuse_if_held()  # no exception
 
-    def test_equal_timestamp_behaviour_is_as_recorded(self):
-        # Documents the held convention: a frame received exactly at a grid time is NOT in that snapshot.
+    def test_exclusive_receipt_cutoff_is_the_adopted_convention(self):
+        # Frame received exactly at grid time T0 is excluded from the T0 snapshot and included in T0+10 s.
         t = base(T0 - 3 * SEC)
         t.add(T0, dict(type='l2update', product_id='BTC-USD', changes=[['buy', '99.99', '9']]), recv=T0)
-        t.hb(T0 + SEC, 10)
+        t.hb(T0 + SEC, 10).hb(T0 + 4 * SEC, 10).hb(T0 + 8 * SEC, 10).hb(T0 + 11 * SEC, 10)
         r = t.replay()
         self.assertEqual(r.snaps['BTC-USD'][T0]['cum']['bid_add'], 0)
+        self.assertEqual(r.snaps['BTC-USD'][T0 + 10 * SEC]['cum']['bid_add'], D('99.99') * 6)
+
+
+class SizingCompatibility(unittest.TestCase):
+    OLD = '4eb39e69ffebbc59c8691cbbb29b1a1fbe727385cdc64b2d37f5bacc171d0f2f'
+
+    def test_pins_match_this_candidate(self):
+        self.assertTrue(adm.sizing_compatible(self.OLD))  # capture.py and replay.py byte-identical to C4
+        self.assertNotEqual(adm.candidate_digest(), self.OLD)
+
+    def test_old_sizing_evidence_accepted_only_for_sizing_evidence(self):
+        now = FREEZE + 2 * HOUR
+        old = json.dumps(authorization(start=FREEZE + HOUR, candidate_digest=self.OLD)).encode()
+        self.assertEqual(adm.check_authorization(old, now, sizing_evidence=True)['purpose'], 'sizing')
+        with self.assertRaisesRegex(adm.AdmissionError, 'different candidate'):
+            adm.check_authorization(old, now)  # new captures: current digest only
+        ev_old = json.dumps(authorization('evaluation', 1, start=FREEZE + HOUR, candidate_digest=self.OLD)).encode()
+        with self.assertRaisesRegex(adm.AdmissionError, 'different candidate'):
+            adm.check_authorization(ev_old, now, sizing_evidence=True)
+        unknown = json.dumps(authorization(start=FREEZE + HOUR, candidate_digest='e' * 64)).encode()
+        with self.assertRaisesRegex(adm.AdmissionError, 'different candidate'):
+            adm.check_authorization(unknown, now, sizing_evidence=True)
+
+    def test_pin_mismatch_revokes_compatibility(self):
+        from unittest.mock import patch
+        bad = {self.OLD: dict(adm.COMPATIBLE_SIZING[self.OLD], **{'replay.py': '0' * 64})}
+        with patch.object(adm, 'COMPATIBLE_SIZING', bad):
+            self.assertFalse(adm.sizing_compatible(self.OLD))
+
+    def test_sizing_check_accepts_c4_bound_sizing_session(self):
+        from pred002 import campaign as cp
+        import hashlib
+        with tempfile.TemporaryDirectory() as d:
+            sd = sizing_dir(d)
+            a = json.loads((sd / 'authorization.json').read_text())
+            a['candidate_digest'] = self.OLD
+            (sd / 'authorization.json').write_text(json.dumps(a))
+            meta = json.loads((sd / 'session.json').read_text())
+            meta['authorization_sha256'] = hashlib.sha256((sd / 'authorization.json').read_bytes()).hexdigest()
+            (sd / 'session.json').write_text(json.dumps(meta))
+            self.assertTrue(cp.sizing_evidence(sd)['passed'])
+
+    def test_slot_refused_without_passed_sizing_check_for_this_raw(self):
+        from pred002 import campaign as cp
+        with tempfile.TemporaryDirectory() as d:
+            write_schedule(d)
+            sizing_dir(d)
+            with self.assertRaisesRegex(adm.AdmissionError, 'sizing-check'):
+                cp.cmd_slot(argparse_ns(root=d, index=1))
+            out = cp.sizing_evidence(Path(d) / 'sizing')
+            for passed, sha in ((False, out['counts']['raw_sha256']), (True, 'f' * 64)):
+                (Path(d) / 'sizing_check.json').write_text(json.dumps(dict(passed=passed, counts=dict(raw_sha256=sha))))
+                with self.assertRaisesRegex(adm.AdmissionError, 'sizing gate not passed'):
+                    cp.cmd_slot(argparse_ns(root=d, index=1))
+            self.assertFalse((Path(d) / 'slot01').exists())
 
 
 class Causality(unittest.TestCase):

@@ -25,13 +25,10 @@ from pred002.admission import N_EVAL, AdmissionError, check_authorization, check
 SYMS = ('BTC-USD', 'ETH-USD', 'SOL-USD')
 Y, BASE, BOOK = 'ret_30s_bp', ('mom_bp', 'flow'), 'nli'
 MIN_TRAIN, MIN_TEST, MIN_COVERAGE, ALPHA, NW_LAG = 1500, 1500, 0.70, 0.01, 4
-# Pre-evaluation holds (C3). Evaluation is refused while any is open; each needs a founder-authorized
-# resolution that changes the candidate digest. Integrity checks (progress, sizing-check) are unaffected.
-PRE_EVALUATION_HOLDS = (
-    'HOLD-TS1-equal-timestamp: replay.snapshot_grid(t) runs before a frame received exactly at t is applied, so '
-    'a grid snapshot at t excludes frames with utc_ns == t; protocol section 3 says frames received <= t. '
-    'Choose one convention (code or protocol) before evaluation.',
-)
+# Pre-evaluation holds. Evaluation is refused while any is open.
+# HOLD-TS1 (equal timestamp) RESOLVED in C5 by founder decision: the implemented exclusive receipt-time
+# cutoff is adopted (a snapshot at t contains frames with utc_ns < t); protocol section 3 aligned.
+PRE_EVALUATION_HOLDS = ()
 
 
 def refuse_if_held():

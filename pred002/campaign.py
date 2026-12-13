@@ -65,7 +65,7 @@ def sizing_evidence(d):
     summ = json.loads((d / 'summary.json').read_text(encoding='utf8'))
     auth_bytes = (d / 'authorization.json').read_bytes()
     checks = {}
-    auth = adm.check_authorization(auth_bytes, meta['start_utc_ns'])
+    auth = adm.check_authorization(auth_bytes, meta['start_utc_ns'], sizing_evidence=True)
     checks['sizing_purpose'] = auth['purpose'] == 'sizing' == meta['purpose'] and \
         hashlib.sha256(auth_bytes).hexdigest() == meta['authorization_sha256']
     raw = (d / 'raw.jsonl').read_bytes()
@@ -142,10 +142,17 @@ def cmd_slot(a):
         raise adm.AdmissionError(f'slot {k} requested but {len(done)} slots exist; slots run in order')
     sizing = root / 'sizing'
     gate = json.loads((sizing / 'authorization.json').read_text(encoding='utf8'))
+    raw_sha = hashlib.sha256((sizing / 'raw.jsonl').read_bytes()).hexdigest()
+    try:
+        chk = json.loads((root / 'sizing_check.json').read_text(encoding='utf8'))
+    except OSError:
+        raise adm.AdmissionError('run `campaign sizing-check ROOT` on this candidate first')
+    if not chk.get('passed') or chk.get('counts', {}).get('raw_sha256') != raw_sha:
+        raise adm.AdmissionError('sizing gate not passed for this raw archive; no slot may start')
     auth = dict(release_id=f'PRED002-E-{k:02d}', purpose='evaluation', candidate_digest=adm.candidate_digest(),
                 not_before_utc=windows[k - 1][0], not_after_utc=windows[k - 1][1], campaign_index=k,
                 sizing_release_id=gate['release_id'],
-                sizing_raw_sha256=hashlib.sha256((sizing / 'raw.jsonl').read_bytes()).hexdigest(),
+                sizing_raw_sha256=raw_sha,
                 schedule_sha256=h, **adm.LIMITS['evaluation'])
     (root / 'auth').mkdir(exist_ok=True)
     path = root / 'auth' / f'slot{k:02d}.json'
