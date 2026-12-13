@@ -28,28 +28,49 @@ Claude, 2026-12-12. Offline implementation only. No model elicitation, PRED-002 
 
 ## Tests (executed by Claude)
 
-`python -m unittest conv001.test_conv`: **15/15 OK** (C1 adds 4). See `CONV-001-I-C1_DELTA.md`.
+`python -m unittest conv001.test_conv conv001.test_freeze`: **21/21 OK** (15 + 6 FREEZE). See `CONV-001-I-C1_DELTA.md`.
 - **Synthetic controls:** positive → SHOWN (F = 8, M = 0.9757); negative → NOT SHOWN (F = 3, M = −0.0271); VOID (model A with 3 non-numeric primary responses) → VOID.
 - **Mutation:** 5 of 5 killed: conflicting response → first value; missing triple scored; void rule off; bounds off; manifest unchecked.
 
-## Founder-local steps (Windows PowerShell 5.1, repository root)
+## Founder-local steps (Windows PowerShell 5.1, repository root, clean checkout of `claude/conv-001-freeze`)
 
+These steps supersede the earlier sequence; they add the CONV-001-FREEZE binding controls. `RUN` = `C:\conv001_run`. The private mapping stays **outside** the repository and the run folder.
+
+**1. Private mapping (salted, never published).** Fill in the three product + version strings:
 ```
-python conv001\conv.py selftest                                # expect SHOWN / NOT SHOWN / VOID
+$salt = -join ((1..32) | ForEach-Object { '{0:x2}' -f (Get-Random -Maximum 256) })
+@{A='<product+version>'; B='<product+version>'; C='<product+version>'; salt=$salt} | ConvertTo-Json | Set-Content -Encoding UTF8 C:\private\conv001_mapping.json
+```
+
+**2. Prepare, seal, freeze, anchor (no elicitation):**
+```
+python conv001\conv.py selftest
 python conv001\conv.py prepare C:\conv001_run
-python conv001\conv.py seal C:\conv001_run C:\private\conv001_mapping.json   # {"A": "...", "B": "...", "C": "..."} with product + version
-python conv001\conv.py freeze C:\conv001_run                   # publish C:\conv001_run\MANIFEST.sha256 (and sessions.csv) to Git before session 1
+python conv001\conv.py seal C:\conv001_run C:\private\conv001_mapping.json
+python conv001\conv.py freeze C:\conv001_run
+python conv001\freeze.py anchor C:\conv001_run C:\private\conv001_mapping.json
+git add conv001\anchor\ANCHOR.json
+git commit -m "CONV-001 anchor"
+git push origin HEAD:founder/conv-001-anchor
+git fetch origin
+$A = git rev-parse HEAD                      # the immutable reference; record it, never replace it
+python conv001\freeze.py verify C:\conv001_run $A          # must print MATCH
 ```
+`ANCHOR.json` publishes the SHA-256 of the protocol, `conv.py`, `freeze.py`, the run `MANIFEST.sha256`, `sessions.csv` and the **private mapping file itself**. The salt prevents the mapping being recovered by guessing product names. The mapping content is never published.
 
-For each session, needing separate authorization to begin:
+**3. Sessions** (each needs authorization; re-run `verify` first on any day you collect):
 ```
-python conv001\conv.py next C:\conv001_run                     # prints the two clipboard commands for the next step
+python conv001\freeze.py verify C:\conv001_run $A
+python conv001\conv.py next C:\conv001_run
 ```
-The save command must keep `-Encoding UTF8`. Windows PowerShell 5.1 then writes a UTF-8 BOM plus CRLF, which the scorer reads correctly (C1) without changing the file. Without `-Encoding UTF8`, PowerShell 5.1 writes ANSI, and the scorer refuses that file by name until it is re-saved. Open a **fresh chat with memory off**, using the product sealed for that label. Paste the prompt, send it, copy the **entire** reply, and save it with the printed `Get-Clipboard` command. Use no follow-ups and no re-asking. A refusal is saved as-is.
+Open a **fresh chat with memory, projects, files and repository access off**, using the product sealed for that label. Paste the prompt, send it, copy the **entire** reply and save it with the printed `Get-Clipboard -Raw | Set-Content -Encoding UTF8 …` command. Use no follow-ups and no re-asking, and save refusals as-is. Replies may name their model: keep `responses\` founder-local and do not show replies to the scorer, who needs only the labels.
 
+**4. Seal the responses, then score once:**
 ```
-python conv001\conv.py status C:\conv001_run                   # count only
-python conv001\conv.py score C:\conv001_run                    # once, after 54/54; writes score.json
+python conv001\freeze.py ledger C:\conv001_run                          # after 54/54
+Copy-Item C:\conv001_run\RESPONSES.sha256 conv001\anchor\RESPONSES.sha256
+git add conv001\anchor\RESPONSES.sha256; git commit -m "CONV-001 responses ledger"; git push origin HEAD:founder/conv-001-anchor
+python conv001\freeze.py check-mapping C:\conv001_run C:\private\conv001_mapping.json $A   # prints MATCH or MISMATCH only
+python conv001\freeze.py score C:\conv001_run $A
 ```
-
-Reveal the mapping only after `score.json` is published.
+`score` runs the unchanged scorer and then forces **VOID** if any binding fails: anchor not a published full SHA; any anchored hash ≠ local; local manifest fails; mapping check not MATCH for this anchor; any response changed after the ledger. `score.json` adds paired repeat codes (`repeat_pairs`), the anchor commit and the ledger hash. Publish `score.json`, then reveal the mapping.
