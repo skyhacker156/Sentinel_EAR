@@ -381,6 +381,67 @@ class SizingEvidence(unittest.TestCase):
             self.assertFalse(out['checks']['book_valid_95pct_of_10s_snapshots'])
 
 
+class SlotAuthorizationReuse(unittest.TestCase):
+    """C6 (Codex C5-V B1): an existing auth/slotKK.json is reused only if identical to the derived one."""
+    def ready_root(self, d, clock_offset=10 * 60 * SEC):
+        from pred002 import campaign as cp
+        import time
+        lo = time.time_ns() - clock_offset  # clock inside slot 1
+        slots = [dict(index=i, not_before_utc=iso_z(lo + (i - 1) * 10 * HOUR), not_after_utc=iso_z(lo + (i - 1) * 10 * HOUR + HOUR))
+                 for i in range(1, adm.N_EVAL + 1)]
+        write_schedule(d, slots)
+        sizing_dir(d)
+        out = cp.sizing_evidence(Path(d) / 'sizing')
+        (Path(d) / 'sizing_check.json').write_text(json.dumps(out))
+        return cp
+
+    def run_slot(self, cp, d):
+        from unittest.mock import patch
+        calls = []
+
+        async def stub(out, auth_path):  # real admission, stops before any connection
+            from pred002 import capture as cap
+            calls.append(cap.admit(auth_path, out))
+            return 0
+        with patch('pred002.capture.capture', stub):
+            with self.assertRaises(SystemExit) as e:
+                cp.cmd_slot(argparse_ns(root=d, index=1))
+        return e.exception.code, calls
+
+    def test_exact_reuse_is_admitted(self):
+        with tempfile.TemporaryDirectory() as d:
+            cp = self.ready_root(d)
+            code, calls = self.run_slot(cp, d)  # first call writes auth/slot01.json
+            self.assertEqual((code, len(calls)), (0, 1))
+            before = (Path(d) / 'auth' / 'slot01.json').read_bytes()
+            code, calls = self.run_slot(cp, d)  # identical file reused
+            self.assertEqual((code, len(calls)), (0, 1))
+            self.assertEqual((Path(d) / 'auth' / 'slot01.json').read_bytes(), before)
+
+    def test_schedule_or_sizing_hash_mismatch_refused_before_connection(self):
+        from unittest.mock import patch
+        for key in ('schedule_sha256', 'sizing_raw_sha256'):
+            with tempfile.TemporaryDirectory() as d, self.subTest(key):
+                cp = self.ready_root(d)
+                self.run_slot(cp, d)
+                path = Path(d) / 'auth' / 'slot01.json'
+                a = json.loads(path.read_text())
+                a[key] = '9' * 64  # well-formed but stale
+                path.write_text(json.dumps(a, indent=1))
+                tampered = path.read_bytes()
+                called = []
+
+                async def stub(out, auth_path):
+                    called.append(1)
+                    return 0
+                with patch('pred002.capture.capture', stub):
+                    with self.assertRaisesRegex(adm.AdmissionError, key):
+                        cp.cmd_slot(argparse_ns(root=d, index=1))
+                self.assertEqual(called, [])  # refused before capture/connection
+                self.assertEqual(path.read_bytes(), tampered)  # evidence not overwritten
+                self.assertFalse((Path(d) / 'slot01').exists())
+
+
 class Holds(unittest.TestCase):
     def test_hold_ts1_resolved_and_no_hold_open(self):
         self.assertEqual(ev.PRE_EVALUATION_HOLDS, ())

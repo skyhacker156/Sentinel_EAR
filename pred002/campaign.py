@@ -156,7 +156,17 @@ def cmd_slot(a):
                 schedule_sha256=h, **adm.LIMITS['evaluation'])
     (root / 'auth').mkdir(exist_ok=True)
     path = root / 'auth' / f'slot{k:02d}.json'
-    if not path.exists():
+    if path.exists():  # C6 (B1): reuse only an identical authorization; never overwrite evidence
+        try:
+            existing = json.loads(path.read_text(encoding='utf8'))
+        except ValueError:
+            existing = None
+        if existing != auth:
+            diff = sorted(k for k in set(auth) | set(existing or {})
+                          if (existing or {}).get(k, object()) != auth.get(k, object()))
+            raise adm.AdmissionError(f'existing {path.name} differs from the derived authorization in {diff}; '
+                                     'refused, file left unchanged')
+    else:
         path.write_text(json.dumps(auth, indent=1), encoding='utf8')
     from pred002.capture import capture
     raise SystemExit(asyncio.run(capture(slot_dir(root, k), path)))
