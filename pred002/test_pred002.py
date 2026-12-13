@@ -294,6 +294,46 @@ def sizing_dir(root, mutate=None):
     return d
 
 
+SZ1_ACK = ('{"type":"subscriptions","channels":[{"name":"matches","product_ids":["BTC-USD","ETH-USD","SOL-USD"],'
+           '"account_ids":null},{"name":"heartbeat","product_ids":["BTC-USD","SOL-USD","ETH-USD"],"account_ids":null},'
+           '{"name":"level2_50","product_ids":["BTC-USD","ETH-USD","SOL-USD"],"account_ids":null}]}')
+
+
+class VenueAck(unittest.TestCase):
+    """C4: exact SZ-1 response (founder-recorded) as positive control; refusals retained."""
+    def ack_variants(self):
+        base = json.loads(SZ1_ACK)
+        missing = json.loads(SZ1_ACK)
+        missing['channels'][2]['product_ids'] = ['BTC-USD', 'SOL-USD']  # ETH absent from level2_50
+        wrong = json.loads(SZ1_ACK)
+        wrong['channels'][2]['name'] = 'level2'  # not the observed alias
+        ticker = json.loads(SZ1_ACK)
+        ticker['channels'][2]['name'] = 'ticker'
+        return base, missing, wrong, ticker
+
+    def test_capture_accepts_exact_sz1_response_and_refuses_others(self):
+        hb = json.dumps(dict(type='heartbeat', product_id='BTC-USD', last_trade_id=1, time=iso(T0)))
+        stop, ws, lines, stats = Capture.run_receive(self, [SZ1_ACK, hb])
+        self.assertEqual(stop, 'duration')
+        self.assertEqual(len(stats['acks']), 9)
+        self.assertEqual(ws.sent['channels'], ['matches', 'heartbeat', 'level2_batch'])  # request unchanged
+        self.assertEqual(json.loads(lines[0])['body'], SZ1_ACK)  # archived verbatim
+        for v in self.ack_variants()[1:]:
+            self.assertEqual(Capture.run_receive(self, [json.dumps(v)])[0], 'incomplete_ack', v['channels'][2])
+
+    def test_replay_accepts_exact_sz1_response_and_refuses_others(self):
+        r = rp.Replay()
+        r.feed(json.dumps(dict(ord=0, session='s', utc_ns=T0, mono_ns=0, body=SZ1_ACK)).encode())
+        self.assertTrue(r.ack_ok)
+        for v in self.ack_variants()[1:]:
+            r = rp.Replay()
+            r.feed(json.dumps(dict(ord=0, session='s', utc_ns=T0, mono_ns=0, body=json.dumps(v))).encode())
+            self.assertFalse(r.ack_ok, v['channels'][2])
+
+    def test_alias_is_single_exact_mapping(self):
+        self.assertEqual(rp.ACK_ALIASES, {'level2_50': 'level2_batch'})
+
+
 class SizingEvidence(unittest.TestCase):
     def test_clean_sizing_passes_with_10s_denominator(self):
         from pred002 import campaign as cp

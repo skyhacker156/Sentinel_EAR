@@ -31,6 +31,9 @@ from pathlib import Path
 import sys
 
 PRODUCTS = ('BTC-USD', 'ETH-USD', 'SOL-USD')
+# C4: Coinbase acknowledges the requested level2_batch subscription under the name level2_50
+# (founder sizing trial SZ-1). This single exact alias is the only normalization applied.
+ACK_ALIASES = {'level2_50': 'level2_batch'}
 SEC = 1_000_000_000
 STALE_NS, LAG_MAX_NS, SKEW_NS, CLOCK_JUMP_NS = 5 * SEC, 5 * SEC, 1 * SEC, SEC // 4
 BAND = Decimal('0.001')  # 10 bp of mid
@@ -165,7 +168,7 @@ class Replay:
             return
         kind = msg.get('type') if isinstance(msg, dict) else None
         if kind == 'subscriptions':
-            got = {f"{c['name']}:{x}" for c in msg.get('channels', []) for x in c.get('product_ids', [])}
+            got = {f"{ACK_ALIASES.get(c['name'], c['name'])}:{x}" for c in msg.get('channels', []) for x in c.get('product_ids', [])}
             self.acks.append(sorted(got))
             self.ack_ok = all(f'{c}:{x}' in got for c in ('matches', 'heartbeat', 'level2_batch') for x in PRODUCTS)
             return

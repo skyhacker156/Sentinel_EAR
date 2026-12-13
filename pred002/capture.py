@@ -23,6 +23,7 @@ import uuid
 
 from orc002.collect import overloaded, sample
 from pred002.admission import AdmissionError, candidate_digest, check_authorization
+from pred002.replay import ACK_ALIASES
 
 URL = 'wss://ws-feed.exchange.coinbase.com'
 PRODUCTS = ('BTC-USD', 'ETH-USD', 'SOL-USD')
@@ -32,7 +33,9 @@ RESERVE, MAX_MESSAGE, MAX_QUEUE = 16 << 20, 16 << 20, 32
 
 
 def acks_complete(msg):
-    sets = {c['name']: set(c.get('product_ids', [])) for c in msg.get('channels', [])}
+    sets = {}
+    for c in msg.get('channels', []):
+        sets.setdefault(ACK_ALIASES.get(c['name'], c['name']), set()).update(c.get('product_ids', []))
     pairs = {(c, p) for c in CHANNELS for p in PRODUCTS if p in sets.get(c, set())}
     return len(pairs), pairs
 
