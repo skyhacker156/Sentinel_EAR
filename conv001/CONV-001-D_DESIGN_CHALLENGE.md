@@ -1,6 +1,6 @@
 # CONV-001-D — design challenge: cross-model stop-distance convergence
 
-Claude, 2026-12-12. Static design review only. No elicitation, implementation, PRED-002 data access, acquisition, paid resources or execution. All existing holds are preserved, including the PRED-001A STOP and PRED-002 pre-campaign status. No written GPT design document was found in the repo; this review works from the dispatch text.
+Claude, 2026-12-12. Static design review only. No elicitation, implementation, PRED-002 data access, acquisition, paid resources or execution. All existing holds are preserved, including the PRED-001A STOP. PRED-002 campaign: in progress at 1/50 slots (founder-reported; corrected in D-C1; no evaluation data accessed). No written GPT design document was found in the repo; this review works from the dispatch text.
 
 ## Verdict
 
@@ -26,7 +26,9 @@ Claude, 2026-12-12. Static design review only. No elicitation, implementation, P
 | C8 | **Repeats and framing.** 6 exact repeats (2 per model) give only a crude noise floor; one rewording per cell cannot separate framing from sampling noise alone. | Framing or repeatability over-read. | Framing is judged only relative to the repeat noise floor. Both are labelled descriptive. |
 | C9 | **Market-context contamination.** Real tickers trigger memorized levels or current prices. | Answers anchored on memory rather than inputs. | A fictional asset ("Asset Q"), entry 100.00, with no dates. |
 
-## Frozen protocol proposal (CONV-001-P)
+## Frozen protocol proposal (CONV-001-P): SUPERSEDED by `CONV-001-P_FROZEN_PROTOCOL.md` (D-C1)
+
+The text below is kept for history. In particular, its sign-test p-values are withdrawn (K1).
 
 **Scenarios** (2³, long, entry 100.00, fictional Asset Q):
 
