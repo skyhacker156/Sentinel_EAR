@@ -78,7 +78,20 @@ def main():
     except FileExistsError:
         pass
     ok += 1
-    print('PASS %d/6 (offline; fake responses, no market data)' % ok)
+    # 7 existing output folder WITHOUT raw/ is refused and its files are left byte-identical.
+    g = d / 'g'
+    g.mkdir()
+    (g / 'summary.json').write_bytes(b'founder-existing')
+    (g / 'manifest.csv').write_bytes(b'keep')
+    try:
+        A.run(g, fake(), small[:1], pause=0)
+        raise AssertionError('accepted existing directory')
+    except FileExistsError:
+        pass
+    assert (g / 'summary.json').read_bytes() == b'founder-existing' and (g / 'manifest.csv').read_bytes() == b'keep'
+    assert sorted(x.name for x in g.iterdir()) == ['manifest.csv', 'summary.json']
+    ok += 1
+    print('PASS %d/7 (offline; fake responses, no market data)' % ok)
 
 
 if __name__ == '__main__':

@@ -1,6 +1,6 @@
 """CCR-001 acquisition only (protocol CCR-001-B-C1 §2, founder G2 authorization 2026-12-13).
 
-Downloads Coinbase Exchange public BTC-USD 15-minute candles for
+Protocol pin: CCR-001-B-C2. Downloads Coinbase Exchange public BTC-USD 15-minute candles for
 2016-12-01T00:00:00Z <= candle start < 2026-01-02T01:00:00Z and stores every
 response body byte-for-byte, with a SHA-256 manifest. It reads candle start
 times only, to report coverage and duplicates (§3, §11 step 1). It never reads
@@ -67,8 +67,10 @@ def fetch(s, e, opener=urllib.request.urlopen):
 
 def run(out, opener=urllib.request.urlopen, ws=None, pause=PAUSE):
     out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.mkdir(exist_ok=False)               # exclusive: an existing folder is refused untouched
     raw = out / 'raw'
-    raw.mkdir(parents=True, exist_ok=False)
+    raw.mkdir(exist_ok=False)
     ws = ws or windows()
     rows, starts = [], {}
     dup_same = dup_diff = 0

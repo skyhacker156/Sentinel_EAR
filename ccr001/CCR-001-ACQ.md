@@ -3,7 +3,9 @@
 **Authorization (founder, chat, 2026-12-13 18:22 ET: "i authorize it"), recorded as G2.**
 - **Data:** public Coinbase Exchange BTC-USD 900 s candles, candle start in [2016-12-01T00:00Z, 2026-01-02T01:00Z).
 - **Volume:** 1,063 requests, 318,628 slots.
-- **Protocol:** CCR-001-B-C1 @ 9008c4c805fe1adc2781be7ffb139ffd07109c05 (SHA-256 014c0cdf…35cc3b).
+- **Protocol:** CCR-001-B-C2 @ d062995689ed5f92f06610c074409b5d01319927 (SHA-256 83ff14b5…43dd36). C2 changes event selection only, not the acquisition span.
+- **Correction C1 of the acquisition candidate (from b2c5f53).** The output folder itself is now created exclusively. Previously, an existing folder with no `raw\` subfolder was accepted and its `summary.json` could be overwritten. GPT reproduced this independently, and Claude reproduced it against b2c5f53. The new test 7 shows the folder is refused with its existing files left unchanged.
+- **Roles for G3:** Codex is the analysis implementer and Claude is the independent verifier.
 - **Gate status:** G1 narrow research exception accepted earlier. The HFX-001 economic STOP is preserved.
 
 **Not authorized by this:**
@@ -23,9 +25,9 @@ py -3 ccr001\test_acquire.py
 py -3 ccr001\acquire.py --out "C:\SentinelData\CCR001-candles"
 echo "exit=$LASTEXITCODE"
 ```
-- **Self-test:** expect `PASS 6/6 (offline; fake responses, no market data)`.
+- **Self-test:** expect `PASS 7/7 (offline; fake responses, no market data)`.
 - **Run time:** about 10–15 minutes, with progress printed every 50 requests.
-- **Output folder:** must not already exist, and must be outside the repository.
+- **Output folder:** must not already exist, and must be outside the repository. If it exists, the script stops with `FileExistsError` and changes nothing.
 - **Exit codes:**
   - **0:** complete, no integrity flags.
   - **2:** a flag was raised:
