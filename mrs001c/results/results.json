@@ -1,0 +1,48 @@
+{
+  "study": "MRS-001C",
+  "freeze": "9ce701fce1b0c791ab01f7ea555544e6cd842277",
+  "archive_sha256": "d5076ef34e28b2ae092a45d00ec59c2fe27ab6b8101eec0e7aa195d5cd7f2c4f",
+  "counts_all": {
+    "inventory": 1,
+    "subscriptions": 1,
+    "heartbeat": 30498,
+    "last_match": 34,
+    "match": 14030,
+    "ticker": 14064,
+    "total": 58628
+  },
+  "counts_btc": {
+    "heartbeat": 897,
+    "last_match": 1,
+    "match": 8478,
+    "ticker": 8479,
+    "total": 17855
+  },
+  "product": "BTC-USD",
+  "blocks": 14,
+  "activation": "NONE",
+  "scope": "one serially dependent session, at most one cluster; descriptive only; no significance, prediction, causality or trading conclusion",
+  "accepted": 14,
+  "excluded": 0,
+  "P_pos": 6,
+  "P_neg": 8,
+  "P_zero": 0,
+  "status": "SCORED",
+  "mean_R_bp": "0.392047586151568854111092294698161089266291151818801509535714",
+  "mean_P": "-0.0291451983416649082777526307241046767514889692572748590904736",
+  "slope_bp_per_unit_P": "3.14767426783567146385527009991130215069672481562304070466855",
+  "intercept_bp": "0.483787177002594370396420843473819772019398699281216213451384",
+  "slope_sign": "positive",
+  "simultaneous_counts": {
+    "contradictory": 3,
+    "aligned": 11
+  },
+  "delayed_counts": {
+    "contradictory": 6,
+    "aligned": 8
+  },
+  "momentum_vs_R_counts": {
+    "agree": 11,
+    "disagree": 3
+  }
+}
