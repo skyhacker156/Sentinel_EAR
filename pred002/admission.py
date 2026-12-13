@@ -11,18 +11,20 @@ from pathlib import Path
 import re
 
 HERE = Path(__file__).resolve().parent
-CODE = ('admission.py', 'capture.py', 'evaluate.py', 'replay.py')
+CODE = ('admission.py', 'campaign.py', 'capture.py', 'evaluate.py', 'replay.py')
 SEC = 1_000_000_000
 # Fixed per purpose; the authorization must state exactly these values.
 LIMITS = {
     'sizing': dict(seconds=900, frames=500_000, bytes=1 << 30),
-    'evaluation': dict(seconds=14_400, frames=5_000_000, bytes=8 << 30),
+    'evaluation': dict(seconds=900, frames=500_000, bytes=1 << 30),  # C2: 15-min attended sessions
 }
-N_EVAL = 6  # fixed evaluation campaign; evaluated once, only when all six are complete
+N_EVAL = 50  # fixed campaign: slots 1-25 training, 26-50 held out; evaluated once, after slot 50
 EVAL_NOT_BEFORE = '2026-12-13T00:00:00Z'  # evaluation sessions start after the C1 freeze
+MAX_SLOT_NS = 3600 * SEC  # a scheduled slot window (permitted start times) is at most 1 h
 MAX_WINDOW_NS = 24 * 3600 * SEC
 KEYS = ('release_id', 'purpose', 'candidate_digest', 'seconds', 'frames', 'bytes',
-        'not_before_utc', 'not_after_utc', 'campaign_index', 'sizing_release_id', 'sizing_raw_sha256')
+        'not_before_utc', 'not_after_utc', 'campaign_index', 'sizing_release_id', 'sizing_raw_sha256',
+        'schedule_sha256')
 ID = re.compile(r'[A-Za-z0-9._-]{1,64}')
 HEX = re.compile(r'[0-9a-f]{64}')
 
@@ -70,7 +72,8 @@ def check_authorization(raw_bytes, at_ns):
     if not lo <= at_ns <= hi:
         raise AdmissionError('outside authorization window')
     if a['purpose'] == 'sizing':
-        if any(a[k] is not None for k in ('campaign_index', 'sizing_release_id', 'sizing_raw_sha256')):
+        if any(a[k] is not None for k in ('campaign_index', 'sizing_release_id', 'sizing_raw_sha256',
+                                           'schedule_sha256')):
             raise AdmissionError('sizing authorization must not carry evaluation fields')
     else:
         if type(a['campaign_index']) is not int or not 1 <= a['campaign_index'] <= N_EVAL:
@@ -81,6 +84,33 @@ def check_authorization(raw_bytes, at_ns):
             raise AdmissionError('evaluation release cannot be its own sizing release')
         if not isinstance(a['sizing_raw_sha256'], str) or not HEX.fullmatch(a['sizing_raw_sha256']):
             raise AdmissionError('sizing_raw_sha256')
+        if not isinstance(a['schedule_sha256'], str) or not HEX.fullmatch(a['schedule_sha256']):
+            raise AdmissionError('schedule_sha256')
         if lo < utc_ns(EVAL_NOT_BEFORE):
             raise AdmissionError('evaluation window starts before the C1 freeze')
     return a
+
+
+def check_schedule(raw_bytes):
+    """Fixed campaign schedule, written and published before slot 1. Returns slot windows (ns)."""
+    try:
+        sch = json.loads(raw_bytes)
+    except ValueError:
+        raise AdmissionError('schedule is not JSON')
+    if not isinstance(sch, dict) or sorted(sch) != ['campaign', 'slots'] or sch['campaign'] != 'PRED-002-I-C2':
+        raise AdmissionError('schedule must be {"campaign": "PRED-002-I-C2", "slots": [...]}')
+    slots = sch['slots']
+    if not isinstance(slots, list) or len(slots) != N_EVAL:
+        raise AdmissionError(f'schedule must list exactly {N_EVAL} slots')
+    out, prev = [], utc_ns(EVAL_NOT_BEFORE)
+    for i, s in enumerate(slots, 1):
+        if not isinstance(s, dict) or sorted(s) != ['index', 'not_after_utc', 'not_before_utc'] or s['index'] != i:
+            raise AdmissionError(f'slot {i}: keys index, not_before_utc, not_after_utc in order')
+        lo, hi = utc_ns(s['not_before_utc']), utc_ns(s['not_after_utc'])
+        if not lo < hi <= lo + MAX_SLOT_NS:
+            raise AdmissionError(f'slot {i}: window must be positive and at most 1 h')
+        if lo < prev:
+            raise AdmissionError(f'slot {i}: must start after the previous slot ends (and after the freeze)')
+        prev = hi + LIMITS['evaluation']['seconds'] * SEC  # a session started at hi may run 15 min
+        out.append((s['not_before_utc'], s['not_after_utc']))
+    return out

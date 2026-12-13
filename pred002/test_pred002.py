@@ -243,6 +243,36 @@ def session(tail_variant=0, resnap_at=None):
     return t
 
 
+def fifteen_minutes(offset_s):
+    """A clean synthetic 900 s evaluation session for all three symbols, starting offset_s after a grid point."""
+    t = Tape()
+    t0 = T0 + offset_s * SEC
+    t.ack(t0)
+    for sym in rp.PRODUCTS:
+        t.snap(t0 + SEC // 10, *BOOK, sym=sym)
+    tid = {s: 10 for s in rp.PRODUCTS}
+    k = 0
+    for ms in range(500, 900_000, 1000):
+        now = t0 + ms * 1_000_000
+        k += 1
+        for sym in rp.PRODUCTS:
+            t.upd(now, [['buy', '99.99', str(3 + k % 7)], ['sell', '100.01', str(2 + k % 11)]], sym=sym)
+        for sym in rp.PRODUCTS:  # receipt order stays monotonic
+            if k % 2 == 0:
+                t.hb(now + 1_000_000, tid[sym], sym=sym)
+    return t
+
+
+class SessionYield(unittest.TestCase):
+    def test_fifteen_minute_startup_and_end_losses(self):
+        for off in (0, 5, 29):
+            rows = rp.build_rows(fifteen_minutes(off).replay())
+            btc = [r for r in rows if r['symbol'] == 'BTC-USD']
+            elig = [r for r in btc if r['valid'] and r['nli'] is not None and r['ret_30s_bp'] is not None]
+            self.assertIn(len(elig), (27, 28), (off, len(elig)))  # 900 s gives 27-28 of 30 decision times
+            self.assertGreaterEqual(sum(r['valid'] for r in btc) / len(btc), 0.9)
+
+
 class Causality(unittest.TestCase):
     def test_features_at_t_ignore_frames_received_after_t(self):
         a, b = rp.build_rows(session(0).replay()), rp.build_rows(session(1).replay())
@@ -274,7 +304,7 @@ class Causality(unittest.TestCase):
         self.assertIsNone(rp.ratio(D(0), D(0)))
 
 
-def synthetic_sessions(effect, seed, n_sessions=adm.N_EVAL, per=250):
+def synthetic_sessions(effect, seed, n_sessions=adm.N_EVAL, per=28):
     import random
     rnd = random.Random(seed)
     out = []
@@ -301,19 +331,31 @@ class Evaluate(unittest.TestCase):
         r = ev.evaluate(synthetic_sessions(-0.5, 3))
         self.assertFalse(r['checks']['A1_sign']['pass_'])
         self.assertFalse(r['accepted'])
-        small = ev.evaluate(synthetic_sessions(0.5, 4, per=100))  # 900 rows per half < 1500
+        small = ev.evaluate(synthetic_sessions(0.5, 4, per=15))  # 1125 rows per half < 1500
         self.assertFalse(small['checks']['sample']['pass_'])
         self.assertFalse(small['accepted'])
 
     def test_low_coverage_fails(self):
         ss = synthetic_sessions(0.5, 5)
-        for sess in ss[:3]:  # SOL coverage -> 50%
+        for sess in ss[:25]:  # SOL coverage -> 50%
             for r in sess:
                 if r['symbol'] == 'SOL-USD':
                     r['valid'] = 'False'
         r = ev.evaluate(ss)  # SOL has no training rows: not evaluable, not accepted, no crash
         self.assertFalse(r['checks']['coverage']['pass_'])
         self.assertFalse(r['accepted'])
+
+    def test_newey_west_never_crosses_sessions(self):
+        blocks = [[1.0, 3.0], [2.0, 6.0]]
+        mu, n = 3.0, 4
+        var = sum((x - mu) ** 2 for b in blocks for x in b) / n
+        var += 2 * 0.8 * ((1 - mu) * (3 - mu) + (2 - mu) * (6 - mu)) / n  # lag 1 within blocks only (Bartlett, L=4)
+        self.assertAlmostEqual(ev.nw_tstat(blocks, 4), mu / (var / n) ** 0.5)
+        self.assertNotAlmostEqual(ev.nw_tstat(blocks, 4), ev.nw_tstat([[1.0, 3.0, 2.0, 6.0]], 4))
+
+    def test_loss_differentials_grouped_by_session(self):
+        byt = {(1, 60): 4.0, (0, 30): 1.0, (1, 30): 3.0, (0, 60): 2.0}
+        self.assertEqual(ev.session_blocks(byt), [[1.0, 2.0], [3.0, 4.0]])
 
     def test_solver(self):
         self.assertEqual([round(x, 9) for x in ev.solve([[2.0, 1.0], [1.0, 3.0]], [3.0, 5.0])], [0.8, 1.4])
@@ -327,34 +369,55 @@ def iso_z(ns):
     return iso(ns)
 
 
-def authorization(purpose='sizing', index=None, start=None, now=False, **over):
+def slot_window(i):
+    lo = FREEZE + i * 10 * HOUR
+    return iso_z(lo), iso_z(lo + HOUR)
+
+
+def write_schedule(root, slots=None):
+    import hashlib
+    body = dict(campaign='PRED-002-I-C2', slots=slots or [
+        dict(index=i, not_before_utc=slot_window(i)[0], not_after_utc=slot_window(i)[1])
+        for i in range(1, adm.N_EVAL + 1)])
+    path = Path(root) / 'schedule.json'
+    path.write_text(json.dumps(body))
+    return path, hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def authorization(purpose='sizing', index=None, start=None, now=False, schedule_sha='c' * 64, **over):
     import time
     lo = (time.time_ns() - HOUR) if now else (start if start is not None else FREEZE + HOUR)
     a = dict(release_id=f'R-{purpose}-{index}', purpose=purpose, candidate_digest=adm.candidate_digest(),
              not_before_utc=iso_z(lo), not_after_utc=iso_z(lo + 2 * HOUR), campaign_index=index,
-             sizing_release_id=None, sizing_raw_sha256=None, **adm.LIMITS[purpose])
+             sizing_release_id=None, sizing_raw_sha256=None, schedule_sha256=None, **adm.LIMITS[purpose])
     if purpose == 'evaluation':
-        a.update(sizing_release_id='R-size', sizing_raw_sha256='a' * 64)
+        a.update(sizing_release_id='R-size', sizing_raw_sha256='a' * 64, schedule_sha256=schedule_sha)
+        if index is not None and start is None:
+            a['not_before_utc'], a['not_after_utc'] = slot_window(index)
     a.update(over)
     return a
 
 
-def make_session(root, index, start, purpose='evaluation', name=None, **over):
+def make_session(root, index, sched_hash='c' * 64, purpose='evaluation', name=None, span=2 * SEC, **over):
     import hashlib
-    d = Path(root) / (name or f's{index}')
+    d = Path(root) / (name or f'slot{index:02d}')
     d.mkdir()
-    auth = json.dumps(authorization(purpose, index if purpose == 'evaluation' else None,
-                                    start=start - HOUR // 2, **over)).encode()
+    a = authorization(purpose, index if purpose == 'evaluation' else None, schedule_sha=sched_hash,
+                      **({} if purpose == 'evaluation' else dict(start=FREEZE + index * 10 * HOUR)), **over)
+    auth = json.dumps(a).encode()
+    start = adm.utc_ns(a['not_before_utc']) + 60 * SEC
     sid = f'sess{index}{name or ""}'
     (d / 'authorization.json').write_bytes(auth)
     (d / 'session.json').write_text(json.dumps(dict(
-        session=sid, release_id=json.loads(auth)['release_id'], purpose=purpose,
-        campaign_index=json.loads(auth)['campaign_index'], candidate_digest=adm.candidate_digest(),
-        authorization_sha256=hashlib.sha256(auth).hexdigest(), start_utc_ns=start)))
-    lines = [json.dumps(dict(ord=k, session=sid, utc_ns=start + k * SEC, mono_ns=k * SEC,
+        session=sid, release_id=a['release_id'], purpose=purpose, campaign_index=a['campaign_index'],
+        candidate_digest=adm.candidate_digest(), authorization_sha256=hashlib.sha256(auth).hexdigest(),
+        start_utc_ns=start)))
+    times = (start, start + span // 2, start + span)
+    lines = [json.dumps(dict(ord=k, session=sid, utc_ns=t, mono_ns=t - FREEZE,
                              body=json.dumps(dict(type='heartbeat', product_id='BTC-USD', last_trade_id=1,
-                                                  time=iso(start + k * SEC))))) for k in range(3)]
+                                                  time=iso(t))))) for k, t in enumerate(times)]
     (d / 'raw.jsonl').write_text('\n'.join(lines) + '\n')
+    (d / 'summary.json').write_text(json.dumps(dict(stop='duration', stats=dict(frames=3))))
     return d
 
 
@@ -363,32 +426,53 @@ class Admission(unittest.TestCase):
         now = FREEZE + 2 * HOUR
         ok = lambda **o: adm.check_authorization(json.dumps(authorization(start=FREEZE + HOUR, **o)).encode(), now)
         self.assertEqual(ok()['purpose'], 'sizing')
+        self.assertEqual(adm.LIMITS['sizing'], dict(seconds=900, frames=500_000, bytes=1 << 30))  # unchanged
         e = authorization('evaluation', 1, start=FREEZE + HOUR)
         self.assertEqual(adm.check_authorization(json.dumps(e).encode(), now)['campaign_index'], 1)
         bad = [dict(seconds=1000), dict(frames=1), dict(bytes=1 << 31), dict(candidate_digest='0' * 64),
-               dict(campaign_index=1), dict(release_id='bad id'), dict(purpose='live')]
+               dict(campaign_index=1), dict(release_id='bad id'), dict(purpose='live'), dict(schedule_sha256='c' * 64)]
         for o in bad:
             with self.assertRaises((adm.AdmissionError, KeyError), msg=o):
                 ok(**o)
         extra = dict(authorization(start=FREEZE + HOUR), note='x')
         for body, at in ((extra, now), (authorization(start=FREEZE + HOUR), now + 3 * HOUR),
-                         (dict(e, campaign_index=7), now), (dict(e, sizing_raw_sha256='xyz'), now),
+                         (dict(e, campaign_index=51), now), (dict(e, sizing_raw_sha256='xyz'), now),
+                         (dict(e, schedule_sha256=None), now),
                          (dict(e, sizing_release_id=e['release_id']), now),
-                         (dict(e, seconds=900, frames=500_000, bytes=1 << 30), now),
+                         (dict(e, seconds=14_400, frames=5_000_000, bytes=8 << 30), now),
                          (authorization('evaluation', 1, start=FREEZE - 3 * HOUR), FREEZE - 2 * HOUR),
                          (dict(e, not_after_utc=iso(FREEZE + 30 * HOUR)), now)):
             with self.assertRaises(adm.AdmissionError, msg=body):
                 adm.check_authorization(json.dumps(body).encode(), at)
 
+    def test_schedule_rules(self):
+        with tempfile.TemporaryDirectory() as d:
+            path, _ = write_schedule(d)
+            self.assertEqual(len(adm.check_schedule(path.read_bytes())), adm.N_EVAL)
+            good = json.loads(path.read_text())['slots']
+            bad = [good[:-1], good[:1] + good[2:] + good[1:2],
+                   [dict(good[0], not_after_utc=iso_z(adm.utc_ns(good[0]['not_before_utc']) + 3 * HOUR))] + good[1:],
+                   [good[0], dict(good[1], not_before_utc=iso_z(adm.utc_ns(good[0]['not_after_utc']) + 60 * SEC),
+                                  not_after_utc=iso_z(adm.utc_ns(good[0]['not_after_utc']) + HOUR))] + good[2:],
+                   [dict(good[0], not_before_utc=iso_z(FREEZE - HOUR), not_after_utc=iso_z(FREEZE - 1))] + good[1:]]
+            for slots in bad:  # count, order, window length, 15-min spacing, before freeze
+                with self.assertRaises(adm.AdmissionError):
+                    adm.check_schedule(json.dumps(dict(campaign='PRED-002-I-C2', slots=slots)).encode())
+
     def campaign(self, root, changes=None):
         changes = changes or {}
-        return [make_session(root, i, FREEZE + HOUR + i * 10 * HOUR, **changes.get(i, {}))
-                for i in range(1, adm.N_EVAL + 1)]
+        path, h = write_schedule(root)
+        return path, [make_session(root, i, **{'sched_hash': h, **changes.get(i, {})}) for i in range(1, adm.N_EVAL + 1)]
 
-    def test_valid_campaign_is_admitted_and_replayed(self):
+    def test_valid_campaign_with_missed_slot_is_admitted(self):
+        import shutil
         with tempfile.TemporaryDirectory() as d:
-            out = ev.admit(self.campaign(d))
-            self.assertEqual(len(out), adm.N_EVAL)
+            sched, ds = self.campaign(d)
+            shutil.rmtree(ds[4])
+            ds[4].mkdir()
+            (ds[4] / 'missed.json').write_text(json.dumps(dict(campaign_index=5, schedule_sha256=write_schedule(d)[1])))
+            out = ev.admit(sched, ds)
+            self.assertEqual((len(out), out[4]), (adm.N_EVAL, []))
 
     def test_rejections(self):
         cases = {
@@ -398,50 +482,113 @@ class Admission(unittest.TestCase):
         }
         for name, f in cases.items():
             with tempfile.TemporaryDirectory() as d, self.subTest(name):
+                sched, ds = self.campaign(d)
                 with self.assertRaises(adm.AdmissionError):
-                    ev.admit(f(self.campaign(d)))
+                    ev.admit(sched, f(ds))
+
+    def test_schedule_binding_window_and_missed_marker(self):
+        with tempfile.TemporaryDirectory() as d:  # authorization cites another schedule
+            sched, ds = self.campaign(d, {7: dict(sched_hash='d' * 64)})
+            with self.assertRaisesRegex(adm.AdmissionError, 'different schedule'):
+                ev.admit(sched, ds)
+        with tempfile.TemporaryDirectory() as d:  # window shifted off its scheduled slot
+            lo = FREEZE + 7 * 10 * HOUR + 60 * SEC
+            sched, ds = self.campaign(d, {7: dict(not_before_utc=iso_z(lo), not_after_utc=iso_z(lo + HOUR))})
+            with self.assertRaisesRegex(adm.AdmissionError, 'differs from scheduled slot'):
+                ev.admit(sched, ds)
+        with tempfile.TemporaryDirectory() as d:  # missed marker for the wrong slot
+            import shutil
+            sched, ds = self.campaign(d)
+            shutil.rmtree(ds[4])
+            ds[4].mkdir()
+            (ds[4] / 'missed.json').write_text(json.dumps(dict(campaign_index=6, schedule_sha256=write_schedule(d)[1])))
+            with self.assertRaisesRegex(adm.AdmissionError, 'does not match slot'):
+                ev.admit(sched, ds)
+        with tempfile.TemporaryDirectory() as d:  # captured slot cannot also be marked missed
+            sched, ds = self.campaign(d)
+            (ds[3] / 'missed.json').write_text(json.dumps(dict(campaign_index=4, schedule_sha256=write_schedule(d)[1])))
+            with self.assertRaisesRegex(adm.AdmissionError, 'cannot be marked missed'):
+                ev.admit(sched, ds)
 
     def test_index_order_must_match_time_order(self):
-        with tempfile.TemporaryDirectory() as d:  # chronological, but indices 2 then 1
-            ds = [make_session(d, 2, FREEZE + 2 * HOUR), make_session(d, 1, FREEZE + 12 * HOUR)]
-            ds += [make_session(d, i, FREEZE + i * 10 * HOUR) for i in range(3, adm.N_EVAL + 1)]
+        with tempfile.TemporaryDirectory() as d:  # slot 2 session placed in position 1 and vice versa
+            sched, ds = self.campaign(d)
             with self.assertRaisesRegex(adm.AdmissionError, 'campaign_index'):
-                ev.admit(ds)
+                ev.admit(sched, [ds[1], ds[0]] + ds[2:])
 
     def test_duplicate_copy_overlap_sizing_and_gate(self):
-        import shutil
+        import shutil, hashlib
         with tempfile.TemporaryDirectory() as d:
-            ds = self.campaign(d)
+            sched, ds = self.campaign(d)
             copy = Path(d) / 'copy'
             shutil.copytree(ds[0], copy)
             meta = json.loads((copy / 'session.json').read_text())
             auth = json.loads((copy / 'authorization.json').read_text())
             auth['campaign_index'] = meta['campaign_index'] = 2
+            auth['not_before_utc'], auth['not_after_utc'] = slot_window(2)
             (copy / 'authorization.json').write_text(json.dumps(auth))
-            meta['authorization_sha256'] = __import__('hashlib').sha256((copy / 'authorization.json').read_bytes()).hexdigest()
+            meta['authorization_sha256'] = hashlib.sha256((copy / 'authorization.json').read_bytes()).hexdigest()
             meta['release_id'] = auth['release_id']
             (copy / 'session.json').write_text(json.dumps(meta))
-            with self.assertRaisesRegex(adm.AdmissionError, 'duplicate|overlaps'):
-                ev.admit([ds[0], copy] + ds[2:])
-        with tempfile.TemporaryDirectory() as d:  # session 2 starts inside session 1
-            ds = [make_session(d, 1, FREEZE + 2 * HOUR), make_session(d, 2, FREEZE + 2 * HOUR + SEC)]
-            ds += [make_session(d, i, FREEZE + i * 10 * HOUR) for i in range(3, adm.N_EVAL + 1)]
+            with self.assertRaisesRegex(adm.AdmissionError, 'duplicate|overlaps|precede|outside authorization window'):
+                ev.admit(sched, [ds[0], copy] + ds[2:])
+        with tempfile.TemporaryDirectory() as d:  # slot 1 raw runs into slot 2
+            sched, ds = self.campaign(d, {1: dict(span=20 * HOUR)})
             with self.assertRaisesRegex(adm.AdmissionError, 'overlaps'):
-                ev.admit(ds)
+                ev.admit(sched, ds)
         with tempfile.TemporaryDirectory() as d:
-            ds = self.campaign(d)
-            sz = make_session(d, 9, FREEZE + 70 * HOUR, purpose='sizing', name='sz')
+            sched, ds = self.campaign(d)
+            sz = make_session(d, 60, purpose='sizing', name='sz')
             with self.assertRaisesRegex(adm.AdmissionError, 'sizing'):
-                ev.admit(ds[:-1] + [sz])
+                ev.admit(sched, ds[:-1] + [sz])
         with tempfile.TemporaryDirectory() as d:
-            ds = self.campaign(d, {3: dict(sizing_raw_sha256='b' * 64)})
+            sched, ds = self.campaign(d, {3: dict(sizing_raw_sha256='b' * 64)})
             with self.assertRaisesRegex(adm.AdmissionError, 'sizing gates'):
-                ev.admit(ds)
+                ev.admit(sched, ds)
         with tempfile.TemporaryDirectory() as d:
-            ds = self.campaign(d)
+            sched, ds = self.campaign(d)
             (ds[2] / 'authorization.json').write_text((ds[2] / 'authorization.json').read_text() + ' ')
             with self.assertRaisesRegex(adm.AdmissionError, 'does not match'):
-                ev.admit(ds)
+                ev.admit(sched, ds)
+
+    def test_progress_reports_counts_only_and_slots_run_in_order(self):
+        import contextlib
+        from pred002 import campaign as cp
+        with tempfile.TemporaryDirectory() as d:
+            sched, h = write_schedule(d)
+            for i in (1, 2, 3):
+                make_session(d, i, h)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                cp.cmd_progress(argparse_ns(root=d))
+            prog = json.loads((Path(d) / 'progress.json').read_text())
+            self.assertEqual(prog['slots_done'], 3)
+            text = json.dumps(prog) + buf.getvalue()
+            for forbidden in ('ret_', 'nli', 'mom_bp', 'flow', 'coef', 'depth_imb'):
+                self.assertNotIn(forbidden, text)
+            with self.assertRaisesRegex(adm.AdmissionError, 'in order'):
+                cp.cmd_slot(argparse_ns(root=d, index=5))
+            with self.assertRaisesRegex(adm.AdmissionError, 'in order'):
+                cp.cmd_missed(argparse_ns(root=d, index=5))
+            make_session(d, 5, h)  # gap at slot 4
+            with self.assertRaisesRegex(adm.AdmissionError, 'contiguous'):
+                cp.present(d)
+
+    def test_missed_only_after_window(self):
+        from pred002 import campaign as cp
+        import time
+        with tempfile.TemporaryDirectory() as d:
+            lo = time.time_ns() + HOUR
+            slots = [dict(index=i, not_before_utc=iso_z(lo + i * 10 * HOUR), not_after_utc=iso_z(lo + i * 10 * HOUR + HOUR))
+                     for i in range(1, adm.N_EVAL + 1)]
+            write_schedule(d, slots)
+            with self.assertRaisesRegex(adm.AdmissionError, 'has not ended'):
+                cp.cmd_missed(argparse_ns(root=d, index=1))
+
+
+def argparse_ns(**kw):
+    import argparse
+    return argparse.Namespace(**kw)
 
 
 class Socket:

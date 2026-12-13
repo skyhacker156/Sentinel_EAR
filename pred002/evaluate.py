@@ -1,13 +1,15 @@
 """PRED-002-I frozen primary evaluation (PRED-002-I_PROTOCOL.md sections 4 and 7). Stdlib only.
 
-  python -m pred002.evaluate SESSION_DIR_1 ... SESSION_DIR_6   (campaign order)
+  python -m pred002.evaluate SCHEDULE.json SLOT_DIR_1 ... SLOT_DIR_50   (campaign order)
 
-Each directory is a capture output (authorization.json, session.json, summary.json, raw.jsonl).
-Admission rejects sizing sessions, other candidates, duplicates, overlaps, misordering and any
-campaign other than exactly N_EVAL sessions; rows are recomputed from raw.jsonl by replay.
+Each slot directory is a capture output (authorization.json, session.json, summary.json,
+raw.jsonl) or a missed-slot marker (missed.json only), which counts with zero rows.
+Admission rejects sizing sessions, other candidates, other schedules, off-schedule windows,
+duplicates, overlaps, misordering and any campaign other than exactly N_EVAL slots; rows are
+recomputed from raw.jsonl by replay. Newey-West terms never cross a session boundary.
 No hyperparameters, no search. OLS with symbol intercepts and common slopes.
 Baseline B: ret_30s_bp ~ symbol + mom_bp + flow.   Full F: B + nli.
-Training = sessions 1-3, held-out = sessions 4-6. z-scores from training rows only.
+Training = slots 1-25, held-out = slots 26-50. z-scores from training rows only.
 """
 import csv
 import hashlib
@@ -18,17 +20,30 @@ from pathlib import Path
 import sys
 
 from pred002 import replay as rp
-from pred002.admission import N_EVAL, AdmissionError, check_authorization
+from pred002.admission import N_EVAL, AdmissionError, check_authorization, check_schedule
 
 SYMS = ('BTC-USD', 'ETH-USD', 'SOL-USD')
 Y, BASE, BOOK = 'ret_30s_bp', ('mom_bp', 'flow'), 'nli'
 MIN_TRAIN, MIN_TEST, MIN_COVERAGE, ALPHA, NW_LAG = 1500, 1500, 0.70, 0.01, 4
 
 
-def admit(dirs):
-    """Return per-session rows (as CSV-string dicts) or raise AdmissionError."""
-    if len(dirs) != N_EVAL:
-        raise AdmissionError(f'exactly {N_EVAL} evaluation sessions required; no interim evaluation')
+def missed(d, i, sch_hash):
+    m = json.loads((d / 'missed.json').read_text(encoding='utf8'))
+    if sorted(m) != ['campaign_index', 'schedule_sha256'] or m['campaign_index'] != i or m['schedule_sha256'] != sch_hash:
+        raise AdmissionError(f'{d}: missed-slot marker does not match slot {i} of this schedule')
+    if any((d / n).exists() for n in ('session.json', 'raw.jsonl', 'authorization.json')):
+        raise AdmissionError(f'{d}: a captured slot cannot be marked missed')
+
+
+def admit(schedule, dirs, upto=None):
+    """Return per-slot rows (as CSV-string dicts) or raise AdmissionError.
+    upto: integrity-only progress check of the first `upto` slots (no evaluation is run on it)."""
+    sch_bytes = Path(schedule).read_bytes()
+    windows, sch_hash = check_schedule(sch_bytes), hashlib.sha256(sch_bytes).hexdigest()
+    if upto is None and len(dirs) != N_EVAL:
+        raise AdmissionError(f'exactly {N_EVAL} slots required; no interim evaluation')
+    if upto is not None and len(dirs) != upto:
+        raise AdmissionError('progress check needs the slots so far, in order')
     seen = dict(session=set(), release=set(), raw=set(), path=set())
     gate, prev_end, out = None, None, []
     for i, d in enumerate(map(Path, dirs), 1):
@@ -36,6 +51,10 @@ def admit(dirs):
         if real in seen['path']:
             raise AdmissionError(f'duplicate session directory {d}')
         seen['path'].add(real)
+        if (d / 'missed.json').exists():
+            missed(d, i, sch_hash)
+            out.append([])
+            continue
         meta = json.loads((d / 'session.json').read_text(encoding='utf8'))
         auth_bytes = (d / 'authorization.json').read_bytes()
         if hashlib.sha256(auth_bytes).hexdigest() != meta['authorization_sha256']:
@@ -47,6 +66,10 @@ def admit(dirs):
             raise AdmissionError(f'{d}: session record disagrees with authorization')
         if auth['campaign_index'] != i:
             raise AdmissionError(f'{d}: campaign_index {auth["campaign_index"]} given in position {i}')
+        if auth['schedule_sha256'] != sch_hash:
+            raise AdmissionError(f'{d}: authorization cites a different schedule')
+        if (auth['not_before_utc'], auth['not_after_utc']) != windows[i - 1]:
+            raise AdmissionError(f'{d}: authorization window differs from scheduled slot {i}')
         g = (auth['sizing_release_id'], auth['sizing_raw_sha256'])
         if gate is None:
             gate = g
@@ -117,14 +140,22 @@ def design(rows, stats, cols):
     return X
 
 
-def nw_tstat(d, lag):
+def nw_tstat(blocks, lag):
+    """Newey-West (Bartlett, fixed lag) with autocovariances summed within sessions only."""
+    d = [x for b in blocks for x in b]
     n = len(d)
     mu = sum(d) / n
-    e = [x - mu for x in d]
-    var = sum(x * x for x in e) / n
-    for k in range(1, lag + 1):
-        var += 2 * (1 - k / (lag + 1)) * sum(e[i] * e[i - k] for i in range(k, n)) / n
+    var = sum((x - mu) ** 2 for x in d) / n
+    for b in blocks:
+        e = [x - mu for x in b]
+        for k in range(1, lag + 1):
+            var += 2 * (1 - k / (lag + 1)) * sum(e[i] * e[i - k] for i in range(k, len(e))) / n
     return mu / math.sqrt(var / n) if var > 0 else float('nan')
+
+
+def session_blocks(byt):
+    """{(slot, utc_ns): loss differential} -> one time-ordered list per slot."""
+    return [[byt[k] for k in sorted(byt) if k[0] == j] for j in sorted({k[0] for k in byt})]
 
 
 def evaluate(sessions):
@@ -138,7 +169,7 @@ def evaluate(sessions):
     chk['coverage'] = dict(values=cover, pass_=all(v >= MIN_COVERAGE for v in cover.values()))
     k = N_EVAL // 2
     train = [r for s in sessions[:k] for r in s if eligible(r)]
-    test = [r for s in sessions[k:] for r in s if eligible(r)]
+    test = [dict(r, _slot=j) for j, s in enumerate(sessions[k:]) for r in s if eligible(r)]
     chk['sample'] = dict(sessions=len(sessions), train_rows=len(train), test_rows=len(test),
                          pass_=len(sessions) == N_EVAL and len(train) >= MIN_TRAIN and len(test) >= MIN_TEST)
     if not chk['sample']['pass_'] or not train or not test:
@@ -167,10 +198,12 @@ def evaluate(sessions):
     byt, bysym = {}, {s: 0.0 for s in SYMS}
     for r, b, f in zip(test, eB, eF):
         dl = b * b - f * f
-        byt[int(r['utc_ns'])] = byt.get(int(r['utc_ns']), 0.0) + dl  # pooled across symbols per timestamp
+        key = (r['_slot'], int(r['utc_ns']))  # pooled across symbols per timestamp, within session
+        byt[key] = byt.get(key, 0.0) + dl
         bysym[r['symbol']] += dl
-    d = [byt[k] for k in sorted(byt)]
-    t = nw_tstat(d, NW_LAG)
+    blocks = session_blocks(byt)
+    d = [x for b in blocks for x in b]
+    t = nw_tstat(blocks, NW_LAG)
     p = 0.5 * math.erfc(t / math.sqrt(2)) if t == t else float('nan')
     chk['A2_heldout'] = dict(timestamps=len(d), mean_loss_diff=sum(d) / len(d), nw_t=t, p_one_sided=p, pass_=p < ALPHA)
     chk['A3_symbols'] = dict(delta_sse=bysym, pass_=sum(v > 0 for v in bysym.values()) >= 2)
@@ -179,10 +212,10 @@ def evaluate(sessions):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) < 2:
+    if len(sys.argv) < 3:
         raise SystemExit(__doc__)
     try:
-        sessions = admit(sys.argv[1:])
+        sessions = admit(sys.argv[1], sys.argv[2:])
     except (AdmissionError, OSError, KeyError, ValueError) as exc:
         raise SystemExit(f'refused: {exc}')
     print(json.dumps(evaluate(sessions), indent=1, default=str))

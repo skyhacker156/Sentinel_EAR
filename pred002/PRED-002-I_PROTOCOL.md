@@ -1,6 +1,6 @@
-# PRED-002-I — FROZEN prospective protocol (C1)
+# PRED-002-I — FROZEN prospective protocol (C2: 50 attended 15-minute sessions)
 
-**Freeze point:** the C1 commit on `claude/pred-002-i-c1` that introduces this revision; checksums are in `pred002/MANIFEST.sha256`. C1 supersedes the `f92bbae` freeze, which governed no session (none was ever captured). Sessions are bound to the code by `candidate_digest` (section 7): any change to `admission.py`, `capture.py`, `replay.py` or `evaluate.py` changes the digest, and sessions captured under another digest are refused automatically.
+**Freeze point:** the C2 commit on `claude/pred-002-i-c2` that introduces this revision; checksums are in `pred002/MANIFEST.sha256`. C2 supersedes the `f92bbae` and `8d47ba7` freezes, neither of which governed any session (none was ever captured). Sessions are bound to the code by `candidate_digest` (section 7): any change to `admission.py`, `campaign.py`, `capture.py`, `replay.py` or `evaluate.py` changes the digest, and sessions captured under another digest are refused automatically.
 
 **Authority:** offline design and implementation only (founder PRED-002-I). Nothing here authorizes capture, acquisition, broker access or execution. PRED-001A STOP and all historical holds are preserved. No observations of any kind have been accessed under this protocol.
 
@@ -39,13 +39,13 @@ For each symbol s ∈ {BTC-USD, ETH-USD, SOL-USD} and decision time t, over the 
 
 **Models** (`evaluate.py`): OLS, symbol intercepts, common slopes, features z-scored per symbol using training rows only. Baseline B: `mom_bp + flow`. Full F: B + `nli`. No hyperparameters and nothing searched.
 
-**Split:** campaign sessions 1–3 are training and 4–6 are held out (section 4a). Outcome windows never cross sessions. On the 30 s grid with a 30 s horizon, consecutive outcomes are non-overlapping within a symbol.
+**Split:** campaign slots 1–25 are training and 26–50 are held out (section 4a). Outcome windows never cross sessions. On the 30 s grid with a 30 s horizon, consecutive outcomes are non-overlapping within a symbol.
 
 **Acceptance (all required; otherwise NOT ACCEPTED, with no respecification):**
-- **A0 sample:** exactly 6 admitted sessions; ≥ 1,500 eligible training rows and ≥ 1,500 eligible held-out rows (pooled over symbols). Thresholds are unchanged from `f92bbae`.
+- **A0 sample:** exactly 50 admitted slots (captured or marked missed); ≥ 1,500 eligible training rows and ≥ 1,500 eligible held-out rows (pooled over symbols). Thresholds are unchanged from `f92bbae`.
 - **A0 coverage:** valid-row share ≥ 70% for each symbol over all sessions.
 - **A1 sign:** `nli` coefficient in F > 0 on training.
-- **A2 held-out:** the per-timestamp loss differential d_t = Σ_s (e_B² − e_F²) has mean > 0, with a one-sided Newey–West (lag 4) t-test p < 0.01.
+- **A2 held-out:** the per-timestamp loss differential d_t = Σ_s (e_B² − e_F²) has mean > 0, with a one-sided Newey–West (lag 4) t-test p < 0.01. C2: autocovariance terms are summed within each session only, never across a session boundary. The lag and threshold are unchanged.
 - **A3 consistency:** held-out ΔSSE > 0 in at least 2 of 3 symbols.
 
 If a symbol has no or constant training values for a feature, the result is *not evaluable*, which counts as NOT ACCEPTED.
@@ -54,14 +54,28 @@ If a symbol has no or constant training values for a feature, the result is *not
 
 **Interpretation limit:** acceptance means statistical incremental information in held-out midquote returns only. It is not economic value: there are no spreads, fees, latency or fills. Any economic follow-up is a separate protocol.
 
-## 4a. Prospective sample and stopping (fixed before any evaluation acquisition)
+## 4a. Prospective sample, schedule and stopping (fixed before any evaluation acquisition)
 
-- **Campaign:** exactly **6 evaluation sessions**, each authorized separately with `campaign_index` 1…6, at the fixed evaluation limits (14,400 s, 5,000,000 frames, 8 GiB). All six must cite the same passed sizing gate (release ID and raw SHA-256).
-- **Order:** sessions are captured and evaluated in index order. Their capture spans must be strictly increasing and non-overlapping. Duplicate directories, session IDs, release IDs or raw archives are refused.
-- **No interim analysis:** `evaluate.py` refuses any campaign other than exactly 6 sessions. Between sessions, the only permitted checks are integrity ones (`summary.json` and the replay `summary.json` for stop reason, acknowledgements, invalidations and coverage). No outcome rows are inspected.
-- **No replacement or extension:** every authorized evaluation session counts as captured, including early stops; its valid rows are whatever replay yields. If A0 fails after session 6, the result is **INSUFFICIENT — NOT ACCEPTED**: no seventh session and no re-run. A failed or unusable sizing gate means the evaluation campaign is not authorizable under this protocol; shrinking limits requires a new protocol.
-- **Single evaluation:** run once, after session 6, on the six directories in index order.
-- **Expected size (planning only, not a criterion):** at full coverage, 3 × 480 decision times × 3 symbols = 4,320 rows per half. The thresholds need 1,500, which corresponds to about 35% eligibility.
+- **Campaign:** exactly **50 attended evaluation sessions of 900 s** (500,000 frames, 1 GiB each). Slots 1–25 are training and 26–50 are held out. All cite one passed sizing gate (release ID and raw SHA-256).
+- **Schedule (session-selection control):** before slot 1, the founder writes `schedule.json` with 50 slot windows and publishes it, or its SHA-256, to Git. Admission enforces:
+  - windows of at most 1 h, in index order;
+  - each window starting at least 15 min after the previous one ends, and none before 2026-12-13T00:00:00Z;
+  - every evaluation authorization citing the schedule hash with its window exactly equal to its slot.
+
+  Inside a window, the session starts as soon as practicable. The start must not depend on market conditions, and no charts or feeds are consulted to choose it.
+- **Missed slots:** a slot not started within its window is marked missed (`campaign missed`, only after the window ends). It counts with zero rows and is **never replaced or rescheduled**. A captured slot can never be marked missed.
+- **Early stops** count as captured, with whatever valid rows replay yields. There is no re-run.
+- **Order:** slots run in index order. Capture spans are strictly increasing and non-overlapping. Duplicates of any kind are refused.
+- **Progress without evaluation:** `campaign progress` reports, per slot, only status, stop reason, frame count, raw SHA-256 and counts of decision, valid and eligible rows, plus cumulative eligible rows against 1,500/1,500. It prints no features, returns or model output. The founder pushes `progress.json` after each slot, so the raw hash of every captured slot is on record before later slots. A slot whose hash was published can never later appear as missed.
+- **Single evaluation:** `campaign evaluate` runs once, after slot 50. `evaluate.py` refuses any other campaign size. If A0 fails, the result is **INSUFFICIENT — NOT ACCEPTED**: no slot 51 and no re-run.
+
+### 4b. Feasibility of 50 × 15 min (assessed; planning only, not a criterion)
+
+- **Startup and end losses.** A decision at t needs a valid snapshot at t−30 s and an outcome at t+30 s inside the session. Measured by replay on a clean synthetic 900 s session (test `SessionYield`), this gives **27–28 eligible decision times per symbol of 30** (start offsets 0, 5 and 29 s). That is a clean maximum of **81–84 rows per session** and **2,025–2,100 rows per half**.
+- **Margin.** A0 needs 1,500 per half, so pooled eligibility must reach **71–74% of the clean maximum**. Each missed slot costs about 84 rows. At full per-session yield, about 6 missed slots per half exhaust the margin; at 80% yield, about 3. **The design is feasible but marginal.** Real-data losses (stale heartbeats, invalidations, undefined `nli`) are unknown until the sizing trial.
+- **Session boundaries.** Outcome windows never cross sessions, and the first and last 30 s of each session are lost by construction (already included above). z-scores pool training slots.
+- **Serial dependence.** Within a session, consecutive 30 s outcomes do not overlap, but the next lookback contains the previous outcome window. NW lag 4 (2 min) covers that. Cross-session terms are excluded; slots are at least 15 min apart.
+- **Pre-campaign feasibility gate** (section 6): the sizing trial's eligible row count (a count only) must reach **≥ 68 of the 81–84 maximum**, about 81%, which tolerates about 2 missed slots per half. Below that, scheduling the campaign is expected to end INSUFFICIENT, and the founder decides before any schedule is written.
 
 ## 5. Secondary (descriptive, labelled, no acceptance claim)
 
@@ -75,7 +89,8 @@ Purpose: measure rates and integrity, not predictive value. The output is never 
 - **Sizing vs. evaluation:** sizing measures rates and integrity only. It needs no campaign index and no gate, and it can never be evaluation data. Evaluation needs the passed sizing gate, a campaign index and the evaluation limits.
 - **Preconditions** (carried over from ORC-002-C1): `websockets==17.4`; a clock sync check before the run (Windows: `w32tm /query /status`); an empty new output directory; the raw SHA-256 recorded by the founder.
 - **Report:** stop reason; 9/9 acknowledgements; per product/channel frames, bytes and largest frame; maximum frames per second; heartbeat age; per-pair lag p50/p99/max; invalidations with reasons; trade-continuity counts; book-valid share of 10 s snapshots; share of finalized depletion that is ambiguous; disk free before and after.
-- **Gate for a later multi-hour proposal** (evidence for a founder decision, not automatic): stop = `duration`; 9/9 acknowledgements; book valid in ≥ 95% of snapshots per symbol; zero trade-continuity faults; per-pair lag p99 < 1 s; largest frame < 16 MiB; linear projection to 4 h (×16) of both frames and bytes < 50% of the CAP ceilings (5,000,000 frames; 8 GiB).
+- **The sizing run itself is unchanged** (900 s, 500,000 frames, 1 GiB, purpose `sizing`). It remains excluded from evaluation and can never fill a campaign slot.
+- **Gate before writing the 50-slot schedule** (evidence for a founder decision, not automatic): stop = `duration`; 9/9 acknowledgements; book valid in ≥ 95% of snapshots per symbol; zero trade-continuity faults; per-pair lag p99 < 1 s; largest frame < 16 MiB; frames and bytes < 50% of the 900 s limits (an evaluation slot has the same limits); **eligible decision rows ≥ 68** in the sizing replay `summary.json`, using `primary_eligible_rows` summed over symbols (a count only; no values inspected).
 
 ## 7. Exact authorization (enforced by `admission.py` before any connection, and again at evaluation)
 
@@ -85,10 +100,10 @@ The founder writes one JSON file per session, with **exactly** these keys:
 {"release_id": "PRED002-SZ-1", "purpose": "sizing", "candidate_digest": "<python -c \"from pred002.admission import candidate_digest as d; print(d())\">",
  "seconds": 900, "frames": 500000, "bytes": 1073741824,
  "not_before_utc": "2026-12-14T15:00:00Z", "not_after_utc": "2026-12-14T19:00:00Z",
- "campaign_index": null, "sizing_release_id": null, "sizing_raw_sha256": null}
+ "campaign_index": null, "sizing_release_id": null, "sizing_raw_sha256": null, "schedule_sha256": null}
 ```
 
-For evaluation: `"purpose": "evaluation"`, `seconds` 14400, `frames` 5000000, `bytes` 8589934592, `campaign_index` 1–6, `sizing_release_id` and a 64-hex lowercase `sizing_raw_sha256` naming the passed sizing session.
+For evaluation: `"purpose": "evaluation"`, `seconds` 900, `frames` 500000, `bytes` 1073741824, `campaign_index` 1–50, `sizing_release_id` and a 64-hex lowercase `sizing_raw_sha256` naming the passed sizing session, a 64-hex `schedule_sha256`, and a window equal to the slot's. For sizing, `schedule_sha256` is null. `campaign slot` writes evaluation authorizations automatically.
 
 Rules:
 - The digest must equal this candidate's.
@@ -99,3 +114,20 @@ Rules:
 - The output directory must not exist.
 
 Capture copies the authorization and writes `session.json` (session ID, release ID, purpose, campaign index, digest, authorization SHA-256 and start time) **before** connecting. No credentials belong in this file.
+
+## 8. Founder-local commands (Windows PowerShell 5.1, from the repository root; `ROOT` = a campaign folder)
+
+Each step needs its own founder authorization; none is granted here.
+
+```
+python -m pred002.campaign sizing ROOT --release-id PRED002-SZ-1 --start-utc 2026-12-14T15:00:00Z
+python -m pred002.capture --out ROOT\sizing --authorization ROOT\sizing_authorization.json
+python -m pred002.replay ROOT\sizing\raw.jsonl ROOT\sizing\replay          # gate counts, section 6
+python -m pred002.campaign schedule ROOT                                   # after writing ROOT\schedule.json
+python -m pred002.campaign slot ROOT --index 1                             # one 15-min session in slot 1's window
+python -m pred002.campaign progress ROOT                                   # after every slot; push progress.json
+python -m pred002.campaign missed ROOT --index 2                           # only if slot 2's window passed unused
+python -m pred002.campaign evaluate ROOT                                   # once, after slot 50
+```
+
+`schedule.json` format: `{"campaign": "PRED-002-I-C2", "slots": [{"index": 1, "not_before_utc": "…Z", "not_after_utc": "…Z"}, … 50 entries]}`.
