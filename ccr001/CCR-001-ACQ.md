@@ -19,8 +19,8 @@
 ## Commands (Windows PowerShell 5.1)
 ```powershell
 cd C:\Users\gosur\Sentinel_EAR
-git fetch origin claude/ccr-001-acq
-git checkout claude/ccr-001-acq
+git fetch origin codex/ccr-001-i
+git checkout codex/ccr-001-i
 py -3 ccr001\test_acquire.py
 py -3 ccr001\acquire.py --out "C:\SentinelData\CCR001-candles"
 echo "exit=$LASTEXITCODE"
@@ -42,11 +42,8 @@ echo "exit=$LASTEXITCODE"
 $d = "C:\SentinelData\CCR001-candles"
 New-Item -ItemType Directory -Force ccr001\acquisition | Out-Null
 Copy-Item "$d\manifest.csv","$d\summary.json","$d\SEAL.sha256" ccr001\acquisition\
-git add ccr001\acquisition
-git commit -m "CCR-001: founder-local acquisition manifest, summary and seal (no raw data)"
-git push origin claude/ccr-001-acq
 ```
 
 ## What the script reads
 - **Reads:** candle start times (field 0), for coverage and duplicate checks only. Whole candle records are compared only for equality between duplicates.
-- **Does not read or compute:** prices, returns, σ, events or outcomes. Those come only after G3: an implementation of CCR-001-B-C1, independently verified, then run against these sealed bytes.
+- **Does not read or compute:** prices, returns, σ, events or outcomes. Those come only after G3: an implementation of CCR-001-B-C2, independently verified, then run against these sealed bytes.

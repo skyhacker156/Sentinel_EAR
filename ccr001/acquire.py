@@ -1,4 +1,4 @@
-"""CCR-001 acquisition only (protocol CCR-001-B-C1 §2, founder G2 authorization 2026-12-13).
+"""CCR-001 acquisition only (protocol CCR-001-B-C2 §2, founder G2 authorization 2026-12-13).
 
 Protocol pin: CCR-001-B-C2. Downloads Coinbase Exchange public BTC-USD 15-minute candles for
 2016-12-01T00:00:00Z <= candle start < 2026-01-02T01:00:00Z and stores every
@@ -113,7 +113,7 @@ def run(out, opener=urllib.request.urlopen, ws=None, pause=PAUSE):
     conf = [t for t in inrange if CONF_FROM <= t <= CONF_TO]
     conf_expected = (min(CONF_TO, hi) - CONF_FROM) // GRAN + 1 if hi >= CONF_FROM else 0
     complete = len(rows) == len(ws) and all(r['status'] == 200 for r in rows)
-    summary = dict(study='CCR-001', protocol='CCR-001-B-C1', stage='acquisition-only',
+    summary = dict(study='CCR-001', protocol='CCR-001-B-C2', stage='acquisition-only',
                    product='BTC-USD', granularity_s=GRAN, span=[iso(lo), iso(hi)],
                    requests_planned=len(ws), requests_made=len(rows), complete=complete,
                    unique_candle_starts=len(inrange), expected_slots=expected,

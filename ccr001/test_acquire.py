@@ -55,6 +55,7 @@ def main():
     d = Path(tempfile.mkdtemp())
     # 2 clean run: no flags, every response stored, seal written, prices never read.
     s = A.run(d / 'a', fake(), small, pause=0)
+    assert s["protocol"] == "CCR-001-B-C2"
     assert s['integrity_flags'] == [] and s['missing_slots'] == 0 and s['prices_read'] is False
     assert len(list((d / 'a' / 'raw').iterdir())) == len(small) and (d / 'a' / 'SEAL.sha256').exists(); ok += 1
     # 3 gaps counted, coverage STOP above 1%.
