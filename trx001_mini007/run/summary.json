@@ -1,0 +1,16 @@
+{
+  "aggregate_s": 735.42502682,
+  "budget_s": 1200,
+  "completed": [
+    "A1",
+    "A2",
+    "A3",
+    "B1",
+    "B2",
+    "B3",
+    "C1",
+    "C2",
+    "C3"
+  ],
+  "status": "COMPLETE"
+}
