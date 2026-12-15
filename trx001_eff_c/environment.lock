@@ -1,0 +1,9 @@
+Linux x86_64 glibc 2.41
+CPython 3.12.16
+numpy==2.3.5
+scipy==1.17.0
+scipy bundled HiGHS 1.8.0
+psutil==7.2.2
+IANA tzdata 2026c, system America/New_York and America/Phoenix
+scipy.optimize.linprog method=highs-ipm options omitted (default crossover)
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONHASHSEED=0
