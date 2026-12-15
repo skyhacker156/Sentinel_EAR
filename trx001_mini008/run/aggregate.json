@@ -1,0 +1,1239 @@
+{
+  "aggregate_s": 2.6058841149999807,
+  "controls_from_mini007": {
+    "A1": {
+      "cells": {
+        "RH15@d00": {
+          "ci_high": 0.014423225203327323,
+          "ci_low": -0.00036069415283948537,
+          "delta": 0.006696236744031657,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH15@d60": {
+          "ci_high": 0.001339966348781051,
+          "ci_low": -0.0012930657283568693,
+          "delta": 2.9986886191443376e-05,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH15@nat": {
+          "ci_high": 0.0009065427761126977,
+          "ci_low": -0.0005726642290807096,
+          "delta": 0.00019758537983728336,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH240@d00": {
+          "ci_high": 0.0017158391479689663,
+          "ci_low": -0.0025015721978863606,
+          "delta": -0.0005009054601803843,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH240@d60": {
+          "ci_high": -9.076405452512567e-05,
+          "ci_low": -0.001365766154631603,
+          "delta": -0.0006960432861628039,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH240@nat": {
+          "ci_high": 0.00021455587163878386,
+          "ci_low": -0.0017609830057041078,
+          "delta": -0.0007194490538150336,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH60@d00": {
+          "ci_high": 0.005894151693228422,
+          "ci_low": -0.001802488658405347,
+          "delta": 0.0020690683558329294,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH60@d60": {
+          "ci_high": 0.0001125261940072084,
+          "ci_low": -0.0017065823512317135,
+          "delta": -0.0008127962687209152,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH60@nat": {
+          "ci_high": 0.0008885702658582657,
+          "ci_low": -4.8544875194855655e-05,
+          "delta": 0.00041070967602919593,
+          "label": "PRACTICAL EQUIVALENCE"
+        }
+      },
+      "file_sha256": "7c235b9b799fd46fa43fbae28824de8297570b2f5437287b834ceeea9466029c"
+    },
+    "A2": {
+      "cells": {
+        "RH15@d00": {
+          "ci_high": 0.02558904884021545,
+          "ci_low": -0.00040073535441263085,
+          "delta": 0.011531807642189532,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH15@d60": {
+          "ci_high": 0.0008175320601371001,
+          "ci_low": -0.0015586037409008183,
+          "delta": -0.00034805251356167437,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH15@nat": {
+          "ci_high": 0.0005735864762675365,
+          "ci_low": -0.001392913566427299,
+          "delta": -0.00046372885061940147,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH240@d00": {
+          "ci_high": 0.00017434059459021318,
+          "ci_low": -0.0033615548516567665,
+          "delta": -0.0016493712473687932,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH240@d60": {
+          "ci_high": 0.00016530336914418633,
+          "ci_low": -0.002414137461058177,
+          "delta": -0.0011056301208506331,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH240@nat": {
+          "ci_high": -0.0006399055849081794,
+          "ci_low": -0.0031501068890750356,
+          "delta": -0.0018835446836477528,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH60@d00": {
+          "ci_high": 0.006991683155538355,
+          "ci_low": -0.0030211223598762115,
+          "delta": 0.0016634506215003138,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH60@d60": {
+          "ci_high": 0.00019765768684028892,
+          "ci_low": -0.0013225598000095613,
+          "delta": -0.0005762587181732081,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH60@nat": {
+          "ci_high": 0.0008008848262472856,
+          "ci_low": -0.00227431884876691,
+          "delta": -0.0007721614381887566,
+          "label": "PRACTICAL EQUIVALENCE"
+        }
+      },
+      "file_sha256": "2003091c1c521e12abe8f6a59997e7d8239f6df0a11d5b27e04c20072385fbc2"
+    },
+    "A3": {
+      "cells": {
+        "RH15@d00": {
+          "ci_high": 0.02455389214571451,
+          "ci_low": -0.0003547175871669306,
+          "delta": 0.010656001926463094,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH15@d60": {
+          "ci_high": 0.0005824759041882389,
+          "ci_low": -0.0012626961508013178,
+          "delta": -0.0003500565298777266,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH15@nat": {
+          "ci_high": 0.0013352950356903593,
+          "ci_low": -0.0013176126267202745,
+          "delta": 2.7794000552182674e-05,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH240@d00": {
+          "ci_high": 0.004385415332459085,
+          "ci_low": -0.0005008793376619307,
+          "delta": 0.0018376708889153827,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH240@d60": {
+          "ci_high": 0.0008835094930834662,
+          "ci_low": -0.0017942984344690252,
+          "delta": -0.0004647705182974171,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH240@nat": {
+          "ci_high": 0.0009545858466022227,
+          "ci_low": -0.0015521762024490158,
+          "delta": -0.0003472483850707647,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH60@d00": {
+          "ci_high": 0.011025254557815084,
+          "ci_low": -0.001365839963467064,
+          "delta": 0.004397435699700203,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH60@d60": {
+          "ci_high": 0.0013008214996278091,
+          "ci_low": -0.0006100980759325784,
+          "delta": 0.00025913022741133303,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH60@nat": {
+          "ci_high": 0.0006866415895158612,
+          "ci_low": -0.002526979227457521,
+          "delta": -0.0009196492354302156,
+          "label": "PRACTICAL EQUIVALENCE"
+        }
+      },
+      "file_sha256": "52d65681e9e92302047116f81a99e384bd53446a1a251c781ad51d2437dec65c"
+    },
+    "B1": {
+      "cells": {
+        "RH15@d00": {
+          "ci_high": 0.7237335170367971,
+          "ci_low": 0.4886151890755674,
+          "delta": 0.6065492498122408,
+          "label": "INCONCLUSIVE"
+        },
+        "RH15@d60": {
+          "ci_high": 0.543722887199757,
+          "ci_low": 0.33781853667922473,
+          "delta": 0.4426560652603885,
+          "label": "INCONCLUSIVE"
+        },
+        "RH15@nat": {
+          "ci_high": 0.46277597744417837,
+          "ci_low": 0.29067923092250364,
+          "delta": 0.3734861841691801,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH240@d00": {
+          "ci_high": 0.7495828278412421,
+          "ci_low": 0.5138587377821145,
+          "delta": 0.63291403139466,
+          "label": "PRACTICAL BENEFIT"
+        },
+        "RH240@d60": {
+          "ci_high": 0.6459368847666896,
+          "ci_low": 0.4196518917319861,
+          "delta": 0.5323267661372044,
+          "label": "INCONCLUSIVE"
+        },
+        "RH240@nat": {
+          "ci_high": 0.5782928829492097,
+          "ci_low": 0.3804756072742788,
+          "delta": 0.4786268070448229,
+          "label": "INCONCLUSIVE"
+        },
+        "RH60@d00": {
+          "ci_high": 0.782599520917139,
+          "ci_low": 0.5440513407328704,
+          "delta": 0.6644235186808155,
+          "label": "PRACTICAL BENEFIT"
+        },
+        "RH60@d60": {
+          "ci_high": 0.6340844538536585,
+          "ci_low": 0.4137050458132942,
+          "delta": 0.5278821829919714,
+          "label": "INCONCLUSIVE"
+        },
+        "RH60@nat": {
+          "ci_high": 0.5727463606433766,
+          "ci_low": 0.36655501888228187,
+          "delta": 0.4687995740906483,
+          "label": "INCONCLUSIVE"
+        }
+      },
+      "file_sha256": "84bc15d829efceeeeaaba00df91ffed1557b61dcd1761211cf2425e2862e3fad"
+    },
+    "B2": {
+      "cells": {
+        "RH15@d00": {
+          "ci_high": 0.5735848026572018,
+          "ci_low": 0.39151759158241356,
+          "delta": 0.4825410457595099,
+          "label": "INCONCLUSIVE"
+        },
+        "RH15@d60": {
+          "ci_high": 0.4052069229595932,
+          "ci_low": 0.2484855931569028,
+          "delta": 0.32411903921464297,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH15@nat": {
+          "ci_high": 0.3468933675402327,
+          "ci_low": 0.1849221653251937,
+          "delta": 0.26499253408955975,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH240@d00": {
+          "ci_high": 0.5709685429403265,
+          "ci_low": 0.37580369078192266,
+          "delta": 0.47316458336380673,
+          "label": "INCONCLUSIVE"
+        },
+        "RH240@d60": {
+          "ci_high": 0.47298678908499864,
+          "ci_low": 0.27789558303402334,
+          "delta": 0.37686653486607147,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH240@nat": {
+          "ci_high": 0.4110142286492267,
+          "ci_low": 0.22168659299703627,
+          "delta": 0.31403135834039236,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH60@d00": {
+          "ci_high": 0.62172570829128,
+          "ci_low": 0.4203552833529676,
+          "delta": 0.5196646249019253,
+          "label": "INCONCLUSIVE"
+        },
+        "RH60@d60": {
+          "ci_high": 0.4883750763057862,
+          "ci_low": 0.29832953527280437,
+          "delta": 0.38847216536341,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH60@nat": {
+          "ci_high": 0.4148468933160754,
+          "ci_low": 0.2375978160484111,
+          "delta": 0.32167409206046843,
+          "label": "PRACTICAL EQUIVALENCE"
+        }
+      },
+      "file_sha256": "c708c957c634862ec17ea0609c0e513512d7e8792fcc62967a4f68396faaa808"
+    },
+    "B3": {
+      "cells": {
+        "RH15@d00": {
+          "ci_high": 0.5646373597542278,
+          "ci_low": 0.40607575293167597,
+          "delta": 0.48288840270144995,
+          "label": "INCONCLUSIVE"
+        },
+        "RH15@d60": {
+          "ci_high": 0.3916433155012212,
+          "ci_low": 0.2651063214082435,
+          "delta": 0.323711652016931,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH15@nat": {
+          "ci_high": 0.3291073566591209,
+          "ci_low": 0.22193400376517794,
+          "delta": 0.2741510962530358,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH240@d00": {
+          "ci_high": 0.5854365721820529,
+          "ci_low": 0.42213211099853637,
+          "delta": 0.4958011280178897,
+          "label": "INCONCLUSIVE"
+        },
+        "RH240@d60": {
+          "ci_high": 0.4724086841733211,
+          "ci_low": 0.3419778590385116,
+          "delta": 0.4050420385037925,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH240@nat": {
+          "ci_high": 0.4395653320162858,
+          "ci_low": 0.3024253622286787,
+          "delta": 0.36779641136227004,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH60@d00": {
+          "ci_high": 0.6058214948995893,
+          "ci_low": 0.44583820360398946,
+          "delta": 0.5215581766318323,
+          "label": "INCONCLUSIVE"
+        },
+        "RH60@d60": {
+          "ci_high": 0.4640329989065103,
+          "ci_low": 0.33271075429856056,
+          "delta": 0.3957909951058044,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH60@nat": {
+          "ci_high": 0.4208291664560605,
+          "ci_low": 0.2863728612573292,
+          "delta": 0.35217951939615366,
+          "label": "PRACTICAL EQUIVALENCE"
+        }
+      },
+      "file_sha256": "6cb1fb2c5c335ed73703c4e1b548b81257669052d74e3f1ca4836f2f90c099fe"
+    },
+    "C1": {
+      "cells": {
+        "RH15@d00": {
+          "ci_high": 0.990931052929744,
+          "ci_low": 0.837024011602964,
+          "delta": 0.9106540455450114,
+          "label": "PRACTICAL BENEFIT"
+        },
+        "RH15@d60": {
+          "ci_high": 0.5967635820189454,
+          "ci_low": 0.43446674001890334,
+          "delta": 0.5100568186663432,
+          "label": "INCONCLUSIVE"
+        },
+        "RH15@nat": {
+          "ci_high": 0.36993109553173176,
+          "ci_low": 0.21696564506018923,
+          "delta": 0.2922777793505489,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH240@d00": {
+          "ci_high": 0.635364275020158,
+          "ci_low": 0.4367405510566966,
+          "delta": 0.5344368640224939,
+          "label": "INCONCLUSIVE"
+        },
+        "RH240@d60": {
+          "ci_high": 0.314471131539532,
+          "ci_low": 0.16122400235940326,
+          "delta": 0.2378699640086201,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH240@nat": {
+          "ci_high": 0.12864410875970592,
+          "ci_low": 0.04962712160020076,
+          "delta": 0.08873320315767808,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH60@d00": {
+          "ci_high": 0.949130442028895,
+          "ci_low": 0.7693043459836643,
+          "delta": 0.8558287358794635,
+          "label": "PRACTICAL BENEFIT"
+        },
+        "RH60@d60": {
+          "ci_high": 0.5719532985145735,
+          "ci_low": 0.3974545066248294,
+          "delta": 0.4808109446955903,
+          "label": "INCONCLUSIVE"
+        },
+        "RH60@nat": {
+          "ci_high": 0.3285478564473992,
+          "ci_low": 0.17115106419313184,
+          "delta": 0.2498991637207425,
+          "label": "PRACTICAL EQUIVALENCE"
+        }
+      },
+      "file_sha256": "afe740e43d5a348c20d3ac75d535ae409c3d2790cd48e90c3634af0bec2a98e2"
+    },
+    "C2": {
+      "cells": {
+        "RH15@d00": {
+          "ci_high": 1.0042331126138873,
+          "ci_low": 0.8055639770278666,
+          "delta": 0.9060861264935294,
+          "label": "PRACTICAL BENEFIT"
+        },
+        "RH15@d60": {
+          "ci_high": 0.6122008646960019,
+          "ci_low": 0.4646311854703712,
+          "delta": 0.5343762153105759,
+          "label": "INCONCLUSIVE"
+        },
+        "RH15@nat": {
+          "ci_high": 0.3769680265809785,
+          "ci_low": 0.25568264326105444,
+          "delta": 0.3125859248922174,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH240@d00": {
+          "ci_high": 0.6436343418193866,
+          "ci_low": 0.46418015215727504,
+          "delta": 0.5465211575869446,
+          "label": "INCONCLUSIVE"
+        },
+        "RH240@d60": {
+          "ci_high": 0.321124404852506,
+          "ci_low": 0.17919002302984038,
+          "delta": 0.2467077163296431,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH240@nat": {
+          "ci_high": 0.160446730010402,
+          "ci_low": 0.06083721861218732,
+          "delta": 0.10729807988755566,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH60@d00": {
+          "ci_high": 0.9670323822085259,
+          "ci_low": 0.7819094344643189,
+          "delta": 0.8679093070156207,
+          "label": "PRACTICAL BENEFIT"
+        },
+        "RH60@d60": {
+          "ci_high": 0.5826471521225421,
+          "ci_low": 0.43115704175119024,
+          "delta": 0.5027822348793203,
+          "label": "INCONCLUSIVE"
+        },
+        "RH60@nat": {
+          "ci_high": 0.34567797634549347,
+          "ci_low": 0.20494527870188192,
+          "delta": 0.2697426877806953,
+          "label": "PRACTICAL EQUIVALENCE"
+        }
+      },
+      "file_sha256": "ff8f3808ba46347ae6f7da8356eab3c5b7ae0e049e55fc694a28d1ec83e787ef"
+    },
+    "C3": {
+      "cells": {
+        "RH15@d00": {
+          "ci_high": 0.9063877254565985,
+          "ci_low": 0.7266657242128973,
+          "delta": 0.8163255485357362,
+          "label": "PRACTICAL BENEFIT"
+        },
+        "RH15@d60": {
+          "ci_high": 0.518713190044382,
+          "ci_low": 0.3679619749769294,
+          "delta": 0.44180574504021913,
+          "label": "INCONCLUSIVE"
+        },
+        "RH15@nat": {
+          "ci_high": 0.3102118101300295,
+          "ci_low": 0.19612949481899597,
+          "delta": 0.2497116278936071,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH240@d00": {
+          "ci_high": 0.5610537578500424,
+          "ci_low": 0.4025391792480232,
+          "delta": 0.483356133319666,
+          "label": "INCONCLUSIVE"
+        },
+        "RH240@d60": {
+          "ci_high": 0.2648906547829413,
+          "ci_low": 0.1459760043454519,
+          "delta": 0.2039819869535186,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH240@nat": {
+          "ci_high": 0.14319590466093213,
+          "ci_low": 0.04933433336876801,
+          "delta": 0.0958777422342479,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH60@d00": {
+          "ci_high": 0.8709929568923288,
+          "ci_low": 0.691563941046041,
+          "delta": 0.7803580168224947,
+          "label": "PRACTICAL BENEFIT"
+        },
+        "RH60@d60": {
+          "ci_high": 0.4852772596572268,
+          "ci_low": 0.3383720707529042,
+          "delta": 0.4135672575041708,
+          "label": "PRACTICAL EQUIVALENCE"
+        },
+        "RH60@nat": {
+          "ci_high": 0.278030345551335,
+          "ci_low": 0.16294450084093678,
+          "delta": 0.22003139542518962,
+          "label": "PRACTICAL EQUIVALENCE"
+        }
+      },
+      "file_sha256": "276b587f8e3c19f032151da464b7ad01bc6579d9d17fff6db32d37ebe0b2896a"
+    }
+  },
+  "cross_persistence": [
+    {
+      "ci_high": 0.8127246635097977,
+      "ci_low": 0.6790399627084178,
+      "comparison": "PERSIST[RH15@d00: P480 - P30]",
+      "delta": 0.7493716448150086,
+      "k": 1,
+      "label": "PRACTICAL BENEFIT",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.473631837868369,
+      "ci_low": 0.37286345626875966,
+      "comparison": "PERSIST[RH15@d60: P480 - P30]",
+      "delta": 0.42219648581249514,
+      "k": 1,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.21175554768601174,
+      "ci_low": 0.1323152134472242,
+      "comparison": "PERSIST[RH15@nat: P480 - P30]",
+      "delta": 0.17214338944129293,
+      "k": 1,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.8510696153127681,
+      "ci_low": 0.7318237114340604,
+      "comparison": "PERSIST[RH60@d00: P480 - P30]",
+      "delta": 0.7926564125198773,
+      "k": 1,
+      "label": "PRACTICAL BENEFIT",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.3803805755938772,
+      "ci_low": 0.28408891341166964,
+      "comparison": "PERSIST[RH60@d60: P480 - P30]",
+      "delta": 0.3333248193083815,
+      "k": 1,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.14021234505088878,
+      "ci_low": 0.06347021573174033,
+      "comparison": "PERSIST[RH60@nat: P480 - P30]",
+      "delta": 0.10291024801764541,
+      "k": 1,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.47177570954392445,
+      "ci_low": 0.37345507869177846,
+      "comparison": "PERSIST[RH240@d00: P480 - P30]",
+      "delta": 0.4224693490500917,
+      "k": 1,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.14237439100064647,
+      "ci_low": 0.07715096400442648,
+      "comparison": "PERSIST[RH240@d60: P480 - P30]",
+      "delta": 0.11008752667700172,
+      "k": 1,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.037803734360384374,
+      "ci_low": 0.007643447025372695,
+      "comparison": "PERSIST[RH240@nat: P480 - P30]",
+      "delta": 0.023161103904690644,
+      "k": 1,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": -0.1169189595038971,
+      "ci_low": -0.18313713923975763,
+      "comparison": "MP_nat[(15-240)@nat: P30 - P480]",
+      "delta": -0.14898228553660228,
+      "k": 1,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": true,
+      "statistically_positive": false
+    },
+    {
+      "ci_high": -0.11060794060581217,
+      "ci_low": -0.24605992910485244,
+      "comparison": "MLP[IC_d00: P30 - P480]",
+      "delta": -0.17792001022831466,
+      "k": 1,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": true,
+      "statistically_positive": false
+    },
+    {
+      "ci_high": -0.11748518157654878,
+      "ci_low": -0.20668360029367894,
+      "comparison": "MLP[IC_d60: P30 - P480]",
+      "delta": -0.16312667359889116,
+      "k": 1,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": true,
+      "statistically_positive": false
+    },
+    {
+      "ci_high": 0.8012736907687724,
+      "ci_low": 0.6790248232903406,
+      "comparison": "PERSIST[RH15@d00: P480 - P30]",
+      "delta": 0.73814698337216,
+      "k": 2,
+      "label": "PRACTICAL BENEFIT",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.4604652746303922,
+      "ci_low": 0.370120329870449,
+      "comparison": "PERSIST[RH15@d60: P480 - P30]",
+      "delta": 0.41394964026712144,
+      "k": 2,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.1638813679816167,
+      "ci_low": 0.09073569638746219,
+      "comparison": "PERSIST[RH15@nat: P480 - P30]",
+      "delta": 0.12740843525486625,
+      "k": 2,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.8443593013326703,
+      "ci_low": 0.72807026013192,
+      "comparison": "PERSIST[RH60@d00: P480 - P30]",
+      "delta": 0.7840193657729528,
+      "k": 2,
+      "label": "PRACTICAL BENEFIT",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.34933061407168836,
+      "ci_low": 0.2664474760477483,
+      "comparison": "PERSIST[RH60@d60: P480 - P30]",
+      "delta": 0.3068109858776743,
+      "k": 2,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.08942476577126728,
+      "ci_low": 0.02489502232190467,
+      "comparison": "PERSIST[RH60@nat: P480 - P30]",
+      "delta": 0.056378219576496386,
+      "k": 2,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.4492681178835882,
+      "ci_low": 0.34243639235728474,
+      "comparison": "PERSIST[RH240@d00: P480 - P30]",
+      "delta": 0.3919281281890374,
+      "k": 2,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.099301894714224,
+      "ci_low": 0.03837625480593805,
+      "comparison": "PERSIST[RH240@d60: P480 - P30]",
+      "delta": 0.06817922411130191,
+      "k": 2,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.003243272026298385,
+      "ci_low": -0.024138633626714458,
+      "comparison": "PERSIST[RH240@nat: P480 - P30]",
+      "delta": -0.01009298373059509,
+      "k": 2,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": false
+    },
+    {
+      "ci_high": -0.11020686047321042,
+      "ci_low": -0.16537385518509262,
+      "comparison": "MP_nat[(15-240)@nat: P30 - P480]",
+      "delta": -0.13750141898546134,
+      "k": 2,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": true,
+      "statistically_positive": false
+    },
+    {
+      "ci_high": -0.15502625030008996,
+      "ci_low": -0.2574694863117118,
+      "comparison": "MLP[IC_d00: P30 - P480]",
+      "delta": -0.2087174361976612,
+      "k": 2,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": true,
+      "statistically_positive": false
+    },
+    {
+      "ci_high": -0.18431735971244262,
+      "ci_low": -0.23323458047477055,
+      "comparison": "MLP[IC_d60: P30 - P480]",
+      "delta": -0.20826899717035818,
+      "k": 2,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": true,
+      "statistically_positive": false
+    },
+    {
+      "ci_high": 0.9529248014961753,
+      "ci_low": 0.7279998632315675,
+      "comparison": "PERSIST[RH15@d00: P480 - P30]",
+      "delta": 0.840089222865608,
+      "k": 3,
+      "label": "PRACTICAL BENEFIT",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.5718608091442174,
+      "ci_low": 0.381079354133287,
+      "comparison": "PERSIST[RH15@d60: P480 - P30]",
+      "delta": 0.478451949948928,
+      "k": 3,
+      "label": "INCONCLUSIVE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.2849959561810038,
+      "ci_low": 0.13768666539928667,
+      "comparison": "PERSIST[RH15@nat: P480 - P30]",
+      "delta": 0.20949812759438768,
+      "k": 3,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.995578140012917,
+      "ci_low": 0.7597390477998996,
+      "comparison": "PERSIST[RH60@d00: P480 - P30]",
+      "delta": 0.8784542393602579,
+      "k": 3,
+      "label": "PRACTICAL BENEFIT",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.48003276982573156,
+      "ci_low": 0.2932804198764998,
+      "comparison": "PERSIST[RH60@d60: P480 - P30]",
+      "delta": 0.3883450623100407,
+      "k": 3,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.19295657475637767,
+      "ci_low": 0.06967287945782132,
+      "comparison": "PERSIST[RH60@nat: P480 - P30]",
+      "delta": 0.1311062200102737,
+      "k": 3,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.5783083098780262,
+      "ci_low": 0.38594778211183683,
+      "comparison": "PERSIST[RH240@d00: P480 - P30]",
+      "delta": 0.48023479453002527,
+      "k": 3,
+      "label": "INCONCLUSIVE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.1801088477098557,
+      "ci_low": 0.06051674126992764,
+      "comparison": "PERSIST[RH240@d60: P480 - P30]",
+      "delta": 0.12149997017759825,
+      "k": 3,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.047175773188827444,
+      "ci_low": 0.00023396473204661026,
+      "comparison": "PERSIST[RH240@nat: P480 - P30]",
+      "delta": 0.024641058160386045,
+      "k": 3,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": -0.12871545632450873,
+      "ci_low": -0.24096700635291873,
+      "comparison": "MP_nat[(15-240)@nat: P30 - P480]",
+      "delta": -0.18485706943400163,
+      "k": 3,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": true,
+      "statistically_positive": false
+    },
+    {
+      "ci_high": -0.09315108367231446,
+      "ci_low": -0.2641917180118815,
+      "comparison": "MLP[IC_d00: P30 - P480]",
+      "delta": -0.1749973589015811,
+      "k": 3,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": true,
+      "statistically_positive": false
+    },
+    {
+      "ci_high": -0.12058961096002659,
+      "ci_low": -0.2214856552195626,
+      "comparison": "MLP[IC_d60: P30 - P480]",
+      "delta": -0.17209491033732816,
+      "k": 3,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": true,
+      "statistically_positive": false
+    }
+  ],
+  "idealized_benchmark": {
+    "note": "perfect-signal exponential filter of a delayed +/-1 alternating path with gamma(4) dwells mean P; nat~90 uses the MINI-006 natural-delay equivalence as a nominal value; descriptive reference only",
+    "values": {
+      "P120|RH15|d00": {
+        "corr": 0.8780757092933742,
+        "corr_exponential_dwell_closed_form": 0.8,
+        "frac_sign_mismatch": 0.082190866503862
+      },
+      "P120|RH15|d60": {
+        "corr": -0.06203147616812381,
+        "corr_exponential_dwell_closed_form": 0.2943035529371539,
+        "frac_sign_mismatch": 0.517278471014048
+      },
+      "P120|RH15|nat~90": {
+        "corr": -0.2547596987084747,
+        "corr_exponential_dwell_closed_form": 0.17850412811874386,
+        "frac_sign_mismatch": 0.6138286850090746
+      },
+      "P120|RH240|d00": {
+        "corr": 0.2796757616142231,
+        "corr_exponential_dwell_closed_form": 0.2,
+        "frac_sign_mismatch": 0.38596177008318333
+      },
+      "P120|RH240|d60": {
+        "corr": -0.20372593753595838,
+        "corr_exponential_dwell_closed_form": 0.07357588823428847,
+        "frac_sign_mismatch": 0.5833619270235361
+      },
+      "P120|RH240|nat~90": {
+        "corr": -0.19820038249227936,
+        "corr_exponential_dwell_closed_form": 0.044626032029685965,
+        "frac_sign_mismatch": 0.5816883829962933
+      },
+      "P120|RH60|d00": {
+        "corr": 0.5827899984589102,
+        "corr_exponential_dwell_closed_form": 0.5,
+        "frac_sign_mismatch": 0.24602354462722795
+      },
+      "P120|RH60|d60": {
+        "corr": -0.2098443995418607,
+        "corr_exponential_dwell_closed_form": 0.18393972058572117,
+        "frac_sign_mismatch": 0.5873308318466292
+      },
+      "P120|RH60|nat~90": {
+        "corr": -0.2795521194450341,
+        "corr_exponential_dwell_closed_form": 0.11156508007421491,
+        "frac_sign_mismatch": 0.6220738130480442
+      },
+      "P240|RH15|d00": {
+        "corr": 0.9399311411104503,
+        "corr_exponential_dwell_closed_form": 0.8888888888888888,
+        "frac_sign_mismatch": 0.041606385465718196
+      },
+      "P240|RH15|d60": {
+        "corr": 0.42153498746545937,
+        "corr_exponential_dwell_closed_form": 0.5391383641890075,
+        "frac_sign_mismatch": 0.28709522282782945
+      },
+      "P240|RH15|nat~90": {
+        "corr": 0.1928678033065857,
+        "corr_exponential_dwell_closed_form": 0.41988138021423527,
+        "frac_sign_mismatch": 0.39708303692793756
+      },
+      "P240|RH240|d00": {
+        "corr": 0.4087381488372018,
+        "corr_exponential_dwell_closed_form": 0.3333333333333333,
+        "frac_sign_mismatch": 0.3292332097652206
+      },
+      "P240|RH240|d60": {
+        "corr": -0.012533581974012524,
+        "corr_exponential_dwell_closed_form": 0.20217688657087782,
+        "frac_sign_mismatch": 0.5032853077909586
+      },
+      "P240|RH240|nat~90": {
+        "corr": -0.14402699341565717,
+        "corr_exponential_dwell_closed_form": 0.15745551758033824,
+        "frac_sign_mismatch": 0.5590265879814709
+      },
+      "P240|RH60|d00": {
+        "corr": 0.7528648826097374,
+        "corr_exponential_dwell_closed_form": 0.6666666666666666,
+        "frac_sign_mismatch": 0.1546110944127175
+      },
+      "P240|RH60|d60": {
+        "corr": 0.21901266861614896,
+        "corr_exponential_dwell_closed_form": 0.40435377314175563,
+        "frac_sign_mismatch": 0.3871620177407289
+      },
+      "P240|RH60|nat~90": {
+        "corr": 0.012926512088235595,
+        "corr_exponential_dwell_closed_form": 0.3149110351606765,
+        "frac_sign_mismatch": 0.481276864348192
+      },
+      "P30|RH15|d00": {
+        "corr": 0.6128880892161412,
+        "corr_exponential_dwell_closed_form": 0.5,
+        "frac_sign_mismatch": 0.23344774624373957
+      },
+      "P30|RH15|d60": {
+        "corr": 0.06891296712202118,
+        "corr_exponential_dwell_closed_form": 0.00915781944436709,
+        "frac_sign_mismatch": 0.46912792910709394
+      },
+      "P30|RH15|nat~90": {
+        "corr": -0.02091650903129562,
+        "corr_exponential_dwell_closed_form": 0.0012393760883331792,
+        "frac_sign_mismatch": 0.5092326647545335
+      },
+      "P30|RH240|d00": {
+        "corr": 0.14520703702013896,
+        "corr_exponential_dwell_closed_form": 0.058823529411764705,
+        "frac_sign_mismatch": 0.44179866444073457
+      },
+      "P30|RH240|d60": {
+        "corr": 0.024207305368410755,
+        "corr_exponential_dwell_closed_form": 0.0010773905228667164,
+        "frac_sign_mismatch": 0.49002951645108084
+      },
+      "P30|RH240|nat~90": {
+        "corr": -0.00689724313331558,
+        "corr_exponential_dwell_closed_form": 0.00014580895156860932,
+        "frac_sign_mismatch": 0.5030044308510105
+      },
+      "P30|RH60|d00": {
+        "corr": 0.3020863930812828,
+        "corr_exponential_dwell_closed_form": 0.2,
+        "frac_sign_mismatch": 0.37695125208681135
+      },
+      "P30|RH60|d60": {
+        "corr": 0.04381321875962945,
+        "corr_exponential_dwell_closed_form": 0.0036631277777468356,
+        "frac_sign_mismatch": 0.4821111608245908
+      },
+      "P30|RH60|nat~90": {
+        "corr": -0.014101413553565529,
+        "corr_exponential_dwell_closed_form": 0.0004957504353332717,
+        "frac_sign_mismatch": 0.5061113689559953
+      },
+      "P480|RH15|d00": {
+        "corr": 0.9702597932207885,
+        "corr_exponential_dwell_closed_form": 0.9411764705882353,
+        "frac_sign_mismatch": 0.02089182421995985
+      },
+      "P480|RH15|d60": {
+        "corr": 0.7120371180960873,
+        "corr_exponential_dwell_closed_form": 0.7329889723024987,
+        "frac_sign_mismatch": 0.14601825855380535
+      },
+      "P480|RH15|nat~90": {
+        "corr": 0.5846115896367827,
+        "corr_exponential_dwell_closed_form": 0.6468604976856209,
+        "frac_sign_mismatch": 0.2079344628142297
+      },
+      "P480|RH240|d00": {
+        "corr": 0.577780144577472,
+        "corr_exponential_dwell_closed_form": 0.5,
+        "frac_sign_mismatch": 0.24787726998155718
+      },
+      "P480|RH240|d60": {
+        "corr": 0.30648490440897747,
+        "corr_exponential_dwell_closed_form": 0.38940039153570244,
+        "frac_sign_mismatch": 0.3608071252109728
+      },
+      "P480|RH240|nat~90": {
+        "corr": 0.18747768255293842,
+        "corr_exponential_dwell_closed_form": 0.3436446393954861,
+        "frac_sign_mismatch": 0.4117825515136676
+      },
+      "P480|RH60|d00": {
+        "corr": 0.8714900250543078,
+        "corr_exponential_dwell_closed_form": 0.8,
+        "frac_sign_mismatch": 0.08412653497813553
+      },
+      "P480|RH60|d60": {
+        "corr": 0.5951150558413844,
+        "corr_exponential_dwell_closed_form": 0.6230406264571239,
+        "frac_sign_mismatch": 0.20849229460130406
+      },
+      "P480|RH60|nat~90": {
+        "corr": 0.4629018366034845,
+        "corr_exponential_dwell_closed_form": 0.5498314230327778,
+        "frac_sign_mismatch": 0.2690932711463254
+      },
+      "P60|RH15|d00": {
+        "corr": 0.7674346743355469,
+        "corr_exponential_dwell_closed_form": 0.6666666666666666,
+        "frac_sign_mismatch": 0.14952721202003338
+      },
+      "P60|RH15|d60": {
+        "corr": -0.23803294632167715,
+        "corr_exponential_dwell_closed_form": 0.0902235221577418,
+        "frac_sign_mismatch": 0.6093137091227203
+      },
+      "P60|RH15|nat~90": {
+        "corr": -0.0034056938277726486,
+        "corr_exponential_dwell_closed_form": 0.0331913789119093,
+        "frac_sign_mismatch": 0.5048916328036569
+      },
+      "P60|RH240|d00": {
+        "corr": 0.19747359862524463,
+        "corr_exponential_dwell_closed_form": 0.1111111111111111,
+        "frac_sign_mismatch": 0.4204974958263773
+      },
+      "P60|RH240|d60": {
+        "corr": -0.08367248516714361,
+        "corr_exponential_dwell_closed_form": 0.015037253692956967,
+        "frac_sign_mismatch": 0.5345863356194114
+      },
+      "P60|RH240|nat~90": {
+        "corr": 0.03312260988508057,
+        "corr_exponential_dwell_closed_form": 0.005531896485318216,
+        "frac_sign_mismatch": 0.4862556804711995
+      },
+      "P60|RH60|d00": {
+        "corr": 0.4211686640992984,
+        "corr_exponential_dwell_closed_form": 0.3333333333333333,
+        "frac_sign_mismatch": 0.3241696160267112
+      },
+      "P60|RH60|d60": {
+        "corr": -0.1573183094501675,
+        "corr_exponential_dwell_closed_form": 0.0451117610788709,
+        "frac_sign_mismatch": 0.5686100556271578
+      },
+      "P60|RH60|nat~90": {
+        "corr": 0.03789165558254528,
+        "corr_exponential_dwell_closed_form": 0.01659568945595465,
+        "frac_sign_mismatch": 0.48388432373593865
+      }
+    }
+  },
+  "monotonicity_descriptive": {
+    "RH15@d00|k1": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.8999999999999998
+    },
+    "RH15@d00|k2": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.8999999999999998
+    },
+    "RH15@d00|k3": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.9999999999999999
+    },
+    "RH15@d60|k1": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.7
+    },
+    "RH15@d60|k2": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.8999999999999998
+    },
+    "RH15@d60|k3": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.7
+    },
+    "RH15@nat|k1": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.8999999999999998
+    },
+    "RH15@nat|k2": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.7
+    },
+    "RH15@nat|k3": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.3
+    },
+    "RH240@d00|k1": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.9999999999999999
+    },
+    "RH240@d00|k2": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.9999999999999999
+    },
+    "RH240@d00|k3": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.9999999999999999
+    },
+    "RH240@d60|k1": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.7999999999999999
+    },
+    "RH240@d60|k2": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.7
+    },
+    "RH240@d60|k3": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.39999999999999997
+    },
+    "RH240@nat|k1": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.8999999999999998
+    },
+    "RH240@nat|k2": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.0
+    },
+    "RH240@nat|k3": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.7999999999999999
+    },
+    "RH60@d00|k1": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.9999999999999999
+    },
+    "RH60@d00|k2": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.9999999999999999
+    },
+    "RH60@d00|k3": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.9999999999999999
+    },
+    "RH60@d60|k1": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.9999999999999999
+    },
+    "RH60@d60|k2": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.9999999999999999
+    },
+    "RH60@d60|k3": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.8999999999999998
+    },
+    "RH60@nat|k1": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.8999999999999998
+    },
+    "RH60@nat|k2": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.7
+    },
+    "RH60@nat|k3": {
+      "n_levels": 5,
+      "spearman_P_vs_delta": 0.7999999999999999
+    }
+  },
+  "note": "cross-persistence contrasts are paired by common random numbers (identical pair keys and days per k)"
+}

@@ -1,0 +1,956 @@
+{
+  "build_s": 14.948885439000037,
+  "child_s": 86.34374021600001,
+  "comparisons": [
+    {
+      "ci_high": 1.191039961696745,
+      "ci_low": 0.9675940377325639,
+      "comparison": "RH15@d00_vs_H",
+      "delta": 1.0749391845400096,
+      "label": "PRACTICAL BENEFIT",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.5851743003244539,
+      "ci_low": 0.39413400258509684,
+      "comparison": "RH15@d60_vs_H",
+      "delta": 0.4877896249536855,
+      "label": "INCONCLUSIVE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.2870101467207668,
+      "ci_low": 0.13390978672026838,
+      "comparison": "RH15@nat_vs_H",
+      "delta": 0.21211028059027695,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 1.0556004481624257,
+      "ci_low": 0.8353786164450464,
+      "comparison": "RH60@d00_vs_H",
+      "delta": 0.9419056057610194,
+      "label": "PRACTICAL BENEFIT",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.49251043035233255,
+      "ci_low": 0.3017084274943091,
+      "comparison": "RH60@d60_vs_H",
+      "delta": 0.39283040077934533,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.196535040899042,
+      "ci_low": 0.07530432420517727,
+      "comparison": "RH60@nat_vs_H",
+      "delta": 0.1350308676044049,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.595529178967331,
+      "ci_low": 0.3984448173857905,
+      "comparison": "RH240@d00_vs_H",
+      "delta": 0.4967294153898086,
+      "label": "INCONCLUSIVE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.18290612777717694,
+      "ci_low": 0.06303864214054755,
+      "comparison": "RH240@d60_vs_H",
+      "delta": 0.12224940197649828,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.04724708763887352,
+      "ci_low": -0.00033727245803718414,
+      "comparison": "RH240@nat_vs_H",
+      "delta": 0.02442289383087881,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": false
+    },
+    {
+      "ci_high": 0.16035766696142775,
+      "ci_low": 0.10684929031952009,
+      "comparison": "RH15@d00_vs_RH60@d00",
+      "delta": 0.13303357877898997,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.11855357373175997,
+      "ci_low": 0.07074160936398964,
+      "comparison": "RH15@d60_vs_RH60@d60",
+      "delta": 0.09495922417434026,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.10116279149892549,
+      "ci_low": 0.05417321738572324,
+      "comparison": "RH15@nat_vs_RH60@nat",
+      "delta": 0.07707941298587202,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": -0.40072809756622507,
+      "ci_low": -0.49431235816146724,
+      "comparison": "RH240@d00_vs_RH60@d00",
+      "delta": -0.4451761903712108,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": true,
+      "statistically_positive": false
+    },
+    {
+      "ci_high": -0.22915966798810303,
+      "ci_low": -0.3152303966183868,
+      "comparison": "RH240@d60_vs_RH60@d60",
+      "delta": -0.27058099880284703,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": true,
+      "statistically_positive": false
+    },
+    {
+      "ci_high": -0.07100043025469902,
+      "ci_low": -0.14862295057394967,
+      "comparison": "RH240@nat_vs_RH60@nat",
+      "delta": -0.1106079737735261,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": true,
+      "statistically_positive": false
+    },
+    {
+      "ci_high": 0.48503204796181965,
+      "ci_low": 0.30405225971890193,
+      "comparison": "INTERACTION[(15-240)@d00 - (15-240)@nat]",
+      "delta": 0.3905223823908027,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.22779867565669787,
+      "ci_low": 0.12647550788428047,
+      "comparison": "INTERACTION[(15-240)@d60 - (15-240)@nat]",
+      "delta": 0.17785283621778916,
+      "label": "PRACTICAL EQUIVALENCE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.9331024084096238,
+      "ci_low": 0.7907206987511521,
+      "comparison": "LATENCY_EFFECT[15: d00 vs nat]",
+      "delta": 0.8628289039497324,
+      "label": "PRACTICAL BENEFIT",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.8876910342111576,
+      "ci_low": 0.7363823426950091,
+      "comparison": "LATENCY_EFFECT[60: d00 vs nat]",
+      "delta": 0.8068747381566146,
+      "label": "PRACTICAL BENEFIT",
+      "statistically_negative": false,
+      "statistically_positive": true
+    },
+    {
+      "ci_high": 0.5525611413956799,
+      "ci_low": 0.3978728176352991,
+      "comparison": "LATENCY_EFFECT[240: d00 vs nat]",
+      "delta": 0.4723065215589298,
+      "label": "INCONCLUSIVE",
+      "statistically_negative": false,
+      "statistically_positive": true
+    }
+  ],
+  "diagnostics": {
+    "cells": {
+      "RH15@d00": {
+        "accidental_realignment": {
+          "excess_per_pair_prev_recovered": -1.7300378867338666,
+          "excess_per_pair_prev_unrecovered_entry_aligned": null,
+          "excess_per_pair_prev_unrecovered_entry_inverted": null,
+          "frac_entry_aligned_given_prev_recovered": 0.07476635514018691,
+          "frac_entry_aligned_given_prev_unrecovered": null,
+          "n_prev_recovered": 107,
+          "n_prev_unrecovered": 0,
+          "note": "descriptive; binary alternation makes a stale pre-change state align with the next regime"
+        },
+        "cum_excess_per_test_day": -236.4866205988021,
+        "cum_excess_per_test_day_before_first_change": -9.376010282621298,
+        "events": {
+          "first30_excess_mean": -2.55256512916023,
+          "frac_aligned_at_entry": 0.20812182741116753,
+          "frac_censored_day_end": 0.04060913705583756,
+          "frac_censored_next_change": 0.0,
+          "frac_recovered": 0.9593908629441624,
+          "frac_segments_harmful": 0.08121827411167512,
+          "km_median_recovery": 17.0,
+          "km_unrecovered_at_120": 0.06890208947508047,
+          "km_unrecovered_at_60": 0.1484045004078656,
+          "n": 197,
+          "recovery_time_median_among_recovered": 17.0,
+          "segment_excess_mean": -103.75611638810291,
+          "segment_excess_median": -92.93995242128209
+        },
+        "frac_inverted": 0.16509338205440519,
+        "frac_rh_unavailable": 0.00484848484848488,
+        "rho_RH_u": 0.7314053211313273,
+        "since_bins": {
+          "0-15": {
+            "excess_per_pair": 0.4330234737903715,
+            "frac_inverted": 0.5505804311774462,
+            "n": 603
+          },
+          "120-240": {
+            "excess_per_pair": -1.368203655541167,
+            "frac_inverted": 0.09237050267925491,
+            "n": 3919
+          },
+          "15-30": {
+            "excess_per_pair": -1.2926708716415556,
+            "frac_inverted": 0.24534686971235195,
+            "n": 591
+          },
+          "240+": {
+            "excess_per_pair": -1.331971925552348,
+            "frac_inverted": 0.056775662925004064,
+            "n": 6147
+          },
+          "30-60": {
+            "excess_per_pair": -1.7827938749143843,
+            "frac_inverted": 0.16928158546655656,
+            "n": 1211
+          },
+          "60-120": {
+            "excess_per_pair": -1.808603363154093,
+            "frac_inverted": 0.10692899914456801,
+            "n": 2338
+          },
+          "pre": {
+            "excess_per_pair": -0.16907251561529088,
+            "frac_inverted": 0.3289070480081716,
+            "n": 4991
+          }
+        }
+      },
+      "RH15@d60": {
+        "accidental_realignment": {
+          "excess_per_pair_prev_recovered": -0.5545421999768222,
+          "excess_per_pair_prev_unrecovered_entry_aligned": null,
+          "excess_per_pair_prev_unrecovered_entry_inverted": -0.7612812922441895,
+          "frac_entry_aligned_given_prev_recovered": 0.0380952380952381,
+          "frac_entry_aligned_given_prev_unrecovered": 0.0,
+          "n_prev_recovered": 105,
+          "n_prev_unrecovered": 2,
+          "note": "descriptive; binary alternation makes a stale pre-change state align with the next regime"
+        },
+        "cum_excess_per_test_day": -107.31371748981081,
+        "cum_excess_per_test_day_before_first_change": -6.337801488691791,
+        "events": {
+          "first30_excess_mean": 7.515412517066787,
+          "frac_aligned_at_entry": 0.16243654822335024,
+          "frac_censored_day_end": 0.09137055837563451,
+          "frac_censored_next_change": 0.01015228426395939,
+          "frac_recovered": 0.8984771573604061,
+          "frac_segments_harmful": 0.2436548223350254,
+          "km_median_recovery": 73.0,
+          "km_unrecovered_at_120": 0.07452415172787974,
+          "km_unrecovered_at_60": 0.7912731745537608,
+          "n": 197,
+          "recovery_time_median_among_recovered": 73.0,
+          "segment_excess_mean": -46.131129137567065,
+          "segment_excess_median": -34.37033071128835
+        },
+        "frac_inverted": 0.2610964681075382,
+        "frac_rh_unavailable": 0.04191919191919191,
+        "rho_RH_u": 0.533718747462779,
+        "since_bins": {
+          "0-15": {
+            "excess_per_pair": 1.2094953588715205,
+            "frac_inverted": 0.8392554991539763,
+            "n": 603
+          },
+          "120-240": {
+            "excess_per_pair": -1.1011720925494917,
+            "frac_inverted": 0.1089563664200051,
+            "n": 3919
+          },
+          "15-30": {
+            "excess_per_pair": 1.2710838654190015,
+            "frac_inverted": 0.8590831918505942,
+            "n": 591
+          },
+          "240+": {
+            "excess_per_pair": -0.9435586887600214,
+            "frac_inverted": 0.06995282251504799,
+            "n": 6147
+          },
+          "30-60": {
+            "excess_per_pair": 1.296433074357829,
+            "frac_inverted": 0.8018166804293972,
+            "n": 1211
+          },
+          "60-120": {
+            "excess_per_pair": -0.8651841182638546,
+            "frac_inverted": 0.2904191616766467,
+            "n": 2338
+          },
+          "pre": {
+            "excess_per_pair": -0.11428614185178544,
+            "frac_inverted": 0.3458682634730539,
+            "n": 4991
+          }
+        }
+      },
+      "RH15@nat": {
+        "accidental_realignment": {
+          "excess_per_pair_prev_recovered": -0.0483699301850109,
+          "excess_per_pair_prev_unrecovered_entry_aligned": -0.8038347651551635,
+          "excess_per_pair_prev_unrecovered_entry_inverted": 0.10300870572329943,
+          "frac_entry_aligned_given_prev_recovered": 0.057692307692307696,
+          "frac_entry_aligned_given_prev_unrecovered": 0.3333333333333333,
+          "n_prev_recovered": 104,
+          "n_prev_unrecovered": 3,
+          "note": "descriptive; binary alternation makes a stale pre-change state align with the next regime"
+        },
+        "cum_excess_per_test_day": -46.664261729860925,
+        "cum_excess_per_test_day_before_first_change": -5.871171290131168,
+        "events": {
+          "first30_excess_mean": 3.87782653972676,
+          "frac_aligned_at_entry": 0.17258883248730963,
+          "frac_censored_day_end": 0.12690355329949238,
+          "frac_censored_next_change": 0.02030456852791878,
+          "frac_recovered": 0.8527918781725888,
+          "frac_segments_harmful": 0.4263959390862944,
+          "km_median_recovery": 115.0,
+          "km_unrecovered_at_120": 0.4290635677894331,
+          "km_unrecovered_at_60": 0.8079355271895491,
+          "n": 197,
+          "recovery_time_median_among_recovered": 111.5,
+          "segment_excess_mean": -18.63643725672933,
+          "segment_excess_median": -6.756598377761769
+        },
+        "frac_inverted": 0.32487871757013287,
+        "frac_rh_unavailable": 0.04222222222222227,
+        "rho_RH_u": 0.3884033707963191,
+        "since_bins": {
+          "0-15": {
+            "excess_per_pair": 0.6158777308247623,
+            "frac_inverted": 0.8223350253807107,
+            "n": 603
+          },
+          "120-240": {
+            "excess_per_pair": -0.6680856699415396,
+            "frac_inverted": 0.1811686654758867,
+            "n": 3919
+          },
+          "15-30": {
+            "excess_per_pair": 0.664225984160474,
+            "frac_inverted": 0.8505942275042445,
+            "n": 591
+          },
+          "240+": {
+            "excess_per_pair": -0.6520744460597712,
+            "frac_inverted": 0.06783796974133724,
+            "n": 6147
+          },
+          "30-60": {
+            "excess_per_pair": 0.776982559317153,
+            "frac_inverted": 0.8042939719240297,
+            "n": 1211
+          },
+          "60-120": {
+            "excess_per_pair": 0.5347705360117125,
+            "frac_inverted": 0.6830624465355004,
+            "n": 2338
+          },
+          "pre": {
+            "excess_per_pair": -0.10587165219631439,
+            "frac_inverted": 0.3540417366274886,
+            "n": 4991
+          }
+        }
+      },
+      "RH240@d00": {
+        "accidental_realignment": {
+          "excess_per_pair_prev_recovered": -0.3211640813408203,
+          "excess_per_pair_prev_unrecovered_entry_aligned": -1.4930318241360883,
+          "excess_per_pair_prev_unrecovered_entry_inverted": -1.4862011042425927,
+          "frac_entry_aligned_given_prev_recovered": 0.009708737864077669,
+          "frac_entry_aligned_given_prev_unrecovered": 0.5,
+          "n_prev_recovered": 103,
+          "n_prev_unrecovered": 4,
+          "note": "descriptive; binary alternation makes a stale pre-change state align with the next regime"
+        },
+        "cum_excess_per_test_day": -109.28047138575789,
+        "cum_excess_per_test_day_before_first_change": -8.250142726199488,
+        "events": {
+          "first30_excess_mean": 6.544248693346167,
+          "frac_aligned_at_entry": 0.12690355329949238,
+          "frac_censored_day_end": 0.10152284263959391,
+          "frac_censored_next_change": 0.025380710659898477,
+          "frac_recovered": 0.8730964467005076,
+          "frac_segments_harmful": 0.3248730964467005,
+          "km_median_recovery": 84.0,
+          "km_unrecovered_at_120": 0.27417745586007747,
+          "km_unrecovered_at_60": 0.6740028190239504,
+          "n": 197,
+          "recovery_time_median_among_recovered": 80.0,
+          "segment_excess_mean": -46.15598771248862,
+          "segment_excess_median": -29.309309724964216
+        },
+        "frac_inverted": 0.2579171741778319,
+        "frac_rh_unavailable": 0.00484848484848488,
+        "rho_RH_u": 0.5543673642349239,
+        "since_bins": {
+          "0-15": {
+            "excess_per_pair": 1.220515561909227,
+            "frac_inverted": 0.8308457711442786,
+            "n": 603
+          },
+          "120-240": {
+            "excess_per_pair": -0.7737161390555872,
+            "frac_inverted": 0.15794845623883644,
+            "n": 3919
+          },
+          "15-30": {
+            "excess_per_pair": 0.9361186273399845,
+            "frac_inverted": 0.8189509306260575,
+            "n": 591
+          },
+          "240+": {
+            "excess_per_pair": -1.147725623976715,
+            "frac_inverted": 0.019847079876362455,
+            "n": 6147
+          },
+          "30-60": {
+            "excess_per_pair": 0.4474689059426925,
+            "frac_inverted": 0.7382328654004955,
+            "n": 1211
+          },
+          "60-120": {
+            "excess_per_pair": -0.35781371150655994,
+            "frac_inverted": 0.46706586826347307,
+            "n": 2338
+          },
+          "pre": {
+            "excess_per_pair": -0.14877035571187214,
+            "frac_inverted": 0.27987742594484166,
+            "n": 4991
+          }
+        }
+      },
+      "RH240@d60": {
+        "accidental_realignment": {
+          "excess_per_pair_prev_recovered": 0.21616961704576487,
+          "excess_per_pair_prev_unrecovered_entry_aligned": -0.6672936515209874,
+          "excess_per_pair_prev_unrecovered_entry_inverted": -0.5214356083121483,
+          "frac_entry_aligned_given_prev_recovered": 0.0,
+          "frac_entry_aligned_given_prev_unrecovered": 0.4,
+          "n_prev_recovered": 97,
+          "n_prev_unrecovered": 10,
+          "note": "descriptive; binary alternation makes a stale pre-change state align with the next regime"
+        },
+        "cum_excess_per_test_day": -26.894868434829622,
+        "cum_excess_per_test_day_before_first_change": -5.5432275352744345,
+        "events": {
+          "first30_excess_mean": 3.414215890420344,
+          "frac_aligned_at_entry": 0.14720812182741116,
+          "frac_censored_day_end": 0.16243654822335024,
+          "frac_censored_next_change": 0.06091370558375635,
+          "frac_recovered": 0.7766497461928934,
+          "frac_segments_harmful": 0.5076142131979695,
+          "km_median_recovery": 143.0,
+          "km_unrecovered_at_120": 0.6500741084505538,
+          "km_unrecovered_at_60": 0.8303675531265199,
+          "n": 197,
+          "recovery_time_median_among_recovered": 135.0,
+          "segment_excess_mean": -9.754556756141962,
+          "segment_excess_median": 0.17958518062611972
+        },
+        "frac_inverted": 0.3511333684765419,
+        "frac_rh_unavailable": 0.04191919191919191,
+        "rho_RH_u": 0.33097578411053236,
+        "since_bins": {
+          "0-15": {
+            "excess_per_pair": 0.5379889718027373,
+            "frac_inverted": 0.8443316412859561,
+            "n": 603
+          },
+          "120-240": {
+            "excess_per_pair": -0.1701439124333457,
+            "frac_inverted": 0.3355447818321,
+            "n": 3919
+          },
+          "15-30": {
+            "excess_per_pair": 0.5891593577254772,
+            "frac_inverted": 0.8692699490662139,
+            "n": 591
+          },
+          "240+": {
+            "excess_per_pair": -0.6113621929737321,
+            "frac_inverted": 0.04652676102163657,
+            "n": 6147
+          },
+          "30-60": {
+            "excess_per_pair": 0.6283080471976616,
+            "frac_inverted": 0.8604459124690339,
+            "n": 1211
+          },
+          "60-120": {
+            "excess_per_pair": 0.4575312816538365,
+            "frac_inverted": 0.7686056458511549,
+            "n": 2338
+          },
+          "pre": {
+            "excess_per_pair": -0.09995802007106773,
+            "frac_inverted": 0.2898203592814371,
+            "n": 4991
+          }
+        }
+      },
+      "RH240@nat": {
+        "accidental_realignment": {
+          "excess_per_pair_prev_recovered": 0.08304013628481567,
+          "excess_per_pair_prev_unrecovered_entry_aligned": -0.07020329863379106,
+          "excess_per_pair_prev_unrecovered_entry_inverted": 0.18448070811503775,
+          "frac_entry_aligned_given_prev_recovered": 0.011627906976744186,
+          "frac_entry_aligned_given_prev_unrecovered": 0.5238095238095238,
+          "n_prev_recovered": 86,
+          "n_prev_unrecovered": 21,
+          "note": "descriptive; binary alternation makes a stale pre-change state align with the next regime"
+        },
+        "cum_excess_per_test_day": -5.3730366427933385,
+        "cum_excess_per_test_day_before_first_change": -2.635347066413387,
+        "events": {
+          "first30_excess_mean": 0.7304822015234825,
+          "frac_aligned_at_entry": 0.19796954314720813,
+          "frac_censored_day_end": 0.19796954314720813,
+          "frac_censored_next_change": 0.116751269035533,
+          "frac_recovered": 0.6852791878172588,
+          "frac_segments_harmful": 0.5431472081218274,
+          "km_median_recovery": 186.0,
+          "km_unrecovered_at_120": 0.7366440685358365,
+          "km_unrecovered_at_60": 0.7941275988431193,
+          "n": 197,
+          "recovery_time_median_among_recovered": 158.0,
+          "segment_excess_mean": -1.2507211262649525,
+          "segment_excess_median": 0.6197867188706283
+        },
+        "frac_inverted": 0.41378401181185404,
+        "frac_rh_unavailable": 0.04222222222222227,
+        "rho_RH_u": 0.18979462422141288,
+        "since_bins": {
+          "0-15": {
+            "excess_per_pair": 0.12204095140362636,
+            "frac_inverted": 0.7986463620981388,
+            "n": 603
+          },
+          "120-240": {
+            "excess_per_pair": 0.058606411219451406,
+            "frac_inverted": 0.556009186016841,
+            "n": 3919
+          },
+          "15-30": {
+            "excess_per_pair": 0.11897512690988048,
+            "frac_inverted": 0.8285229202037352,
+            "n": 591
+          },
+          "240+": {
+            "excess_per_pair": -0.1936399591903742,
+            "frac_inverted": 0.07776150967951846,
+            "n": 6147
+          },
+          "30-60": {
+            "excess_per_pair": 0.1607710918213147,
+            "frac_inverted": 0.8232865400495458,
+            "n": 1211
+          },
+          "60-120": {
+            "excess_per_pair": 0.16066529332945514,
+            "frac_inverted": 0.8220701454234388,
+            "n": 2338
+          },
+          "pre": {
+            "excess_per_pair": -0.04752178641098073,
+            "frac_inverted": 0.3144639002158791,
+            "n": 4991
+          }
+        }
+      },
+      "RH60@d00": {
+        "accidental_realignment": {
+          "excess_per_pair_prev_recovered": -1.3577139078204326,
+          "excess_per_pair_prev_unrecovered_entry_aligned": null,
+          "excess_per_pair_prev_unrecovered_entry_inverted": null,
+          "frac_entry_aligned_given_prev_recovered": 0.028037383177570093,
+          "frac_entry_aligned_given_prev_unrecovered": null,
+          "n_prev_recovered": 107,
+          "n_prev_unrecovered": 0,
+          "note": "descriptive; binary alternation makes a stale pre-change state align with the next regime"
+        },
+        "cum_excess_per_test_day": -207.21923326742427,
+        "cum_excess_per_test_day_before_first_change": -11.607730776496505,
+        "events": {
+          "first30_excess_mean": 5.0258926701963285,
+          "frac_aligned_at_entry": 0.12690355329949238,
+          "frac_censored_day_end": 0.050761421319796954,
+          "frac_censored_next_change": 0.0,
+          "frac_recovered": 0.949238578680203,
+          "frac_segments_harmful": 0.1116751269035533,
+          "km_median_recovery": 37.0,
+          "km_unrecovered_at_120": 0.06463752378939662,
+          "km_unrecovered_at_60": 0.19929903168397284,
+          "n": 197,
+          "recovery_time_median_among_recovered": 37.0,
+          "segment_excess_mean": -89.36566103646446,
+          "segment_excess_median": -74.74631026843097
+        },
+        "frac_inverted": 0.17544660982541616,
+        "frac_rh_unavailable": 0.00484848484848488,
+        "rho_RH_u": 0.7126172883966687,
+        "since_bins": {
+          "0-15": {
+            "excess_per_pair": 1.3606347204619667,
+            "frac_inverted": 0.7993366500829188,
+            "n": 603
+          },
+          "120-240": {
+            "excess_per_pair": -1.384850286439387,
+            "frac_inverted": 0.07272263332482776,
+            "n": 3919
+          },
+          "15-30": {
+            "excess_per_pair": 0.28703573534705706,
+            "frac_inverted": 0.6429780033840947,
+            "n": 591
+          },
+          "240+": {
+            "excess_per_pair": -1.337958625396316,
+            "frac_inverted": 0.017569546120058566,
+            "n": 6147
+          },
+          "30-60": {
+            "excess_per_pair": -0.9065798621685057,
+            "frac_inverted": 0.38067712634186623,
+            "n": 1211
+          },
+          "60-120": {
+            "excess_per_pair": -1.64482802577374,
+            "frac_inverted": 0.13259195893926431,
+            "n": 2338
+          },
+          "pre": {
+            "excess_per_pair": -0.20931592263768492,
+            "frac_inverted": 0.2923391215526047,
+            "n": 4991
+          }
+        }
+      },
+      "RH60@d60": {
+        "accidental_realignment": {
+          "excess_per_pair_prev_recovered": -0.27340857604408314,
+          "excess_per_pair_prev_unrecovered_entry_aligned": null,
+          "excess_per_pair_prev_unrecovered_entry_inverted": -0.872561595056216,
+          "frac_entry_aligned_given_prev_recovered": 0.01904761904761905,
+          "frac_entry_aligned_given_prev_unrecovered": 0.0,
+          "n_prev_recovered": 105,
+          "n_prev_unrecovered": 2,
+          "note": "descriptive; binary alternation makes a stale pre-change state align with the next regime"
+        },
+        "cum_excess_per_test_day": -86.42268817145597,
+        "cum_excess_per_test_day_before_first_change": -7.304275135329653,
+        "events": {
+          "first30_excess_mean": 6.998783849181109,
+          "frac_aligned_at_entry": 0.1319796954314721,
+          "frac_censored_day_end": 0.09644670050761421,
+          "frac_censored_next_change": 0.01015228426395939,
+          "frac_recovered": 0.8934010152284264,
+          "frac_segments_harmful": 0.37055837563451777,
+          "km_median_recovery": 91.0,
+          "km_unrecovered_at_120": 0.16730287632206925,
+          "km_unrecovered_at_60": 0.8298424751318807,
+          "n": 197,
+          "recovery_time_median_among_recovered": 90.0,
+          "segment_excess_mean": -36.145467884524706,
+          "segment_excess_median": -20.621234352557337
+        },
+        "frac_inverted": 0.28007380073800736,
+        "frac_rh_unavailable": 0.04191919191919191,
+        "rho_RH_u": 0.4877083814184039,
+        "since_bins": {
+          "0-15": {
+            "excess_per_pair": 1.1158963869503604,
+            "frac_inverted": 0.8612521150592216,
+            "n": 603
+          },
+          "120-240": {
+            "excess_per_pair": -0.9797485175984146,
+            "frac_inverted": 0.12324572595049757,
+            "n": 3919
+          },
+          "15-30": {
+            "excess_per_pair": 1.1943737681177853,
+            "frac_inverted": 0.8709677419354839,
+            "n": 591
+          },
+          "240+": {
+            "excess_per_pair": -0.9970846794529281,
+            "frac_inverted": 0.037579306979014154,
+            "n": 6147
+          },
+          "30-60": {
+            "excess_per_pair": 1.2932990177084795,
+            "frac_inverted": 0.8554913294797688,
+            "n": 1211
+          },
+          "60-120": {
+            "excess_per_pair": -0.041440862668810974,
+            "frac_inverted": 0.5346449957228401,
+            "n": 2338
+          },
+          "pre": {
+            "excess_per_pair": -0.1317140377038006,
+            "frac_inverted": 0.30922155688622754,
+            "n": 4991
+          }
+        }
+      },
+      "RH60@nat": {
+        "accidental_realignment": {
+          "excess_per_pair_prev_recovered": 0.11758366328390449,
+          "excess_per_pair_prev_unrecovered_entry_aligned": -0.42888720450118695,
+          "excess_per_pair_prev_unrecovered_entry_inverted": 0.03311152808739687,
+          "frac_entry_aligned_given_prev_recovered": 0.04040404040404041,
+          "frac_entry_aligned_given_prev_unrecovered": 0.25,
+          "n_prev_recovered": 99,
+          "n_prev_unrecovered": 8,
+          "note": "descriptive; binary alternation makes a stale pre-change state align with the next regime"
+        },
+        "cum_excess_per_test_day": -29.706790872969083,
+        "cum_excess_per_test_day_before_first_change": -5.813985616670006,
+        "events": {
+          "first30_excess_mean": 3.0999828155920324,
+          "frac_aligned_at_entry": 0.17258883248730963,
+          "frac_censored_day_end": 0.14213197969543148,
+          "frac_censored_next_change": 0.04568527918781726,
+          "frac_recovered": 0.8121827411167513,
+          "frac_segments_harmful": 0.5025380710659898,
+          "km_median_recovery": 133.0,
+          "km_unrecovered_at_120": 0.6340383435028251,
+          "km_unrecovered_at_60": 0.8089536405676638,
+          "n": 197,
+          "recovery_time_median_among_recovered": 128.5,
+          "segment_excess_mean": -10.91549478714171,
+          "segment_excess_median": 0.0583311405250484
+        },
+        "frac_inverted": 0.3473423328411728,
+        "frac_rh_unavailable": 0.04222222222222227,
+        "rho_RH_u": 0.3263685645830336,
+        "since_bins": {
+          "0-15": {
+            "excess_per_pair": 0.48177732269192897,
+            "frac_inverted": 0.817258883248731,
+            "n": 603
+          },
+          "120-240": {
+            "excess_per_pair": -0.25974843709793066,
+            "frac_inverted": 0.29318703750956876,
+            "n": 3919
+          },
+          "15-30": {
+            "excess_per_pair": 0.5417680018416197,
+            "frac_inverted": 0.8438030560271647,
+            "n": 591
+          },
+          "240+": {
+            "excess_per_pair": -0.6154049805795059,
+            "frac_inverted": 0.04278509842199447,
+            "n": 6147
+          },
+          "30-60": {
+            "excess_per_pair": 0.5983995187827165,
+            "frac_inverted": 0.847233691164327,
+            "n": 1211
+          },
+          "60-120": {
+            "excess_per_pair": 0.5625054044587671,
+            "frac_inverted": 0.7750213857998289,
+            "n": 2338
+          },
+          "pre": {
+            "excess_per_pair": -0.10484045391711092,
+            "frac_inverted": 0.3254977212760854,
+            "n": 4991
+          }
+        }
+      }
+    },
+    "changes_per_day_mean": 2.360655737704918,
+    "n_events": 197,
+    "n_pairs_before_first_change": 4991,
+    "n_test_days": 90,
+    "n_test_pairs": 19800,
+    "sign_centre_train_median": {
+      "RH15@d00": -0.26854554147962795,
+      "RH15@d60": -0.2910149675609334,
+      "RH15@nat": -0.24766394931042063,
+      "RH240@d00": -0.1551950036735093,
+      "RH240@d60": -0.18805886522881632,
+      "RH240@nat": -0.2455938698791607,
+      "RH60@d00": -0.27143651773571115,
+      "RH60@d60": -0.30671963261263396,
+      "RH60@nat": -0.30331075527169726
+    }
+  },
+  "errs_npz_sha256": "1557481458a4d19e8b6c228a7051e04e10e7e9d8c9fbf45a490265f6f27e148f",
+  "feature_s": 12.635106710999935,
+  "fit_s_total": 58.19658733000006,
+  "k": 3,
+  "models": {
+    "RH15@d00": {
+      "fit_s": 4.981602984000006,
+      "mae": 4.077069565814137,
+      "nit": 20,
+      "p": 279,
+      "pred_sha256": "522867b86e9885eaab9036d49a4935f82d552edd54fb181b6afc9dfe564c281c",
+      "rel_obj_gap": 4.772964149519455e-16
+    },
+    "RH15@d60": {
+      "fit_s": 5.078661950999958,
+      "mae": 4.664219125400461,
+      "nit": 20,
+      "p": 279,
+      "pred_sha256": "003062205174f47c36105cdd37128502f1d89bca7375a1219887a184b0474edd",
+      "rel_obj_gap": 1.0554434867552562e-15
+    },
+    "RH15@nat": {
+      "fit_s": 4.934004885000036,
+      "mae": 4.939898469763869,
+      "nit": 21,
+      "p": 279,
+      "pred_sha256": "e820026e20cd2dad6acc9eb0d6fc088650a4420842c746ddd4f3eb9ede6d9849",
+      "rel_obj_gap": 2.0017216784858266e-16
+    },
+    "RH240@d00": {
+      "fit_s": 5.045464337999988,
+      "mae": 4.655279334964337,
+      "nit": 21,
+      "p": 279,
+      "pred_sha256": "c09efd6e716b6ded77a6a75f3b2971b0c0bbf631afafb270bc7e2622a812d5f0",
+      "rel_obj_gap": 1.47626176631609e-15
+    },
+    "RH240@d60": {
+      "fit_s": 5.743262438999977,
+      "mae": 5.029759348377647,
+      "nit": 21,
+      "p": 279,
+      "pred_sha256": "ca8ca23171484d2bded965fa9bb78cf56d459927e77a9f79e330b7e46a848986",
+      "rel_obj_gap": 9.879252883006764e-16
+    },
+    "RH240@nat": {
+      "fit_s": 5.315936585000031,
+      "mae": 5.127585856523268,
+      "nit": 20,
+      "p": 279,
+      "pred_sha256": "fa85e682177f8140f8cf8aadef8f1ef67e8a2f229a5fa1b09ab52d3f29a3b3b5",
+      "rel_obj_gap": 9.72132414730485e-16
+    },
+    "RH60@d00": {
+      "fit_s": 5.094341693000047,
+      "mae": 4.210103144593126,
+      "nit": 20,
+      "p": 279,
+      "pred_sha256": "c6d298f182ff7d1d5f3666d61d9076bccb19582a5dbf48db267e6d8433bc69c5",
+      "rel_obj_gap": 6.938311637595182e-16
+    },
+    "RH60@d60": {
+      "fit_s": 5.090546910000057,
+      "mae": 4.759178349574801,
+      "nit": 22,
+      "p": 279,
+      "pred_sha256": "6a3414a7b21e038237e1e99d5a6ba127f766113c27891a293f901ed87bd7276c",
+      "rel_obj_gap": 8.277665948463345e-16
+    },
+    "RH60@nat": {
+      "fit_s": 4.867259721999972,
+      "mae": 5.0169778827497415,
+      "nit": 21,
+      "p": 279,
+      "pred_sha256": "817533ba7ca0c53b12337fa99e6da36d1eed2b1b51c2802f48b9fca23b3310f1",
+      "rel_obj_gap": 5.93163683142733e-16
+    },
+    "SBA_H": {
+      "fit_s": 4.282318680000003,
+      "mae": 5.152008750354146,
+      "nit": 23,
+      "p": 274,
+      "pred_sha256": "321f12876b74bfa6b6fcc62e0032137c7961ef7c4da9de2fc098c0f75f9ad5f9",
+      "rel_obj_gap": 1.5491966011557124e-15
+    }
+  },
+  "n_test": 19800,
+  "n_train": 59840,
+  "pair_key_sha256": "e69a98168bcf6c06d5447395dec11dabb839302148723481ec3905cdc1127575",
+  "peak_rss_bytes": 646115328,
+  "privileged_arms": [
+    "d00",
+    "d60"
+  ],
+  "score_s": 0.56313343599993,
+  "seed": "203048567021999602896217988594823382173",
+  "stage1": {
+    "inner_fold1": {
+      "fit_s": 2.7602262000000337,
+      "nit": 21,
+      "p": 270,
+      "rel_obj_gap": 2.892516048477193e-16
+    },
+    "inner_fold2": {
+      "fit_s": 2.140369569000086,
+      "nit": 19,
+      "p": 270,
+      "rel_obj_gap": 7.133774794681077e-16
+    },
+    "inner_fold3": {
+      "fit_s": 1.8725267329999724,
+      "nit": 18,
+      "p": 270,
+      "rel_obj_gap": 0.0
+    },
+    "outer_fold0": {
+      "fit_s": 3.401499321000074,
+      "nit": 20,
+      "p": 270,
+      "rel_obj_gap": 3.8115786211106924e-16
+    }
+  },
+  "versions": {
+    "highs": "1.8.0",
+    "numpy": "2.3.5",
+    "python": "3.13.18",
+    "scipy": "1.17.0"
+  },
+  "world": "P480"
+}
