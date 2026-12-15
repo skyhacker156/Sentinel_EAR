@@ -1,0 +1,21 @@
+{
+  "crossover": 0,
+  "inner": 159,
+  "lp": [
+    59840,
+    119950,
+    1422111
+  ],
+  "lp_objective": 226264.5254862523,
+  "mae": 3.8016556562906847,
+  "message": "Optimization terminated successfully. (HiGHS Status 7: Optimal)",
+  "nit": 73591,
+  "objective": 226264.5254862534,
+  "p": 270,
+  "rss": 458784768,
+  "seconds": 283.4333545460004,
+  "sha256": "23a48e729d55e38f4388daf093105ea1a68e1e4527b35be654e962549e33ef5f",
+  "status": 0,
+  "tag": "A1M3",
+  "zero": 270
+}

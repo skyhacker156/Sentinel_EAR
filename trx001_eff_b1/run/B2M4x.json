@@ -1,0 +1,21 @@
+{
+  "crossover": 0,
+  "inner": 181,
+  "lp": [
+    285,
+    59840,
+    2200031
+  ],
+  "lp_objective": 225100.2572953574,
+  "mae": 3.7864316380312437,
+  "message": "Optimization terminated successfully. (HiGHS Status 7: Optimal)",
+  "nit": 3889,
+  "objective": 225100.25729535823,
+  "p": 285,
+  "rss": 524210176,
+  "seconds": 16.46719127399956,
+  "sha256": "872c347486c823736ea2b5587bbe8a0ce51e351ae9b858b966942950dbde73db",
+  "status": 0,
+  "tag": "B2M4x",
+  "zero": 285
+}
