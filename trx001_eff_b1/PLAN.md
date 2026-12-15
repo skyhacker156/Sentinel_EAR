@@ -1,0 +1,5 @@
+# TRX-001-EFF-B1 | Pre-execution declaration
+
+Adopt §6 at df02241febb4e061c8dcce1ae08803112bfb7a18 exactly. Dedicated random 128-bit seed 233083128050318761514535500396899705184, reserved exclusively for this benchmark and excluded permanently from evaluation. Single world with the generator from e5708424128d6b20f055a14c396bb9d7061d9f17, original v0.py SHA-256 verified 3af923dc94a9e0169cab8609408d82baf14ab1268658e7b7e0e0844cb3e1e200. No V0 seed, calibration or evaluation runs.
+
+One serial invocation of python bench.py. Shared cached sparse designs. Independent fresh workers in A1 B1 B2 C1 C2 D1 order, each M4x M3 M4. Fit timing covers linprog as in V0. Guard includes process startup. Peak is maximum of sampled RSS and worker high water. Host address space guard reserves 1.5 decimal GB and available RAM guard 0.8 GB. Hard ceilings 12 GB, 2700 seconds per fit, 10800 seconds total including build. Exhaustion means HOLD. E1–E5 per §6, decimal GB, paired repeats by run number. No re-pin or V1 authority. HFX-001 STOP. Activation NONE.
