@@ -1,0 +1,217 @@
+{
+  "aggregate_s": 195.51610982,
+  "budget_s": 1200,
+  "completed": [
+    "A1",
+    "B1",
+    "C1",
+    "A2",
+    "B2",
+    "C2",
+    "A3",
+    "B3",
+    "C3"
+  ],
+  "delta": 0.5,
+  "results": [
+    {
+      "ci_high": 0.00029155054754279925,
+      "ci_low": -0.0014098709034894876,
+      "comparison": "H_full",
+      "delta_H": -0.0005824207915161312,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_large": 3.8417724611133237,
+      "mae_small": 3.8411900403218064,
+      "seed_index": 1,
+      "test_days": 90,
+      "world": "A"
+    },
+    {
+      "ci_high": 0.13038211469558733,
+      "ci_low": 0.0669058533025025,
+      "comparison": "H_full",
+      "delta_H": 0.0979651229497612,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_large": 4.643736398194608,
+      "mae_small": 4.7417015211443685,
+      "seed_index": 1,
+      "test_days": 90,
+      "world": "B"
+    },
+    {
+      "ci_high": 0.0009094589689701326,
+      "ci_low": -0.002315746637368271,
+      "comparison": "H_full",
+      "delta_H": -0.0006993958475049798,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_large": 3.815170438463707,
+      "mae_small": 3.8144710426162027,
+      "seed_index": 1,
+      "test_days": 90,
+      "world": "C"
+    },
+    {
+      "ci_high": 0.08910581290240466,
+      "ci_low": 0.00753176278324098,
+      "comparison": "H_noBA",
+      "delta_H": 0.047714536542047076,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_large": 9.595013489414255,
+      "mae_small": 9.642728025956302,
+      "seed_index": 1,
+      "test_days": 90,
+      "world": "C"
+    },
+    {
+      "ci_high": 0.0005935263053063843,
+      "ci_low": -0.0019373105810267053,
+      "comparison": "H_full",
+      "delta_H": -0.000661894510344593,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_large": 3.8068251988476316,
+      "mae_small": 3.806163304337287,
+      "seed_index": 2,
+      "test_days": 90,
+      "world": "A"
+    },
+    {
+      "ci_high": 0.08896443854238781,
+      "ci_low": 0.02253923767282783,
+      "comparison": "H_full",
+      "delta_H": 0.05597644970738058,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_large": 4.63230446517497,
+      "mae_small": 4.68828091488235,
+      "seed_index": 2,
+      "test_days": 90,
+      "world": "B"
+    },
+    {
+      "ci_high": 0.0004052039988170322,
+      "ci_low": -0.001885605235891207,
+      "comparison": "H_full",
+      "delta_H": -0.0007105477964908633,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_large": 3.822460972189125,
+      "mae_small": 3.8217504243926346,
+      "seed_index": 2,
+      "test_days": 90,
+      "world": "C"
+    },
+    {
+      "ci_high": 0.006453381377179194,
+      "ci_low": -0.053313997952427486,
+      "comparison": "H_noBA",
+      "delta_H": -0.023098147625771198,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_large": 9.554604548370136,
+      "mae_small": 9.531506400744364,
+      "seed_index": 2,
+      "test_days": 90,
+      "world": "C"
+    },
+    {
+      "ci_high": 0.0024310052788821842,
+      "ci_low": -0.0006447218372992958,
+      "comparison": "H_full",
+      "delta_H": 0.0008971311748024186,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_large": 3.8052070940322418,
+      "mae_small": 3.806104225207044,
+      "seed_index": 3,
+      "test_days": 90,
+      "world": "A"
+    },
+    {
+      "ci_high": 0.0791809604418634,
+      "ci_low": 0.003840541293459228,
+      "comparison": "H_full",
+      "delta_H": 0.04301866961729968,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_large": 4.52631109566367,
+      "mae_small": 4.56932976528097,
+      "seed_index": 3,
+      "test_days": 90,
+      "world": "B"
+    },
+    {
+      "ci_high": 0.0013792179206855134,
+      "ci_low": -0.0013827446603209674,
+      "comparison": "H_full",
+      "delta_H": -8.601159089054308e-05,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_large": 3.832444934300108,
+      "mae_small": 3.832358922709217,
+      "seed_index": 3,
+      "test_days": 90,
+      "world": "C"
+    },
+    {
+      "ci_high": 0.05384785167649266,
+      "ci_low": 0.006365859631408624,
+      "comparison": "H_noBA",
+      "delta_H": 0.029087619262681132,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_large": 9.51475492227408,
+      "mae_small": 9.543842541536758,
+      "seed_index": 3,
+      "test_days": 90,
+      "world": "C"
+    }
+  ],
+  "status": "COMPLETE",
+  "verdicts": {
+    "Q2_distinguish": "PARTIAL",
+    "Q3_omitted_state": "NOT REPRODUCED",
+    "Q4_stability": {
+      "A|H_full": {
+        "labels": [
+          "PRACTICAL EQUIVALENCE",
+          "PRACTICAL EQUIVALENCE",
+          "PRACTICAL EQUIVALENCE"
+        ],
+        "max": 0.0008971311748024186,
+        "min": -0.000661894510344593,
+        "n": 3,
+        "range": 0.0015590256851470115,
+        "same_sign": false
+      },
+      "B|H_full": {
+        "labels": [
+          "PRACTICAL EQUIVALENCE",
+          "PRACTICAL EQUIVALENCE",
+          "PRACTICAL EQUIVALENCE"
+        ],
+        "max": 0.0979651229497612,
+        "min": 0.04301866961729968,
+        "n": 3,
+        "range": 0.05494645333246152,
+        "same_sign": true
+      },
+      "C|H_full": {
+        "labels": [
+          "PRACTICAL EQUIVALENCE",
+          "PRACTICAL EQUIVALENCE",
+          "PRACTICAL EQUIVALENCE"
+        ],
+        "max": -8.601159089054308e-05,
+        "min": -0.0007105477964908633,
+        "n": 3,
+        "range": 0.0006245362056003203,
+        "same_sign": true
+      },
+      "C|H_noBA": {
+        "labels": [
+          "PRACTICAL EQUIVALENCE",
+          "PRACTICAL EQUIVALENCE",
+          "PRACTICAL EQUIVALENCE"
+        ],
+        "max": 0.047714536542047076,
+        "min": -0.023098147625771198,
+        "n": 3,
+        "range": 0.07081268416781827,
+        "same_sign": false
+      }
+    }
+  }
+}
