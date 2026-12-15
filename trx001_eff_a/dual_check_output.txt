@@ -1,0 +1,10 @@
+discrete_y=True n=6000 p=34
+  primal/highs: status=0 lp_obj=22496.379211 recomputed=22496.379211 t=1.16s iters=6049
+  dual/highs-ds: status=0 lp_obj=22496.379211 recomputed=22496.379211 t=0.08s iters=84 max|pred diff vs primal|=6.761e-02 testMAE diff=-1.999e-05 zero_resid=35 (p=34) zero_resid_with_|d|<1=22
+  dual/highs-ipm: status=0 lp_obj=22496.379211 recomputed=22496.379211 t=0.06s iters=16 max|pred diff vs primal|=9.071e-02 testMAE diff=+8.414e-04 zero_resid=35 (p=34) zero_resid_with_|d|<1=22
+discrete_y=False n=6000 p=34
+  primal/highs: status=0 lp_obj=18856.175547 recomputed=18856.175547 t=1.15s iters=6050
+  dual/highs-ds: status=0 lp_obj=18856.175547 recomputed=18856.175547 t=0.06s iters=70 max|pred diff vs primal|=2.002e-01 testMAE diff=-4.783e-04 zero_resid=34 (p=34) zero_resid_with_|d|<1=15
+  dual/highs-ipm: status=0 lp_obj=18856.175547 recomputed=18856.175547 t=0.05s iters=15 max|pred diff vs primal|=3.448e-02 testMAE diff=+3.960e-04 zero_resid=34 (p=34) zero_resid_with_|d|<1=15
+probe: obj(primal)=np.float64(18856.175546995924) obj(dual-ds)=np.float64(18856.175546995924) obj(midpoint)=np.float64(18856.175546995924) rel_gap_mid=0.000e+00
+probe: zero residuals primal=34 dual-ds=34; max|beta diff|=1.657e-01
