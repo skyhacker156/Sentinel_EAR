@@ -1,0 +1,26 @@
+[
+  {
+    "elapsed": 61.23186488099999,
+    "exit": 0,
+    "guard": null,
+    "k": 1,
+    "sampled_peak": 735567872,
+    "wall": 61.231682950999996
+  },
+  {
+    "elapsed": 145.651147185,
+    "exit": 0,
+    "guard": null,
+    "k": 2,
+    "sampled_peak": 728870912,
+    "wall": 84.41867962199998
+  },
+  {
+    "elapsed": 200.839817181,
+    "exit": 0,
+    "guard": null,
+    "k": 3,
+    "sampled_peak": 735019008,
+    "wall": 55.18768512600002
+  }
+]
