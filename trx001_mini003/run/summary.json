@@ -1,0 +1,520 @@
+{
+  "aggregate_s": 350.024328487,
+  "budget_s": 1200,
+  "completed": [
+    "A1",
+    "B1",
+    "A2",
+    "B2",
+    "A3",
+    "B3"
+  ],
+  "oracle_headroom_ratios": [
+    {
+      "est_over_oracle_headroom": 0.5690013189637609,
+      "rh_over_oracle_headroom": 0.5430436642848288,
+      "seed_index": 1
+    },
+    {
+      "est_over_oracle_headroom": 0.6584857209720805,
+      "rh_over_oracle_headroom": 0.6225306164438472,
+      "seed_index": 2
+    },
+    {
+      "est_over_oracle_headroom": 0.6451931719856863,
+      "rh_over_oracle_headroom": 0.6059116863671381,
+      "seed_index": 3
+    }
+  ],
+  "results": [
+    {
+      "ci_high": 0.00160149789388804,
+      "ci_low": -0.0005695187168726937,
+      "comparison": "H_given_state",
+      "delta": 0.0005435089085843287,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 3.819067126005887,
+      "mae_second": 3.8185236170973034,
+      "seed_index": 1,
+      "statistically_positive": false,
+      "world": "A"
+    },
+    {
+      "ci_high": 0.0001431030879814439,
+      "ci_low": -0.0023144579480174317,
+      "comparison": "RH_given_state",
+      "delta": -0.00116998718840233,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 3.819067126005887,
+      "mae_second": 3.8202371131942896,
+      "seed_index": 1,
+      "statistically_positive": false,
+      "world": "A"
+    },
+    {
+      "ci_high": -0.0004449532668889791,
+      "ci_low": -0.002357996472574845,
+      "comparison": "RH_beyond_H",
+      "delta": -0.0014190889046624587,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 3.8185236170973034,
+      "mae_second": 3.8199427060019655,
+      "seed_index": 1,
+      "statistically_positive": false,
+      "world": "A"
+    },
+    {
+      "ci_high": 0.0011617729446748207,
+      "ci_low": -0.00169384106277981,
+      "comparison": "EST_beyond_H",
+      "delta": -0.00028987510091917947,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 3.8185236170973034,
+      "mae_second": 3.8188134921982226,
+      "seed_index": 1,
+      "statistically_positive": false,
+      "world": "A"
+    },
+    {
+      "ci_high": 0.0,
+      "ci_low": 0.0,
+      "comparison": "ORC_beyond_H",
+      "delta": 0.0,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 3.8185236170973034,
+      "mae_second": 3.8185236170973034,
+      "seed_index": 1,
+      "statistically_positive": false,
+      "world": "A"
+    },
+    {
+      "ci_high": 0.001661965454006625,
+      "ci_low": -0.0011083152558135935,
+      "comparison": "EST_to_ORC_gap",
+      "delta": 0.00028987510091917947,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 3.8188134921982226,
+      "mae_second": 3.8185236170973034,
+      "seed_index": 1,
+      "statistically_positive": false,
+      "world": "A"
+    },
+    {
+      "ci_high": 0.11734723958731162,
+      "ci_low": 0.04234789110222722,
+      "comparison": "H_given_state",
+      "delta": 0.08103757171155035,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 4.546027463054242,
+      "mae_second": 4.464989891342692,
+      "seed_index": 1,
+      "statistically_positive": true,
+      "world": "B"
+    },
+    {
+      "ci_high": 0.38395928816116004,
+      "ci_low": 0.20855513137752824,
+      "comparison": "RH_given_state",
+      "delta": 0.29035319505615315,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 4.546027463054242,
+      "mae_second": 4.255674267998089,
+      "seed_index": 1,
+      "statistically_positive": true,
+      "world": "B"
+    },
+    {
+      "ci_high": 0.4380478097096091,
+      "ci_low": 0.27133755574479346,
+      "comparison": "RH_beyond_H",
+      "delta": 0.3531768277915073,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 4.464989891342692,
+      "mae_second": 4.1118130635511845,
+      "seed_index": 1,
+      "statistically_positive": true,
+      "world": "B"
+    },
+    {
+      "ci_high": 0.4812060148858848,
+      "ci_low": 0.26713375952271506,
+      "comparison": "EST_beyond_H",
+      "delta": 0.37005878911313717,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 4.464989891342692,
+      "mae_second": 4.094931102229554,
+      "seed_index": 1,
+      "statistically_positive": true,
+      "world": "B"
+    },
+    {
+      "ci_high": 0.7632000085347367,
+      "ci_low": 0.5427723487795627,
+      "comparison": "ORC_beyond_H",
+      "delta": 0.6503654328729347,
+      "label": "PRACTICAL BENEFIT",
+      "mae_first": 4.464989891342692,
+      "mae_second": 3.8146244584697575,
+      "seed_index": 1,
+      "statistically_positive": true,
+      "world": "B"
+    },
+    {
+      "ci_high": 0.33082595788403474,
+      "ci_low": 0.2385668853357379,
+      "comparison": "EST_to_ORC_gap",
+      "delta": 0.2803066437597976,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 4.094931102229554,
+      "mae_second": 3.8146244584697575,
+      "seed_index": 1,
+      "statistically_positive": true,
+      "world": "B"
+    },
+    {
+      "ci_high": -2.289479489420761e-05,
+      "ci_low": -0.0011807323032306536,
+      "comparison": "H_given_state",
+      "delta": -0.0006076014597492539,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 3.8216165416268235,
+      "mae_second": 3.8222241430865727,
+      "seed_index": 2,
+      "statistically_positive": false,
+      "world": "A"
+    },
+    {
+      "ci_high": 0.0008893533496772029,
+      "ci_low": -0.0011228694651988105,
+      "comparison": "RH_given_state",
+      "delta": -6.931829191871624e-05,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 3.8216165416268235,
+      "mae_second": 3.8216858599187424,
+      "seed_index": 2,
+      "statistically_positive": false,
+      "world": "A"
+    },
+    {
+      "ci_high": 0.0019257438349429314,
+      "ci_low": -0.00015292457166039535,
+      "comparison": "RH_beyond_H",
+      "delta": 0.0008651289453530486,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 3.8222241430865727,
+      "mae_second": 3.8213590141412195,
+      "seed_index": 2,
+      "statistically_positive": false,
+      "world": "A"
+    },
+    {
+      "ci_high": 0.001477010744008795,
+      "ci_low": -0.00012325003513029382,
+      "comparison": "EST_beyond_H",
+      "delta": 0.0006843003056666943,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 3.8222241430865727,
+      "mae_second": 3.8215398427809055,
+      "seed_index": 2,
+      "statistically_positive": false,
+      "world": "A"
+    },
+    {
+      "ci_high": 0.0,
+      "ci_low": 0.0,
+      "comparison": "ORC_beyond_H",
+      "delta": 0.0,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 3.8222241430865727,
+      "mae_second": 3.8222241430865727,
+      "seed_index": 2,
+      "statistically_positive": false,
+      "world": "A"
+    },
+    {
+      "ci_high": 0.00011603477243746345,
+      "ci_low": -0.0015014983743179065,
+      "comparison": "EST_to_ORC_gap",
+      "delta": -0.0006843003056666943,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 3.8215398427809055,
+      "mae_second": 3.8222241430865727,
+      "seed_index": 2,
+      "statistically_positive": false,
+      "world": "A"
+    },
+    {
+      "ci_high": 0.06824410169307221,
+      "ci_low": -0.005869026412347553,
+      "comparison": "H_given_state",
+      "delta": 0.029004240278666577,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 4.650895249152366,
+      "mae_second": 4.621891008873699,
+      "seed_index": 2,
+      "statistically_positive": false,
+      "world": "B"
+    },
+    {
+      "ci_high": 0.5176189406774744,
+      "ci_low": 0.3075156588244703,
+      "comparison": "RH_given_state",
+      "delta": 0.4142314105664744,
+      "label": "INCONCLUSIVE",
+      "mae_first": 4.650895249152366,
+      "mae_second": 4.2366638385858915,
+      "seed_index": 2,
+      "statistically_positive": true,
+      "world": "B"
+    },
+    {
+      "ci_high": 0.5906543024548724,
+      "ci_low": 0.39944770519392603,
+      "comparison": "RH_beyond_H",
+      "delta": 0.49548556101025026,
+      "label": "INCONCLUSIVE",
+      "mae_first": 4.621891008873699,
+      "mae_second": 4.1264054478634495,
+      "seed_index": 2,
+      "statistically_positive": true,
+      "world": "B"
+    },
+    {
+      "ci_high": 0.6362529447126029,
+      "ci_low": 0.40641752291701005,
+      "comparison": "EST_beyond_H",
+      "delta": 0.5241030051451618,
+      "label": "INCONCLUSIVE",
+      "mae_first": 4.621891008873699,
+      "mae_second": 4.097788003728537,
+      "seed_index": 2,
+      "statistically_positive": true,
+      "world": "B"
+    },
+    {
+      "ci_high": 0.9191583208416425,
+      "ci_low": 0.6707170698003163,
+      "comparison": "ORC_beyond_H",
+      "delta": 0.7959215947332343,
+      "label": "PRACTICAL BENEFIT",
+      "mae_first": 4.621891008873699,
+      "mae_second": 3.8259694141404648,
+      "seed_index": 2,
+      "statistically_positive": true,
+      "world": "B"
+    },
+    {
+      "ci_high": 0.31334170891514246,
+      "ci_low": 0.2340994575938483,
+      "comparison": "EST_to_ORC_gap",
+      "delta": 0.2718185895880726,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 4.097788003728537,
+      "mae_second": 3.8259694141404648,
+      "seed_index": 2,
+      "statistically_positive": true,
+      "world": "B"
+    },
+    {
+      "ci_high": 0.0009411429387866929,
+      "ci_low": -0.002099998152600106,
+      "comparison": "H_given_state",
+      "delta": -0.0005325422243193994,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 3.793524337480107,
+      "mae_second": 3.7940568797044274,
+      "seed_index": 3,
+      "statistically_positive": false,
+      "world": "A"
+    },
+    {
+      "ci_high": 0.00030726326055005056,
+      "ci_low": -0.0017493431039590959,
+      "comparison": "RH_given_state",
+      "delta": -0.0007654665506690898,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 3.793524337480107,
+      "mae_second": 3.7942898040307766,
+      "seed_index": 3,
+      "statistically_positive": false,
+      "world": "A"
+    },
+    {
+      "ci_high": 0.0008880533347025415,
+      "ci_low": -0.0016356396189213746,
+      "comparison": "RH_beyond_H",
+      "delta": -0.0003124343560529985,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 3.7940568797044274,
+      "mae_second": 3.7943693140604804,
+      "seed_index": 3,
+      "statistically_positive": false,
+      "world": "A"
+    },
+    {
+      "ci_high": -3.7635601222403746e-05,
+      "ci_low": -0.003130053180977051,
+      "comparison": "EST_beyond_H",
+      "delta": -0.0015480637250650953,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 3.7940568797044274,
+      "mae_second": 3.7956049434294923,
+      "seed_index": 3,
+      "statistically_positive": false,
+      "world": "A"
+    },
+    {
+      "ci_high": 0.0,
+      "ci_low": 0.0,
+      "comparison": "ORC_beyond_H",
+      "delta": 0.0,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 3.7940568797044274,
+      "mae_second": 3.7940568797044274,
+      "seed_index": 3,
+      "statistically_positive": false,
+      "world": "A"
+    },
+    {
+      "ci_high": 0.0031492963026775326,
+      "ci_low": -1.5907840387150903e-05,
+      "comparison": "EST_to_ORC_gap",
+      "delta": 0.0015480637250650953,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 3.7956049434294923,
+      "mae_second": 3.7940568797044274,
+      "seed_index": 3,
+      "statistically_positive": false,
+      "world": "A"
+    },
+    {
+      "ci_high": 0.10537109545568712,
+      "ci_low": 0.044314449212787065,
+      "comparison": "H_given_state",
+      "delta": 0.0746436396193428,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 4.591049269005695,
+      "mae_second": 4.516405629386352,
+      "seed_index": 3,
+      "statistically_positive": true,
+      "world": "B"
+    },
+    {
+      "ci_high": 0.4271885428976358,
+      "ci_low": 0.2383523335384735,
+      "comparison": "RH_given_state",
+      "delta": 0.33131525957392954,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 4.591049269005695,
+      "mae_second": 4.259734009431765,
+      "seed_index": 3,
+      "statistically_positive": true,
+      "world": "B"
+    },
+    {
+      "ci_high": 0.5096360114028987,
+      "ci_low": 0.29826620859719755,
+      "comparison": "RH_beyond_H",
+      "delta": 0.4002314587893511,
+      "label": "INCONCLUSIVE",
+      "mae_first": 4.516405629386352,
+      "mae_second": 4.1161741705970005,
+      "seed_index": 3,
+      "statistically_positive": true,
+      "world": "B"
+    },
+    {
+      "ci_high": 0.5557107173847021,
+      "ci_low": 0.30543357327731635,
+      "comparison": "EST_beyond_H",
+      "delta": 0.4261786168426755,
+      "label": "INCONCLUSIVE",
+      "mae_first": 4.516405629386352,
+      "mae_second": 4.090227012543677,
+      "seed_index": 3,
+      "statistically_positive": true,
+      "world": "B"
+    },
+    {
+      "ci_high": 0.781316721237159,
+      "ci_low": 0.555655792326925,
+      "comparison": "ORC_beyond_H",
+      "delta": 0.660544214271583,
+      "label": "PRACTICAL BENEFIT",
+      "mae_first": 4.516405629386352,
+      "mae_second": 3.8558614151147688,
+      "seed_index": 3,
+      "statistically_positive": true,
+      "world": "B"
+    },
+    {
+      "ci_high": 0.2762173447941668,
+      "ci_low": 0.19439260027856792,
+      "comparison": "EST_to_ORC_gap",
+      "delta": 0.2343655974289077,
+      "label": "PRACTICAL EQUIVALENCE",
+      "mae_first": 4.090227012543677,
+      "mae_second": 3.8558614151147688,
+      "seed_index": 3,
+      "statistically_positive": true,
+      "world": "B"
+    }
+  ],
+  "status": "COMPLETE",
+  "world_A_false_detection": [
+    {
+      "comparison": "RH_given_state",
+      "label": "PRACTICAL EQUIVALENCE",
+      "seed_index": 1,
+      "statistically_positive": false
+    },
+    {
+      "comparison": "RH_beyond_H",
+      "label": "PRACTICAL EQUIVALENCE",
+      "seed_index": 1,
+      "statistically_positive": false
+    },
+    {
+      "comparison": "EST_beyond_H",
+      "label": "PRACTICAL EQUIVALENCE",
+      "seed_index": 1,
+      "statistically_positive": false
+    },
+    {
+      "comparison": "RH_given_state",
+      "label": "PRACTICAL EQUIVALENCE",
+      "seed_index": 2,
+      "statistically_positive": false
+    },
+    {
+      "comparison": "RH_beyond_H",
+      "label": "PRACTICAL EQUIVALENCE",
+      "seed_index": 2,
+      "statistically_positive": false
+    },
+    {
+      "comparison": "EST_beyond_H",
+      "label": "PRACTICAL EQUIVALENCE",
+      "seed_index": 2,
+      "statistically_positive": false
+    },
+    {
+      "comparison": "RH_given_state",
+      "label": "PRACTICAL EQUIVALENCE",
+      "seed_index": 3,
+      "statistically_positive": false
+    },
+    {
+      "comparison": "RH_beyond_H",
+      "label": "PRACTICAL EQUIVALENCE",
+      "seed_index": 3,
+      "statistically_positive": false
+    },
+    {
+      "comparison": "EST_beyond_H",
+      "label": "PRACTICAL EQUIVALENCE",
+      "seed_index": 3,
+      "statistically_positive": false
+    }
+  ]
+}

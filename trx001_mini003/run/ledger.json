@@ -1,0 +1,56 @@
+[
+  {
+    "elapsed": 48.971430948000005,
+    "exit": 0,
+    "guard": null,
+    "k": 1,
+    "sampled_peak": 621371392,
+    "wall": 48.97131331099999,
+    "world": "A"
+  },
+  {
+    "elapsed": 104.00117865000001,
+    "exit": 0,
+    "guard": null,
+    "k": 1,
+    "sampled_peak": 635908096,
+    "wall": 55.029408633,
+    "world": "B"
+  },
+  {
+    "elapsed": 159.95039915,
+    "exit": 0,
+    "guard": null,
+    "k": 2,
+    "sampled_peak": 633856000,
+    "wall": 55.94799503499999,
+    "world": "A"
+  },
+  {
+    "elapsed": 222.22457211300002,
+    "exit": 0,
+    "guard": null,
+    "k": 2,
+    "sampled_peak": 632094720,
+    "wall": 62.27316737699999,
+    "world": "B"
+  },
+  {
+    "elapsed": 288.208962056,
+    "exit": 0,
+    "guard": null,
+    "k": 3,
+    "sampled_peak": 631132160,
+    "wall": 65.98316100800002,
+    "world": "A"
+  },
+  {
+    "elapsed": 345.44067293,
+    "exit": 0,
+    "guard": null,
+    "k": 3,
+    "sampled_peak": 634290176,
+    "wall": 57.230652813000006,
+    "world": "B"
+  }
+]
