@@ -1,0 +1,83 @@
+[
+  {
+    "elapsed": 136.25771365000003,
+    "exit": 0,
+    "guard": null,
+    "k": 1,
+    "sampled_peak": 659243008,
+    "wall": 136.257471576,
+    "world": "C"
+  },
+  {
+    "elapsed": 240.48099559400003,
+    "exit": 0,
+    "guard": null,
+    "k": 1,
+    "sampled_peak": 661975040,
+    "wall": 104.222724564,
+    "world": "B"
+  },
+  {
+    "elapsed": 369.793099621,
+    "exit": 0,
+    "guard": null,
+    "k": 1,
+    "sampled_peak": 663023616,
+    "wall": 129.31101023300005,
+    "world": "A"
+  },
+  {
+    "elapsed": 478.427304228,
+    "exit": 0,
+    "guard": null,
+    "k": 2,
+    "sampled_peak": 658743296,
+    "wall": 108.63280440700004,
+    "world": "C"
+  },
+  {
+    "elapsed": 583.265491298,
+    "exit": 0,
+    "guard": null,
+    "k": 2,
+    "sampled_peak": 657444864,
+    "wall": 104.837073143,
+    "world": "B"
+  },
+  {
+    "elapsed": 679.566597054,
+    "exit": 0,
+    "guard": null,
+    "k": 2,
+    "sampled_peak": 687169536,
+    "wall": 96.29935184399994,
+    "world": "A"
+  },
+  {
+    "elapsed": 778.164446792,
+    "exit": 0,
+    "guard": null,
+    "k": 3,
+    "sampled_peak": 657358848,
+    "wall": 98.59681718299998,
+    "world": "C"
+  },
+  {
+    "elapsed": 880.4777405560001,
+    "exit": 0,
+    "guard": null,
+    "k": 3,
+    "sampled_peak": 658444288,
+    "wall": 102.31218625199995,
+    "world": "B"
+  },
+  {
+    "elapsed": 975.659165588,
+    "exit": 0,
+    "guard": null,
+    "k": 3,
+    "sampled_peak": 659144704,
+    "wall": 95.18042520599988,
+    "world": "A"
+  }
+]
