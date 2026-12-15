@@ -1,0 +1,19 @@
+{
+  "ceiling_bytes": 8344252672,
+  "identical": true,
+  "matching_inputs_and_hashes": true,
+  "projected_fit_hours": 236.34979920097126,
+  "runs": [
+    {
+      "exit": 0,
+      "guard": null,
+      "observed_peak": 718028800
+    },
+    {
+      "exit": 0,
+      "guard": null,
+      "observed_peak": 717963264
+    }
+  ],
+  "verdict": "PASS"
+}

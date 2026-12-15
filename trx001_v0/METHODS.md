@@ -1,0 +1,17 @@
+# V0 reproduction notes
+
+[Freeze](FREEZE.md) · [Environment](environment.lock) · [Protocol](../trx001_b_fc/TRX-001-B-FC.md)
+
+Use the locked Linux environment in a clean directory with only v0.py. The authorized runs consume the dedicated seed. The command for a separately authorized reproduction is `python v0.py`. The supervisor launches two sequential new interpreters and compares raw little-endian binary64 prediction bytes. No external inputs or network calls. Runs write build manifests, per-run JSON, temporary clock files, binary predictions and summary.json. The JSON documents contain ordered column names and knots. Raw predictions can be regenerated and checked against the published hashes. The prediction hash includes the name prediction followed by NUL and the bytes. Timing and Git metadata are excluded.
+
+## Synthetic construction
+
+A separate PCG64 child stream supplies each of the BOS schedule and background process, PHX background process, and independent BOS noise. All 366 dates supply history. Each day has 220 staggered BOS turns with scheduled times between 05:00 and 22:19 local and integer R uniform on 2…45. Synthetic pairs are generated directly at the pair layer with scheduled inbound arrival equal to t and an implicit unique same-tail link. Only the 362 allowed dates enter X. No raw flight ingestion, historical pairing or V1 checks are claimed.
+
+Every five minutes from 04:00 through 23:25 local a background reservation enters the airport queue. Before each reservation, the daily two-state capacity process switches from normal to disrupted with probability .035 or recovers with probability .12. The delay is uniform over 0…11 or 42…94 minutes respectively. The queue has reserved departure times and is not FIFO. BOS turns receive delay 7 + min(85,3B) + floor((46−R)/4) + noise, with independent discrete uniform noise on −7…7. Capacity shocks affect turns through the outstanding queue. Every delay is between 0 and 110 minutes. At gate-in, unassigned turns have future schedules. All completions feed subsequent history. Overnight gaps exceed the maximum outstanding delay. No seeds or observations are rejected to force these bounds.
+
+The masked accessor limits schedules to [t−480,t+59] because delays are bounded and nonnegative. It withholds target rows and future gate-outs. The builder computes both streams including PHX thin and history controls. Generated B is checked against reconstructed B at all scored turns. Schedule, calendar and feature order are fixed. Training cells are asserted to meet the retention threshold. §8.2 reduces D to a linear term because its training quantiles give only two distinct knots. This follows the frozen rule. No design or LP is converted to a dense matrix.
+
+## Resource accounting
+
+The fit clock covers the default HiGHS linprog call including argument conversion. Build time includes synthetic generation, design construction and equality assembly. Worker wall includes prediction but excludes interpreter startup and library imports. Peak resident bytes are Linux ru_maxrss times 1024 over the worker lifetime, conservatively including construction. The supervisor additionally samples RSS and available memory every 0.2 seconds. A pre-exec address-space ceiling reserves 1.5 GB of available RAM, capped at 12 decimal GB, with an additional 0.8 GB available-memory guard. The supervisor enforces the wall deadline externally so the default solver options remain unchanged. The peak and time gates are checked again on return.
