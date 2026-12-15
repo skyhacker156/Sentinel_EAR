@@ -1,0 +1,137 @@
+[
+  {
+    "elapsed": 51.303143270999996,
+    "exit": 0,
+    "guard": null,
+    "k": 1,
+    "sampled_peak": 629075968,
+    "wall": 51.30298809899999,
+    "world": "A"
+  },
+  {
+    "elapsed": 111.84084811199999,
+    "exit": 0,
+    "guard": null,
+    "k": 1,
+    "sampled_peak": 638341120,
+    "wall": 60.536903951,
+    "world": "B"
+  },
+  {
+    "elapsed": 171.88936446599996,
+    "exit": 0,
+    "guard": null,
+    "k": 1,
+    "sampled_peak": 634195968,
+    "wall": 60.04743257800001,
+    "world": "C"
+  },
+  {
+    "elapsed": 226.28830119499997,
+    "exit": 0,
+    "guard": null,
+    "k": 1,
+    "sampled_peak": 637063168,
+    "wall": 54.39643897600001,
+    "world": "D"
+  },
+  {
+    "elapsed": 281.89152583,
+    "exit": 0,
+    "guard": null,
+    "k": 1,
+    "sampled_peak": 638767104,
+    "wall": 55.60138822800002,
+    "world": "E"
+  },
+  {
+    "elapsed": 338.51259792499997,
+    "exit": 0,
+    "guard": null,
+    "k": 2,
+    "sampled_peak": 638902272,
+    "wall": 56.61961127100005,
+    "world": "A"
+  },
+  {
+    "elapsed": 391.810067975,
+    "exit": 0,
+    "guard": null,
+    "k": 2,
+    "sampled_peak": 639066112,
+    "wall": 53.295930516,
+    "world": "B"
+  },
+  {
+    "elapsed": 444.197858776,
+    "exit": 0,
+    "guard": null,
+    "k": 2,
+    "sampled_peak": 637218816,
+    "wall": 52.38647138800002,
+    "world": "C"
+  },
+  {
+    "elapsed": 510.939755258,
+    "exit": 0,
+    "guard": null,
+    "k": 2,
+    "sampled_peak": 638058496,
+    "wall": 66.74054390900005,
+    "world": "D"
+  },
+  {
+    "elapsed": 566.448696389,
+    "exit": 0,
+    "guard": null,
+    "k": 2,
+    "sampled_peak": 640446464,
+    "wall": 55.50762565500008,
+    "world": "E"
+  },
+  {
+    "elapsed": 629.884725411,
+    "exit": 0,
+    "guard": null,
+    "k": 3,
+    "sampled_peak": 636006400,
+    "wall": 63.434529364000014,
+    "world": "A"
+  },
+  {
+    "elapsed": 679.763135703,
+    "exit": 0,
+    "guard": null,
+    "k": 3,
+    "sampled_peak": 634187776,
+    "wall": 49.87718702399991,
+    "world": "B"
+  },
+  {
+    "elapsed": 732.8640099739999,
+    "exit": 0,
+    "guard": null,
+    "k": 3,
+    "sampled_peak": 641687552,
+    "wall": 53.09950410099998,
+    "world": "C"
+  },
+  {
+    "elapsed": 794.3895236559999,
+    "exit": 0,
+    "guard": null,
+    "k": 3,
+    "sampled_peak": 635260928,
+    "wall": 61.52441190299999,
+    "world": "D"
+  },
+  {
+    "elapsed": 841.954425956,
+    "exit": 0,
+    "guard": null,
+    "k": 3,
+    "sampled_peak": 634920960,
+    "wall": 47.56354673599992,
+    "world": "E"
+  }
+]
