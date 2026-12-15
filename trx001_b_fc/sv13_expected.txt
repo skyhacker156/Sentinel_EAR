@@ -1,0 +1,6 @@
+numpy 2.3.5
+first three [[7, 0, 1, 2, 3, 4, 5, 6], [4, 4, 5, 6, 7, 0, 1, 2], [6, 7, 0, 1, 2, 3, 4, 5]]
+CI ['-0x1.d1745d1745d17p-2', '0x1.bbbbbbbbbbbbcp+0']
+indices de552f5cd9ea1dd81b22d33de4ce77f78f78c999cefbd7e929f498568125033b
+stats ffb47cf16000147a9a2b2862b7312d2e7555706c9b2d47cc4a5e28013d5e7680
+CI a0c474cbb7706fe400fd33a087681d725f84fbafef2963d977be2cd3b8b0a470
