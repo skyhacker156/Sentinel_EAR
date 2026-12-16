@@ -1,0 +1,101 @@
+{
+  "P": 240,
+  "anchor_sha256": "92c1a303ed7f5f2e8a0744f523fcfe8dc5cb4df5a77ff41bd242e041b91e6991",
+  "build_s": 13.091233532999922,
+  "diagnostics": {
+    "frozen": {
+      "frac_inverted": 0.47685405120084456,
+      "frac_rh_unavailable": 0.04318181818181821,
+      "n_available": 18945,
+      "rh_mean": 0.22756728755661113,
+      "rh_sd_pop": 4.55357325354378,
+      "rho_RH_u": 0.051183418020575834
+    },
+    "frozen_RH_model": {
+      "coefficients": {
+        "RH": -0.5519249460887987,
+        "RH:0": -1.3043870962719288,
+        "RH:1": 1.845340080911145,
+        "RH:2": -0.8686207995528616,
+        "RH_none": 0.8999313162998206
+      },
+      "excluded": []
+    },
+    "matched": {
+      "frac_inverted": 0.4708366323568224,
+      "frac_rh_unavailable": 0.04318181818181821,
+      "n_available": 18945,
+      "rh_mean": 0.18179219461358848,
+      "rh_sd_pop": 4.501844936051137,
+      "rho_RH_u": 0.05574550318270251
+    },
+    "matched_train_RH": {
+      "mean": 0.041823389499232595,
+      "n": 57250,
+      "sd": 4.56977519815731
+    },
+    "sign_centre_frozen_P120_train_median": -0.2785881239841582,
+    "source_train_RH": {
+      "mean": "0x1.86fd5a880889dp-7",
+      "n": 57252,
+      "sd": "0x1.16ea2fc7ba0b6p+2"
+    }
+  },
+  "errs_npz_sha256": "bd72f97bd725e737e645d5fd8335664a6dde367177a141a05ad7cadcde62b3ae",
+  "frozen_digest_verified": true,
+  "frozen_pred_sha256": {
+    "p_rh": "a7fdb0147d3edc6321cf04282aa909f39a32a973817f772d05c523aba71cbeeb",
+    "p_sba": "3d52a1e5a0685f68743ebbdcc916e8db0f956312db98c4d1a5cca1c80f6f629e"
+  },
+  "inner_hash": {
+    "0": "d6b9ab81184ef02203be20e1d25e31a09b3e83c1edb12b0b75e5b8b4eedd1df3",
+    "1": "57238f5eb3fb1393fe9fc187c6659115020838de15b3852493e649309e03e1d3",
+    "2": "75ac1cc4deff380e7549fc708d1a42543070c5dcd2b19663c4dc9a17d7b9a73d",
+    "3": "51c23fe3aa569c32028ddcff6040cc7f276bc750c8a8672b2dae56ae8bf703a3"
+  },
+  "k": 3,
+  "keyhash": "316dd158cd7a48dfbdc55efdf3823abc007946ecd4caebcd15f7487222948cb8",
+  "matched_pred_sha256": {
+    "p_rh": "796fc9db1cdc0d3f171e488a1271566c49ea929285b1b4ac44b8770b26749c9c",
+    "p_sba": "bd4a6e7f3827bb2206a6f0e238c5af7b85c4f9725c0b7e5d5e196172b83c6bf3"
+  },
+  "n_test": 19800,
+  "n_train": 59840,
+  "peak_rss_bytes": 531628032,
+  "stage1": {
+    "inner_fold1": {
+      "fit_s": 2.0059168009998984,
+      "nit": 21,
+      "p": 270,
+      "rel_obj_gap": 2.78816194055865e-16
+    },
+    "inner_fold2": {
+      "fit_s": 3.4817854259999876,
+      "nit": 21,
+      "p": 270,
+      "rel_obj_gap": 1.384640660967954e-16
+    },
+    "inner_fold3": {
+      "fit_s": 1.8494738939999706,
+      "nit": 20,
+      "p": 270,
+      "rel_obj_gap": 5.564152888081492e-16
+    },
+    "outer_fold0": {
+      "fit_s": 3.195161291999966,
+      "nit": 22,
+      "p": 270,
+      "rel_obj_gap": 3.6979325621950406e-16
+    }
+  },
+  "tag": "P240|k3",
+  "te_keyhash": "24bc4454b97eb38051765a342a18c08ac3c5ef6057ecfda5dd129d84efe6ad09",
+  "versions": {
+    "highs": "1.8.0",
+    "numpy": "2.3.5",
+    "psutil": "7.2.2",
+    "python": "3.12.16",
+    "scipy": "1.17.0"
+  },
+  "wall_s": 21.478550197000004
+}

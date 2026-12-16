@@ -1,0 +1,1 @@
+{'status': 'COMPLETE', 'completed': ['P120k1', 'P480k1', 'P60k1', 'P240k1', 'P120k2', 'P480k2', 'P60k2', 'P240k2', 'P120k3', 'P480k3', 'P60k3', 'P240k3'], 'aggregate': 'ok', 'elapsed_s': 575.304587325, 'budget_s': 1200}

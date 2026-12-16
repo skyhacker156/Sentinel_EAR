@@ -1,0 +1,1140 @@
+{
+  "decisions": {
+    "B_direction_P120": "benefit",
+    "B_direction_P240": "harm",
+    "B_direction_P480": "harm",
+    "B_direction_P60": "harm",
+    "B_practical_P120": "PRACTICAL EQUIVALENCE",
+    "B_practical_P240": "PRACTICAL EQUIVALENCE",
+    "B_practical_P480": "PRACTICAL EQUIVALENCE",
+    "B_practical_P60": "PRACTICAL EQUIVALENCE",
+    "descriptive_P240 (B120 - B)": "SUPPORTED",
+    "descriptive_P60 (B120 - B)": "SUPPORTED",
+    "matching_observer_benefit_P480 (loss_of_observer_benefit)": "SUPPORTED",
+    "primary_harm_P480 (-B)": "SUPPORTED",
+    "source_pattern_P120": "CONFIRMED"
+  },
+  "note": "verdicts require all 12 verified records and controls; no safety inference from equivalence",
+  "problems": [],
+  "seed_results": {
+    "1": {
+      "destinations": {
+        "60": {
+          "MAE": {
+            "H_F": 5.241165156959033,
+            "H_M": 5.218166805747853,
+            "R_F": 5.282802114349306,
+            "R_M": 5.219110422752622
+          },
+          "contrasts": {
+            "B": {
+              "ci_high": -0.029366079123620447,
+              "ci_low": -0.05375810531675126,
+              "delta": -0.04163695739027382,
+              "direction": "harm",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "B_minus_B120": {
+              "ci_high": -0.049081842581044914,
+              "ci_low": -0.09348394596797396,
+              "delta": -0.07327650856107468,
+              "direction": "harm",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "baseline_shift": {
+              "ci_high": 0.04272076929554211,
+              "ci_low": 0.0032867825919274977,
+              "delta": 0.022998351211179557,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "loss_of_observer_benefit": {
+              "ci_high": 0.056593715786329254,
+              "ci_low": 0.023867359175330293,
+              "delta": 0.040693340385505074,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "matched_benefit": {
+              "ci_high": 0.005746916111972375,
+              "ci_low": -0.007521061473275006,
+              "delta": -0.0009436170047687505,
+              "direction": "unresolved",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "retraining_advantage": {
+              "ci_high": 0.08545070421819108,
+              "ci_low": 0.03753984994315436,
+              "delta": 0.06369169159668463,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            }
+          }
+        },
+        "120": {
+          "MAE": {
+            "H_F": 5.190034102991968,
+            "H_M": 5.190034102991968,
+            "R_F": 5.158394551821167,
+            "R_M": 5.158394551821167
+          },
+          "contrasts": {
+            "B": {
+              "ci_high": 0.053415983579219097,
+              "ci_low": 0.007875176223604232,
+              "delta": 0.03163955117080085,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "B_minus_B120": {
+              "ci_high": 0.0,
+              "ci_low": 0.0,
+              "delta": 0.0,
+              "direction": "unresolved",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "baseline_shift": {
+              "ci_high": 0.0,
+              "ci_low": 0.0,
+              "delta": 0.0,
+              "direction": "unresolved",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "loss_of_observer_benefit": {
+              "ci_high": 0.0,
+              "ci_low": 0.0,
+              "delta": 0.0,
+              "direction": "unresolved",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "matched_benefit": {
+              "ci_high": 0.053415983579219097,
+              "ci_low": 0.007875176223604232,
+              "delta": 0.03163955117080085,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "retraining_advantage": {
+              "ci_high": 0.0,
+              "ci_low": 0.0,
+              "delta": 0.0,
+              "direction": "unresolved",
+              "practical": "PRACTICAL EQUIVALENCE"
+            }
+          }
+        },
+        "240": {
+          "MAE": {
+            "H_F": 5.2442058562158165,
+            "H_M": 5.187833274686025,
+            "R_F": 5.314556054375507,
+            "R_M": 5.180476055090065
+          },
+          "contrasts": {
+            "B": {
+              "ci_high": -0.04823778419252965,
+              "ci_low": -0.09532751759068739,
+              "delta": -0.07035019815969043,
+              "direction": "harm",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "B_minus_B120": {
+              "ci_high": -0.0721976025555086,
+              "ci_low": -0.13228171217273588,
+              "delta": -0.10198974933049128,
+              "direction": "harm",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "baseline_shift": {
+              "ci_high": 0.09066256229990151,
+              "ci_low": 0.023644047336423266,
+              "delta": 0.05637258152979011,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "loss_of_observer_benefit": {
+              "ci_high": 0.11335328318627871,
+              "ci_low": 0.04499595448246569,
+              "delta": 0.07770741775565126,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "matched_benefit": {
+              "ci_high": 0.019449713278317245,
+              "ci_low": -0.004608806751132749,
+              "delta": 0.007357219595960839,
+              "direction": "unresolved",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "retraining_advantage": {
+              "ci_high": 0.1915925196697089,
+              "ci_low": 0.08313708950368383,
+              "delta": 0.13407999928544137,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            }
+          }
+        },
+        "480": {
+          "MAE": {
+            "H_F": 5.373116520193394,
+            "H_M": 5.087813027987448,
+            "R_F": 5.592979845182361,
+            "R_M": 4.8697157231679045
+          },
+          "contrasts": {
+            "B": {
+              "ci_high": -0.19516751536317423,
+              "ci_low": -0.24487706464940567,
+              "delta": -0.21986332498896793,
+              "direction": "harm",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "B_minus_B120": {
+              "ci_high": -0.22071717383966477,
+              "ci_low": -0.2774319904472252,
+              "delta": -0.2515028761597688,
+              "direction": "harm",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "baseline_shift": {
+              "ci_high": 0.3494463425274456,
+              "ci_low": 0.22269918529136487,
+              "delta": 0.28530349220594614,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "loss_of_observer_benefit": {
+              "ci_high": 0.5067428074776106,
+              "ci_low": 0.36828862809167745,
+              "delta": 0.4379606298085102,
+              "direction": "benefit",
+              "practical": "INCONCLUSIVE"
+            },
+            "matched_benefit": {
+              "ci_high": 0.26479115543689763,
+              "ci_low": 0.17171335553978245,
+              "delta": 0.21809730481954215,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "retraining_advantage": {
+              "ci_high": 0.7995199979058694,
+              "ci_low": 0.6495128877766148,
+              "delta": 0.7232641220144561,
+              "direction": "benefit",
+              "practical": "PRACTICAL BENEFIT"
+            }
+          }
+        }
+      },
+      "diagnostics": {
+        "60": {
+          "frozen": {
+            "frac_inverted": 0.5010810525760692,
+            "frac_rh_unavailable": 0.04227272727272724,
+            "n_available": 18963,
+            "rh_mean": -0.34272076522489064,
+            "rh_sd_pop": 3.8017620139243617,
+            "rho_RH_u": 0.007632284533405984
+          },
+          "frozen_RH_model": {
+            "coefficients": {
+              "RH": -0.5282603462810513,
+              "RH:0": -1.0315514833629322,
+              "RH:1": 1.0146772791729983,
+              "RH:2": -0.22293933193013515,
+              "RH_none": 0.7759640958421059
+            },
+            "excluded": []
+          },
+          "matched": {
+            "frac_inverted": 0.5007119126720455,
+            "frac_rh_unavailable": 0.04227272727272724,
+            "n_available": 18963,
+            "rh_mean": -0.21195722420733795,
+            "rh_sd_pop": 3.779185533360063,
+            "rho_RH_u": 0.006409430824422435
+          },
+          "matched_train_RH": {
+            "mean": -0.0745307056544498,
+            "n": 57237,
+            "sd": 3.7938303483875404
+          },
+          "sign_centre_frozen_P120_train_median": -0.225892153692719,
+          "source_train_RH": {
+            "mean": "-0x1.d373d962d6627p-8",
+            "n": 57239,
+            "sd": "0x1.19753c63825d8p+2"
+          }
+        },
+        "120": {
+          "frozen": {
+            "frac_inverted": 0.5727622764913761,
+            "frac_rh_unavailable": 0.04247474747474744,
+            "n_available": 18959,
+            "rh_mean": -0.13680518117360443,
+            "rh_sd_pop": 4.402548188289302,
+            "rho_RH_u": -0.16762928593173732
+          },
+          "frozen_RH_model": {
+            "coefficients": {
+              "RH": -0.5282603462810513,
+              "RH:0": -1.0315514833629322,
+              "RH:1": 1.0146772791729983,
+              "RH:2": -0.22293933193013515,
+              "RH_none": 0.7759640958421059
+            },
+            "excluded": []
+          },
+          "matched": {
+            "frac_inverted": 0.5727622764913761,
+            "frac_rh_unavailable": 0.04247474747474744,
+            "n_available": 18959,
+            "rh_mean": -0.13680518117360443,
+            "rh_sd_pop": 4.402548188289302,
+            "rho_RH_u": -0.16762928593173732
+          },
+          "matched_train_RH": {
+            "mean": -0.00713275964047847,
+            "n": 57239,
+            "sd": 4.397780511071197
+          },
+          "sign_centre_frozen_P120_train_median": -0.225892153692719,
+          "source_train_RH": {
+            "mean": "-0x1.d373d962d6627p-8",
+            "n": 57239,
+            "sd": "0x1.19753c63825d8p+2"
+          }
+        },
+        "240": {
+          "frozen": {
+            "frac_inverted": 0.4612341772151899,
+            "frac_rh_unavailable": 0.042424242424242475,
+            "n_available": 18960,
+            "rh_mean": -0.07248473183087295,
+            "rh_sd_pop": 4.5266353052510535,
+            "rho_RH_u": 0.08322331777365571
+          },
+          "frozen_RH_model": {
+            "coefficients": {
+              "RH": -0.5282603462810513,
+              "RH:0": -1.0315514833629322,
+              "RH:1": 1.0146772791729983,
+              "RH:2": -0.22293933193013515,
+              "RH_none": 0.7759640958421059
+            },
+            "excluded": []
+          },
+          "matched": {
+            "frac_inverted": 0.4596518987341772,
+            "frac_rh_unavailable": 0.042424242424242475,
+            "n_available": 18960,
+            "rh_mean": 0.018422358673213495,
+            "rh_sd_pop": 4.518351219066089,
+            "rho_RH_u": 0.08942607544673574
+          },
+          "matched_train_RH": {
+            "mean": 0.0574345710760455,
+            "n": 57233,
+            "sd": 4.594889585780131
+          },
+          "sign_centre_frozen_P120_train_median": -0.225892153692719,
+          "source_train_RH": {
+            "mean": "-0x1.d373d962d6627p-8",
+            "n": 57239,
+            "sd": "0x1.19753c63825d8p+2"
+          }
+        },
+        "480": {
+          "frozen": {
+            "frac_inverted": 0.3328059071729958,
+            "frac_rh_unavailable": 0.042424242424242475,
+            "n_available": 18960,
+            "rh_mean": -0.07573261330180958,
+            "rh_sd_pop": 4.642820152795639,
+            "rho_RH_u": 0.38703049579143234
+          },
+          "frozen_RH_model": {
+            "coefficients": {
+              "RH": -0.5282603462810513,
+              "RH:0": -1.0315514833629322,
+              "RH:1": 1.0146772791729983,
+              "RH:2": -0.22293933193013515,
+              "RH_none": 0.7759640958421059
+            },
+            "excluded": []
+          },
+          "matched": {
+            "frac_inverted": 0.3265295358649789,
+            "frac_rh_unavailable": 0.042424242424242475,
+            "n_available": 18960,
+            "rh_mean": 0.20284496887842274,
+            "rh_sd_pop": 4.471003629958181,
+            "rho_RH_u": 0.3957767710579654
+          },
+          "matched_train_RH": {
+            "mean": 0.07320130118617278,
+            "n": 57233,
+            "sd": 4.63080391956398
+          },
+          "sign_centre_frozen_P120_train_median": -0.225892153692719,
+          "source_train_RH": {
+            "mean": "-0x1.d373d962d6627p-8",
+            "n": 57239,
+            "sd": "0x1.19753c63825d8p+2"
+          }
+        }
+      },
+      "k": 1
+    },
+    "2": {
+      "destinations": {
+        "60": {
+          "MAE": {
+            "H_F": 5.279196444050429,
+            "H_M": 5.255753920538287,
+            "R_F": 5.308084473603301,
+            "R_M": 5.255859086188111
+          },
+          "contrasts": {
+            "B": {
+              "ci_high": -0.015386721752575614,
+              "ci_low": -0.043042456959781886,
+              "delta": -0.02888802955287269,
+              "direction": "harm",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "B_minus_B120": {
+              "ci_high": -0.03463424998869674,
+              "ci_low": -0.08294225314454166,
+              "delta": -0.058602910213792714,
+              "direction": "harm",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "baseline_shift": {
+              "ci_high": 0.03933465797890222,
+              "ci_low": 0.008696752106477116,
+              "delta": 0.02344252351214124,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "loss_of_observer_benefit": {
+              "ci_high": 0.04819085259155042,
+              "ci_low": 0.009970597916788561,
+              "delta": 0.02878286390304851,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "matched_benefit": {
+              "ci_high": 0.005656891951689027,
+              "ci_low": -0.005868128016286408,
+              "delta": -0.00010516564982418018,
+              "direction": "unresolved",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "retraining_advantage": {
+              "ci_high": 0.0756197044952371,
+              "ci_low": 0.028701925863455106,
+              "delta": 0.052225387415189756,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            }
+          }
+        },
+        "120": {
+          "MAE": {
+            "H_F": 5.2171244768862435,
+            "H_M": 5.2171244768862435,
+            "R_F": 5.187409596225324,
+            "R_M": 5.187409596225324
+          },
+          "contrasts": {
+            "B": {
+              "ci_high": 0.05014326132323565,
+              "ci_low": 0.009575653980435868,
+              "delta": 0.02971488066092003,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "B_minus_B120": {
+              "ci_high": 0.0,
+              "ci_low": 0.0,
+              "delta": 0.0,
+              "direction": "unresolved",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "baseline_shift": {
+              "ci_high": 0.0,
+              "ci_low": 0.0,
+              "delta": 0.0,
+              "direction": "unresolved",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "loss_of_observer_benefit": {
+              "ci_high": 0.0,
+              "ci_low": 0.0,
+              "delta": 0.0,
+              "direction": "unresolved",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "matched_benefit": {
+              "ci_high": 0.05014326132323565,
+              "ci_low": 0.009575653980435868,
+              "delta": 0.02971488066092003,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "retraining_advantage": {
+              "ci_high": 0.0,
+              "ci_low": 0.0,
+              "delta": 0.0,
+              "direction": "unresolved",
+              "practical": "PRACTICAL EQUIVALENCE"
+            }
+          }
+        },
+        "240": {
+          "MAE": {
+            "H_F": 5.244301637450672,
+            "H_M": 5.243961770743519,
+            "R_F": 5.332343547231759,
+            "R_M": 5.212260150640295
+          },
+          "contrasts": {
+            "B": {
+              "ci_high": -0.06312427452561774,
+              "ci_low": -0.11530769110204313,
+              "delta": -0.0880419097810864,
+              "direction": "harm",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "B_minus_B120": {
+              "ci_high": -0.08224752056713394,
+              "ci_low": -0.15539280398283284,
+              "delta": -0.11775679044200645,
+              "direction": "harm",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "baseline_shift": {
+              "ci_high": 0.030242137987212307,
+              "ci_low": -0.027560110720958285,
+              "delta": 0.0003398667071540571,
+              "direction": "unresolved",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "loss_of_observer_benefit": {
+              "ci_high": 0.16793334130744217,
+              "ci_low": 0.07513650288197422,
+              "delta": 0.11974352988431118,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "matched_benefit": {
+              "ci_high": 0.05320039287334689,
+              "ci_low": 0.012199599469795232,
+              "delta": 0.03170162010322477,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "retraining_advantage": {
+              "ci_high": 0.17281045795782937,
+              "ci_low": 0.0682468899764363,
+              "delta": 0.12008339659146523,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            }
+          }
+        },
+        "480": {
+          "MAE": {
+            "H_F": 5.258720187118306,
+            "H_M": 5.080168656926751,
+            "R_F": 5.441904114076292,
+            "R_M": 4.905385514583067
+          },
+          "contrasts": {
+            "B": {
+              "ci_high": -0.15555979679190166,
+              "ci_low": -0.21211799145363713,
+              "delta": -0.18318392695798433,
+              "direction": "harm",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "B_minus_B120": {
+              "ci_high": -0.17080134415559772,
+              "ci_low": -0.2544735602131051,
+              "delta": -0.21289880761890437,
+              "direction": "harm",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "baseline_shift": {
+              "ci_high": 0.23364664246020145,
+              "ci_low": 0.12618103501752184,
+              "delta": 0.17855153019155565,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "loss_of_observer_benefit": {
+              "ci_high": 0.444828458133063,
+              "ci_low": 0.27335080122045147,
+              "delta": 0.3579670693016684,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "matched_benefit": {
+              "ci_high": 0.23379671416057923,
+              "ci_low": 0.11608811840868263,
+              "delta": 0.17478314234368406,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "retraining_advantage": {
+              "ci_high": 0.6490427845129035,
+              "ci_low": 0.42347084595068873,
+              "delta": 0.536518599493224,
+              "direction": "benefit",
+              "practical": "INCONCLUSIVE"
+            }
+          }
+        }
+      },
+      "diagnostics": {
+        "60": {
+          "frozen": {
+            "frac_inverted": 0.5015061036833484,
+            "frac_rh_unavailable": 0.04429292929292927,
+            "n_available": 18923,
+            "rh_mean": -0.04650605267277409,
+            "rh_sd_pop": 3.8459712958028525,
+            "rho_RH_u": 0.0027285158545753987
+          },
+          "frozen_RH_model": {
+            "coefficients": {
+              "RH": -0.319740840822471,
+              "RH:0": -2.057670523191235,
+              "RH:1": 2.6409825520838055,
+              "RH:2": -0.9343237530119186,
+              "RH_none": 0.965221944336939
+            },
+            "excluded": []
+          },
+          "matched": {
+            "frac_inverted": 0.5026158642921312,
+            "frac_rh_unavailable": 0.04429292929292927,
+            "n_available": 18923,
+            "rh_mean": -0.009194428217110718,
+            "rh_sd_pop": 3.819541338902619,
+            "rho_RH_u": 0.0021607131400479297
+          },
+          "matched_train_RH": {
+            "mean": -0.03308878806063749,
+            "n": 57230,
+            "sd": 3.752676874047992
+          },
+          "sign_centre_frozen_P120_train_median": -0.2654358174799255,
+          "source_train_RH": {
+            "mean": "0x1.c85f836b6bf5cp-7",
+            "n": 57230,
+            "sd": "0x1.13663c7809c5fp+2"
+          }
+        },
+        "120": {
+          "frozen": {
+            "frac_inverted": 0.5598710632001691,
+            "frac_rh_unavailable": 0.044242424242424194,
+            "n_available": 18924,
+            "rh_mean": 0.07862999718329723,
+            "rh_sd_pop": 4.361199250794464,
+            "rho_RH_u": -0.14666833591719805
+          },
+          "frozen_RH_model": {
+            "coefficients": {
+              "RH": -0.319740840822471,
+              "RH:0": -2.057670523191235,
+              "RH:1": 2.6409825520838055,
+              "RH:2": -0.9343237530119186,
+              "RH_none": 0.965221944336939
+            },
+            "excluded": []
+          },
+          "matched": {
+            "frac_inverted": 0.5598710632001691,
+            "frac_rh_unavailable": 0.044242424242424194,
+            "n_available": 18924,
+            "rh_mean": 0.07862999718329723,
+            "rh_sd_pop": 4.361199250794464,
+            "rho_RH_u": -0.14666833591719805
+          },
+          "matched_train_RH": {
+            "mean": 0.01392740170453493,
+            "n": 57230,
+            "sd": 4.30311500284651
+          },
+          "sign_centre_frozen_P120_train_median": -0.2654358174799255,
+          "source_train_RH": {
+            "mean": "0x1.c85f836b6bf5cp-7",
+            "n": 57230,
+            "sd": "0x1.13663c7809c5fp+2"
+          }
+        },
+        "240": {
+          "frozen": {
+            "frac_inverted": 0.45894102726696256,
+            "frac_rh_unavailable": 0.044242424242424194,
+            "n_available": 18924,
+            "rh_mean": 0.1335118925247338,
+            "rh_sd_pop": 4.627910278621484,
+            "rho_RH_u": 0.09631356288428479
+          },
+          "frozen_RH_model": {
+            "coefficients": {
+              "RH": -0.319740840822471,
+              "RH:0": -2.057670523191235,
+              "RH:1": 2.6409825520838055,
+              "RH:2": -0.9343237530119186,
+              "RH_none": 0.965221944336939
+            },
+            "excluded": []
+          },
+          "matched": {
+            "frac_inverted": 0.4608962164447263,
+            "frac_rh_unavailable": 0.044242424242424194,
+            "n_available": 18924,
+            "rh_mean": 0.18299060969025313,
+            "rh_sd_pop": 4.616570358501535,
+            "rho_RH_u": 0.09713290780709039
+          },
+          "matched_train_RH": {
+            "mean": 0.00621813884963666,
+            "n": 57225,
+            "sd": 4.607596511293388
+          },
+          "sign_centre_frozen_P120_train_median": -0.2654358174799255,
+          "source_train_RH": {
+            "mean": "0x1.c85f836b6bf5cp-7",
+            "n": 57230,
+            "sd": "0x1.13663c7809c5fp+2"
+          }
+        },
+        "480": {
+          "frozen": {
+            "frac_inverted": 0.33394989958778143,
+            "frac_rh_unavailable": 0.04434343434343435,
+            "n_available": 18922,
+            "rh_mean": 0.15316142747152123,
+            "rh_sd_pop": 4.664203150113948,
+            "rho_RH_u": 0.3610189295449283
+          },
+          "frozen_RH_model": {
+            "coefficients": {
+              "RH": -0.319740840822471,
+              "RH:0": -2.057670523191235,
+              "RH:1": 2.6409825520838055,
+              "RH:2": -0.9343237530119186,
+              "RH_none": 0.965221944336939
+            },
+            "excluded": []
+          },
+          "matched": {
+            "frac_inverted": 0.339287601733432,
+            "frac_rh_unavailable": 0.04434343434343435,
+            "n_available": 18922,
+            "rh_mean": 0.1452540650556363,
+            "rh_sd_pop": 4.496213138313987,
+            "rho_RH_u": 0.361629661725359
+          },
+          "matched_train_RH": {
+            "mean": 0.04001535951027357,
+            "n": 57232,
+            "sd": 4.455178733618325
+          },
+          "sign_centre_frozen_P120_train_median": -0.2654358174799255,
+          "source_train_RH": {
+            "mean": "0x1.c85f836b6bf5cp-7",
+            "n": 57230,
+            "sd": "0x1.13663c7809c5fp+2"
+          }
+        }
+      },
+      "k": 2
+    },
+    "3": {
+      "destinations": {
+        "60": {
+          "MAE": {
+            "H_F": 5.163658031213763,
+            "H_M": 5.120380230540066,
+            "R_F": 5.205555275654379,
+            "R_M": 5.122983168506496
+          },
+          "contrasts": {
+            "B": {
+              "ci_high": -0.016818900395843814,
+              "ci_low": -0.06715899911410556,
+              "delta": -0.04189724444061563,
+              "direction": "harm",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "B_minus_B120": {
+              "ci_high": -0.04938705093001778,
+              "ci_low": -0.12010500549669678,
+              "delta": -0.08472121632409803,
+              "direction": "harm",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "baseline_shift": {
+              "ci_high": 0.06753127814250176,
+              "ci_low": 0.019506704789089967,
+              "delta": 0.043277800673697416,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "loss_of_observer_benefit": {
+              "ci_high": 0.07421468137267295,
+              "ci_low": 0.0028664644289611465,
+              "delta": 0.03929430647418552,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "matched_benefit": {
+              "ci_high": 0.008425082982459128,
+              "ci_low": -0.014808142648665387,
+              "delta": -0.002602937966430104,
+              "direction": "unresolved",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "retraining_advantage": {
+              "ci_high": 0.11682679719464195,
+              "ci_low": 0.04793867640947807,
+              "delta": 0.08257210714788293,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            }
+          }
+        },
+        "120": {
+          "MAE": {
+            "H_F": 5.1490356073661365,
+            "H_M": 5.1490356073661365,
+            "R_F": 5.106211635482654,
+            "R_M": 5.106211635482654
+          },
+          "contrasts": {
+            "B": {
+              "ci_high": 0.062419439986215235,
+              "ci_low": 0.023024136738117106,
+              "delta": 0.0428239718834824,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "B_minus_B120": {
+              "ci_high": 0.0,
+              "ci_low": 0.0,
+              "delta": 0.0,
+              "direction": "unresolved",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "baseline_shift": {
+              "ci_high": 0.0,
+              "ci_low": 0.0,
+              "delta": 0.0,
+              "direction": "unresolved",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "loss_of_observer_benefit": {
+              "ci_high": 0.0,
+              "ci_low": 0.0,
+              "delta": 0.0,
+              "direction": "unresolved",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "matched_benefit": {
+              "ci_high": 0.062419439986215235,
+              "ci_low": 0.023024136738117106,
+              "delta": 0.0428239718834824,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "retraining_advantage": {
+              "ci_high": 0.0,
+              "ci_low": 0.0,
+              "delta": 0.0,
+              "direction": "unresolved",
+              "practical": "PRACTICAL EQUIVALENCE"
+            }
+          }
+        },
+        "240": {
+          "MAE": {
+            "H_F": 5.1826336410650296,
+            "H_M": 5.1355831035215225,
+            "R_F": 5.273969059502637,
+            "R_M": 5.120911351605865
+          },
+          "contrasts": {
+            "B": {
+              "ci_high": -0.06123324625525199,
+              "ci_low": -0.12090215222810377,
+              "delta": -0.09133541843760698,
+              "direction": "harm",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "B_minus_B120": {
+              "ci_high": -0.09568583943411613,
+              "ci_low": -0.1754063699053879,
+              "delta": -0.1341593903210894,
+              "direction": "harm",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "baseline_shift": {
+              "ci_high": 0.07063975180168403,
+              "ci_low": 0.022538393679298333,
+              "delta": 0.04705053754350789,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "loss_of_observer_benefit": {
+              "ci_high": 0.15053363677902662,
+              "ci_low": 0.06017033578288514,
+              "delta": 0.10600717035326342,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "matched_benefit": {
+              "ci_high": 0.03045854633040218,
+              "ci_low": -0.0026450857677156572,
+              "delta": 0.01467175191565643,
+              "direction": "unresolved",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "retraining_advantage": {
+              "ci_high": 0.21189758707556153,
+              "ci_low": 0.09432796937006244,
+              "delta": 0.15305770789677128,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            }
+          }
+        },
+        "480": {
+          "MAE": {
+            "H_F": 5.314539608473121,
+            "H_M": 5.080011982856262,
+            "R_F": 5.544676506674762,
+            "R_M": 4.870801494339695
+          },
+          "contrasts": {
+            "B": {
+              "ci_high": -0.1984696945644826,
+              "ci_low": -0.2614541396335625,
+              "delta": -0.23013689820164132,
+              "direction": "harm",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "B_minus_B120": {
+              "ci_high": -0.23485404523211212,
+              "ci_low": -0.31021897200616033,
+              "delta": -0.27296087008512376,
+              "direction": "harm",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "baseline_shift": {
+              "ci_high": 0.3262330917368267,
+              "ci_low": 0.1390319612242556,
+              "delta": 0.23452762561685833,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "loss_of_observer_benefit": {
+              "ci_high": 0.5339606295848073,
+              "ci_low": 0.346911904569559,
+              "delta": 0.4393473867182082,
+              "direction": "benefit",
+              "practical": "INCONCLUSIVE"
+            },
+            "matched_benefit": {
+              "ci_high": 0.27651395751882546,
+              "ci_low": 0.14585799512997777,
+              "delta": 0.2092104885165669,
+              "direction": "benefit",
+              "practical": "PRACTICAL EQUIVALENCE"
+            },
+            "retraining_advantage": {
+              "ci_high": 0.7597199447170462,
+              "ci_low": 0.5921064429160745,
+              "delta": 0.6738750123350664,
+              "direction": "benefit",
+              "practical": "PRACTICAL BENEFIT"
+            }
+          }
+        }
+      },
+      "diagnostics": {
+        "60": {
+          "frozen": {
+            "frac_inverted": 0.4912660298696501,
+            "frac_rh_unavailable": 0.04297979797979801,
+            "n_available": 18949,
+            "rh_mean": -0.02456551950842127,
+            "rh_sd_pop": 3.777827832855932,
+            "rho_RH_u": 0.019769984503162655
+          },
+          "frozen_RH_model": {
+            "coefficients": {
+              "RH": -0.5519249460887987,
+              "RH:0": -1.3043870962719288,
+              "RH:1": 1.845340080911145,
+              "RH:2": -0.8686207995528616,
+              "RH_none": 0.8999313162998206
+            },
+            "excluded": []
+          },
+          "matched": {
+            "frac_inverted": 0.49923478811546784,
+            "frac_rh_unavailable": 0.04297979797979801,
+            "n_available": 18949,
+            "rh_mean": -0.09490664784146495,
+            "rh_sd_pop": 3.761460879665771,
+            "rho_RH_u": 0.017062420055152492
+          },
+          "matched_train_RH": {
+            "mean": -0.04259476127614018,
+            "n": 57254,
+            "sd": 3.7306879386458416
+          },
+          "sign_centre_frozen_P120_train_median": -0.2785881239841582,
+          "source_train_RH": {
+            "mean": "0x1.86fd5a880889dp-7",
+            "n": 57252,
+            "sd": "0x1.16ea2fc7ba0b6p+2"
+          }
+        },
+        "120": {
+          "frozen": {
+            "frac_inverted": 0.5759383413398089,
+            "frac_rh_unavailable": 0.043282828282828256,
+            "n_available": 18943,
+            "rh_mean": 0.01657459439543965,
+            "rh_sd_pop": 4.295404616440078,
+            "rho_RH_u": -0.18401096477295092
+          },
+          "frozen_RH_model": {
+            "coefficients": {
+              "RH": -0.5519249460887987,
+              "RH:0": -1.3043870962719288,
+              "RH:1": 1.845340080911145,
+              "RH:2": -0.8686207995528616,
+              "RH_none": 0.8999313162998206
+            },
+            "excluded": []
+          },
+          "matched": {
+            "frac_inverted": 0.5759383413398089,
+            "frac_rh_unavailable": 0.043282828282828256,
+            "n_available": 18943,
+            "rh_mean": 0.01657459439543965,
+            "rh_sd_pop": 4.295404616440078,
+            "rho_RH_u": -0.18401096477295092
+          },
+          "matched_train_RH": {
+            "mean": 0.011932057575965433,
+            "n": 57252,
+            "sd": 4.358043618245736
+          },
+          "sign_centre_frozen_P120_train_median": -0.2785881239841582,
+          "source_train_RH": {
+            "mean": "0x1.86fd5a880889dp-7",
+            "n": 57252,
+            "sd": "0x1.16ea2fc7ba0b6p+2"
+          }
+        },
+        "240": {
+          "frozen": {
+            "frac_inverted": 0.47685405120084456,
+            "frac_rh_unavailable": 0.04318181818181821,
+            "n_available": 18945,
+            "rh_mean": 0.22756728755661113,
+            "rh_sd_pop": 4.55357325354378,
+            "rho_RH_u": 0.051183418020575834
+          },
+          "frozen_RH_model": {
+            "coefficients": {
+              "RH": -0.5519249460887987,
+              "RH:0": -1.3043870962719288,
+              "RH:1": 1.845340080911145,
+              "RH:2": -0.8686207995528616,
+              "RH_none": 0.8999313162998206
+            },
+            "excluded": []
+          },
+          "matched": {
+            "frac_inverted": 0.4708366323568224,
+            "frac_rh_unavailable": 0.04318181818181821,
+            "n_available": 18945,
+            "rh_mean": 0.18179219461358848,
+            "rh_sd_pop": 4.501844936051137,
+            "rho_RH_u": 0.05574550318270251
+          },
+          "matched_train_RH": {
+            "mean": 0.041823389499232595,
+            "n": 57250,
+            "sd": 4.56977519815731
+          },
+          "sign_centre_frozen_P120_train_median": -0.2785881239841582,
+          "source_train_RH": {
+            "mean": "0x1.86fd5a880889dp-7",
+            "n": 57252,
+            "sd": "0x1.16ea2fc7ba0b6p+2"
+          }
+        },
+        "480": {
+          "frozen": {
+            "frac_inverted": 0.3251332946207042,
+            "frac_rh_unavailable": 0.043282828282828256,
+            "n_available": 18943,
+            "rh_mean": 0.05517621787550192,
+            "rh_sd_pop": 4.5977897944749895,
+            "rho_RH_u": 0.378883353786367
+          },
+          "frozen_RH_model": {
+            "coefficients": {
+              "RH": -0.5519249460887987,
+              "RH:0": -1.3043870962719288,
+              "RH:1": 1.845340080911145,
+              "RH:2": -0.8686207995528616,
+              "RH_none": 0.8999313162998206
+            },
+            "excluded": []
+          },
+          "matched": {
+            "frac_inverted": 0.3231272765665417,
+            "frac_rh_unavailable": 0.043282828282828256,
+            "n_available": 18943,
+            "rh_mean": 0.022338787260580212,
+            "rh_sd_pop": 4.500084522984872,
+            "rho_RH_u": 0.3832594506862042
+          },
+          "matched_train_RH": {
+            "mean": 0.002420628177601498,
+            "n": 57254,
+            "sd": 4.470525700778821
+          },
+          "sign_centre_frozen_P120_train_median": -0.2785881239841582,
+          "source_train_RH": {
+            "mean": "0x1.86fd5a880889dp-7",
+            "n": 57252,
+            "sd": "0x1.16ea2fc7ba0b6p+2"
+          }
+        }
+      },
+      "k": 3
+    }
+  },
+  "status": "COMPLETE",
+  "verified_seeds": [
+    1,
+    2,
+    3
+  ]
+}

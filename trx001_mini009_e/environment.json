@@ -1,0 +1,20 @@
+{
+  "pins": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "highs": "1.8.0",
+    "psutil": "7.2.2"
+  },
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "cpu": [
+    0
+  ],
+  "env": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "PYTHONHASHSEED": "0"
+  },
+  "cap": 3200000000
+}
