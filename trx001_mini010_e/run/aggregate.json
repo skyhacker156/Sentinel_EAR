@@ -1,0 +1,1064 @@
+{
+  "control_failures": {},
+  "evaluation": {
+    "classification": {
+      "detail": "no mechanism classification issued; predictions are unclassified",
+      "label": "SOURCE-WEAK",
+      "source": {
+        "forward": "WEAK",
+        "reverse": "CONFIRMED"
+      }
+    },
+    "controls": {
+      "C1": true,
+      "C2": true,
+      "C3": true,
+      "C4": true,
+      "C5": true,
+      "C6": true,
+      "C7": true,
+      "C8": true,
+      "C9": true
+    },
+    "predictions": {
+      "P0": "SUPPORTED",
+      "P1": "SUPPORTED",
+      "P2": "SUPPORTED",
+      "P3": "SUPPORTED",
+      "P4a": "SUPPORTED",
+      "P4b": "SUPPORTED",
+      "P4c": "NOT SUPPORTED",
+      "P5": "SUPPORTED",
+      "P5p": "NOT SUPPORTED",
+      "PM": "NOT SUPPORTED",
+      "PS": "NOT SUPPORTED",
+      "PT": "SUPPORTED"
+    },
+    "source": {
+      "forward": "WEAK",
+      "reverse": "CONFIRMED"
+    }
+  },
+  "fixture_gate": {
+    "driver_sha256": "6a6db0b1916cb7be11e8d1e4531cd697b6cd636ae8914516fa7bbcda1b080f49",
+    "passed": true,
+    "problems": [],
+    "python_matches_pin": false,
+    "report_sha256": "a6cbbe9caca49cac02852a1f5cceb19a8fd5aed548aed1e90a93efd9d568de51",
+    "skips": [],
+    "why": null
+  },
+  "note": "classification requires verified evidence for all seeds and all controls; the 0.10 min margin is exploratory only; no safety inference from equivalence",
+  "note_C5": {
+    "passed": true,
+    "problems": []
+  },
+  "problems": [],
+  "seed_results": {
+    "1": {
+      "P6_dAZ": {
+        "ci_high": 0.3603384499833709,
+        "ci_low": 0.289060755188124,
+        "delta": 0.3245119798164363,
+        "direction": "benefit",
+        "exploratory": {
+          "margin": 0.1,
+          "practical": "PRACTICAL BENEFIT"
+        },
+        "practical": "PRACTICAL EQUIVALENCE"
+      },
+      "P6_dZB": {
+        "ci_high": 0.03412545602160711,
+        "ci_low": 0.004724924194124157,
+        "delta": 0.019161905932637596,
+        "direction": "benefit",
+        "exploratory": {
+          "margin": 0.1,
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "practical": "PRACTICAL EQUIVALENCE"
+      },
+      "P8_rem_minus_drift": {
+        "ci_high": -0.14003792515905977,
+        "ci_low": -0.2867070926811511,
+        "delta": -0.2103249286414396,
+        "direction": "harm",
+        "exploratory": {
+          "margin": 0.1,
+          "practical": "PRACTICAL DETERIORATION"
+        },
+        "practical": "PRACTICAL EQUIVALENCE"
+      },
+      "forward": {
+        "Gain_B": {
+          "ci_high": 0.36922029131747514,
+          "ci_low": 0.3021675274496914,
+          "delta": 0.33474015578855376,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "Gain_C": {
+          "ci_high": 0.6133267129181884,
+          "ci_low": 0.4892938140354161,
+          "delta": 0.5515958411937073,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "INCONCLUSIVE"
+        },
+        "Gain_D": {
+          "ci_high": 0.7434309519916243,
+          "ci_low": 0.5553032450825778,
+          "delta": 0.6493272440592512,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL BENEFIT"
+        },
+        "Gain_Q": {
+          "ci_high": 0.031960924934243816,
+          "ci_low": 0.025334375943524206,
+          "delta": 0.0284672441515039,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL EQUIVALENCE"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "Gain_Z": {
+          "ci_high": 0.2987243233988831,
+          "ci_low": 0.22925328628735586,
+          "delta": 0.26394938974948645,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "Harm": {
+          "ci_high": 0.27903616312015594,
+          "ci_low": 0.21227416420634998,
+          "delta": 0.24388089763352983,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "MAE": {
+          "errA": 5.5836099801516275,
+          "errB": 5.248869824363073,
+          "errC": 5.032014138957919,
+          "errD": 4.934282736092376,
+          "errHF": 5.339729082518098,
+          "errHM": 5.086434217767708,
+          "errQ": 5.555142736000124,
+          "errRM": 4.891312799983426,
+          "errZ": 5.319660590402141
+        },
+        "P4a": {
+          "ci_high": 0.7152503933570368,
+          "ci_low": 0.49939312892300264,
+          "delta": 0.6063573079503015,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "INCONCLUSIVE"
+        },
+        "P4b": {
+          "ci_high": 2.199608652929858,
+          "ci_low": 1.616213547465741,
+          "delta": 1.9050117960688038,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL BENEFIT"
+        },
+        "P4c": {
+          "ci_high": -1.6162135474657413,
+          "ci_low": -2.199608652929858,
+          "delta": -1.9050117960688038,
+          "direction": "harm",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL DETERIORATION"
+          },
+          "practical": "PRACTICAL DETERIORATION"
+        },
+        "P5": {
+          "ci_high": 0.11062565719143214,
+          "ci_low": 0.07737791260852807,
+          "delta": 0.093473204665261,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "INCONCLUSIVE"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "P5p": {
+          "ci_high": -0.0773779126085281,
+          "ci_low": -0.11062565719143216,
+          "delta": -0.093473204665261,
+          "direction": "harm",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "INCONCLUSIVE"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "PM": {
+          "ci_high": -0.18730329823028335,
+          "ci_low": -0.24582224280693463,
+          "delta": -0.21685568540515357,
+          "direction": "harm",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL DETERIORATION"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "Rem": {
+          "ci_high": 0.0735436722419819,
+          "ci_low": 0.009907087147252233,
+          "delta": 0.04296993610894971,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL EQUIVALENCE"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "Total": {
+          "ci_high": 0.7865346603490456,
+          "ci_low": 0.6013599443749157,
+          "delta": 0.692297180168201,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL BENEFIT"
+        },
+        "baseline_shift": {
+          "ci_high": 0.34195237071619106,
+          "ci_low": 0.1696459565739562,
+          "delta": 0.2532948647503893,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "info_gate": {
+          "cls": "INFORMATION-UNCHANGED",
+          "ks": 0.046051540942009805,
+          "mean_shift_sd": 0.06545585587057773,
+          "sd_ratio": 1.0783647926041222,
+          "w1_over_sd": 0.0879141445664045
+        },
+        "joint_fit_coupling": {
+          "ci_high": -0.07285521216312191,
+          "ci_low": -0.1109552258926632,
+          "delta": -0.09085925815502396,
+          "direction": "harm",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "INCONCLUSIVE"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "ladder": {
+          "-0.5": 5.1244847207957385,
+          "-1.0": 5.032014138957919,
+          "-1.5": 4.969347954285613,
+          "-2.0": 4.937282874436752,
+          "0.0": 5.248869824363073,
+          "0.5": 5.403640760242551,
+          "1.0": 5.5836099801516275,
+          "1.5": 5.784661595990572,
+          "2.0": 6.002606326668152
+        },
+        "rho_RH_resid": 0.3315963005498565,
+        "rho_RH_u": 0.38775132750797286,
+        "sstar": {
+          "ci_high": -2.092491777801975,
+          "ci_low": -2.532881843859299,
+          "est": -2.298650950547501
+        }
+      },
+      "k": 1,
+      "primary_mask_used": false,
+      "reverse": {
+        "Gain_C": {
+          "ci_high": 0.3313545010523412,
+          "ci_low": 0.0701829185549291,
+          "delta": 0.21051344951561532,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "INCONCLUSIVE"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "Harm": {
+          "ci_high": 0.30239476526035297,
+          "ci_low": 0.19604863407770048,
+          "delta": 0.25203560073623804,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "info_gate": {
+          "cls": "INFORMATION-UNCHANGED",
+          "ks": 0.010804080122615134,
+          "mean_shift_sd": 0.01008806913443286,
+          "sd_ratio": 1.010982413892134,
+          "w1_over_sd": 0.025460515818120956
+        },
+        "sstar": {
+          "ci_high": -0.058927675407675226,
+          "ci_low": -0.3258596162348296,
+          "est": -0.19000781879657797
+        }
+      },
+      "source_fwd": {
+        "B": {
+          "ci_high": 0.031260687884287965,
+          "ci_low": -0.024419631199065574,
+          "delta": 0.006065037817340345,
+          "direction": "unresolved",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL EQUIVALENCE"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "rho": -0.12708447574166393
+      },
+      "source_rev": {
+        "B": {
+          "ci_high": 0.2516378692181251,
+          "ci_low": 0.14236580882499372,
+          "delta": 0.1951214177842818,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "rho": 0.3883674683960407
+      },
+      "source_world": {
+        "Gain_C": {
+          "ci_high": -0.06001391974922761,
+          "ci_low": -0.1828322606324287,
+          "delta": -0.12602421589912663,
+          "direction": "harm",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "INCONCLUSIVE"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "sstar": {
+          "ci_high": 0.8700658878384305,
+          "ci_low": 0.26055690498496076,
+          "est": 0.5788910992926617
+        }
+      }
+    },
+    "2": {
+      "P6_dAZ": {
+        "ci_high": 0.3468033041992081,
+        "ci_low": 0.28129079678306984,
+        "delta": 0.3137206518604295,
+        "direction": "benefit",
+        "exploratory": {
+          "margin": 0.1,
+          "practical": "PRACTICAL BENEFIT"
+        },
+        "practical": "PRACTICAL EQUIVALENCE"
+      },
+      "P6_dZB": {
+        "ci_high": 0.03872364831659046,
+        "ci_low": 0.001441925870869885,
+        "delta": 0.017654106081810072,
+        "direction": "benefit",
+        "exploratory": {
+          "margin": 0.1,
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "practical": "PRACTICAL EQUIVALENCE"
+      },
+      "P8_rem_minus_drift": {
+        "ci_high": -0.18212802537836292,
+        "ci_low": -0.29954925138539834,
+        "delta": -0.23823670790805918,
+        "direction": "harm",
+        "exploratory": {
+          "margin": 0.1,
+          "practical": "PRACTICAL DETERIORATION"
+        },
+        "practical": "PRACTICAL EQUIVALENCE"
+      },
+      "forward": {
+        "Gain_B": {
+          "ci_high": 0.3198739727997263,
+          "ci_low": 0.2390382622521008,
+          "delta": 0.2784275751948095,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "Gain_C": {
+          "ci_high": 0.5420879899017583,
+          "ci_low": 0.39391223885709276,
+          "delta": 0.46561824410372105,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "INCONCLUSIVE"
+        },
+        "Gain_D": {
+          "ci_high": 0.7043289968345016,
+          "ci_low": 0.5133192849817738,
+          "delta": 0.6093265908108298,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL BENEFIT"
+        },
+        "Gain_Q": {
+          "ci_high": 0.02153645559642462,
+          "ci_low": 0.01418895425486618,
+          "delta": 0.01773526284507227,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL EQUIVALENCE"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "Gain_Z": {
+          "ci_high": 0.2601878889815747,
+          "ci_low": 0.20248807692440232,
+          "delta": 0.2312638000189677,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "Harm": {
+          "ci_high": 0.2287994045790348,
+          "ci_low": 0.1795135096322231,
+          "delta": 0.204517183477047,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "MAE": {
+          "errA": 5.588548892405777,
+          "errB": 5.310121317210967,
+          "errC": 5.122930648302056,
+          "errD": 4.979222301594947,
+          "errHF": 5.384031708928731,
+          "errHM": 5.068669357768583,
+          "errQ": 5.570813629560705,
+          "errRM": 4.902096658342859,
+          "errZ": 5.357285092386809
+        },
+        "P4a": {
+          "ci_high": 0.63374435937164,
+          "ci_low": 0.4228578100986446,
+          "delta": 0.5322009475587415,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "INCONCLUSIVE"
+        },
+        "P4b": {
+          "ci_high": 2.034454877389447,
+          "ci_low": 1.4517963996226735,
+          "delta": 1.750854129180401,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL BENEFIT"
+        },
+        "P4c": {
+          "ci_high": -1.4517963996226735,
+          "ci_low": -2.034454877389447,
+          "delta": -1.750854129180401,
+          "direction": "harm",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL DETERIORATION"
+          },
+          "practical": "PRACTICAL DETERIORATION"
+        },
+        "P5": {
+          "ci_high": 0.095124724266819,
+          "ci_low": 0.07389123425742733,
+          "delta": 0.08452332889345124,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL EQUIVALENCE"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "P5p": {
+          "ci_high": -0.07389123425742733,
+          "ci_low": -0.09512472426681902,
+          "delta": -0.08452332889345124,
+          "direction": "harm",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL EQUIVALENCE"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "PM": {
+          "ci_high": -0.15384713768129266,
+          "ci_low": -0.22277338824415158,
+          "delta": -0.1871906689089116,
+          "direction": "harm",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL DETERIORATION"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "Rem": {
+          "ci_high": 0.11453297046665442,
+          "ci_low": 0.04032941339742114,
+          "delta": 0.0771256432520884,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "INCONCLUSIVE"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "Total": {
+          "ci_high": 0.789757958207177,
+          "ci_low": 0.5926847048012202,
+          "delta": 0.6864522340629182,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL BENEFIT"
+        },
+        "baseline_shift": {
+          "ci_high": 0.40103031621786706,
+          "ci_low": 0.23975474918929515,
+          "delta": 0.3153623511601476,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "info_gate": {
+          "cls": "INFORMATION-UNCHANGED",
+          "ks": 0.04404278922345484,
+          "mean_shift_sd": 0.026797349845526716,
+          "sd_ratio": 1.076062004398899,
+          "w1_over_sd": 0.08520329576694485
+        },
+        "joint_fit_coupling": {
+          "ci_high": -0.04786635078900142,
+          "ci_low": -0.09890086240543805,
+          "delta": -0.07391039171776245,
+          "direction": "harm",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL EQUIVALENCE"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "ladder": {
+          "-0.5": 5.204718942161983,
+          "-1.0": 5.122930648302056,
+          "-1.5": 5.065048862497961,
+          "-2.0": 5.030340389269368,
+          "0.0": 5.310121317210967,
+          "0.5": 5.4384294446688735,
+          "1.0": 5.588548892405779,
+          "1.5": 5.75518772291938,
+          "2.0": 5.933590674829224
+        },
+        "rho_RH_resid": 0.3383403211975632,
+        "rho_RH_u": 0.384482331409096,
+        "sstar": {
+          "ci_high": -2.292220391594965,
+          "ci_low": -2.756911887609236,
+          "est": -2.54273707856823
+        }
+      },
+      "k": 2,
+      "primary_mask_used": false,
+      "reverse": {
+        "Gain_C": {
+          "ci_high": 0.5470010903740827,
+          "ci_low": 0.34253280961225957,
+          "delta": 0.44375197958896245,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "INCONCLUSIVE"
+        },
+        "Harm": {
+          "ci_high": 0.33728805461740874,
+          "ci_low": 0.24809451727733378,
+          "delta": 0.29344743746593877,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "info_gate": {
+          "cls": "INFORMATION-UNCHANGED",
+          "ks": 0.02390589850557112,
+          "mean_shift_sd": -0.004483473238367623,
+          "sd_ratio": 0.9909234606174108,
+          "w1_over_sd": 0.03046462931147344
+        },
+        "sstar": {
+          "ci_high": -0.44789892076350807,
+          "ci_low": -0.6873289075966619,
+          "est": -0.5656846451565926
+        }
+      },
+      "source_fwd": {
+        "B": {
+          "ci_high": 0.06741578570609662,
+          "ci_low": 0.03512768697023861,
+          "delta": 0.05120434622502338,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL EQUIVALENCE"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "rho": -0.16292756797767857
+      },
+      "source_rev": {
+        "B": {
+          "ci_high": 0.21144820840756107,
+          "ci_low": 0.12107196129876309,
+          "delta": 0.1665726994257236,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "rho": 0.3841825446295641
+      },
+      "source_world": {
+        "Gain_C": {
+          "ci_high": -0.145699737815493,
+          "ci_low": -0.21994958290639668,
+          "delta": -0.18196751380891835,
+          "direction": "harm",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL DETERIORATION"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "sstar": {
+          "ci_high": 1.4039231089036295,
+          "ci_low": 0.9392933908129169,
+          "est": 1.149949148550968
+        }
+      }
+    },
+    "3": {
+      "P6_dAZ": {
+        "ci_high": 0.30366084666651316,
+        "ci_low": 0.22809247277675926,
+        "delta": 0.26580053029419626,
+        "direction": "benefit",
+        "exploratory": {
+          "margin": 0.1,
+          "practical": "PRACTICAL BENEFIT"
+        },
+        "practical": "PRACTICAL EQUIVALENCE"
+      },
+      "P6_dZB": {
+        "ci_high": 0.016372376354745425,
+        "ci_low": -0.0009338506821508543,
+        "delta": 0.008229464898890025,
+        "direction": "unresolved",
+        "exploratory": {
+          "margin": 0.1,
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "practical": "PRACTICAL EQUIVALENCE"
+      },
+      "P8_rem_minus_drift": {
+        "ci_high": -0.1554886547967849,
+        "ci_low": -0.269805702315065,
+        "delta": -0.21420123461460888,
+        "direction": "harm",
+        "exploratory": {
+          "margin": 0.1,
+          "practical": "PRACTICAL DETERIORATION"
+        },
+        "practical": "PRACTICAL EQUIVALENCE"
+      },
+      "forward": {
+        "Gain_B": {
+          "ci_high": 0.282382249885487,
+          "ci_low": 0.21498154333940264,
+          "delta": 0.24902616534420938,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "Gain_C": {
+          "ci_high": 0.49288458696938403,
+          "ci_low": 0.36549368840228674,
+          "delta": 0.42933273664997046,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "Gain_D": {
+          "ci_high": 0.6864538769712754,
+          "ci_low": 0.4731520401921384,
+          "delta": 0.5799351429670895,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "INCONCLUSIVE"
+        },
+        "Gain_Q": {
+          "ci_high": 0.02875847644297489,
+          "ci_low": 0.024024687404240522,
+          "delta": 0.026451753062183687,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL EQUIVALENCE"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "Gain_Z": {
+          "ci_high": 0.24716104387802165,
+          "ci_low": 0.17506812368367913,
+          "delta": 0.21113606936000553,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "Harm": {
+          "ci_high": 0.21860440069455894,
+          "ci_low": 0.15770311666455886,
+          "delta": 0.18908440807653434,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "MAE": {
+          "errA": 5.547431563141269,
+          "errB": 5.298405397797059,
+          "errC": 5.118098826491298,
+          "errD": 4.96749642017418,
+          "errHF": 5.358347155064735,
+          "errHM": 5.09326211138364,
+          "errQ": 5.520979810079085,
+          "errRM": 4.916612611107694,
+          "errZ": 5.336295493781264
+        },
+        "P4a": {
+          "ci_high": 0.6556880648872317,
+          "ci_low": 0.3988531979096587,
+          "delta": 0.5290513339006038,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "INCONCLUSIVE"
+        },
+        "P4b": {
+          "ci_high": 2.026558805951321,
+          "ci_low": 1.3589365813242187,
+          "delta": 1.6889216198347827,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL BENEFIT"
+        },
+        "P4c": {
+          "ci_high": -1.3589365813242198,
+          "ci_low": -2.026558805951321,
+          "delta": -1.6889216198347827,
+          "direction": "harm",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL DETERIORATION"
+          },
+          "practical": "PRACTICAL DETERIORATION"
+        },
+        "P5": {
+          "ci_high": 0.08105352528642451,
+          "ci_low": 0.05414829708755319,
+          "delta": 0.0680904509760835,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL EQUIVALENCE"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "P5p": {
+          "ci_high": -0.0541482970875532,
+          "ci_low": -0.08105352528642452,
+          "delta": -0.0680904509760835,
+          "direction": "harm",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL EQUIVALENCE"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "PM": {
+          "ci_high": -0.14996108314465814,
+          "ci_low": -0.21023662250305797,
+          "delta": -0.18030657130576114,
+          "direction": "harm",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL DETERIORATION"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "Rem": {
+          "ci_high": 0.09739217948024957,
+          "ci_low": 0.0039466349895120765,
+          "delta": 0.050883809066485694,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL EQUIVALENCE"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "Total": {
+          "ci_high": 0.7295691961467622,
+          "ci_low": 0.5215687875085642,
+          "delta": 0.6308189520335752,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL BENEFIT"
+        },
+        "baseline_shift": {
+          "ci_high": 0.3402191940366247,
+          "ci_low": 0.17789493250781133,
+          "delta": 0.26508504368109453,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "info_gate": {
+          "cls": "INFORMATION-UNCHANGED",
+          "ks": 0.03801267025657268,
+          "mean_shift_sd": -0.005270893112126342,
+          "sd_ratio": 1.083556371913883,
+          "w1_over_sd": 0.09129867650991656
+        },
+        "joint_fit_coupling": {
+          "ci_high": -0.04883966161931137,
+          "ci_low": -0.07026663575537791,
+          "delta": -0.059941757267674985,
+          "direction": "harm",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL EQUIVALENCE"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "ladder": {
+          "-0.5": 5.19870805806887,
+          "-1.0": 5.118098826491298,
+          "-1.5": 5.056602659258756,
+          "-2.0": 5.013172147869095,
+          "0.0": 5.298405397797059,
+          "0.5": 5.41511370535682,
+          "1.0": 5.547431563141268,
+          "1.5": 5.6933250403662585,
+          "2.0": 5.850955022249391
+        },
+        "rho_RH_resid": 0.33384845719814443,
+        "rho_RH_u": 0.3825722940764532,
+        "sstar": {
+          "ci_high": -2.5899593243507195,
+          "ci_low": -3.204884621933013,
+          "est": -2.8900576478777795
+        }
+      },
+      "k": 3,
+      "primary_mask_used": false,
+      "reverse": {
+        "Gain_C": {
+          "ci_high": 0.5061552631748352,
+          "ci_low": 0.32835832341511756,
+          "delta": 0.4195033420499691,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "INCONCLUSIVE"
+        },
+        "Harm": {
+          "ci_high": 0.317039079082291,
+          "ci_low": 0.23914743272112246,
+          "delta": 0.2769807569607155,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "info_gate": {
+          "cls": "INFORMATION-UNCHANGED",
+          "ks": 0.01572533910381596,
+          "mean_shift_sd": 0.008318547622762767,
+          "sd_ratio": 1.0031913871634306,
+          "w1_over_sd": 0.026156326205904433
+        },
+        "sstar": {
+          "ci_high": -0.3740347081131225,
+          "ci_low": -0.6346460693655303,
+          "est": -0.5056613689984368
+        }
+      },
+      "source_fwd": {
+        "B": {
+          "ci_high": 0.03735140652299145,
+          "ci_low": 0.005093064555162436,
+          "delta": 0.020649732352516176,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL EQUIVALENCE"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "rho": -0.1557566872914138
+      },
+      "source_rev": {
+        "B": {
+          "ci_high": 0.22587929850174385,
+          "ci_low": 0.1254957231569289,
+          "delta": 0.17664950027594625,
+          "direction": "benefit",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "PRACTICAL BENEFIT"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "rho": 0.39158913769627335
+      },
+      "source_world": {
+        "Gain_C": {
+          "ci_high": -0.07641941352674173,
+          "ci_low": -0.15324197667838133,
+          "delta": -0.11430050306752094,
+          "direction": "harm",
+          "exploratory": {
+            "margin": 0.1,
+            "practical": "INCONCLUSIVE"
+          },
+          "practical": "PRACTICAL EQUIVALENCE"
+        },
+        "sstar": {
+          "ci_high": 1.2372725785888763,
+          "ci_low": 0.5836817472155328,
+          "est": 0.913994699925578
+        }
+      }
+    }
+  },
+  "status": "COMPLETE",
+  "verified_seeds": [
+    1,
+    2,
+    3
+  ]
+}
