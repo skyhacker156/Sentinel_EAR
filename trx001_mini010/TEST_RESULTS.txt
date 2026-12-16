@@ -4,6 +4,7 @@ test_precedence_order (__main__.Classifier.test_precedence_order) ... ok
 test_truth_table_is_exhaustive_and_consistent (__main__.Classifier.test_truth_table_is_exhaustive_and_consistent) ... ok
 test_fixture_params_unchanged_since_predetermination (__main__.Documentary.test_fixture_params_unchanged_since_predetermination)
 FIXTURE_PARAMS.json must equal the version committed before any fixture outcome was evaluated (38e7df0), unless logged. ... ok
+test_parameter_digests_are_bound_in_the_driver (__main__.Documentary.test_parameter_digests_are_bound_in_the_driver) ... ok
 test_pinned_inherited_driver (__main__.Documentary.test_pinned_inherited_driver) ... ok
 test_plan_corrections_and_predetermined_f7 (__main__.Documentary.test_plan_corrections_and_predetermined_f7) ... ok
 test_all_challenges_present_and_passed (__main__.EndToEnd.test_all_challenges_present_and_passed) ... ok
@@ -16,13 +17,19 @@ test_without_matching_fixture_report_C9_fails (__main__.EndToEnd.test_without_ma
 test_wrong_or_missing_anchor_holds (__main__.EndToEnd.test_wrong_or_missing_anchor_holds) ... ok
 test_F1_transfer_works_premise_not_replicated (__main__.Fixtures.test_F1_transfer_works_premise_not_replicated) ... ok
 test_F2_sign_mismatch_dominant (__main__.Fixtures.test_F2_sign_mismatch_dominant) ... ok
-test_F3_original_parameters_are_underpowered_but_never_misclassified (__main__.Fixtures.test_F3_original_parameters_are_underpowered_but_never_misclassified)
-F3 (s=0.4, amp=3) as predetermined. First evaluation: P0 MIXED in one seed -> PREMISE-NOT-REPLICATED (expected MAGNITUDE; logged shortfall). ... ok
+test_F3_historical_shortfall_is_preserved (__main__.Fixtures.test_F3_historical_shortfall_is_preserved)
+F3 as predetermined (s=0.4, amp 3). The plan expected MAGNITUDE (SHRINKAGE); the first evaluation returned PREMISE-NOT-REPLICATED ... ok
 test_F3b_magnitude_shrinkage_positive_control (__main__.Fixtures.test_F3b_magnitude_shrinkage_positive_control) ... ok
 test_F4_marginal_shift_does_not_create_harm (__main__.Fixtures.test_F4_marginal_shift_does_not_create_harm) ... ok
 test_F5_every_control_failure_overrides_a_positive_classification (__main__.Fixtures.test_F5_every_control_failure_overrides_a_positive_classification) ... ok
 test_F6_source_confirmation_is_strict (__main__.Fixtures.test_F6_source_confirmation_is_strict) ... ok
 test_F7_reduced_power_never_issues_a_positive_class (__main__.Fixtures.test_F7_reduced_power_never_issues_a_positive_class) ... ok
+test_F8_acceptance_function_rejects_each_failure (__main__.Fixtures.test_F8_acceptance_function_rejects_each_failure)
+Decision logic of A1-A5 on the recorded F3b entry (supplemental), and on mutated copies. ... ok
+test_F8_attempt_refuses_second_attempt (__main__.Fixtures.test_F8_attempt_refuses_second_attempt) ... ok
+test_F8_labels_independent_of_other_fixtures (__main__.Fixtures.test_F8_labels_independent_of_other_fixtures) ... ok
+test_F8_single_attempt_is_recorded_and_accepted (__main__.Fixtures.test_F8_single_attempt_is_recorded_and_accepted)
+F8 prospective attenuation validation: read from the single-attempt ledger (never re-evaluated here). ... ok
 test_P4_conditional_on_PT (__main__.Fixtures.test_P4_conditional_on_PT) ... ok
 test_inherited_verdict_rule_is_what_predictions_use (__main__.Fixtures.test_inherited_verdict_rule_is_what_predictions_use) ... ok
 test_sstar_interval_coverage_without_drift_is_a_sampling_effect (__main__.Fixtures.test_sstar_interval_coverage_without_drift_is_a_sampling_effect)
@@ -42,10 +49,21 @@ test_quantile_map_is_rank_preserving_and_near_identity_on_own_marginal (__main__
 test_response_decomposition_identity (__main__.RealArms.test_response_decomposition_identity) ... ok
 test_scale_one_is_A_and_scale_zero_is_B (__main__.RealArms.test_scale_one_is_A_and_scale_zero_is_B) ... ok
 test_sstar_is_exact_one_regressor_lad (__main__.RealArms.test_sstar_is_exact_one_regressor_lad) ... ok
+test_aggregate_c9_uses_the_validated_report (__main__.ReportValidation.test_aggregate_c9_uses_the_validated_report) ... ok
+test_changed_fixture_result_with_unchanged_summary_is_rejected (__main__.ReportValidation.test_changed_fixture_result_with_unchanged_summary_is_rejected) ... ok
+test_code_parameter_and_fixture_digests_are_enforced (__main__.ReportValidation.test_code_parameter_and_fixture_digests_are_enforced) ... ok
+test_failed_missing_or_extra_tests_are_rejected (__main__.ReportValidation.test_failed_missing_or_extra_tests_are_rejected) ... ok
+test_intact_positive_control_passes (__main__.ReportValidation.test_intact_positive_control_passes) ... ok
+test_legitimate_environment_skips_are_accepted_and_recorded (__main__.ReportValidation.test_legitimate_environment_skips_are_accepted_and_recorded) ... ok
+test_preserved_records_cannot_be_dropped (__main__.ReportValidation.test_preserved_records_cannot_be_dropped) ... ok
+test_reviewed_report_digest_is_bound (__main__.ReportValidation.test_reviewed_report_digest_is_bound) ... ok
+test_stripped_report_is_rejected (__main__.ReportValidation.test_stripped_report_is_rejected)
+The verifier's case: only driver_sha256 and all_passed. ... ok
+test_truth_table_and_f8_ledger_binding (__main__.ReportValidation.test_truth_table_and_f8_ledger_binding) ... ok
 test_experimental_world_is_gated (__main__.SeedsAndGates.test_experimental_world_is_gated) ... ok
 test_fixture_tags_are_reserved (__main__.SeedsAndGates.test_fixture_tags_are_reserved) ... ok
 test_plan_prints_no_computation (__main__.SeedsAndGates.test_plan_prints_no_computation) ... ok
-test_run_refuses_without_pin_or_report (__main__.SeedsAndGates.test_run_refuses_without_pin_or_report) ... ok
+test_run_refuses_without_pin_or_report_digest (__main__.SeedsAndGates.test_run_refuses_without_pin_or_report_digest) ... ok
 test_seed_isolation (__main__.SeedsAndGates.test_seed_isolation) ... ok
 test_unpinned_environment_refused_by_default (__main__.SeedsAndGates.test_unpinned_environment_refused_by_default) ... ok
 test_failure_stops_later_phases (__main__.SupervisorWiring.test_failure_stops_later_phases) ... ok
@@ -53,6 +71,8 @@ test_phase_order_and_anchor_chain (__main__.SupervisorWiring.test_phase_order_an
 test_real_command_line_dispatch_and_gating (__main__.SupervisorWiring.test_real_command_line_dispatch_and_gating) ... ok
 
 ----------------------------------------------------------------------
-Ran 49 tests in 68.231s
+Ran 64 tests in 89.512s
 
 OK
+gate: {"passed": true, "problems": [], "skips": [], "python_matches_pin": false}
+FIXTURE_REPORT.json written; report sha256 a6cbbe9caca49cac02852a1f5cceb19a8fd5aed548aed1e90a93efd9d568de51
