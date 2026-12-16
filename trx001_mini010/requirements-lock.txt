@@ -1,0 +1,5 @@
+# TRX-001-MINI-010-I pinned environment (identical numerical stack to MINI-008/MINI-009). HiGHS 1.8.0 ships inside scipy 1.17.0.
+# Intended runtime: CPython 3.12.16 (enforced by require_pins). The tests here were run on CPython 3.12.3 with the pinned packages (see IMPLEMENTATION.md).
+numpy==2.3.5
+scipy==1.17.0
+psutil==7.2.2

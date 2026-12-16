@@ -1,0 +1,58 @@
+test_P0_failure_blocks_every_class (__main__.Classifier.test_P0_failure_blocks_every_class) ... ok
+test_each_class_and_unresolved_subtypes (__main__.Classifier.test_each_class_and_unresolved_subtypes) ... ok
+test_precedence_order (__main__.Classifier.test_precedence_order) ... ok
+test_truth_table_is_exhaustive_and_consistent (__main__.Classifier.test_truth_table_is_exhaustive_and_consistent) ... ok
+test_fixture_params_unchanged_since_predetermination (__main__.Documentary.test_fixture_params_unchanged_since_predetermination)
+FIXTURE_PARAMS.json must equal the version committed before any fixture outcome was evaluated (38e7df0), unless logged. ... ok
+test_pinned_inherited_driver (__main__.Documentary.test_pinned_inherited_driver) ... ok
+test_plan_corrections_and_predetermined_f7 (__main__.Documentary.test_plan_corrections_and_predetermined_f7) ... ok
+test_all_challenges_present_and_passed (__main__.EndToEnd.test_all_challenges_present_and_passed) ... ok
+test_child2_refuses_tampered_manifest_or_artefact (__main__.EndToEnd.test_child2_refuses_tampered_manifest_or_artefact) ... ok
+test_complete_with_all_controls_passing (__main__.EndToEnd.test_complete_with_all_controls_passing) ... ok
+test_failed_control_records_flip_the_run (__main__.EndToEnd.test_failed_control_records_flip_the_run) ... ok
+test_tampered_evidence_holds (__main__.EndToEnd.test_tampered_evidence_holds) ... ok
+test_unverified_pins_hold_when_enforced (__main__.EndToEnd.test_unverified_pins_hold_when_enforced) ... ok
+test_without_matching_fixture_report_C9_fails (__main__.EndToEnd.test_without_matching_fixture_report_C9_fails) ... ok
+test_wrong_or_missing_anchor_holds (__main__.EndToEnd.test_wrong_or_missing_anchor_holds) ... ok
+test_F1_transfer_works_premise_not_replicated (__main__.Fixtures.test_F1_transfer_works_premise_not_replicated) ... ok
+test_F2_sign_mismatch_dominant (__main__.Fixtures.test_F2_sign_mismatch_dominant) ... ok
+test_F3_original_parameters_are_underpowered_but_never_misclassified (__main__.Fixtures.test_F3_original_parameters_are_underpowered_but_never_misclassified)
+F3 (s=0.4, amp=3) as predetermined. First evaluation: P0 MIXED in one seed -> PREMISE-NOT-REPLICATED (expected MAGNITUDE; logged shortfall). ... ok
+test_F3b_magnitude_shrinkage_positive_control (__main__.Fixtures.test_F3b_magnitude_shrinkage_positive_control) ... ok
+test_F4_marginal_shift_does_not_create_harm (__main__.Fixtures.test_F4_marginal_shift_does_not_create_harm) ... ok
+test_F5_every_control_failure_overrides_a_positive_classification (__main__.Fixtures.test_F5_every_control_failure_overrides_a_positive_classification) ... ok
+test_F6_source_confirmation_is_strict (__main__.Fixtures.test_F6_source_confirmation_is_strict) ... ok
+test_F7_reduced_power_never_issues_a_positive_class (__main__.Fixtures.test_F7_reduced_power_never_issues_a_positive_class) ... ok
+test_P4_conditional_on_PT (__main__.Fixtures.test_P4_conditional_on_PT) ... ok
+test_inherited_verdict_rule_is_what_predictions_use (__main__.Fixtures.test_inherited_verdict_rule_is_what_predictions_use) ... ok
+test_sstar_interval_coverage_without_drift_is_a_sampling_effect (__main__.Fixtures.test_sstar_interval_coverage_without_drift_is_a_sampling_effect)
+Diagnostic: with the planted baseline drift removed, s* intervals around the planted scale 1 are not systematically displaced. ... ok
+test_negative_control_contaminated_arm_is_caught (__main__.Isolation.test_negative_control_contaminated_arm_is_caught)
+A deployable arm that reads a retrospective diagnostic must fail the dynamic check (and the static one). ... ok
+test_static_and_dynamic_isolation (__main__.Isolation.test_static_and_dynamic_isolation) ... ok
+test_generalised_label_equals_mini008_at_primary_margin (__main__.PracticalLabels.test_generalised_label_equals_mini008_at_primary_margin) ... ok
+test_secondary_margin_is_exploratory_only (__main__.PracticalLabels.test_secondary_margin_is_exploratory_only) ... ok
+test_arm_A_bit_identical_to_inherited_scoring (__main__.RealArms.test_arm_A_bit_identical_to_inherited_scoring) ... ok
+test_arm_D_uses_destination_training_rows_only (__main__.RealArms.test_arm_D_uses_destination_training_rows_only) ... ok
+test_arm_challenge_in_clean_process (__main__.RealArms.test_arm_challenge_in_clean_process) ... ok
+test_arm_challenge_rejects_wrong_anchor (__main__.RealArms.test_arm_challenge_rejects_wrong_anchor) ... ok
+test_matched_own_world_arrays_identical (__main__.RealArms.test_matched_own_world_arrays_identical) ... ok
+test_null_control_permutation_validity (__main__.RealArms.test_null_control_permutation_validity) ... ok
+test_quantile_map_is_rank_preserving_and_near_identity_on_own_marginal (__main__.RealArms.test_quantile_map_is_rank_preserving_and_near_identity_on_own_marginal) ... ok
+test_response_decomposition_identity (__main__.RealArms.test_response_decomposition_identity) ... ok
+test_scale_one_is_A_and_scale_zero_is_B (__main__.RealArms.test_scale_one_is_A_and_scale_zero_is_B) ... ok
+test_sstar_is_exact_one_regressor_lad (__main__.RealArms.test_sstar_is_exact_one_regressor_lad) ... ok
+test_experimental_world_is_gated (__main__.SeedsAndGates.test_experimental_world_is_gated) ... ok
+test_fixture_tags_are_reserved (__main__.SeedsAndGates.test_fixture_tags_are_reserved) ... ok
+test_plan_prints_no_computation (__main__.SeedsAndGates.test_plan_prints_no_computation) ... ok
+test_run_refuses_without_pin_or_report (__main__.SeedsAndGates.test_run_refuses_without_pin_or_report) ... ok
+test_seed_isolation (__main__.SeedsAndGates.test_seed_isolation) ... ok
+test_unpinned_environment_refused_by_default (__main__.SeedsAndGates.test_unpinned_environment_refused_by_default) ... ok
+test_failure_stops_later_phases (__main__.SupervisorWiring.test_failure_stops_later_phases) ... ok
+test_phase_order_and_anchor_chain (__main__.SupervisorWiring.test_phase_order_and_anchor_chain) ... ok
+test_real_command_line_dispatch_and_gating (__main__.SupervisorWiring.test_real_command_line_dispatch_and_gating) ... ok
+
+----------------------------------------------------------------------
+Ran 49 tests in 68.231s
+
+OK

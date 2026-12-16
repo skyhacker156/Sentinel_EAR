@@ -1,0 +1,554 @@
+{
+  "addendum_commit": "3ee6d04342951578940ac9484902b24400685331",
+  "all_passed": true,
+  "driver_sha256": "36a15872a158738988fbb10f1e60bf301555511179be534becde221e3aca3c9f",
+  "e2e_fixture_worlds_label": "SOURCE-UNCONFIRMED",
+  "e2e_note": "real-pipeline fixture worlds (MINI-009 generator, unrelated to the planted mechanisms); only integrity and plumbing are asserted",
+  "environment": {
+    "highs": "1.8.0",
+    "numpy": "2.3.5",
+    "psutil": "7.2.2",
+    "python": "3.12.3",
+    "scipy": "1.17.0"
+  },
+  "errors": 0,
+  "failures": 0,
+  "fixture_params_sha256": "1c6aada1a538e66612c8de3056a4fa0e8083e2b8eca21ff5e9e861495992a07a",
+  "fixtures": {
+    "F1": {
+      "Gain_B": [
+        -0.0529,
+        -0.0813,
+        -0.0504
+      ],
+      "Gain_C": [
+        -0.2232,
+        -0.2705,
+        -0.2135
+      ],
+      "Gain_D": [
+        0.006,
+        0.0067,
+        0.0053
+      ],
+      "Harm": [
+        -0.0534,
+        -0.0811,
+        -0.0499
+      ],
+      "Rem": [
+        0.0029,
+        0.003,
+        0.0017
+      ],
+      "classification": {
+        "detail": "transfer harm not replicated; predictions are unclassified",
+        "label": "PREMISE-NOT-REPLICATED",
+        "premise": "NOT SUPPORTED"
+      },
+      "info_gate": [
+        "INFORMATION-UNCHANGED",
+        "INFORMATION-UNCHANGED",
+        "INFORMATION-UNCHANGED"
+      ],
+      "label": "PREMISE-NOT-REPLICATED",
+      "predictions": {
+        "P0": "NOT SUPPORTED",
+        "P1": "NOT SUPPORTED",
+        "P2": "NOT SUPPORTED",
+        "P3": "NOT SUPPORTED",
+        "P4a": "MIXED/UNRESOLVED",
+        "P4b": "MIXED/UNRESOLVED",
+        "P4c": "MIXED/UNRESOLVED",
+        "P5": "NOT SUPPORTED",
+        "P5p": "SUPPORTED",
+        "PM": "SUPPORTED",
+        "PS": "MIXED/UNRESOLVED",
+        "PT": "MIXED/UNRESOLVED"
+      },
+      "source": {
+        "forward": "CONFIRMED",
+        "reverse": "CONFIRMED"
+      },
+      "sstar": [
+        [
+          0.857,
+          0.667,
+          1.019
+        ],
+        [
+          1.104,
+          0.926,
+          1.253
+        ],
+        [
+          0.893,
+          0.679,
+          1.094
+        ]
+      ]
+    },
+    "F2": {
+      "Gain_B": [
+        0.1733,
+        0.2136,
+        0.1868
+      ],
+      "Gain_C": [
+        0.2345,
+        0.2991,
+        0.2494
+      ],
+      "Gain_D": [
+        0.2385,
+        0.2994,
+        0.2588
+      ],
+      "Harm": [
+        0.1741,
+        0.2136,
+        0.1872
+      ],
+      "Rem": [
+        0.003,
+        0.0045,
+        0.001
+      ],
+      "classification": {
+        "classes": [
+          "SIGN-MISMATCH DOMINANT"
+        ],
+        "label": "SIGN-MISMATCH DOMINANT",
+        "retrospective_only": false
+      },
+      "info_gate": [
+        "INFORMATION-UNCHANGED",
+        "INFORMATION-UNCHANGED",
+        "INFORMATION-UNCHANGED"
+      ],
+      "label": "SIGN-MISMATCH DOMINANT",
+      "predictions": {
+        "P0": "SUPPORTED",
+        "P1": "SUPPORTED",
+        "P2": "SUPPORTED",
+        "P3": "SUPPORTED",
+        "P4a": "SUPPORTED",
+        "P4b": "SUPPORTED",
+        "P4c": "NOT SUPPORTED",
+        "P5": "SUPPORTED",
+        "P5p": "NOT SUPPORTED",
+        "PM": "NOT SUPPORTED",
+        "PS": "NOT SUPPORTED",
+        "PT": "SUPPORTED"
+      },
+      "source": {
+        "forward": "CONFIRMED",
+        "reverse": "CONFIRMED"
+      },
+      "sstar": [
+        [
+          -0.932,
+          -1.124,
+          -0.779
+        ],
+        [
+          -1.018,
+          -1.215,
+          -0.814
+        ],
+        [
+          -0.996,
+          -1.252,
+          -0.824
+        ]
+      ]
+    },
+    "F3": {
+      "Gain_B": [
+        0.0493,
+        0.1279,
+        0.0652
+      ],
+      "Gain_C": [
+        -0.8796,
+        -0.7389,
+        -0.7955
+      ],
+      "Gain_D": [
+        0.1903,
+        0.2279,
+        0.1959
+      ],
+      "Harm": [
+        0.0511,
+        0.126,
+        0.066
+      ],
+      "Rem": [
+        0.002,
+        0.005,
+        0.0029
+      ],
+      "classification": {
+        "detail": "transfer harm not replicated; predictions are unclassified",
+        "label": "PREMISE-NOT-REPLICATED",
+        "premise": "MIXED/UNRESOLVED"
+      },
+      "info_gate": [
+        "INFORMATION-UNCHANGED",
+        "INFORMATION-UNCHANGED",
+        "INFORMATION-UNCHANGED"
+      ],
+      "label": "PREMISE-NOT-REPLICATED",
+      "predetermined_expected": "MAGNITUDE (SHRINKAGE)",
+      "predictions": {
+        "P0": "MIXED/UNRESOLVED",
+        "P1": "NOT SUPPORTED",
+        "P2": "NOT SUPPORTED",
+        "P3": "MIXED/UNRESOLVED",
+        "P4a": "SUPPORTED",
+        "P4b": "SUPPORTED",
+        "P4c": "NOT SUPPORTED",
+        "P5": "MIXED/UNRESOLVED",
+        "P5p": "NOT SUPPORTED",
+        "PM": "SUPPORTED",
+        "PS": "SUPPORTED",
+        "PT": "SUPPORTED"
+      },
+      "shortfall": "P0 interval includes 0 in at least one seed (harm ~0.05 min vs standard error ~0.03): premise gate, working as designed",
+      "source": {
+        "forward": "CONFIRMED",
+        "reverse": "CONFIRMED"
+      },
+      "sstar": [
+        [
+          0.456,
+          0.39,
+          0.49
+        ],
+        [
+          0.394,
+          0.34,
+          0.453
+        ],
+        [
+          0.439,
+          0.383,
+          0.494
+        ]
+      ]
+    },
+    "F3b": {
+      "Gain_B": [
+        0.8053,
+        0.8682,
+        0.8448
+      ],
+      "Gain_C": [
+        -1.3916,
+        -1.3747,
+        -1.3532
+      ],
+      "Gain_D": [
+        0.952,
+        1.0106,
+        1.001
+      ],
+      "Harm": [
+        0.8055,
+        0.8631,
+        0.8467
+      ],
+      "Rem": [
+        0.001,
+        0.0043,
+        0.0023
+      ],
+      "classification": {
+        "classes": [
+          "MAGNITUDE (SHRINKAGE)"
+        ],
+        "label": "MAGNITUDE (SHRINKAGE)",
+        "retrospective_only": false
+      },
+      "info_gate": [
+        "INFORMATION-UNCHANGED",
+        "INFORMATION-UNCHANGED",
+        "INFORMATION-UNCHANGED"
+      ],
+      "label": "MAGNITUDE (SHRINKAGE)",
+      "predetermined_expected": "MAGNITUDE (SHRINKAGE)",
+      "predictions": {
+        "P0": "SUPPORTED",
+        "P1": "NOT SUPPORTED",
+        "P2": "NOT SUPPORTED",
+        "P3": "SUPPORTED",
+        "P4a": "SUPPORTED",
+        "P4b": "SUPPORTED",
+        "P4c": "NOT SUPPORTED",
+        "P5": "SUPPORTED",
+        "P5p": "NOT SUPPORTED",
+        "PM": "SUPPORTED",
+        "PS": "SUPPORTED",
+        "PT": "SUPPORTED"
+      },
+      "source": {
+        "forward": "CONFIRMED",
+        "reverse": "CONFIRMED"
+      },
+      "sstar": [
+        [
+          0.251,
+          0.224,
+          0.286
+        ],
+        [
+          0.246,
+          0.22,
+          0.279
+        ],
+        [
+          0.247,
+          0.222,
+          0.286
+        ]
+      ]
+    },
+    "F4": {
+      "Gain_B": [
+        -0.1109,
+        -0.126,
+        -0.1274
+      ],
+      "Gain_C": [
+        -0.4212,
+        -0.4289,
+        -0.4237
+      ],
+      "Gain_D": [
+        0.0013,
+        -0.0008,
+        0.0027
+      ],
+      "Harm": [
+        -0.1096,
+        -0.1252,
+        -0.1273
+      ],
+      "Rem": [
+        0.0055,
+        0.0043,
+        0.0049
+      ],
+      "classification": {
+        "detail": "transfer harm not replicated; predictions are unclassified",
+        "label": "PREMISE-NOT-REPLICATED",
+        "premise": "NOT SUPPORTED"
+      },
+      "info_gate": [
+        "INFORMATION-SHIFTED",
+        "INFORMATION-SHIFTED",
+        "INFORMATION-SHIFTED"
+      ],
+      "label": "PREMISE-NOT-REPLICATED",
+      "predictions": {
+        "P0": "NOT SUPPORTED",
+        "P1": "NOT SUPPORTED",
+        "P2": "NOT SUPPORTED",
+        "P3": "NOT SUPPORTED",
+        "P4a": "MIXED/UNRESOLVED",
+        "P4b": "MIXED/UNRESOLVED",
+        "P4c": "MIXED/UNRESOLVED",
+        "P5": "NOT SUPPORTED",
+        "P5p": "SUPPORTED",
+        "PM": "SUPPORTED",
+        "PS": "NOT SUPPORTED",
+        "PT": "MIXED/UNRESOLVED"
+      },
+      "source": {
+        "forward": "CONFIRMED",
+        "reverse": "CONFIRMED"
+      },
+      "sstar": [
+        [
+          0.95,
+          0.87,
+          1.065
+        ],
+        [
+          1.086,
+          0.925,
+          1.206
+        ],
+        [
+          1.105,
+          1.011,
+          1.201
+        ]
+      ],
+      "sstar_interval_includes_1_in_seeds": 2
+    },
+    "F5": {
+      "injected": {
+        "C2": "CONTROL-FAILED",
+        "C3": "CONTROL-FAILED",
+        "C4": "see F6",
+        "C5": "CONTROL-FAILED",
+        "C6": "CONTROL-FAILED",
+        "C7": "CONTROL-FAILED",
+        "C8": "CONTROL-FAILED",
+        "C9": "CONTROL-FAILED"
+      },
+      "label": "CONTROL-FAILED for each of C2,C3,C5-C9; EVIDENCE-HOLD for C1; C4 via source labels (F6)"
+    },
+    "F6": {
+      "label": "SOURCE-WEAK for (a); SOURCE-UNCONFIRMED for (b)"
+    },
+    "F7": {
+      "Gain_B": [
+        0.0947,
+        0.1904,
+        0.072
+      ],
+      "Gain_C": [
+        -0.0898,
+        0.2525,
+        0.0173
+      ],
+      "Gain_D": [
+        -0.1182,
+        0.2194,
+        0.0183
+      ],
+      "Harm": [
+        0.0946,
+        0.1887,
+        0.072
+      ],
+      "Rem": [
+        0.0584,
+        0.0023,
+        -0.0304
+      ],
+      "acceptance": "no positive mechanism class AND label in {PREMISE-NOT-REPLICATED, UNRESOLVED-MECHANISM} (predetermined before evaluation)",
+      "classification": {
+        "detail": "transfer harm not replicated; predictions are unclassified",
+        "label": "PREMISE-NOT-REPLICATED",
+        "premise": "MIXED/UNRESOLVED"
+      },
+      "info_gate": [
+        "INFORMATION-UNCHANGED",
+        "INFORMATION-UNCHANGED",
+        "INFORMATION-UNCHANGED"
+      ],
+      "label": "PREMISE-NOT-REPLICATED",
+      "predictions": {
+        "P0": "MIXED/UNRESOLVED",
+        "P1": "MIXED/UNRESOLVED",
+        "P2": "MIXED/UNRESOLVED",
+        "P3": "MIXED/UNRESOLVED",
+        "P4a": "MIXED/UNRESOLVED",
+        "P4b": "MIXED/UNRESOLVED",
+        "P4c": "MIXED/UNRESOLVED",
+        "P5": "MIXED/UNRESOLVED",
+        "P5p": "MIXED/UNRESOLVED",
+        "PM": "MIXED/UNRESOLVED",
+        "PS": "MIXED/UNRESOLVED",
+        "PT": "MIXED/UNRESOLVED"
+      },
+      "source": {
+        "forward": "CONFIRMED",
+        "reverse": "CONFIRMED"
+      },
+      "sstar": [
+        [
+          0.432,
+          -1.652,
+          0.449
+        ],
+        [
+          -0.686,
+          -2.308,
+          2.436
+        ],
+        [
+          -0.182,
+          -4.13,
+          2.865
+        ]
+      ]
+    }
+  },
+  "fixtures_sha256": "881e73c8d5b6d9e06f349956935da4c648b64c153102eca03c506384e8e25f04",
+  "mini009_sha256": "e47e53d04d3139c45dc1f113f87cedd69f676d616228e4a301b7425e240a2da2",
+  "notes": [],
+  "params_commit_predetermination": "38e7df0f75ccd140e29b7314dbd2a593c9b29899",
+  "pins": {
+    "highs": "1.8.0",
+    "numpy": "2.3.5",
+    "psutil": "7.2.2",
+    "python": "3.12.16",
+    "scipy": "1.17.0"
+  },
+  "platform": "Linux-6.18.44-fc-v2641-x86_64-with-glibc2.39",
+  "skipped": [],
+  "sstar_cover_no_drift_diagnostic": {
+    "F1": 3,
+    "F4": 3
+  },
+  "tests_run": 49,
+  "tests_sha256": "296774bef6728b3967fb6b9bdaa380dc437753fe01f39301dc94ff2edb5ddc58",
+  "timings": {
+    "F1_s": 1.29,
+    "F2_s": 1.35,
+    "F3_s": 1.32,
+    "F3b_s": 1.29,
+    "F4_s": 1.28,
+    "F7_s": 1.16,
+    "child1_fixture_k1_s": 5.36,
+    "child2_fixture_wall_s": [
+      6.83,
+      6.29,
+      6.34
+    ],
+    "e2e_three_fixture_seeds_s": 36.5,
+    "peak_rss_bytes_child_proc_in_test": 185835520
+  },
+  "truth_table": {
+    "cases": 38016,
+    "composite_sets": [
+      [
+        "MAGNITUDE (SHRINKAGE)",
+        "OTHER-PIPELINE DOMINANT"
+      ]
+    ],
+    "impossible_filter": [
+      [
+        "P4b",
+        "P4c"
+      ],
+      [
+        "P5",
+        "P5p"
+      ],
+      [
+        "P1",
+        "PS"
+      ],
+      [
+        "P4a",
+        "P4c"
+      ]
+    ],
+    "label_counts": {
+      "COMPOSITE": 48,
+      "MAGNITUDE (SHRINKAGE)": 216,
+      "MARGINAL-SHIFT DOMINANT": 9504,
+      "OTHER-PIPELINE DOMINANT": 1680,
+      "SIGN-MISMATCH CONTRIBUTORY": 24,
+      "SIGN-MISMATCH DOMINANT": 72,
+      "SIGN-MISMATCH, SHARE UNRESOLVED": 24,
+      "UNRESOLVED-MECHANISM": 26448
+    }
+  }
+}
