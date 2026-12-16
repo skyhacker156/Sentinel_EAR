@@ -40,6 +40,84 @@ def real(k=1):
     return _cache[k]
 
 
+_FX = {}
+
+
+def fx_run(name):
+    """Cached planted-fixture evaluation (deterministic). F8 is never evaluated here: it is read from its single-attempt ledger."""
+    assert name != 'F8', 'F8 is evaluated only by fixtures010.attempt_f8 (single attempt)'
+    if name not in _FX:
+        _FX[name] = F.run_fixture(name)
+    return _FX[name]
+
+
+def fx_entry(name):
+    res, ev = fx_run(name)
+    return F.fixture_entry(name, res, ev)
+
+
+def f5_notes():
+    res, ev0 = fx_run('F2')
+    out = {}
+    for c in ('C2', 'C3', 'C5', 'C6', 'C7', 'C8', 'C9'):
+        ctl = dict(CTL); ctl[c] = False
+        out[c] = X.evaluate(res, ctl)['classification']['label']
+    ctl = dict(CTL); del ctl['C8']
+    return dict(controls=out, C1=X.evaluate(res, dict(CTL), c1_ok=False)['classification']['label'],
+                missing_control=X.evaluate(res, ctl)['classification']['label'], base=ev0['classification']['label'])
+
+
+def f6_notes():
+    res, _ = fx_run('F2')
+    weak = copy.deepcopy(res)
+    for k in weak:
+        weak[k]['source_fwd']['B']['ci_low'] = -0.001
+    unc = copy.deepcopy(res)
+    for k in unc:
+        unc[k]['source_fwd']['rho'] = 0.01
+    rev = copy.deepcopy(res)
+    for k in rev:
+        rev[k]['source_rev']['rho'] = -0.02
+    return dict(weak=X.evaluate(weak, CTL)['classification']['label'], unconfirmed=X.evaluate(unc, CTL)['classification']['label'],
+                reverse=X.evaluate(rev, CTL)['classification']['label'])
+
+
+REFINEMENTS = {
+    'F7-acceptance': 'F7 reaches the premise gate before UNDERPOWERED: accepted when no positive class is issued and the label is PREMISE-NOT-REPLICATED or UNRESOLVED-MECHANISM (predetermined, D2)',
+    'F4-coverage': 'the s* interval including 1 is a sampling statement: at least 2 of 3 fixture seeds, and information gate SHIFTED in all three',
+    'F3-historical-shortfall': 'F3 as predetermined returned PREMISE-NOT-REPLICATED (P0 MIXED) instead of the plan\'s MAGNITUDE (SHRINKAGE); preserved, never satisfies that requirement',
+    'F3b-supplemental': 'F3b was added after the F3 shortfall; supplemental, not a substitute',
+    'F8-prospective': 'F8 is the prospective attenuation validation: parameters, labels and acceptance A1-A5 published before evaluation; one attempt in F8_ATTEMPT.json; its intended class is required for C9',
+}
+
+
+def fixture_notes():
+    return dict(F3=dict(role='historical-shortfall', expected_original='MAGNITUDE (SHRINKAGE)'), F3b=dict(role='supplemental'),
+                F5=f5_notes(), F6=f6_notes(), F8=dict(role='prospective-validation', ledger='F8_ATTEMPT.json'))
+
+
+def build_report(test_status, all_passed=True):
+    """Assemble the complete fixture report (evidence, digests, tests, truth table, F8 ledger)."""
+    sha = lambda p: hashlib.sha256((HERE / p).read_bytes()).hexdigest()
+    led = json.loads(F.LEDGER.read_text())
+    fixtures = {n: fx_entry(n) for n in ('F1', 'F2', 'F3', 'F3b', 'F4', 'F7')}
+    fixtures['F5'] = dict(name='F5', note='control injections, see fixture_notes'); fixtures['F5']['digest'] = F.entry_digest(fixtures['F5'])
+    fixtures['F6'] = dict(name='F6', note='source injections, see fixture_notes'); fixtures['F6']['digest'] = F.entry_digest(fixtures['F6'])
+    fixtures['F8'] = led['entry']
+    rep = dict(schema=X.REPORT_SCHEMA,
+               code=dict(driver_sha256=sha('mini010.py'), fixtures_sha256=sha('fixtures010.py'), tests_sha256=sha('test_mini010.py'), plan_sha256=sha('PLAN.md'),
+                         mini009_sha256=X.M9_SHA256, mini008_sha256=X.MINI008_SHA256),
+               params={n: sha(n) for n in X.PARAM_DIGESTS}, tests=test_status, fixtures=fixtures, fixture_notes=fixture_notes(),
+               truth_table=F.truth_table_digest(), f8_ledger_digest=led['ledger_digest'], refinements=REFINEMENTS,
+               environment=M.versions(), platform=platform.platform(), timings=LOG['timings'], all_passed=bool(all_passed))
+    rep['report_digest'] = X.report_digest(rep)
+    return rep
+
+
+def all_pass_status():
+    return {n: dict(status='passed') for n in X.test_names_in_file(HERE / 'test_mini010.py')}
+
+
 class Documentary(unittest.TestCase):
     def test_plan_corrections_and_predetermined_f7(self):
         plan = (HERE / 'PLAN.md').read_text()
@@ -59,6 +137,11 @@ class Documentary(unittest.TestCase):
             self.skipTest('git history unavailable')
         self.assertEqual(json.loads(r.stdout), F.PARAMS, 'fixture parameters changed after predetermination: log the change in IMPLEMENTATION.md')
 
+    def test_parameter_digests_are_bound_in_the_driver(self):
+        for name, d in X.PARAM_DIGESTS.items():
+            self.assertEqual(hashlib.sha256((HERE / name).read_bytes()).hexdigest(), d, name)
+        self.assertEqual(hashlib.sha256(Path(M.mini008().__file__).read_bytes()).hexdigest(), X.MINI008_SHA256)
+
     def test_pinned_inherited_driver(self):
         self.assertEqual(hashlib.sha256(X.M9_PATH.read_bytes()).hexdigest(), X.M9_SHA256)
 
@@ -77,18 +160,14 @@ class SeedsAndGates(unittest.TestCase):
         with self.assertRaises(M.Stop):
             X.fixture_world(120, 'fxa')
 
-    def test_run_refuses_without_pin_or_report(self):
+    def test_run_refuses_without_pin_or_report_digest(self):
         with self.assertRaises(SystemExit):
             X.run('0' * 64)
         me = hashlib.sha256(Path(X.__file__).read_bytes()).hexdigest()
-        gate = X.fixture_gate(TMP / 'absent.json')
-        self.assertFalse(gate['passed'])
-        bad = TMP / 'bad_report.json'; bad.write_text(json.dumps(dict(driver_sha256='1' * 64, all_passed=True)))
-        self.assertFalse(X.fixture_gate(bad)['passed'])
-        bad.write_text(json.dumps(dict(driver_sha256=me, all_passed=False)))
-        self.assertFalse(X.fixture_gate(bad)['passed'])
-        bad.write_text(json.dumps(dict(driver_sha256=me, all_passed=True)))
-        self.assertTrue(X.fixture_gate(bad)['passed'])
+        with self.assertRaises(SystemExit):
+            X.run(me)                                                                                # driver pin alone is not enough: the reviewed report digest is required
+        with self.assertRaises(SystemExit):
+            X.run(me, '0' * 64)                                                                      # a report digest that matches nothing is refused (and nothing runs)
 
     def test_unpinned_environment_refused_by_default(self):
         v = M.versions()
@@ -264,9 +343,7 @@ class Fixtures(unittest.TestCase):
     """F1-F7 on planted worlds through the production arm, analysis and classification code."""
 
     def run_fx(self, name):
-        tic = time.monotonic()
-        res, ev = F.run_fixture(name)
-        LOG['timings'][f'{name}_s'] = round(time.monotonic() - tic, 2)
+        res, ev = fx_run(name)
         fw = {k: res[k]['forward'] for k in res}
         LOG['fixtures'][name] = dict(label=ev['classification']['label'], classification=ev['classification'], predictions=ev['predictions'], source=ev['source'],
                                      Harm=[round(fw[k]['Harm']['delta'], 4) for k in fw], Gain_B=[round(fw[k]['Gain_B']['delta'], 4) for k in fw],
@@ -297,15 +374,19 @@ class Fixtures(unittest.TestCase):
         for k in res:
             self.assertLess(res[k]['forward']['sstar']['ci_high'], 0)
 
-    def test_F3_original_parameters_are_underpowered_but_never_misclassified(self):
-        """F3 (s=0.4, amp=3) as predetermined. First evaluation: P0 MIXED in one seed -> PREMISE-NOT-REPLICATED (expected MAGNITUDE; logged shortfall)."""
+    def test_F3_historical_shortfall_is_preserved(self):
+        """F3 as predetermined (s=0.4, amp 3). The plan expected MAGNITUDE (SHRINKAGE); the first evaluation returned PREMISE-NOT-REPLICATED
+        (P0 MIXED: seed-1 harm lower bound -0.001). This record is PRESERVED and is asserted exactly: it is a miss, it does not certify the plan's
+        requirement, and F8 (prospective validation) is what the clearance requires."""
         res, ev = self.run_fx('F3')
-        self.assertIn(ev['classification']['label'], ('MAGNITUDE (SHRINKAGE)', 'PREMISE-NOT-REPLICATED'))
-        self.assertNotIn(ev['classification']['label'], ('SIGN-MISMATCH DOMINANT', 'SIGN-MISMATCH, SHARE UNRESOLVED', 'SIGN-MISMATCH CONTRIBUTORY'))
+        self.assertEqual(ev['classification']['label'], 'PREMISE-NOT-REPLICATED')
+        self.assertEqual(ev['predictions']['P0'], 'MIXED/UNRESOLVED')
+        self.assertLess(res[1]['forward']['Harm']['ci_low'], 0.0)
+        self.assertGreater(res[2]['forward']['Harm']['ci_low'], 0.0)
         self.assertEqual(ev['predictions']['P1'], 'NOT SUPPORTED')
-        self.assertEqual(ev['predictions']['PS'], 'SUPPORTED')                    # the scale is correctly recovered even where the harm is not yet detectable
+        self.assertEqual(ev['predictions']['PS'], 'SUPPORTED')
         LOG['fixtures']['F3']['predetermined_expected'] = 'MAGNITUDE (SHRINKAGE)'
-        LOG['fixtures']['F3']['shortfall'] = 'P0 interval includes 0 in at least one seed (harm ~0.05 min vs standard error ~0.03): premise gate, working as designed'
+        LOG['fixtures']['F3']['status'] = 'HISTORICAL SHORTFALL (preserved)'
 
     def test_F3b_magnitude_shrinkage_positive_control(self):
         res, ev = self.run_fx('F3b')
@@ -314,6 +395,47 @@ class Fixtures(unittest.TestCase):
             self.assertEqual(ev['predictions'][p], 'SUPPORTED', p)
         self.assertEqual(ev['predictions']['P1'], 'NOT SUPPORTED')
         LOG['fixtures']['F3b']['predetermined_expected'] = 'MAGNITUDE (SHRINKAGE)'
+        LOG['fixtures']['F3b']['status'] = 'SUPPLEMENTAL (added after the F3 shortfall)'
+
+    def test_F8_single_attempt_is_recorded_and_accepted(self):
+        """F8 prospective attenuation validation: read from the single-attempt ledger (never re-evaluated here)."""
+        self.assertTrue(F.LEDGER.is_file(), 'the single F8 attempt has not been run')
+        led = json.loads(F.LEDGER.read_text())
+        self.assertEqual((led['attempt_number'], led['fixture']), (1, 'F8'))
+        self.assertEqual(led['ledger_digest'], hashlib.sha256(F.canon({k: v for k, v in led.items() if k != 'ledger_digest'}).encode()).hexdigest())
+        self.assertEqual(led['entry']['digest'], F.entry_digest(led['entry']))
+        self.assertEqual(led['params_c1_sha256'], X.PARAM_DIGESTS['FIXTURE_PARAMS_C1.json'])
+        self.assertEqual(led['driver_sha256'], hashlib.sha256(Path(X.__file__).read_bytes()).hexdigest())
+        self.assertEqual(led['fixtures_sha256'], hashlib.sha256((HERE / 'fixtures010.py').read_bytes()).hexdigest())
+        acc = F.f8_acceptance(led['entry'])
+        self.assertEqual(led['acceptance'], acc)
+        self.assertTrue(acc['passed'], acc)                                                          # A1-A5 (intended class MAGNITUDE (SHRINKAGE) required)
+        self.assertEqual(F.rederive(led['entry'])['classification'], led['entry']['classification'])
+        self.assertEqual(F.SPECS['F8']['planted_label'], 'TRX-001-MINI-010-FIXTURE-C1|planted|F8|{k}')
+        self.assertNotIn('F8', _FX)                                                                  # not evaluated in this process
+
+    def test_F8_acceptance_function_rejects_each_failure(self):
+        """Decision logic of A1-A5 on the recorded F3b entry (supplemental), and on mutated copies."""
+        e = copy.deepcopy(fx_entry('F3b'))
+        self.assertTrue(F.f8_acceptance(e)['passed'])
+        m = copy.deepcopy(e); m['classification'] = dict(m['classification'], label='PREMISE-NOT-REPLICATED'); self.assertFalse(F.f8_acceptance(m)['A1'])
+        m = copy.deepcopy(e); m['predictions']['PS'] = 'MIXED/UNRESOLVED'; self.assertFalse(F.f8_acceptance(m)['A2'])
+        m = copy.deepcopy(e); m['predictions']['P1'] = 'SUPPORTED'; self.assertFalse(F.f8_acceptance(m)['A2'])
+        m = copy.deepcopy(e); m['source']['reverse'] = 'WEAK'; self.assertFalse(F.f8_acceptance(m)['A3'])
+        m = copy.deepcopy(e); m['seeds']['2']['sstar']['ci_high'] = 1.2; self.assertFalse(F.f8_acceptance(m)['A4'])
+        m = copy.deepcopy(e); m['seeds']['2']['sstar']['ci_low'] = -0.1; self.assertFalse(F.f8_acceptance(m)['A4'])
+        m = copy.deepcopy(e); m['classification'] = dict(m['classification'], label='CONTROL-FAILED'); self.assertFalse(F.f8_acceptance(m)['A5'])
+
+    def test_F8_attempt_refuses_second_attempt(self):
+        with self.assertRaises(SystemExit):
+            F.attempt_f8(F.LEDGER)
+
+    def test_F8_labels_independent_of_other_fixtures(self):
+        for other in ('F3', 'F3b', 'F7'):
+            sp = F.SPECS[other]
+            self.assertNotEqual(sp.get('planted_label'), F.SPECS['F8']['planted_label'])
+        self.assertTrue(F.SPECS['F8']['boot_label'].startswith('TRX-001-MINI-010-FIXTURE-C1|boot|F8|'))
+        self.assertEqual(len({M.derived(F.SPECS['F8']['planted_label'].format(k=k) + '|rh120') for k in (1, 2, 3)}), 3)
 
     def test_F4_marginal_shift_does_not_create_harm(self):
         res, ev = self.run_fx('F4')
@@ -509,8 +631,8 @@ class EndToEnd(unittest.TestCase):
         LOG['timings']['e2e_three_fixture_seeds_s'] = round(time.monotonic() - tic, 1)
         LOG['timings']['child2_fixture_wall_s'] = [round(cls.rec[k]['wall_s'], 2) for k in X.SEEDS]
         LOG['timings']['peak_rss_bytes_child_proc_in_test'] = max(max(json.loads((cls.wd / f'phase1_k{k}.json').read_text())['peak_rss_bytes'], cls.rec[k]['peak_rss_bytes']) for k in X.SEEDS)
-        report = TMP / 'report_ok.json'
-        report.write_text(json.dumps(dict(driver_sha256=hashlib.sha256(Path(X.__file__).read_bytes()).hexdigest(), all_passed=True)))
+        report = TMP / 'report_ok.json'                                                              # complete positive-control report (statuses synthetic; evidence real)
+        report.write_text(json.dumps(build_report(all_pass_status()), indent=2, sort_keys=True, default=float) + '\n')
         cls.report = report
         cls.agg = X.aggregate(cls.wd, anchors=cls.anchors, enforce_pins=False, report_path=report)
 
@@ -598,6 +720,129 @@ class EndToEnd(unittest.TestCase):
         X.aggregate(self.wd, anchors=self.anchors, enforce_pins=False, report_path=self.report)
 
 
+class ReportValidation(unittest.TestCase):
+    """B2: the fixture report must be complete, digest-bound and internally consistent. Intact positive control versus mutations."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.base = build_report(all_pass_status())
+        cls.path = TMP / 'control_report.json'
+        cls.write(cls.path, cls.base)
+
+    @staticmethod
+    def write(path, rep, redigest=True):
+        rep = copy.deepcopy(rep)
+        if redigest:
+            rep['report_digest'] = X.report_digest(rep)
+        Path(path).write_text(json.dumps(rep, indent=2, sort_keys=True, default=float) + '\n')
+        return rep
+
+    def gate(self, mutate, redigest=True, reviewed=None, name='mut'):
+        rep = copy.deepcopy(self.base); mutate(rep)
+        p = TMP / f'{name}.json'; self.write(p, rep, redigest)
+        return X.validate_report(p, reviewed)
+
+    def test_intact_positive_control_passes(self):
+        g = X.validate_report(self.path)
+        self.assertTrue(g['passed'], g['problems'])
+        self.assertEqual(g['report_sha256'], X._sha(self.path))
+
+    def test_stripped_report_is_rejected(self):
+        """The verifier's case: only driver_sha256 and all_passed."""
+        p = TMP / 'stripped.json'
+        p.write_text(json.dumps(dict(driver_sha256=hashlib.sha256(Path(X.__file__).read_bytes()).hexdigest(), all_passed=True)))
+        g = X.validate_report(p)
+        self.assertFalse(g['passed']); self.assertTrue(any('schema' in x for x in g['problems']))
+        for keep in ('code', 'params', 'tests', 'fixtures', 'fixture_notes', 'truth_table', 'f8_ledger_digest', 'environment', 'refinements'):
+            self.assertFalse(self.gate(lambda r, k=keep: r.pop(k), name='drop_' + keep)['passed'], keep)
+        self.assertFalse(X.validate_report(TMP / 'absent.json')['passed'])
+        bad = TMP / 'garbage.json'; bad.write_text('{not json'); self.assertFalse(X.validate_report(bad)['passed'])
+
+    def test_changed_fixture_result_with_unchanged_summary_is_rejected(self):
+        def flip_prediction(r):
+            r['fixtures']['F2']['predictions']['P2'] = 'NOT SUPPORTED'                              # label and all_passed unchanged
+        g = self.gate(flip_prediction, redigest=False, name='f1a')
+        self.assertFalse(g['passed'])
+        g = self.gate(flip_prediction, name='f1b')                                                   # report digest recomputed: the entry digest still catches it
+        self.assertFalse(g['passed']); self.assertTrue(any('F2' in x for x in g['problems']))
+        def rewrite_interval_and_digests(r):                                                         # a careful editor who also repairs the entry digest
+            e = r['fixtures']['F2']; e['seeds']['2']['forward']['Gain_C']['ci_low'] = -0.5; e['digest'] = F.entry_digest(e)
+        g = self.gate(rewrite_interval_and_digests, name='f1c')
+        self.assertFalse(g['passed']); self.assertTrue(any('derive' in x for x in g['problems']), g['problems'])
+        def relabel(r):
+            e = r['fixtures']['F1']; e['classification'] = dict(e['classification'], label='SIGN-MISMATCH DOMINANT'); e['digest'] = F.entry_digest(e)
+        self.assertFalse(self.gate(relabel, name='f1d')['passed'])
+        def flip_seed_to_make_f3_pass(r):                                                            # tampering to make F3 look like the plan expected
+            e = r['fixtures']['F3']; e['seeds']['1']['forward']['Harm']['ci_low'] = 0.01; e['digest'] = F.entry_digest(e)
+        self.assertFalse(self.gate(flip_seed_to_make_f3_pass, name='f1e')['passed'])
+
+    def test_failed_missing_or_extra_tests_are_rejected(self):
+        name = sorted(self.base['tests'])[3]
+        self.assertFalse(self.gate(lambda r: r['tests'].__setitem__(name, dict(status='failed')), name='t1')['passed'])
+        self.assertFalse(self.gate(lambda r: r['tests'].pop(name), name='t2')['passed'])
+        self.assertFalse(self.gate(lambda r: r['tests'].__setitem__('Fake.test_x', dict(status='passed')), name='t3')['passed'])
+        self.assertFalse(self.gate(lambda r: r['tests'].__setitem__(name, dict(status='skipped', reason='x')), name='t4')['passed'])
+        self.assertFalse(self.gate(lambda r: r.__setitem__('all_passed', False), name='t5')['passed'])
+
+    def test_legitimate_environment_skips_are_accepted_and_recorded(self):
+        def skip(r):
+            r['tests']['SeedsAndGates.test_unpinned_environment_refused_by_default'] = dict(status='skipped', reason='running in the pinned environment')
+            r['tests']['EndToEnd.test_unverified_pins_hold_when_enforced'] = dict(status='skipped', reason='pinned environment')
+        g = self.gate(skip, name='sk1')
+        self.assertTrue(g['passed'], g['problems']); self.assertEqual(len(g['skips']), 2)
+        bad = lambda r: r['tests'].__setitem__('SeedsAndGates.test_unpinned_environment_refused_by_default', dict(status='skipped', reason='no reason given'))
+        self.assertFalse(self.gate(bad, name='sk2')['passed'])
+        other = lambda r: r['tests'].__setitem__('Fixtures.test_F2_sign_mismatch_dominant', dict(status='skipped', reason='pinned environment'))
+        self.assertFalse(self.gate(other, name='sk3')['passed'])
+
+    def test_code_parameter_and_fixture_digests_are_enforced(self):
+        for key in ('driver_sha256', 'fixtures_sha256', 'tests_sha256', 'plan_sha256', 'mini009_sha256', 'mini008_sha256'):
+            self.assertFalse(self.gate(lambda r, k=key: r['code'].__setitem__(k, '0' * 64), name='c_' + key)['passed'], key)
+        for pf in X.PARAM_DIGESTS:
+            self.assertFalse(self.gate(lambda r, k=pf: r['params'].__setitem__(k, '0' * 64), name='p_' + pf)['passed'], pf)
+        self.assertFalse(self.gate(lambda r: r['environment'].__setitem__('numpy', '9.9.9'), name='env')['passed'])
+
+    def test_preserved_records_cannot_be_dropped(self):
+        self.assertFalse(self.gate(lambda r: r['fixture_notes'].pop('F3'), name='n1')['passed'])
+        self.assertFalse(self.gate(lambda r: r['fixture_notes']['F3'].__setitem__('role', 'ok'), name='n2')['passed'])
+        self.assertFalse(self.gate(lambda r: r['fixture_notes'].pop('F3b'), name='n3')['passed'])
+        self.assertFalse(self.gate(lambda r: r['fixtures'].pop('F3'), name='n4')['passed'])
+        self.assertFalse(self.gate(lambda r: r['fixtures'].pop('F8'), name='n5')['passed'])
+        self.assertFalse(self.gate(lambda r: r['refinements'].pop('F8-prospective'), name='n6')['passed'])
+        self.assertFalse(self.gate(lambda r: r['fixture_notes']['F5']['controls'].__setitem__('C6', 'EVIDENCE-HOLD'), name='n7')['passed'])
+        self.assertFalse(self.gate(lambda r: r['fixture_notes']['F6'].__setitem__('weak', 'SOURCE-UNCONFIRMED'), name='n8')['passed'])
+
+    def test_truth_table_and_f8_ledger_binding(self):
+        self.assertFalse(self.gate(lambda r: r['truth_table'].__setitem__('digest', '0' * 64), name='tt1')['passed'])
+        self.assertFalse(self.gate(lambda r: r['truth_table']['label_counts'].__setitem__('COMPOSITE', 1), name='tt2')['passed'])
+        self.assertFalse(self.gate(lambda r: r.__setitem__('f8_ledger_digest', '0' * 64), name='l1')['passed'])
+        def other_f8(r):
+            e = copy.deepcopy(r['fixtures']['F2']); e['name'] = 'F8'; e['digest'] = F.entry_digest(e); r['fixtures']['F8'] = e
+        self.assertFalse(self.gate(other_f8, name='l2')['passed'])
+
+    def test_reviewed_report_digest_is_bound(self):
+        good = X._sha(self.path)
+        self.assertTrue(X.validate_report(self.path, good)['passed'])
+        g = X.validate_report(self.path, '0' * 64)
+        self.assertFalse(g['passed']); self.assertTrue(any('reviewed digest' in x for x in g['problems']))
+        # one byte of whitespace changes the digest: a report edited after review is refused at preflight
+        p = TMP / 'edited_after_review.json'; p.write_text(self.path.read_text() + ' ')
+        self.assertFalse(X.validate_report(p, good)['passed'])
+
+    def test_aggregate_c9_uses_the_validated_report(self):
+        wd, anchors = EndToEnd.wd, EndToEnd.anchors                                                  # built by EndToEnd.setUpClass (runs before this class)
+        self.assertTrue((wd / 'rec_k1.json').exists())
+        out = X.aggregate(wd, anchors=anchors, enforce_pins=False, report_path=self.path, report_sha=X._sha(self.path))
+        self.assertEqual(out['status'], 'COMPLETE'); self.assertNotIn('C9', out.get('control_failures', {}))
+        out = X.aggregate(wd, anchors=anchors, enforce_pins=False, report_path=self.path, report_sha='0' * 64)
+        self.assertEqual(out['evaluation']['classification']['label'], 'CONTROL-FAILED')
+        self.assertEqual(out['evaluation']['classification']['failed_controls'], ['C9'])
+        stripped = TMP / 'stripped2.json'; stripped.write_text(json.dumps(dict(driver_sha256=X._file_sha('mini010.py'), all_passed=True)))
+        out = X.aggregate(wd, anchors=anchors, enforce_pins=False, report_path=stripped)
+        self.assertEqual(out['evaluation']['classification']['failed_controls'], ['C9'])
+        X.aggregate(wd, anchors=anchors, enforce_pins=False, report_path=self.path, report_sha=X._sha(self.path))
+
+
 class SupervisorWiring(unittest.TestCase):
     """Phases and anchors through the unchanged MINI-009 supervisor, with stub children (no model code)."""
 
@@ -652,27 +897,51 @@ elif a[0] == 'aggregate':
         self.assertNotEqual(r.returncode, 0)                                                         # pins or the experiment gate stop it; no seed is consumed
 
 
+class Recorder(unittest.TextTestResult):
+    """Per-test status capture for the report."""
+
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k); self.status = {}
+
+    @staticmethod
+    def _n(test):
+        return f'{type(test).__name__}.{test._testMethodName}'
+
+    def addSuccess(self, test):
+        super().addSuccess(test); self.status[self._n(test)] = dict(status='passed')
+
+    def addSkip(self, test, reason):
+        super().addSkip(test, reason); self.status[self._n(test)] = dict(status='skipped', reason=reason)
+
+    def addFailure(self, test, err):
+        super().addFailure(test, err); self.status[self._n(test)] = dict(status='failed')
+
+    def addError(self, test, err):
+        super().addError(test, err); self.status[self._n(test)] = dict(status='error')
+
+
 def main():
     suite = unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__])
-    res = unittest.TextTestRunner(verbosity=2).run(suite)
+    res = unittest.TextTestRunner(verbosity=2, resultclass=Recorder).run(suite)
     ok = res.wasSuccessful()
-    me = hashlib.sha256(Path(X.__file__).read_bytes()).hexdigest()
-    try:
-        addendum_commit = subprocess.run(['git', 'log', '-1', '--format=%H', '--', 'FIXTURE_PARAMS_ADDENDUM.json'], cwd=HERE, capture_output=True, text=True).stdout.strip()
-    except Exception:
-        addendum_commit = None
-    rep = dict(driver_sha256=me, addendum_commit=addendum_commit, params_commit_predetermination='38e7df0f75ccd140e29b7314dbd2a593c9b29899', fixtures_sha256=hashlib.sha256((HERE / 'fixtures010.py').read_bytes()).hexdigest(),
-               tests_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-               fixture_params_sha256=hashlib.sha256((HERE / 'FIXTURE_PARAMS.json').read_bytes()).hexdigest(),
-               mini009_sha256=X.M9_SHA256, all_passed=bool(ok), tests_run=res.testsRun, failures=len(res.failures), errors=len(res.errors),
-               skipped=[str(t) + ': ' + r for t, r in res.skipped], environment=M.versions(), pins=dict(zip(('numpy', 'scipy', 'highs', 'psutil'), M.PINS), python=M.PY_PIN),
-               platform=platform.platform(), **LOG)
+    names = X.test_names_in_file(Path(__file__))
+    status = {n: res.status.get(n, dict(status='missing')) for n in names}
+    ok = ok and all(v['status'] in ('passed', 'skipped') for v in status.values())
+    out_path = HERE / 'FIXTURE_REPORT.json'
     if ok:
-        (HERE / 'FIXTURE_REPORT.json').write_text(json.dumps(rep, indent=2, sort_keys=True, default=str) + '\n')
-    else:
-        (TMP / 'FIXTURE_REPORT_FAILED.json').write_text(json.dumps(rep, indent=2, sort_keys=True, default=str) + '\n')
-        print('FAILED; diagnostics at', TMP / 'FIXTURE_REPORT_FAILED.json')
-    return 0 if ok else 1
+        rep = build_report(status, all_passed=True)
+        rep['tests_run'] = res.testsRun
+        rep['report_digest'] = X.report_digest(rep)
+        tmp = TMP / 'FIXTURE_REPORT_candidate.json'
+        tmp.write_text(json.dumps(rep, indent=2, sort_keys=True, default=float) + '\n')
+        gate = X.validate_report(tmp)                                                                  # the published report must pass the very gate that run enforces
+        print('gate:', json.dumps(dict(passed=gate['passed'], problems=gate['problems'], skips=gate.get('skips'), python_matches_pin=gate['python_matches_pin'])))
+        if gate['passed']:
+            out_path.write_text(tmp.read_text())
+            print('FIXTURE_REPORT.json written; report sha256', X._sha(out_path))
+            return 0
+        print('FAILED: the assembled report does not pass validate_report'); return 1
+    print('FAILED; no report written'); return 1
 
 
 if __name__ == '__main__':

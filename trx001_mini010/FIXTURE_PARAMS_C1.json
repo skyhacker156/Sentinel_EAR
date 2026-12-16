@@ -1,0 +1,20 @@
+{
+  "note": "MINI-010-I-C1 prospective attenuation validation fixture F8. Fixed and published BEFORE F8 is evaluated; evaluated ONCE through the attempt ledger (F8_ATTEMPT.json, refuses to overwrite); never adjusted. Parameters were chosen with the F3 shortfall and the F3b result in view (disclosed); they differ from F3 and F3b, and the noise and bootstrap labels are independent of both. F3 (historical shortfall) and F3b (supplemental) are preserved unchanged and are NOT replaced by F8.",
+  "fixtures": {
+    "F8": {"s_true": 0.30, "amp": 5.0, "rh_scale": 1.0, "primary_stride": null,
+           "planted_label": "TRX-001-MINI-010-FIXTURE-C1|planted|F8|{k}",
+           "boot_label": "TRX-001-MINI-010-FIXTURE-C1|boot|F8|{k}",
+           "seeds": [1, 2, 3]}
+  },
+  "same_as_other_fixtures": "structure, RH marginal, availability, Laplace scale 4.0, baseline drift 0.25 min, frozen unit coefficients and 2,000-replicate day-block bootstrap are those of FIXTURE_PARAMS.json",
+  "intended_class": "MAGNITUDE (SHRINKAGE)",
+  "acceptance_requirements_all_must_hold": [
+    "A1 classification label is exactly MAGNITUDE (SHRINKAGE), exactly one class holds, and it is not retrospective-only",
+    "A2 P0, P3, PM, PS and P5 are SUPPORTED and P1 is NOT SUPPORTED (inherited verdict rule, three fixture seeds)",
+    "A3 forward and reverse source confirmation are both CONFIRMED",
+    "A4 in every fixture seed the s* 95% interval lies strictly inside (0, 1)",
+    "A5 every planted control passes (no CONTROL-FAILED, no EVIDENCE-HOLD)"
+  ],
+  "attempt_rule": "One attempt. The result is recorded whatever it is. A failure is reported as a failure; no parameter, label, seed, threshold, acceptance requirement or code path is changed afterwards, and no second attempt is made. Clearance of C9 requires the recorded attempt to satisfy A1-A5.",
+  "power_reasoning_before_evaluation": "Harm grows with amp^2 and its standard error with amp. F3 (amp 3, s 0.4) gave harm 0.05-0.13 min against a standard error near 0.03; F3b (amp 6, s 0.25) gave about 0.8. F8 (amp 5, s 0.30) is expected near 0.4-0.5 min against a standard error near 0.1, and an s* interval near 0.30 +/- 0.05."
+}

@@ -7,7 +7,7 @@ oriented-interval predictions, the decision protocol (precedence, mechanism clas
 
 Commands (nothing here runs an experiment unless `run` is given the pin of this very file AND a matching fixture report exists):
   python mini010.py plan                         print schedule, pins and estimates, no computation
-  python mini010.py run --authorize SHA256       supervisor (serial phases, 1,200 s cap). REFUSES without the matching pin and fixture report
+  python mini010.py run --authorize SHA256 --report-sha256 SHA256   supervisor (serial phases, 1,200 s cap). REFUSES without the driver pin, the reviewed fixture-report digest and a COMPLETE validated report (C9)
   python mini010.py child1 k                     phase 1 for seed k (needs MINI010_EXPERIMENT=1 from the supervisor): build, fit, freeze, anchor manifest
   python mini010.py child2 k --anchor SHA        phase 2: transfer scoring, arms, controls (needs the supervisor-held manifest digest)
   python mini010.py aggregate                    verifies all evidence against anchors.json, then classification (else HOLD)
@@ -772,16 +772,178 @@ def child2(k, anchor, provider=None, workdir='.', pins=True, do_challenges=True)
 # ----------------------------------------------------------------------------------------------------------------------
 # evidence verification (C1), aggregation, classification
 # ----------------------------------------------------------------------------------------------------------------------
-def fixture_gate(report_path=None):
-    """C9: the fixture report must name this very driver's SHA-256 and record that every fixture, truth-table test and identity passed."""
-    me = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+REPORT_SCHEMA = 'TRX-001-MINI-010-FIXTURE-REPORT-2'
+PARAM_DIGESTS = {                                                  # pre-evaluation digests, bound in code (not taken from the report)
+    'FIXTURE_PARAMS.json': '1c6aada1a538e66612c8de3056a4fa0e8083e2b8eca21ff5e9e861495992a07a',                      # committed 38e7df0 before any fixture outcome
+    'FIXTURE_PARAMS_ADDENDUM.json': '4e208c7c179dbafb72d121e34e1d7d67bde2452c07a73695e31de91c0e06aa42',             # committed 3ee6d04 before F3b was evaluated
+    'FIXTURE_PARAMS_C1.json': 'fd62b90e2248e42eaac5d04d5ea01f7f1b3d50a322e68e29b0dacb3d5eb8aa63',                   # F8, published before F8 was evaluated
+}
+MINI008_SHA256 = '72e15914fa2d082202ce5c6db6775997336a2fc14ed08043f9c45c5305a3c002'
+REQUIRED_FIXTURES = ('F1', 'F2', 'F3', 'F3b', 'F4', 'F5', 'F6', 'F7', 'F8')
+APPROVED_LABELS = {                                                # observed label required for each fixture entry that carries a classification
+    'F1': {'PREMISE-NOT-REPLICATED'}, 'F2': {'SIGN-MISMATCH DOMINANT'},
+    'F3': {'PREMISE-NOT-REPLICATED'},                              # HISTORICAL SHORTFALL, preserved: the plan expected MAGNITUDE (SHRINKAGE); never satisfies that requirement
+    'F3b': {'MAGNITUDE (SHRINKAGE)'},                              # supplemental
+    'F4': {'PREMISE-NOT-REPLICATED'},
+    'F7': {'PREMISE-NOT-REPLICATED', 'UNRESOLVED-MECHANISM'},      # predetermined acceptance refinement (D2)
+    'F8': {'MAGNITUDE (SHRINKAGE)'},                               # prospective attenuation validation: the intended class is required for clearance
+}
+ENV_SKIPS = {                                                      # legitimate environment-dependent skips (test -> required reason fragment)
+    'SeedsAndGates.test_unpinned_environment_refused_by_default': 'pinned environment',
+    'EndToEnd.test_unverified_pins_hold_when_enforced': 'pinned environment',
+    'Documentary.test_fixture_params_unchanged_since_predetermination': 'git history unavailable',
+}
+F5_EXPECTED = {c: 'CONTROL-FAILED' for c in ('C2', 'C3', 'C5', 'C6', 'C7', 'C8', 'C9')}
+
+
+def _file_sha(name):
+    return hashlib.sha256((HERE / name).read_bytes()).hexdigest()
+
+
+def test_names_in_file(path):
+    tree = ast.parse(Path(path).read_text())
+    return sorted(f'{c.name}.{f.name}' for c in tree.body if isinstance(c, ast.ClassDef)
+                  for f in c.body if isinstance(f, ast.FunctionDef) and f.name.startswith('test_'))
+
+
+def report_digest(rep):
+    return hashlib.sha256(json.dumps({k: v for k, v in rep.items() if k != 'report_digest'}, sort_keys=True, separators=(',', ':'), default=float).encode()).hexdigest()
+
+
+def validate_report(report_path=None, reviewed_sha=None):
+    """Control C9. The report must be COMPLETE and internally consistent: code, parameter and fixture digests; every test of the current test
+    file recorded with a legitimate status; every fixture entry digest-bound and re-derived from its recorded intervals; the truth table
+    recomputed; the single F8 attempt recorded in its ledger and accepted. Rejects missing, inconsistent or failed evidence."""
+    problems = []
+    me = _file_sha('mini010.py')
     p = Path(report_path) if report_path else HERE / REPORT_NAME
+    out = dict(passed=False, driver_sha256=me, problems=problems, report_sha256=None, python_matches_pin=None, why=None)
+    def fail(msg):
+        problems.append(msg); return out
     if not p.is_file():
-        return dict(passed=False, why='fixture report missing', driver_sha256=me)
-    rep = json.loads(p.read_text())
-    ok = rep.get('driver_sha256') == me and rep.get('all_passed') is True
-    return dict(passed=bool(ok), driver_sha256=me, report_driver_sha256=rep.get('driver_sha256'), report_sha256=_sha(p),
-                why=None if ok else 'report names a different driver SHA or records a failure')
+        out['why'] = 'fixture report missing'; problems.append(out['why']); return out
+    out['report_sha256'] = _sha(p)
+    if reviewed_sha is not None and out['report_sha256'] != reviewed_sha:
+        problems.append('report digest differs from the reviewed digest bound at preflight')
+    try:
+        rep = json.loads(p.read_text())
+    except Exception as e:
+        problems.append(f'unreadable report ({e!r})'); out['why'] = '; '.join(problems); return out
+    if not isinstance(rep, dict) or rep.get('schema') != REPORT_SCHEMA:
+        problems.append('report schema missing or not ' + REPORT_SCHEMA); out['why'] = '; '.join(problems); return out
+    need = ('code', 'params', 'tests', 'fixtures', 'fixture_notes', 'truth_table', 'f8_ledger_digest', 'environment', 'all_passed', 'report_digest', 'refinements')
+    miss = [k for k in need if k not in rep]
+    if miss:
+        problems.append('report incomplete: missing ' + ', '.join(miss)); out['why'] = '; '.join(problems); return out
+    if rep['report_digest'] != report_digest(rep):
+        problems.append('report body digest mismatch')
+    if rep['all_passed'] is not True:
+        problems.append('report records a failure')
+    # code and parameter digests
+    code = rep['code']
+    expect = dict(driver_sha256=me, fixtures_sha256=_file_sha('fixtures010.py'), tests_sha256=_file_sha('test_mini010.py'), plan_sha256=_file_sha('PLAN.md'),
+                  mini009_sha256=M9_SHA256, mini008_sha256=MINI008_SHA256)
+    for k, v in expect.items():
+        if code.get(k) != v:
+            problems.append(f'code digest {k} differs from the current file')
+    if _sha(M9_PATH) != M9_SHA256:
+        problems.append('inherited mini009.py differs from its pin')
+    if hashlib.sha256(Path(M.mini008().__file__).read_bytes()).hexdigest() != MINI008_SHA256:
+        problems.append('inherited mini008.py differs from its pin')
+    for name, d in PARAM_DIGESTS.items():
+        if _file_sha(name) != d or rep['params'].get(name) != d:
+            problems.append(f'parameter file {name} differs from its pre-evaluation digest')
+    # tests: exactly the tests of the current file, each passed or a legitimate environment skip
+    names = test_names_in_file(HERE / 'test_mini010.py')
+    t = rep['tests']
+    if sorted(t) != names:
+        problems.append(f'test list differs from the test file (missing {sorted(set(names) - set(t))[:5]}, extra {sorted(set(t) - set(names))[:5]})')
+    skips = []
+    for n, r in t.items():
+        st = r.get('status') if isinstance(r, dict) else None
+        if st == 'passed':
+            continue
+        if st == 'skipped' and n in ENV_SKIPS and ENV_SKIPS[n] in (r.get('reason') or ''):
+            skips.append(n); continue
+        problems.append(f'test {n}: {st}')
+    out['skips'] = skips
+    # fixtures
+    try:
+        import fixtures010 as FX
+    except Exception as e:
+        problems.append(f'fixtures module unavailable ({e!r})'); out['why'] = '; '.join(problems); return out
+    fx = rep['fixtures']
+    for name in REQUIRED_FIXTURES:
+        if name not in fx:
+            problems.append(f'fixture {name} missing')
+    for name, e in fx.items():
+        if e.get('digest') != FX.entry_digest(e):
+            problems.append(f'fixture {name}: entry digest mismatch')
+        if 'seeds' in e:
+            if sorted(e['seeds']) != ['1', '2', '3']:
+                problems.append(f'fixture {name}: not three seeds'); continue
+            re_ = FX.rederive(e)
+            if FX.canon(dict(predictions=re_['predictions'], source=re_['source'], classification=re_['classification'])) != \
+                    FX.canon(dict(predictions=e['predictions'], source=e['source'], classification=e['classification'])):
+                problems.append(f'fixture {name}: recorded outcome is not what its recorded intervals derive')
+            if name in APPROVED_LABELS and e['classification'].get('label') not in APPROVED_LABELS[name]:
+                problems.append(f'fixture {name}: label {e["classification"].get("label")} not approved')
+    notes = rep['fixture_notes']
+    f3 = fx.get('F3', {})
+    if not (notes.get('F3', {}).get('role') == 'historical-shortfall' and notes['F3'].get('expected_original') == 'MAGNITUDE (SHRINKAGE)'
+            and f3.get('predictions', {}).get('P0') == 'MIXED/UNRESOLVED'):
+        problems.append('F3 historical shortfall record missing or altered')
+    if notes.get('F3b', {}).get('role') != 'supplemental':
+        problems.append('F3b supplemental status missing')
+    f4 = fx.get('F4', {})
+    if f4.get('seeds'):
+        cover = sum(int(s['sstar']['ci_low'] <= 1.0 <= s['sstar']['ci_high']) for s in f4['seeds'].values())
+        if not (cover >= 2 and all(s['info_gate'] == 'INFORMATION-SHIFTED' for s in f4['seeds'].values())):
+            problems.append('F4 coverage or information-gate refinement not met')
+    f7 = fx.get('F7', {})
+    if f7.get('classification', {}).get('label') in CLASSES or f7.get('classification', {}).get('label') == 'COMPOSITE':
+        problems.append('F7 issued a positive class')
+    if notes.get('F5', {}).get('controls') != F5_EXPECTED or notes['F5'].get('C1') != 'EVIDENCE-HOLD' or notes['F5'].get('missing_control') != 'CONTROL-FAILED':
+        problems.append('F5 control-injection evidence missing or inconsistent')
+    f6 = notes.get('F6', {})
+    if not (f6.get('weak') == 'SOURCE-WEAK' and f6.get('unconfirmed') == 'SOURCE-UNCONFIRMED' and f6.get('reverse') == 'SOURCE-UNCONFIRMED'):
+        problems.append('F6 source-confirmation evidence missing or inconsistent')
+    ref = rep['refinements']
+    for key in ('F7-acceptance', 'F4-coverage', 'F3-historical-shortfall', 'F3b-supplemental', 'F8-prospective'):
+        if key not in ref:
+            problems.append(f'refinement {key} not recorded')
+    # truth table recomputed from the classifier itself
+    tt = FX.truth_table_digest()
+    if rep['truth_table'] != tt or tt['cases'] != 38016:
+        problems.append('truth-table evidence differs from the recomputed classifier enumeration')
+    # the single F8 attempt
+    lp = HERE / 'F8_ATTEMPT.json'
+    if not lp.is_file():
+        problems.append('F8 attempt ledger missing')
+    else:
+        led = json.loads(lp.read_text())
+        if rep['f8_ledger_digest'] != led.get('ledger_digest') or led.get('ledger_digest') != hashlib.sha256(FX.canon({k: v for k, v in led.items() if k != 'ledger_digest'}).encode()).hexdigest():
+            problems.append('F8 ledger digest mismatch')
+        if led.get('attempt_number') != 1 or led.get('fixture') != 'F8':
+            problems.append('F8 ledger is not the single first attempt')
+        if led.get('driver_sha256') != me or led.get('fixtures_sha256') != expect['fixtures_sha256'] or led.get('params_c1_sha256') != PARAM_DIGESTS['FIXTURE_PARAMS_C1.json']:
+            problems.append('F8 ledger was produced by different code or parameters')
+        if fx.get('F8') != led.get('entry') or led['entry'].get('digest') != FX.entry_digest(led['entry']):
+            problems.append('report F8 entry differs from the ledger entry')
+        acc = FX.f8_acceptance(led['entry'])
+        if not (acc['passed'] and led.get('accepted') is True and led.get('acceptance') == acc):
+            problems.append('F8 acceptance requirements A1-A5 not met')
+    env = rep['environment']
+    if (env.get('numpy'), env.get('scipy'), env.get('highs'), env.get('psutil')) != PINS:
+        problems.append('report was produced with unpinned packages')
+    out['python_matches_pin'] = env.get('python') == PY_PIN
+    out['passed'] = not problems
+    out['why'] = None if out['passed'] else '; '.join(problems[:6])
+    return out
+
+
+def fixture_gate(report_path=None, reviewed_sha=None):
+    return validate_report(report_path, reviewed_sha)
 
 
 def verify_evidence(wd, anchors, enforce_pins=True):
@@ -879,7 +1041,7 @@ def np_equal(a, b):
     return bool(np.array_equal(a, b))
 
 
-def aggregate(workdir='.', anchors=None, enforce_pins=True, report_path=None):
+def aggregate(workdir='.', anchors=None, enforce_pins=True, report_path=None, report_sha=None):
     wd = Path(workdir)
     if anchors is None:
         f = wd / 'anchors.json'
@@ -896,7 +1058,7 @@ def aggregate(workdir='.', anchors=None, enforce_pins=True, report_path=None):
     out[key] = {str(k): v for k, v in seed_results.items()}
     if complete:
         ctl, why = control_results(data)
-        gate = fixture_gate(report_path)
+        gate = fixture_gate(report_path, report_sha)
         ctl['C9'] = gate['passed']; why['C9'] = [] if gate['passed'] else [gate['why']]
         out['fixture_gate'] = gate
         ev = evaluate(seed_results, ctl, c1_ok=True)
@@ -921,12 +1083,14 @@ def plan():
                           mini009_sha256=M9_SHA256, self_sha256=me), indent=2))
 
 
-def run(authorize):
+def run(authorize, report_sha=None):
     import psutil
     me = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     if authorize != me:
         raise SystemExit('REFUSED: --authorize must equal the sha256 of this file (separate founder authorization and a pinned review are required)')
-    gate = fixture_gate()
+    if not report_sha:
+        raise SystemExit('REFUSED: --report-sha256 (the reviewed fixture-report digest) is required at preflight')
+    gate = fixture_gate(None, report_sha)
     if not gate['passed']:
         raise SystemExit('REFUSED: control C9: ' + str(gate['why']))
     M.require_pins(); check_seed_isolation()
@@ -935,7 +1099,7 @@ def run(authorize):
     env = dict(os.environ, OPENBLAS_NUM_THREADS='1', OMP_NUM_THREADS='1', MKL_NUM_THREADS='1', PYTHONHASHSEED='0', MINI010_EXPERIMENT='1')
     cap = min(CAP, psutil.virtual_memory().available - 500_000_000)
     child_argv = lambda P, k, anchor: [sys.executable, self_path, 'child1', str(k)] if P == PHASE1 else [sys.executable, self_path, 'child2', str(k), '--anchor', anchor]
-    s = M.supervise(ORDER, child_argv, [sys.executable, self_path, 'aggregate'], 'run', mem_cap=cap, env=env, anchor_of=_anchor_of)
+    s = M.supervise(ORDER, child_argv, [sys.executable, self_path, 'aggregate', '--report-sha256', report_sha], 'run', mem_cap=cap, env=env, anchor_of=_anchor_of)
     print(s)
 
 
@@ -944,13 +1108,13 @@ if __name__ == '__main__':
     if not a or a[0] == 'plan':
         plan()
     elif a[0] == 'run':
-        run(a[a.index('--authorize') + 1] if '--authorize' in a else '')
+        run(a[a.index('--authorize') + 1] if '--authorize' in a else '', a[a.index('--report-sha256') + 1] if '--report-sha256' in a else None)
     elif a[0] == 'child1':
         child1(int(a[1]))
     elif a[0] == 'child2':
         child2(int(a[1]), a[a.index('--anchor') + 1] if '--anchor' in a else None)
     elif a[0] == 'aggregate':
-        aggregate('.')
+        aggregate('.', report_sha=a[a.index('--report-sha256') + 1] if '--report-sha256' in a else None)
     elif a[0] == 'score-clean10':
         if '--expect' not in a:
             raise SystemExit('score-clean10 requires --expect SHA256 (supervisor anchor chain)')
