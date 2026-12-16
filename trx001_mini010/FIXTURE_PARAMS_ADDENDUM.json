@@ -1,0 +1,10 @@
+{
+  "note": "Addendum to FIXTURE_PARAMS.json (which is unchanged since commit 38e7df0). Written after the FIRST evaluation of F1-F7, in which F3 (s_true 0.4, amp 3) returned PREMISE-NOT-REPLICATED (P0 MIXED/UNRESOLVED: seed-1 harm lower bound -0.001) rather than the predetermined MAGNITUDE (SHRINKAGE): the planted harm was under-powered. F3 is retained unchanged and its observed outcome is reported. F3b is added as an additional positive control for the shrinkage branch with a PREDETERMINED larger amplitude (power scales with amp: harm ~ amp^2, standard error ~ amp), committed BEFORE F3b is evaluated. F3b is evaluated once; it is never adjusted. F7 is untouched.",
+  "fixtures": {
+    "F3b": {"s_true": 0.25, "amp": 6.0, "rh_scale": 1.0, "primary_stride": null}
+  },
+  "expected_outcomes_before_evaluation": {
+    "F3b": "MAGNITUDE (SHRINKAGE): P0, PS, P3, PM, P5 SUPPORTED in all three fixture seeds; P1 NOT SUPPORTED",
+    "F4_clarification": "the s* 95% interval is a sampling statement: with three seeds, the chance that all three intervals include the true value is about 0.86, so the test records the count of seeds whose interval includes 1 and requires at least 2 of 3 (a sampling-aware restatement; the original wording 'includes 1' is retained above)"
+  }
+}
