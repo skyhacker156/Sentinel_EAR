@@ -3,7 +3,7 @@
     python -m unittest -v test_mini009            (fast; set MINI009_ALLOW_UNPINNED=1 outside the pinned environment)
     MINI009_SLOW=1 python -m unittest -v test_mini009.SlowHistorical   (replays the published MINI-008 P120 k=1 record; MINI-008 seed)
 """
-import os, sys, json, hashlib, tempfile, subprocess, unittest
+import os, sys, json, hashlib, tempfile, subprocess, unittest, time
 from pathlib import Path
 import numpy as np
 
@@ -27,8 +27,10 @@ def processed(tag):
     if tag not in _REC:
         wd = Path(TMP) / tag
         _REC[tag] = {}
+        k = {'fxa': 1, 'fxb': 2, 'fxc': 3}[tag]
         for P in (120, 480, 60, 240):
-            _REC[tag][P] = m9.process_world(world(tag, P), P, {'fxa': 1, 'fxb': 2, 'fxc': 3}[tag], wd)
+            anchor = None if P == 120 else _REC[tag][120][0]['frozen_sha256']          # supervisor-held digest, from the source record
+            _REC[tag][P] = m9.process_world(world(tag, P), P, k, wd, anchor_sha=anchor)
     return _REC[tag]
 
 
@@ -164,11 +166,11 @@ class Stops(unittest.TestCase):
 
     def test_mismatched_keys_between_source_and_destination(self):
         with self.assertRaises(m9.Stop):
-            m9.process_world(world('fxb', 480), 480, 1, Path(TMP) / 'fxa', do_fidelity=False, do_challenge=False)
+            m9.process_world(world('fxb', 480), 480, 1, Path(TMP) / 'fxa', anchor_sha=processed('fxa')[120][0]['frozen_sha256'], do_fidelity=False, do_challenge=False)
 
     def test_destination_before_source_is_refused(self):
         with self.assertRaises(m9.Stop):
-            m9.process_world(world('fxc', 480), 480, 9, Path(TMP) / 'nosource', do_fidelity=False, do_challenge=False)
+            m9.process_world(world('fxc', 480), 480, 9, Path(TMP) / 'nosource', anchor_sha='0' * 64, do_fidelity=False, do_challenge=False)
 
 
 class Statistics(unittest.TestCase):
@@ -208,17 +210,25 @@ class Statistics(unittest.TestCase):
         self.assertEqual(m9.direction(-.1, .1), 'unresolved')
 
 
+def dump_evidence(wd, tags=(('fxa', 1), ('fxb', 2), ('fxc', 3))):
+    wd = Path(wd); wd.mkdir(parents=True, exist_ok=True)
+    anchors = {}
+    for tag, k in tags:
+        for P, (rec, arr) in processed(tag).items():
+            z = wd / f'errs_P{P}_k{k}.npz'
+            np.savez(z, te_keyhash=np.array(rec['te_keyhash']), keyhash=np.array(rec['keyhash']), **arr)
+            rec = dict(rec, errs_npz_sha256=hashlib.sha256(z.read_bytes()).hexdigest())
+            (wd / f'world_P{P}_k{k}.json').write_text(json.dumps(rec))
+        anchors[str(k)] = processed(tag)[120][0]['frozen_sha256']
+    return anchors
+
+
 class EndToEnd(unittest.TestCase):
     def test_three_fixture_seeds_through_aggregate(self):
-        wd = Path(TMP) / 'agg'; wd.mkdir(exist_ok=True)
-        for tag, k in (('fxa', 1), ('fxb', 2), ('fxc', 3)):
-            for P, (rec, arr) in processed(tag).items():
-                np.savez(wd / f'errs_P{P}_k{k}.npz', te_keyhash=np.array(rec['te_keyhash']), keyhash=np.array(rec['keyhash']), **arr)
-                (wd / f'world_P{P}_k{k}.json').write_text(json.dumps(rec, default=float))
-        # fixture tags differ per seed so keys differ ACROSS seeds but must be identical WITHIN a seed: aggregate handles per k
-        m9.aggregate(str(wd))
-        out = json.loads((wd / 'aggregate.json').read_text())
-        self.assertEqual(out['completed_seeds'], [1, 2, 3])
+        wd = Path(TMP) / 'agg'; anchors = dump_evidence(wd)
+        m9.aggregate(wd, anchors, enforce_pins=False)
+        out = json.loads((wd / 'aggregate.json').read_text())                 # the persisted artefact is what is verified
+        self.assertEqual((out['status'], out['problems'], out['verified_seeds']), ('COMPLETE', [], [1, 2, 3]))
         for k in ('1', '2', '3'):
             d = out['seed_results'][k]['destinations']
             self.assertEqual(sorted(d), ['120', '240', '480', '60'])
@@ -231,9 +241,8 @@ class EndToEnd(unittest.TestCase):
             self.assertAlmostEqual(c['retraining_advantage']['delta'], mae['R_F'] - mae['R_M'], places=12)
             self.assertAlmostEqual(c['baseline_shift']['delta'], mae['H_F'] - mae['H_M'], places=12)
             c120 = d['120']['contrasts']
-            self.assertEqual(c120['retraining_advantage']['delta'], 0.0); self.assertEqual(c120['baseline_shift']['delta'], 0.0)
-            self.assertEqual(c120['loss_of_observer_benefit']['delta'], 0.0)
-            self.assertEqual(c120['B_minus_B120']['delta'], 0.0)
+            for n in ('retraining_advantage', 'baseline_shift', 'loss_of_observer_benefit', 'B_minus_B120'):
+                self.assertEqual(c120[n]['delta'], 0.0)
         self.assertEqual(len(out['decisions']), 13)
 
     def test_shared_draws_across_destinations(self):
@@ -253,6 +262,244 @@ class EndToEnd(unittest.TestCase):
             m9.analyze_seed(1, per, boot)
 
 
+class C1B1Anchor(unittest.TestCase):
+    """B1: the frozen digest is anchored outside the bytes under test."""
+    @classmethod
+    def setUpClass(cls):
+        cls.d = Path(TMP) / 'fxp'
+        cls.rec, _ = m9.process_world(world('fxp', 120), 120, 5, cls.d, do_fidelity=False)
+        cls.anchor = cls.rec['frozen_sha256']
+        cls.fp = cls.d / 'frozen_P120_k5.json'
+        cls.orig = cls.fp.read_bytes()
+
+    def tamper(self):
+        obj = json.loads(self.orig.decode())
+        obj['rh15nat']['beta'][0] = (float.fromhex(obj['rh15nat']['beta'][0]) + 1.0).hex()      # a changed but valid coefficient
+        self.fp.write_bytes(json.dumps(obj, sort_keys=True, separators=(',', ':')).encode())
+
+    def tearDown(self):
+        self.fp.write_bytes(self.orig)
+
+    def test_positive_control_unchanged_file_passes(self):
+        rec, _ = m9.process_world(world('fxp', 60), 60, 5, self.d, anchor_sha=self.anchor, do_fidelity=False, do_challenge=False)
+        self.assertTrue(rec['frozen_digest_verified']); self.assertEqual(rec['anchor_sha256'], self.anchor)
+
+    def test_changed_valid_coefficient_is_rejected_by_destination_path(self):
+        self.tamper()
+        self.assertNotEqual(hashlib.sha256(self.fp.read_bytes()).hexdigest(), self.anchor)
+        with self.assertRaises(m9.Stop):
+            m9.process_world(world('fxp', 60), 60, 5, self.d, anchor_sha=self.anchor, do_fidelity=False, do_challenge=False)
+
+    def test_destination_without_anchor_is_refused(self):
+        with self.assertRaises(m9.Stop):
+            m9.process_world(world('fxp', 60), 60, 5, self.d, do_fidelity=False, do_challenge=False)
+
+    def test_clean_scorers_get_the_anchor_independently(self):
+        w = world('fxp', 480)
+        ok = m9.leakage_challenge(self.fp, w, Path(TMP) / 'fxp_ch_ok', self.anchor)
+        self.assertTrue(ok['passed'] and ok['digest_equal'] and ok['expected_sha256'] == self.anchor)
+        self.tamper()
+        with self.assertRaises(m9.Stop):
+            m9.leakage_challenge(self.fp, w, Path(TMP) / 'fxp_ch_bad', self.anchor)
+        with self.assertRaises(m9.Stop):                                       # wrong anchor over good bytes
+            self.fp.write_bytes(self.orig); m9.leakage_challenge(self.fp, w, Path(TMP) / 'fxp_ch_bad2', '0' * 64)
+
+    def test_score_clean_cli_requires_expect(self):
+        r = subprocess.run([sys.executable, str(HERE / 'mini009.py'), 'score-clean', 'a', 'b', 'c'], capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0)
+
+
+class C1B2Evidence(unittest.TestCase):
+    """B2: no verdict and no COMPLETE from partial, altered or corrupted evidence."""
+    def fresh(self, name, **kw):
+        wd = Path(TMP) / f'ev_{name}'
+        if wd.exists():
+            import shutil; shutil.rmtree(wd)
+        return wd, dump_evidence(wd, **kw)
+
+    def hold(self, wd, anchors, expect):
+        out = m9.aggregate(wd, anchors, enforce_pins=False)
+        self.assertEqual(out['status'], 'HOLD'); self.assertTrue(str(out['decisions']).startswith('WITHHELD'))
+        self.assertNotIn('seed_results', out)
+        self.assertTrue(any(expect in p for p in out['problems']), out['problems'])
+        return out
+
+    def test_codex_reproduction_partial_worlds_with_bad_checksums(self):
+        wd, anchors = self.fresh('partial')
+        for k in (1, 2, 3):
+            for P in (60, 240):
+                (wd / f'world_P{P}_k{k}.json').unlink(); (wd / f'errs_P{P}_k{k}.npz').unlink()
+            for P in (120, 480):
+                f = wd / f'world_P{P}_k{k}.json'; r = json.loads(f.read_text()); r['errs_npz_sha256'] = 'bad'; f.write_text(json.dumps(r))
+        out = self.hold(wd, anchors, 'checksum mismatch')
+        self.assertTrue(any('missing' in p for p in out['problems']))
+
+    def test_missing_record(self):
+        wd, anchors = self.fresh('missing')
+        (wd / 'world_P60_k2.json').unlink()
+        self.hold(wd, anchors, 'P60k2: missing')
+
+    def test_altered_error_array_checksum(self):
+        wd, anchors = self.fresh('alt')
+        z = wd / 'errs_P480_k1.npz'; a = dict(np.load(z)); a['R_F'] = a['R_F'] + 1.0; np.savez(z, **a)
+        self.hold(wd, anchors, 'checksum mismatch')
+
+    def test_nonfinite_array_even_with_consistent_checksum(self):
+        wd, anchors = self.fresh('nan')
+        z = wd / 'errs_P480_k1.npz'; a = dict(np.load(z)); a['R_F'] = a['R_F'].copy(); a['R_F'][0] = np.nan; np.savez(z, **a)
+        f = wd / 'world_P480_k1.json'; r = json.loads(f.read_text()); r['errs_npz_sha256'] = hashlib.sha256(z.read_bytes()).hexdigest(); f.write_text(json.dumps(r))
+        self.hold(wd, anchors, 'nonfinite')
+
+    def test_length_mismatch(self):
+        wd, anchors = self.fresh('len')
+        z = wd / 'errs_P60_k3.npz'; a = dict(np.load(z)); a['H_F'] = a['H_F'][:-1]; np.savez(z, **a)
+        f = wd / 'world_P60_k3.json'; r = json.loads(f.read_text()); r['errs_npz_sha256'] = hashlib.sha256(z.read_bytes()).hexdigest(); f.write_text(json.dumps(r))
+        self.hold(wd, anchors, 'array length')
+
+    def test_failed_control_flags(self):
+        for name, path in (('identity', ('identity_control', 'passed')), ('fidelity', ('fidelity_vs_mini008', 'passed')),
+                           ('challenge', ('leakage_challenge', 'passed'))):
+            wd, anchors = self.fresh('ctl_' + name)
+            P = 120 if name == 'identity' else 480
+            f = wd / f'world_P{P}_k2.json'; r = json.loads(f.read_text()); r[path[0]][path[1]] = False; f.write_text(json.dumps(r))
+            self.hold(wd, anchors, f'P{P}k2')
+
+    def test_anchor_mismatch_and_missing_anchor(self):
+        wd, anchors = self.fresh('anchor')
+        self.hold(wd, dict(anchors, **{'2': '0' * 64}), 'anchor')
+        self.hold(wd, {k: v for k, v in anchors.items() if k != '3'}, 'no supervisor anchor')
+
+    def test_destination_record_claiming_unverified_digest(self):
+        wd, anchors = self.fresh('unver')
+        f = wd / 'world_P240_k1.json'; r = json.loads(f.read_text()); r['frozen_digest_verified'] = False; f.write_text(json.dumps(r))
+        self.hold(wd, anchors, 'did not verify the anchor')
+
+    def test_swapped_world_from_another_seed_is_caught(self):
+        wd, anchors = self.fresh('swap')
+        import shutil
+        shutil.copy(wd / 'errs_P60_k2.npz', wd / 'errs_P60_k1.npz')
+        f = wd / 'world_P60_k1.json'; r = json.loads((wd / 'world_P60_k2.json').read_text()); r['k'] = 1
+        r['errs_npz_sha256'] = hashlib.sha256((wd / 'errs_P60_k1.npz').read_bytes()).hexdigest(); f.write_text(json.dumps(r))
+        self.hold(wd, anchors, 'P60k1')
+
+    def test_environment_pins_enforced_in_evidence(self):
+        wd, anchors = self.fresh('pins')
+        out = m9.aggregate(wd, anchors, enforce_pins=True)
+        good = m9.versions()['python'] == m9.PY_PIN
+        self.assertEqual(out['status'] == 'COMPLETE', good, out['problems'][:2])
+
+    def test_require_pins_checks_python(self):
+        v = dict(python=m9.PY_PIN, numpy='2.3.5', scipy='1.17.0', highs='1.8.0', psutil='7.2.2')
+        self.assertEqual(m9.require_pins(v), v)
+        for key, bad in (('python', '3.13.18'), ('python', '3.12.3'), ('numpy', '2.5.3'), ('psutil', None)):
+            with self.assertRaises(m9.Stop):
+                m9.require_pins(dict(v, **{key: bad}))
+
+
+DUMMY = r"""
+import sys, json, time, os, subprocess
+mode, P, k = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+anchor = sys.argv[sys.argv.index('--anchor') + 1] if '--anchor' in sys.argv else None
+def grandchild():
+    g = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(120)'])
+    open(f'gc_P{P}_k{k}.pid', 'w').write(str(g.pid))
+open(f'seen_P{P}_k{k}.json', 'w').write(json.dumps(dict(anchor=anchor, mode=mode)))
+if mode == 'agg':
+    open('aggregate.json', 'w').write(json.dumps(dict(status='COMPLETE')))
+elif mode == 'aggslow':
+    grandchild(); time.sleep(120)
+elif mode == 'ok':
+    open(f'world_P{P}_k{k}.json', 'w').write(json.dumps(dict(frozen_sha256='AAA')))
+    time.sleep(float(os.environ.get('DUMMY_WORK', '0.1')))
+elif mode == 'hang':
+    grandchild(); time.sleep(120)
+elif mode == 'straggler':
+    open(f'world_P{P}_k{k}.json', 'w').write(json.dumps(dict(frozen_sha256='AAA'))); grandchild()
+elif mode == 'rewrite':
+    open(f'world_P{P}_k{k}.json', 'w').write(json.dumps(dict(frozen_sha256='AAA')))
+    if P == 120: pass
+"""
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    try:
+        with open(f'/proc/{pid}/stat') as fh:
+            return fh.read().split()[2] != 'Z'
+    except OSError:
+        return False
+
+
+class C1B3Deadlines(unittest.TestCase):
+    """B3: cutoff covers descendants and aggregation. Dummy workers and scaled limits (budget 9 s, child deadline 4 s, cutoff 6 s)."""
+    LIM = (9, 4, 6)
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp(prefix='sup_', dir=TMP)); (self.d / 'dummy.py').write_text(DUMMY)
+
+    def go(self, order, modes, agg='agg', env=None, limits=None):
+        dummy = str(self.d / 'dummy.py')
+        cargv = lambda P, k, a: [sys.executable, dummy, modes(P, k), str(P), str(k)] + (['--anchor', a] if a else [])
+        tic = time.time()
+        s = m9.supervise(order, cargv, [sys.executable, dummy, agg, '0', '0'], self.d, limits=limits or self.LIM,
+                         anchor_of=m9._anchor_of, env=dict(os.environ, **(env or {})))
+        return s, time.time() - tic
+
+    def test_hung_child_and_its_descendant_are_killed_at_the_cutoff(self):
+        s, el = self.go([(120, 1), (480, 1)], lambda P, k: 'hang')
+        self.assertIn('computation cutoff', s['status']); self.assertLess(el, self.LIM[0]); self.assertGreaterEqual(el, self.LIM[2] - .5)
+        pid = int((self.d / 'gc_P120_k1.pid').read_text()); time.sleep(.3)
+        self.assertFalse(alive(pid)); self.assertEqual(s['aggregate'], 'not started: computation cutoff reached')
+        self.assertTrue((self.d / 'summary.json').is_file())
+
+    def test_straggler_after_normal_exit_is_swept(self):
+        s, el = self.go([(120, 1)], lambda P, k: 'straggler')
+        pid = int((self.d / 'gc_P120_k1.pid').read_text()); time.sleep(.3)
+        self.assertFalse(alive(pid)); self.assertEqual(s['status'], 'COMPLETE')
+
+    def test_slow_aggregation_is_bounded_by_the_same_cutoff(self):
+        s, el = self.go([(120, 1)], lambda P, k: 'ok', agg='aggslow')
+        self.assertIn('computation cutoff', s['status']); self.assertLess(el, self.LIM[0])
+        time.sleep(.3); self.assertFalse(alive(int((self.d / 'gc_P0_k0.pid').read_text())))
+
+    def test_no_aggregation_after_cutoff_and_hold_is_persisted_in_time(self):
+        s, el = self.go([(120, 1), (480, 1), (60, 1)], lambda P, k: 'ok', env=dict(DUMMY_WORK='2.5'))
+        self.assertTrue(s['status'].startswith('HOLD')); self.assertLess(el, self.LIM[0])
+        self.assertEqual(json.loads((self.d / 'summary.json').read_text())['status'], s['status'])
+
+    def test_child_deadline_stops_new_children(self):
+        s, el = self.go([(120, 1), (480, 1), (60, 1), (240, 1)], lambda P, k: 'ok', env=dict(DUMMY_WORK='1.5'))
+        self.assertIn('child deadline', s['status']); self.assertLess(len(s['completed']), 4)
+        self.assertFalse((self.d / 'seen_P240_k1.json').exists())
+
+    def test_anchor_captured_once_and_passed_to_destinations_and_not_from_later_files(self):
+        order = [(120, 1), (480, 1), (60, 1)]
+        s, _ = self.go(order, lambda P, k: 'ok')
+        self.assertEqual(s['status'], 'COMPLETE')
+        self.assertIsNone(json.loads((self.d / 'seen_P120_k1.json').read_text())['anchor'])
+        for P in (480, 60):
+            self.assertEqual(json.loads((self.d / f'seen_P{P}_k1.json').read_text())['anchor'], 'AAA')
+        self.assertEqual(json.loads((self.d / 'anchors.json').read_text()), {'1': 'AAA'})
+
+    def test_aggregate_hold_status_prevents_complete(self):
+        d = self.d
+        (d / 'dummy.py').write_text(DUMMY.replace("json.dumps(dict(status='COMPLETE'))", "json.dumps(dict(status='HOLD'))"))
+        s, _ = self.go([(120, 1)], lambda P, k: 'ok')
+        self.assertTrue(s['status'].startswith('HOLD'), s)
+
+    def test_leakage_challenge_respects_the_deadline_environment(self):
+        w = world('fxp', 480); fp = Path(TMP) / 'fxp' / 'frozen_P120_k5.json'
+        os.environ['MINI009_DEADLINE'] = str(time.time() - 5)
+        try:
+            with self.assertRaises(m9.Stop):
+                m9.leakage_challenge(fp, w, Path(TMP) / 'fxp_dl', hashlib.sha256(fp.read_bytes()).hexdigest())
+        finally:
+            os.environ.pop('MINI009_DEADLINE', None)
+
+
 class Gating(unittest.TestCase):
     def test_run_refuses_without_matching_pin(self):
         for args in ([], ['--authorize', 'deadbeef']):
@@ -269,8 +516,10 @@ class Gating(unittest.TestCase):
     def test_child_artifacts_on_fixture_provider(self):
         wd = Path(TMP) / 'child'
         prov = lambda P, k: m9.fixture_world(P, 'fxd')
+        anchor = None
         for P in (120, 480):
-            m9.child(P, 4, provider=prov, workdir=wd, pins=False)
+            m9.child(P, 4, provider=prov, workdir=wd, pins=False, anchor=anchor)
+            anchor = json.loads((wd / 'world_P120_k4.json').read_text())['frozen_sha256']
         for P in (120, 480):
             rec = json.loads((wd / f'world_P{P}_k4.json').read_text())
             z = wd / f'errs_P{P}_k4.npz'

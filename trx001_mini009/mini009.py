@@ -11,9 +11,9 @@ Native code (this file): fit_transform/apply split with serialised frozen transf
 Commands (nothing here runs an experiment unless `run` is given the pin of this very file):
   python mini009.py plan                       print schedule and pins, no computation
   python mini009.py run --authorize SHA256     supervisor (serial worlds, 1,200 s cap).  REFUSES without the matching pin.
-  python mini009.py child P k                  one world-seed (experimental seeds; requires MINI009_EXPERIMENT=1 from the supervisor)
-  python mini009.py aggregate                  contrasts, verdicts, source-pattern gate
-  python mini009.py score-clean FROZEN NPZ OUT [--shift]   clean-process scorer used by the leakage challenge
+  python mini009.py child P k [--anchor SHA]   one world-seed (needs MINI009_EXPERIMENT=1 from the supervisor; destinations need the anchor)
+  python mini009.py aggregate                  verifies all 12 records against anchors.json, then verdicts (else HOLD, verdicts withheld)
+  python mini009.py score-clean FROZEN NPZ OUT --expect SHA [--shift]   clean-process scorer (digest comes from the supervisor anchor)
 """
 import os, sys, time, json, hashlib, subprocess, platform, importlib.util
 from pathlib import Path
@@ -23,6 +23,7 @@ M8_PATH = HERE.parent / 'trx001_mini008' / 'mini008.py'
 M8_SHA256 = '72e15914fa2d082202ce5c6db6775997336a2fc14ed08043f9c45c5305a3c002'
 PLAN_COMMIT = '51c8c48e1ad769687d00de15226289dd0782c463'
 PINS = ('2.3.5', '1.17.0', '1.8.0', '7.2.2')            # numpy, scipy, HiGHS, psutil
+PY_PIN = '3.12.16'                                       # intended CPython: the MINI-008 lock, and the runtime of the Codex verification
 BUDGET, CHILD_DEADLINE, KILL_AT = 1200, 1080, 1170
 CAP = 3_200_000_000
 SOLVER_GAP_TOL = 1e-9                                    # clarification C-1 (MINI-008 max relative objective gap was 1.7e-15)
@@ -35,6 +36,12 @@ ORDER = [(p, k) for k in (1, 2, 3) for p in (120, 480, 60, 240)]
 EXP_LABEL = 'TRX-001-MINI-009|world|P|{k}'               # literal "P" shared across worlds (common random numbers)
 BOOT_LABEL = 'TRX-001-MINI-009|boot|{k}'
 FIX_PREFIX = 'TRX-001-MINI-009-FIXTURE|'
+
+
+def deadline_remaining():
+    """Seconds left before the supervisor's computation cutoff (absolute wall-clock epoch in MINI009_DEADLINE); None if unset."""
+    d = os.environ.get('MINI009_DEADLINE')
+    return None if d is None else float(d) - time.time()
 
 
 class Stop(Exception):
@@ -111,10 +118,11 @@ def versions():
     return dict(python=platform.python_version(), numpy=np.__version__, scipy=scipy.__version__, highs=highs, psutil=ps)
 
 
-def require_pins():
-    v = versions()
-    if (v['numpy'], v['scipy'], v['highs'], v['psutil']) != PINS:
-        raise Stop(f'environment differs from pins {PINS}: {v}')
+def require_pins(v=None):
+    """Packages AND the CPython runtime must equal the pins (C1: Python was previously unchecked)."""
+    v = v or versions()
+    if (v['numpy'], v['scipy'], v['highs'], v['psutil']) != PINS or v['python'] != PY_PIN:
+        raise Stop(f'environment differs from pins {PINS} / python {PY_PIN}: {v}')
     return v
 
 
@@ -555,18 +563,19 @@ def load_world_npz(path):
     return World(int(z['P']), str(z['tag']), [str(k) for k in z['keys']], x, z['y'], z['t'], z['g'], z['u'])
 
 
-def clean_score(frozen_path, npz_path, shift=False):
-    """Executed in a fresh interpreter (python -I): no cached fits or arrays from the parent process."""
+def clean_score(frozen_path, npz_path, expected_sha, shift=False):
+    """Executed in a fresh interpreter (python -I): no cached fits or arrays from the parent process.
+    `expected_sha` comes from the supervisor anchor, never from the bytes under test (B1)."""
     b = Path(frozen_path).read_bytes()
-    sha = hashlib.sha256(b).hexdigest()
     w = load_world_npz(npz_path)
     if shift:
         w = shift_training(w)
-    r = score_world_frozen(b, sha, w)
-    return dict(train_inputs_sha256=w.inputs(w.tr), te_inputs_sha256=w.inputs(w.te), frozen_sha256=sha, **prediction_hashes(r))
+    r = score_world_frozen(b, expected_sha, w)               # load_frozen verifies sha256(b) == expected_sha first
+    return dict(train_inputs_sha256=w.inputs(w.tr), te_inputs_sha256=w.inputs(w.te), frozen_sha256=hashlib.sha256(b).hexdigest(),
+                expected_sha256=expected_sha, **prediction_hashes(r))
 
 
-def leakage_challenge(frozen_path, w, workdir):
+def leakage_challenge(frozen_path, w, workdir, expected_sha):
     """R2(a): destination training rows are perturbed after construction; frozen fold-0 predictions must not move."""
     workdir = Path(workdir); workdir.mkdir(parents=True, exist_ok=True)
     p0 = workdir / 'dest_orig.npz'
@@ -583,10 +592,17 @@ def leakage_challenge(frozen_path, w, workdir):
     outs = []
     for shift in (False, True):
         out = workdir / ('score_shift.json' if shift else 'score_orig.json')
-        cmd = [sys.executable, '-I', str(Path(__file__).resolve()), 'score-clean', str(frozen_path), str(p0), str(out)]
+        cmd = [sys.executable, '-I', str(Path(__file__).resolve()), 'score-clean', str(frozen_path), str(p0), str(out),
+               '--expect', expected_sha]
         if shift:
             cmd.append('--shift')
-        r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=600)
+        left = deadline_remaining()
+        if left is not None and left <= 1:
+            raise Stop('computation deadline reached before the clean scorer could start')
+        try:
+            r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=600 if left is None else min(600, left))
+        except subprocess.TimeoutExpired:
+            raise Stop('clean scorer exceeded the computation deadline')
         if r.returncode != 0:
             raise Stop('clean scorer failed: ' + r.stderr[-400:])
         outs.append(json.loads(out.read_text()))
@@ -595,8 +611,9 @@ def leakage_challenge(frozen_path, w, workdir):
                te_inputs_unchanged=a['te_inputs_sha256'] == b2['te_inputs_sha256'],
                positive_control_statistics_changed=changed, positive_control=pos,
                predictions_identical={k: a[k] == b2[k] for k in ('yhat', 'p_sba', 'p_rh', 'rh')},
-               frozen_sha256=a['frozen_sha256'], orig=a, shifted=b2)
-    res['passed'] = (res['train_inputs_changed'] and res['te_inputs_unchanged'] and len(changed) >= 1
+               frozen_sha256=a['frozen_sha256'], expected_sha256=expected_sha, orig=a, shifted=b2)
+    res['digest_equal'] = a['frozen_sha256'] == expected_sha == b2['frozen_sha256']
+    res['passed'] = (res['digest_equal'] and res['train_inputs_changed'] and res['te_inputs_unchanged'] and len(changed) >= 1
                      and all(res['predictions_identical'].values()))
     return res
 
@@ -774,15 +791,19 @@ def frozen_rh_coefficients(fz):
 # ----------------------------------------------------------------------------------------------------------------------
 # per-world processing (shared by child and fixture tests)
 # ----------------------------------------------------------------------------------------------------------------------
-def process_world(w, P, k, workdir, do_fidelity=None, do_challenge=None):
+def process_world(w, P, k, workdir, anchor_sha=None, do_fidelity=None, do_challenge=None):
     """Matched fit, transfer scoring, mandatory controls for one (P, k). P120 must be processed first (freezes the source)."""
     import numpy as np
     workdir = Path(workdir); workdir.mkdir(parents=True, exist_ok=True)
     tic = time.monotonic()
     fp = workdir / f'frozen_P120_k{k}.json'
-    if P != SOURCE_P:                                      # source must exist and share keys BEFORE any destination work
+    if P != SOURCE_P:                                      # source must exist, match the supervisor anchor and share keys BEFORE any destination work
+        if anchor_sha is None:
+            raise Stop('destination requires the supervisor-held P120 digest (anchor)')
         if not fp.is_file():
             raise Stop('P120 must be fitted and frozen first for this k')
+        if hashlib.sha256(fp.read_bytes()).hexdigest() != anchor_sha:
+            raise Stop('frozen P120 file differs from the supervisor anchor digest')
         src_meta = json.loads(fp.read_bytes().decode())['source']
         if src_meta['te_keyhash'] != w.te_keyhash or src_meta['keyhash'] != w.keyhash:
             raise Stop(f'mismatched pair keys between P120 and P{P}')
@@ -793,9 +814,12 @@ def process_world(w, P, k, workdir, do_fidelity=None, do_challenge=None):
     if P == SOURCE_P:
         b, sha = freeze(fit, dict(P=P, k=k, tag=w.tag, keyhash=w.keyhash, te_keyhash=w.te_keyhash))
         fp.write_bytes(b); rec['frozen_sha256'] = sha
+        if hashlib.sha256(fp.read_bytes()).hexdigest() != sha:
+            raise Stop('frozen P120 file does not read back to its digest')
         rec['identity_control'] = identity_check(w, fit, b, sha)
     else:
-        b = fp.read_bytes(); sha = hashlib.sha256(b).hexdigest()
+        b = fp.read_bytes(); sha = anchor_sha
+        rec['anchor_sha256'] = anchor_sha; rec['frozen_digest_verified'] = hashlib.sha256(b).hexdigest() == anchor_sha
     r = score_world_frozen(b, sha, w)
     ye = fit['ye']
     errs = dict(H_F=np.abs(ye - r['p_sba']), R_F=np.abs(ye - r['p_rh']), H_M=np.abs(ye - fit['p_sba']), R_M=np.abs(ye - fit['p_rh']))
@@ -818,7 +842,7 @@ def process_world(w, P, k, workdir, do_fidelity=None, do_challenge=None):
         if not rec['fidelity_vs_mini008']['passed']:
             raise Stop('refactor fidelity check failed')
     if do_challenge:
-        rec['leakage_challenge'] = leakage_challenge(fp, w, workdir / f'challenge_P{P}_k{k}')
+        rec['leakage_challenge'] = leakage_challenge(fp, w, workdir / f'challenge_P{P}_k{k}', sha)
         if not rec['leakage_challenge']['passed']:
             raise Stop('leakage challenge failed')
     if P == SOURCE_P and not rec['identity_control']['passed']:
@@ -831,7 +855,7 @@ def process_world(w, P, k, workdir, do_fidelity=None, do_challenge=None):
 # ----------------------------------------------------------------------------------------------------------------------
 # experiment orchestration (supervisor / child / aggregate) -- not executed in this implementation phase
 # ----------------------------------------------------------------------------------------------------------------------
-def child(P, k, provider=None, workdir='.', pins=True):
+def child(P, k, provider=None, workdir='.', pins=True, anchor=None):
     """One world-seed. `provider(P, k)` defaults to the experimental generator (gated); tests inject fixture worlds."""
     import numpy as np, resource
     if pins:
@@ -840,7 +864,7 @@ def child(P, k, provider=None, workdir='.', pins=True):
     w = (provider or exp_world)(P, k)
     build_s = time.monotonic() - start
     wd = Path(workdir); wd.mkdir(parents=True, exist_ok=True)
-    rec, arr = process_world(w, P, k, wd)
+    rec, arr = process_world(w, P, k, wd, anchor_sha=anchor)
     rec['build_s'] = build_s
     rec['peak_rss_bytes'] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
     z = wd / f'errs_P{P}_k{k}.npz'
@@ -849,78 +873,197 @@ def child(P, k, provider=None, workdir='.', pins=True):
     (wd / f'world_P{P}_k{k}.json').write_text(json.dumps(rec, indent=2, sort_keys=True) + '\n')
 
 
-def aggregate(workdir='.'):
+def verify_evidence(wd, anchors, enforce_pins=True):
+    """B2: every one of the 12 world records must exist and verify before any verdict. Returns (problems, per_seed_data)."""
     import numpy as np
-    wd = Path(workdir)
-    seed_results, rhos = {}, []
+    wd = Path(wd)
+    problems, data = [], {}
     for k in (1, 2, 3):
-        per = {}
+        anchor = (anchors or {}).get(str(k))
+        if not anchor:
+            problems.append(f'k{k}: no supervisor anchor digest')
+        per, recs = {}, {}
         for P in (120, 480, 60, 240):
+            tag = f'P{P}k{k}'
             f, z = wd / f'world_P{P}_k{k}.json', wd / f'errs_P{P}_k{k}.npz'
-            if f.is_file() and z.is_file():
-                a = np.load(z); j = json.loads(f.read_text())
-                per[P] = dict({n: a[n] for n in ('H_F', 'R_F', 'H_M', 'R_M')}, day=a['day'], te_keyhash=str(a['te_keyhash']),
-                              day_sha=hashlib.sha256(np.asarray(a['day'], dtype='<i8').tobytes()).hexdigest(), diag=j['diagnostics'])
-        if SOURCE_P not in per:
-            continue
+            if not f.is_file() or not z.is_file():
+                problems.append(f'{tag}: missing record or error arrays'); continue
+            try:
+                rec = json.loads(f.read_text())
+                if hashlib.sha256(z.read_bytes()).hexdigest() != rec.get('errs_npz_sha256'):
+                    problems.append(f'{tag}: error-array checksum mismatch'); continue
+                a = np.load(z)
+                arr = {n: a[n] for n in ('H_F', 'R_F', 'H_M', 'R_M', 'day')}
+                kh, tk = str(a['keyhash']), str(a['te_keyhash'])
+            except Exception as e:
+                problems.append(f'{tag}: unreadable evidence ({e!r})'); continue
+            bad = []
+            if rec.get('P') != P or rec.get('k') != k:
+                bad.append('identity fields')
+            if (rec.get('keyhash'), rec.get('te_keyhash')) != (kh, tk):
+                bad.append('key hashes differ between record and arrays')
+            n = rec.get('n_test')
+            if any(len(v) != n for v in arr.values()):
+                bad.append('array length')
+            if not all(np.isfinite(arr[n_]).all() for n_ in ('H_F', 'R_F', 'H_M', 'R_M')):
+                bad.append('nonfinite errors')
+            if enforce_pins:
+                v = rec.get('versions') or {}
+                try:
+                    require_pins(v)
+                except Stop:
+                    bad.append('environment pins')
+            if anchor:
+                if P == SOURCE_P and rec.get('frozen_sha256') != anchor:
+                    bad.append('source digest differs from supervisor anchor')
+                if P != SOURCE_P and not (rec.get('anchor_sha256') == anchor and rec.get('frozen_digest_verified') is True):
+                    bad.append('destination did not verify the anchor digest')
+            if P == SOURCE_P:
+                if not (rec.get('identity_control') or {}).get('passed'):
+                    bad.append('identity control')
+                if not (np.array_equal(arr['H_F'], arr['H_M']) and np.array_equal(arr['R_F'], arr['R_M'])):
+                    bad.append('P120 frozen != matched')
+            if P in (SOURCE_P, 480) and not (rec.get('fidelity_vs_mini008') or {}).get('passed'):
+                bad.append('fidelity control')
+            if P == 480:
+                c = rec.get('leakage_challenge') or {}
+                if not (c.get('passed') and c.get('digest_equal') and c.get('expected_sha256') == anchor):
+                    bad.append('leakage challenge')
+            if bad:
+                problems.append(f'{tag}: ' + '; '.join(bad)); continue
+            per[P] = dict(arr, te_keyhash=tk, keyhash=kh,
+                          day_sha=hashlib.sha256(np.asarray(arr['day'], dtype='<i8').tobytes()).hexdigest(), diag=rec['diagnostics'])
+            recs[P] = rec
+        if len(per) == 4:
+            for P in (480, 60, 240):
+                if per[P]['keyhash'] != per[120]['keyhash'] or per[P]['te_keyhash'] != per[120]['te_keyhash'] \
+                        or not np.array_equal(per[P]['day'], per[120]['day']):
+                    problems.append(f'P{P}k{k}: pair keys or ordered days differ from P120')
+        if len(per) == 4 and not any(p.startswith(f'P') and p.split(':')[0].endswith(f'k{k}') for p in problems):
+            data[k] = per
+    return problems, data
+
+
+def aggregate(workdir='.', anchors=None, enforce_pins=True):
+    """Verdicts only when all 12 records verify (B2). Otherwise HOLD: partial diagnostics for verified seeds, verdicts withheld."""
+    wd = Path(workdir)
+    if anchors is None:
+        f = wd / 'anchors.json'
+        anchors = json.loads(f.read_text()) if f.is_file() else {}
+    problems, data = verify_evidence(wd, anchors, enforce_pins)
+    seed_results, rhos = {}, []
+    for k, per in sorted(data.items()):
         boot = BootDraws(per[SOURCE_P]['day'], BOOT_LABEL.format(k=k))
         res = analyze_seed(k, per, boot)
         res['diagnostics'] = {P: d['diag'] for P, d in per.items()}
         seed_results[k] = res
         rhos.append(per[SOURCE_P]['diag']['frozen']['rho_RH_u'])
-    out = dict(seed_results={str(k): v for k, v in seed_results.items()}, completed_seeds=sorted(seed_results),
-               decisions=decisions(seed_results, rhos) if seed_results else {},
-               note='verdicts require all three seeds; partial runs can only yield NOT SUPPORTED or MIXED/UNRESOLVED; no safety inference from equivalence')
+    complete = not problems and len(seed_results) == 3
+    out = dict(status='COMPLETE' if complete else 'HOLD', problems=problems, verified_seeds=sorted(seed_results),
+               decisions=decisions(seed_results, rhos) if complete else 'WITHHELD: incomplete or unverified evidence',
+               note='verdicts require all 12 verified records and controls; no safety inference from equivalence')
+    key = 'seed_results' if complete else 'partial_seed_results_NOT_FOR_VERDICTS'
+    out[key] = {str(k): v for k, v in seed_results.items()}
     (wd / 'aggregate.json').write_text(json.dumps(out, indent=2, sort_keys=True) + '\n')
+    return out
 
 
 def plan():
-    print(json.dumps(dict(plan_commit=PLAN_COMMIT, order=[f'P{p}|k{k}' for p, k in ORDER], pins=PINS, budget_s=BUDGET,
+    print(json.dumps(dict(plan_commit=PLAN_COMMIT, order=[f'P{p}|k{k}' for p, k in ORDER], pins=PINS, python=PY_PIN, budget_s=BUDGET,
                           child_deadline_s=CHILD_DEADLINE, kill_at_s=KILL_AT, fits_per_world=6,
                           planned_fits=12 * 6 + 6 * 6, concurrency=1, solver_threads=1,
                           mini008_sha256=M8_SHA256, self_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()), indent=2))
 
 
+def _kill_group(p):
+    import signal
+    try:
+        os.killpg(p.pid, signal.SIGKILL)       # the child leads its own session, so this reaches every descendant
+    except (ProcessLookupError, PermissionError):
+        pass
+    try:
+        p.wait(timeout=5)
+    except Exception:
+        pass
+
+
+def supervise(order, child_argv, aggregate_argv, cwd, limits=(BUDGET, CHILD_DEADLINE, KILL_AT), mem_cap=None, env=None, poll=.05,
+              anchor_of=None, clock=time.monotonic):
+    """Serial supervisor. Every child and the aggregator run in their own session; at `kill_at` the whole group is killed (children,
+    clean scorers and anything else they spawned). Aggregation is bounded by the same cutoff; the last (budget - kill_at) seconds
+    only persist the summary. No retries or replacements. Returns the summary dict (also written to summary.json)."""
+    import resource
+    budget, child_deadline, kill_at = limits
+    cwd = Path(cwd); cwd.mkdir(parents=True, exist_ok=True)
+    t0 = clock(); t0_wall = time.time()
+    env = dict(os.environ if env is None else env, MINI009_DEADLINE=str(t0_wall + kill_at))
+
+    def launch(argv):
+        def pre():
+            os.setsid()
+            if mem_cap:
+                resource.setrlimit(resource.RLIMIT_AS, (mem_cap, mem_cap))
+        return subprocess.Popen(argv, env=env, cwd=cwd, preexec_fn=pre)
+
+    def wait(p):
+        while p.poll() is None:
+            if clock() - t0 >= kill_at:
+                _kill_group(p); return 'computation cutoff'
+            time.sleep(poll)
+        _kill_group(p)                          # sweep stragglers left by a child that exited
+        return None
+
+    ledger, done, hold, anchors = [], [], None, {}
+    for P, k in order:
+        if clock() - t0 >= child_deadline:
+            hold = f'child deadline (not started from P{P}k{k})'; break
+        argv = child_argv(P, k, anchors.get(str(k)))
+        tic = clock(); p = launch(argv); why = wait(p); rc = p.returncode
+        ledger.append(dict(P=P, k=k, exit=rc, wall=clock() - tic, elapsed=clock() - t0, guard=why))
+        (cwd / 'ledger.json').write_text(json.dumps(ledger, indent=2) + '\n')
+        if rc == 0 and not why:
+            done.append((P, k))
+            if P == SOURCE_P:                   # B1: anchor captured ONCE from the successful source record
+                anchors[str(k)] = anchor_of(cwd, k) if anchor_of else None
+                (cwd / 'anchors.json').write_text(json.dumps(anchors, indent=2, sort_keys=True) + '\n')
+        else:
+            hold = why or f'child P{P}k{k} exit {rc}'; break
+    agg = 'not run'
+    if clock() - t0 >= kill_at:
+        agg = 'not started: computation cutoff reached'
+    else:
+        p = launch(aggregate_argv); why = wait(p)
+        agg = 'ok' if (p.returncode == 0 and not why) else (why or f'exit {p.returncode}')
+        if agg == 'ok':
+            try:
+                agg = 'ok' if json.loads((cwd / 'aggregate.json').read_text())['status'] == 'COMPLETE' else 'HOLD (evidence incomplete or unverified)'
+            except Exception as e:
+                agg = f'unreadable aggregate ({e!r})'
+    if hold is None and agg != 'ok':
+        hold = f'aggregate: {agg}'
+    summary = dict(status='HOLD: ' + hold if hold else 'COMPLETE', completed=[f'P{p}k{k}' for p, k in done], aggregate=agg,
+                   elapsed_s=clock() - t0, budget_s=budget)
+    (cwd / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
+    return summary
+
+
+def _anchor_of(cwd, k):
+    return json.loads((Path(cwd) / f'world_P{SOURCE_P}_k{k}.json').read_text())['frozen_sha256']
+
+
 def run(authorize):
-    import psutil, resource
+    import psutil
     me = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     if authorize != me:
         raise SystemExit('REFUSED: --authorize must equal the sha256 of this file (separate founder authorization and a pinned review are required)')
     require_pins(); check_seed_isolation()
-    t0 = time.monotonic()
+    Path('run').mkdir()
+    self_path = str(Path(__file__).resolve())
     env = dict(os.environ, OPENBLAS_NUM_THREADS='1', OMP_NUM_THREADS='1', MKL_NUM_THREADS='1', PYTHONHASHSEED='0', MINI009_EXPERIMENT='1')
-    Path('run').mkdir(); os.chdir('run')
-    ledger, done, hold, queue = [], [], None, list(ORDER)
-    while queue:
-        if time.monotonic() - t0 >= CHILD_DEADLINE:
-            hold = 'child deadline (not started: %s)' % ', '.join(f'P{p}k{k}' for p, k in queue); break
-        P, k = queue.pop(0)
-        cap = min(CAP, psutil.virtual_memory().available - 500_000_000)
-        p = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), 'child', str(P), str(k)], env=env,
-                             preexec_fn=lambda c=cap: resource.setrlimit(resource.RLIMIT_AS, (c, c)))
-        tic = time.monotonic(); why = None
-        while p.poll() is None:
-            if time.monotonic() - t0 >= KILL_AT:
-                p.kill(); why = 'wall cap'; break
-            time.sleep(.2)
-        rc = p.wait()
-        rec = dict(P=P, k=k, exit=rc, wall=time.monotonic() - tic, elapsed=time.monotonic() - t0, guard=why)
-        ledger.append(rec); Path('ledger.json').write_text(json.dumps(ledger, indent=2) + '\n'); print(rec, flush=True)
-        if rc == 0 and not why:
-            done.append((P, k))
-        else:
-            hold = why or f'child P{P}k{k} exit {rc}'       # STOP: no retries or replacements; partial records are kept
-            break
-    agg = 'not run'
-    if time.monotonic() - t0 < BUDGET - 5:
-        try:
-            aggregate('.'); agg = 'ok'
-        except Exception as e:
-            agg = f'error {e!r}'
-    if agg != 'ok' and not hold:
-        hold = f'aggregate {agg}'
-    Path('summary.json').write_text(json.dumps(dict(status='HOLD: ' + hold if hold else 'COMPLETE', completed=[f'P{p}k{k}' for p, k in done],
-                                                    aggregate=agg, elapsed_s=time.monotonic() - t0), indent=2) + '\n')
+    cap = min(CAP, psutil.virtual_memory().available - 500_000_000)
+    child_argv = lambda P, k, anchor: [sys.executable, self_path, 'child', str(P), str(k)] + (['--anchor', anchor] if anchor else [])
+    s = supervise(ORDER, child_argv, [sys.executable, self_path, 'aggregate'], 'run', mem_cap=cap, env=env, anchor_of=_anchor_of)
+    print(s)
 
 
 if __name__ == '__main__':
@@ -930,10 +1073,12 @@ if __name__ == '__main__':
     elif a[0] == 'run':
         run(a[a.index('--authorize') + 1] if '--authorize' in a else '')
     elif a[0] == 'child':
-        child(int(a[1].lstrip('P')), int(a[2]))
+        child(int(a[1].lstrip('P')), int(a[2]), anchor=a[a.index('--anchor') + 1] if '--anchor' in a else None)
     elif a[0] == 'aggregate':
         aggregate('.')
     elif a[0] == 'score-clean':
-        Path(a[3]).write_text(json.dumps(clean_score(a[1], a[2], shift='--shift' in a), sort_keys=True) + '\n')
+        if '--expect' not in a:
+            raise SystemExit('score-clean requires --expect SHA256 (supervisor anchor)')
+        Path(a[3]).write_text(json.dumps(clean_score(a[1], a[2], a[a.index('--expect') + 1], shift='--shift' in a), sort_keys=True) + '\n')
     else:
         raise SystemExit(__doc__)
