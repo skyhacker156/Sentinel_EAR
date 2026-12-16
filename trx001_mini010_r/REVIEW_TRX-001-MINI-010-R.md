@@ -76,7 +76,7 @@ Reverse information is essentially unchanged (SD ratio 0.99 to 1.01, W1/SD 0.025
 
 - All three forward seeds and all three reverse seeds are INFORMATION-UNCHANGED by the P7 gate. Forward SD ratio is 1.076 to 1.084, mean shift 0.07, 0.03 and −0.005 SD, W1/SD 0.085 to 0.091. These sit close to their limits (1.10 and 0.10). The gate was set with MINI-009 values in view, so "unchanged" here means "within a threshold built around the previous result", not a strong null on shift.
 - Marginal matching (Q, retrospective) improves MAE by only 0.018 to 0.028 min, 9% to 14% of the harm.
-- Relationship change versus marginal change (P6, exploratory, layer N): Δ(A − Z) is 0.27 to 0.32 with intervals above 0 in every seed, while Δ(Z − B) is 0.008 to 0.019 and its seed-3 interval includes 0. The relationship term is roughly 15 to 40 times the marginal term.
+- Relationship change versus marginal change (P6, exploratory, layer N): Δ(A − Z) is 0.27 to 0.32 with intervals above 0 in every seed, while Δ(Z − B) is 0.008 to 0.019 and its seed-3 interval includes 0. The relationship term is roughly 17 to 32 times the marginal term.
 - Small unexplained asymmetry: forward SD ratio is about 1.08, reverse about 1.00, where a simple reciprocal would give 0.93. I did not investigate it.
 
 Reading: the diagnostics point away from a covariate-shift account and toward a change in the RH–residual relationship. That is the interpretation the protocol tests, and it is not licensed as a conclusion here (§8).
