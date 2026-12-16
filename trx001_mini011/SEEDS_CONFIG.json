@@ -1,0 +1,13 @@
+{
+  "series": "TRX-001-MINI-011",
+  "protocol": "250d9838561869f3cb022cf247c543d7a229a694 (gpt/trx-001-mini-011-p, trx001_mini011/PLAN.md)",
+  "inherited_candidate": "89f18985a8761cd9a53d8492b5317b1d257d19a0",
+  "world_label": "TRX-001-MINI-011|world|P|{k}",
+  "boot_label": "TRX-001-MINI-011|boot|{k}",
+  "perm_label": "TRX-001-MINI-011|perm|{k}|{d}",
+  "seeds": [1, 2, 3],
+  "worlds": [120, 480],
+  "directions": ["fwd", "fwdsrc", "rev", "revsrc"],
+  "fold": 0,
+  "derivation": "inherited mini008.derived: int.from_bytes(sha256(label).digest()[:16], 'little'); literal P shared by P120 and P480 (common random numbers)"
+}

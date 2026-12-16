@@ -1,0 +1,41 @@
+test_code_config_and_inherited_binding (__main__.Binding.test_code_config_and_inherited_binding) ... ok
+test_combined_gate_requires_both (__main__.Binding.test_combined_gate_requires_both) ... ok
+test_positive_control_passes (__main__.Binding.test_positive_control_passes) ... ok
+test_propagation_and_test_evidence_required (__main__.Binding.test_propagation_and_test_evidence_required) ... ok
+test_reviewed_digest_required_and_bound (__main__.Binding.test_reviewed_digest_required_and_bound) ... ok
+test_stripped_and_missing_sections_rejected (__main__.Binding.test_stripped_and_missing_sections_rejected) ... ok
+test_child1_refused_without_experiment_flag (__main__.Gating.test_child1_refused_without_experiment_flag) ... ok
+test_exp_world_refused_in_process (__main__.Gating.test_exp_world_refused_in_process) ... ok
+test_run_refusals_create_nothing (__main__.Gating.test_run_refusals_create_nothing) ... ok
+test_single_launch (__main__.Gating.test_single_launch) ... ok
+test_standin_refused_under_experiment_flag (__main__.Gating.test_standin_refused_under_experiment_flag) ... ok
+test_inherited_protocol_constants (__main__.Identity.test_inherited_protocol_constants) ... ok
+test_inherited_report_validates_unchanged_and_f8_untouched (__main__.Identity.test_inherited_report_validates_unchanged_and_f8_untouched) ... ok
+test_main_never_uses_standin (__main__.Identity.test_main_never_uses_standin) ... ok
+test_only_namespace_attributes_replaced (__main__.Identity.test_only_namespace_attributes_replaced) ... ok
+test_reviewed_inputs_byte_identical (__main__.Identity.test_reviewed_inputs_byte_identical) ... ok
+test_common_random_numbers_literal_P (__main__.Namespace.test_common_random_numbers_literal_P) ... ok
+test_isolation_against_prior_series (__main__.Namespace.test_isolation_against_prior_series) ... ok
+test_isolation_detects_collisions (__main__.Namespace.test_isolation_detects_collisions) ... ok
+test_labels_applied_with_inherited_derivation (__main__.Namespace.test_labels_applied_with_inherited_derivation) ... ok
+test_v0_and_eff_b1_excluded (__main__.Namespace.test_v0_and_eff_b1_excluded) ... ok
+test_aggregate_uses_mini011_boot_label_and_combined_gate (__main__.Propagation.test_aggregate_uses_mini011_boot_label_and_combined_gate) ... ok
+test_c9_fails_with_wrong_or_stripped_delta_report (__main__.Propagation.test_c9_fails_with_wrong_or_stripped_delta_report) ... ok
+test_grandchild_scorer_uses_mini011_perm_label (__main__.Propagation.test_grandchild_scorer_uses_mini011_perm_label)
+The `python -I mini010.py score-clean10` grandchild receives the permutation label through argv: its Z errors equal the in-process ... ok
+test_partial_evidence_is_hold (__main__.Propagation.test_partial_evidence_is_hold) ... ok
+test_phase1_children_use_mini011_world_seeds (__main__.Propagation.test_phase1_children_use_mini011_world_seeds) ... ok
+test_phase2_children_use_mini011_perm_labels (__main__.Propagation.test_phase2_children_use_mini011_perm_labels) ... ok
+test_supervised_run_complete (__main__.Propagation.test_supervised_run_complete) ... ok
+test_terminal_record_from_inherited_aggregate (__main__.Propagation.test_terminal_record_from_inherited_aggregate) ... ok
+test_incomplete_is_hold (__main__.Terminal.test_incomplete_is_hold) ... ok
+test_inconsistent_target_is_not_counted (__main__.Terminal.test_inconsistent_target_is_not_counted) ... ok
+test_only_the_sole_target_class_meets_the_target (__main__.Terminal.test_only_the_sole_target_class_meets_the_target) ... ok
+test_source_weak_is_reported_with_reason (__main__.Terminal.test_source_weak_is_reported_with_reason) ... ok
+
+----------------------------------------------------------------------
+Ran 33 tests in 46.838s
+
+OK
+delta gate: {"passed": true, "problems": [], "python_matches_pin": false, "environment": {"python": "3.12.3", "numpy": "2.3.5", "scipy": "1.17.0", "highs": "1.8.0", "psutil": "7.2.2"}}
+DELTA_REPORT.json written; sha256 256672803af1710af07b6d09276a85f5d29261d529db70473ab1698445182476

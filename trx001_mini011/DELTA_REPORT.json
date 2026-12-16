@@ -1,0 +1,237 @@
+{
+  "all_passed": true,
+  "code": {
+    "trx001_mini008/mini008.py": "72e15914fa2d082202ce5c6db6775997336a2fc14ed08043f9c45c5305a3c002",
+    "trx001_mini009/mini009.py": "e47e53d04d3139c45dc1f113f87cedd69f676d616228e4a301b7425e240a2da2",
+    "trx001_mini010/F8_ATTEMPT.json": "8f909986e6d703c30e6c8632e1886e55c77caa9864b49b0237abf42da381a30c",
+    "trx001_mini010/FIXTURE_PARAMS.json": "1c6aada1a538e66612c8de3056a4fa0e8083e2b8eca21ff5e9e861495992a07a",
+    "trx001_mini010/FIXTURE_PARAMS_ADDENDUM.json": "4e208c7c179dbafb72d121e34e1d7d67bde2452c07a73695e31de91c0e06aa42",
+    "trx001_mini010/FIXTURE_PARAMS_C1.json": "fd62b90e2248e42eaac5d04d5ea01f7f1b3d50a322e68e29b0dacb3d5eb8aa63",
+    "trx001_mini010/FIXTURE_REPORT.json": "a6cbbe9caca49cac02852a1f5cceb19a8fd5aed548aed1e90a93efd9d568de51",
+    "trx001_mini010/PLAN.md": "6af498f084bc708d4301aa43d2860c63d2f1aaf901b643ed1f3885a0df99fde0",
+    "trx001_mini010/fixtures010.py": "abfe41bb368f1bfebe72a25b8e2e1b049af3c9c4d04381a0292004a77cb5d1c6",
+    "trx001_mini010/mini010.py": "6a6db0b1916cb7be11e8d1e4531cd697b6cd636ae8914516fa7bbcda1b080f49",
+    "trx001_mini010/test_mini010.py": "f416558ef351b6721135fa463ae40b7dffc875b428f2afa3ab9a4e090ddd0a4d",
+    "trx001_mini011/PLAN.md": "8d172ce6012b6335f020f664d64326dbb5ae8e6f3a0a56fe952fc89f8a67237f",
+    "trx001_mini011/SEEDS_CONFIG.json": "28b81c11e250785e9b855f6688c19510464c9ef9183f779e89fdd17c607bf66e",
+    "trx001_mini011/mini011.py": "d955fccdb2007533cd147fe757fab586da956b8010ecb507c31525b1df4be80a",
+    "trx001_mini011/test_mini011.py": "22a94655a805abae5e98ed4d6cbbb5d4dcbe23edc91c4a72932492580788ff81"
+  },
+  "config": {
+    "boot_label": "TRX-001-MINI-011|boot|{k}",
+    "derivation": "inherited mini008.derived: int.from_bytes(sha256(label).digest()[:16], 'little'); literal P shared by P120 and P480 (common random numbers)",
+    "directions": [
+      "fwd",
+      "fwdsrc",
+      "rev",
+      "revsrc"
+    ],
+    "fold": 0,
+    "inherited_candidate": "89f18985a8761cd9a53d8492b5317b1d257d19a0",
+    "perm_label": "TRX-001-MINI-011|perm|{k}|{d}",
+    "protocol": "250d9838561869f3cb022cf247c543d7a229a694 (gpt/trx-001-mini-011-p, trx001_mini011/PLAN.md)",
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "series": "TRX-001-MINI-011",
+    "world_label": "TRX-001-MINI-011|world|P|{k}",
+    "worlds": [
+      120,
+      480
+    ]
+  },
+  "environment": {
+    "highs": "1.8.0",
+    "numpy": "2.3.5",
+    "psutil": "7.2.2",
+    "python": "3.12.3",
+    "scipy": "1.17.0"
+  },
+  "inherited": {
+    "f8_ledger_sha256": "8f909986e6d703c30e6c8632e1886e55c77caa9864b49b0237abf42da381a30c",
+    "passed": true,
+    "problems": [],
+    "python_matches_pin": false,
+    "report_sha256": "a6cbbe9caca49cac02852a1f5cceb19a8fd5aed548aed1e90a93efd9d568de51"
+  },
+  "isolation": {
+    "n_new": 18,
+    "n_prior": 122,
+    "passed": true,
+    "world_seeds": {
+      "1": "199727078331944777956081078295392888384",
+      "2": "304922742315711452646310480453098421368",
+      "3": "144222905494422132091581684260805841401"
+    }
+  },
+  "note": "synthetic stand-ins only; no experimental seed consumed; F8 not repeated",
+  "propagation": {
+    "aggregate": {
+      "boot_labels": [
+        "TRX-001-MINI-011|boot|1",
+        "TRX-001-MINI-011|boot|2",
+        "TRX-001-MINI-011|boot|3"
+      ]
+    },
+    "aggregate_boot_label_effective": true,
+    "grandchild_perm_label_effective": true,
+    "phase1": {
+      "1": {
+        "requested": [
+          120,
+          480
+        ],
+        "world_label": "TRX-001-MINI-011|world|P|1",
+        "world_seed": "199727078331944777956081078295392888384"
+      },
+      "2": {
+        "requested": [
+          120,
+          480
+        ],
+        "world_label": "TRX-001-MINI-011|world|P|2",
+        "world_seed": "304922742315711452646310480453098421368"
+      },
+      "3": {
+        "requested": [
+          120,
+          480
+        ],
+        "world_label": "TRX-001-MINI-011|world|P|3",
+        "world_seed": "144222905494422132091581684260805841401"
+      }
+    },
+    "phase2": {
+      "1": {
+        "perm_labels": [
+          "TRX-001-MINI-011|perm|1|fwd",
+          "TRX-001-MINI-011|perm|1|fwdsrc",
+          "TRX-001-MINI-011|perm|1|rev",
+          "TRX-001-MINI-011|perm|1|revsrc"
+        ]
+      },
+      "2": {
+        "perm_labels": [
+          "TRX-001-MINI-011|perm|2|fwd",
+          "TRX-001-MINI-011|perm|2|fwdsrc",
+          "TRX-001-MINI-011|perm|2|rev",
+          "TRX-001-MINI-011|perm|2|revsrc"
+        ]
+      },
+      "3": {
+        "perm_labels": [
+          "TRX-001-MINI-011|perm|3|fwd",
+          "TRX-001-MINI-011|perm|3|fwdsrc",
+          "TRX-001-MINI-011|perm|3|rev",
+          "TRX-001-MINI-011|perm|3|revsrc"
+        ]
+      }
+    }
+  },
+  "protocol_commit": "250d9838561869f3cb022cf247c543d7a229a694",
+  "report_digest": "95983fdc627bc9ee00066a154dc9cd23768f7f64f093a0e3ee5c6094e73fa7cd",
+  "schema": "TRX-001-MINI-011-DELTA-REPORT-1",
+  "tests": {
+    "Binding.test_code_config_and_inherited_binding": {
+      "status": "passed"
+    },
+    "Binding.test_combined_gate_requires_both": {
+      "status": "passed"
+    },
+    "Binding.test_positive_control_passes": {
+      "status": "passed"
+    },
+    "Binding.test_propagation_and_test_evidence_required": {
+      "status": "passed"
+    },
+    "Binding.test_reviewed_digest_required_and_bound": {
+      "status": "passed"
+    },
+    "Binding.test_stripped_and_missing_sections_rejected": {
+      "status": "passed"
+    },
+    "Gating.test_child1_refused_without_experiment_flag": {
+      "status": "passed"
+    },
+    "Gating.test_exp_world_refused_in_process": {
+      "status": "passed"
+    },
+    "Gating.test_run_refusals_create_nothing": {
+      "status": "passed"
+    },
+    "Gating.test_single_launch": {
+      "status": "passed"
+    },
+    "Gating.test_standin_refused_under_experiment_flag": {
+      "status": "passed"
+    },
+    "Identity.test_inherited_protocol_constants": {
+      "status": "passed"
+    },
+    "Identity.test_inherited_report_validates_unchanged_and_f8_untouched": {
+      "status": "passed"
+    },
+    "Identity.test_main_never_uses_standin": {
+      "status": "passed"
+    },
+    "Identity.test_only_namespace_attributes_replaced": {
+      "status": "passed"
+    },
+    "Identity.test_reviewed_inputs_byte_identical": {
+      "status": "passed"
+    },
+    "Namespace.test_common_random_numbers_literal_P": {
+      "status": "passed"
+    },
+    "Namespace.test_isolation_against_prior_series": {
+      "status": "passed"
+    },
+    "Namespace.test_isolation_detects_collisions": {
+      "status": "passed"
+    },
+    "Namespace.test_labels_applied_with_inherited_derivation": {
+      "status": "passed"
+    },
+    "Namespace.test_v0_and_eff_b1_excluded": {
+      "status": "passed"
+    },
+    "Propagation.test_aggregate_uses_mini011_boot_label_and_combined_gate": {
+      "status": "passed"
+    },
+    "Propagation.test_c9_fails_with_wrong_or_stripped_delta_report": {
+      "status": "passed"
+    },
+    "Propagation.test_grandchild_scorer_uses_mini011_perm_label": {
+      "status": "passed"
+    },
+    "Propagation.test_partial_evidence_is_hold": {
+      "status": "passed"
+    },
+    "Propagation.test_phase1_children_use_mini011_world_seeds": {
+      "status": "passed"
+    },
+    "Propagation.test_phase2_children_use_mini011_perm_labels": {
+      "status": "passed"
+    },
+    "Propagation.test_supervised_run_complete": {
+      "status": "passed"
+    },
+    "Propagation.test_terminal_record_from_inherited_aggregate": {
+      "status": "passed"
+    },
+    "Terminal.test_incomplete_is_hold": {
+      "status": "passed"
+    },
+    "Terminal.test_inconsistent_target_is_not_counted": {
+      "status": "passed"
+    },
+    "Terminal.test_only_the_sole_target_class_meets_the_target": {
+      "status": "passed"
+    },
+    "Terminal.test_source_weak_is_reported_with_reason": {
+      "status": "passed"
+    }
+  }
+}
