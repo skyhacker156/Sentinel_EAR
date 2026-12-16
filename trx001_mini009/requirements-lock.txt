@@ -1,0 +1,5 @@
+# TRX-001-MINI-009-I pinned environment (same numerical stack as MINI-008). HiGHS 1.8.0 ships inside scipy 1.17.0.
+# CPython 3.13.x (MINI-008 ran 3.13.18, a declared deviation from the locked 3.12.16; implementation tests were run on 3.13.18).
+numpy==2.3.5
+scipy==1.17.0
+psutil==7.2.2
