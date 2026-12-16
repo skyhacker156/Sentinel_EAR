@@ -1,0 +1,14 @@
+{
+  "pins": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "highs": "1.8.0",
+    "psutil": "7.2.2"
+  },
+  "cpu": [
+    0
+  ],
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "threads": 1
+}
