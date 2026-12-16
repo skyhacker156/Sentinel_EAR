@@ -1,0 +1,29 @@
+{
+  "note": "Predetermined fixture parameters. Committed BEFORE any fixture outcome was evaluated. Changing any value after the first evaluation must be logged in IMPLEMENTATION.md. F7 values must never be changed.",
+  "structure": {"n_days": 366, "per_day": 32, "fold": "week % 4, week = day // 7, test = fold 0", "cells": "carrier = j % 4, hour = 5 + (j * 17) // 32"},
+  "rh": {"sd": 4.4, "available_probability": 0.957},
+  "noise": {"family": "Laplace", "scale_min": 4.0},
+  "baseline_drift_min": 0.25,
+  "frozen_block": {"coefficients_unit_amp": {"RH": -0.5283, "RH:0": -1.0316, "RH:1": 1.0147, "RH:2": -0.2229}, "coefficients_from": "MINI-009 seed 1 frozen P120 coefficients (scaled space)"},
+  "source_world_P120": {"s_true": 1.0, "amp": 1.0, "u_rho_sign": -1},
+  "fixtures": {
+    "F1": {"s_true": 1.0, "amp": 1.0, "rh_scale": 1.0, "primary_stride": null},
+    "F2": {"s_true": -1.0, "amp": 1.0, "rh_scale": 1.0, "primary_stride": null},
+    "F3": {"s_true": 0.4, "amp": 3.0, "rh_scale": 1.0, "primary_stride": null},
+    "F4": {"s_true": 1.0, "amp": 1.0, "rh_scale": 1.4, "primary_stride": null},
+    "F5": {"base": "F2", "injections": "each of C2..C9 individually; C1 separately"},
+    "F6": {"base": "F2", "injections": "(a) forward source benefit interval lower bound -0.001 with positive point (WEAK); (b) forward source Spearman >= 0 (UNCONFIRMED)"},
+    "F7": {"base": "F2", "s_true": -1.0, "amp": 1.0, "rh_scale": 1.0, "primary_stride": 120, "primary_offset": 0, "stride_applies_to": "forward P480 primary contrasts and s* only; source and control evaluation sets stay at full size"}
+  },
+  "fixture_seeds": {"tags": ["fx10a", "fx10b", "fx10c"], "world_noise_label": "TRX-001-MINI-010-FIXTURE|planted|{fixture}|{k}", "f7_noise_label": "TRX-001-MINI-010-FIXTURE|planted|F7|{k}"},
+  "bootstrap": {"reps": 2000, "mean_block": 7, "label": "TRX-001-MINI-010|boot|{k} (production); fixtures use TRX-001-MINI-010-FIXTURE|boot|{k}"},
+  "expected_outcomes_before_evaluation": {
+    "F1": "PREMISE-NOT-REPLICATED (NOT SUPPORTED); s* interval includes 1; Gain_C < 0",
+    "F2": "SIGN-MISMATCH DOMINANT",
+    "F3": "MAGNITUDE (SHRINKAGE)",
+    "F4": "PREMISE-NOT-REPLICATED; information gate INFORMATION-SHIFTED; s* interval includes 1",
+    "F5": "CONTROL-FAILED for each of C2..C9; EVIDENCE-HOLD for C1",
+    "F6": "SOURCE-WEAK for (a); SOURCE-UNCONFIRMED for (b)",
+    "F7": "no positive class; PREMISE-NOT-REPLICATED (MIXED/UNRESOLVED) expected"
+  }
+}
