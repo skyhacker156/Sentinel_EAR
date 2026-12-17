@@ -185,18 +185,25 @@ def comparative_report(reports, pair, key="M", ell=ELL):
         return dict(base, status="INSUFFICIENT", reasons=["no sessions"])
     ids = [rep.get("session_id") for rep in reports]
     dates = [rep.get("et_date") for rep in reports]
-    bad = [i for i in ids if not (isinstance(i, str) and len(i) == 64)]
-    bad_dates = [d for d in dates if not (isinstance(d, str) and len(d) == 10)]
+    bad = [i for i in ids if not valid_session_id(i)]
+    bad_dates = [d for d in dates if not valid_iso_date(d)]
     if bad or bad_dates or len(set(ids)) != len(ids) or len(set(dates)) != len(dates):
         return dict(base, status="STOP",
-                    reasons=["invalid or duplicate session identity (session_id and et_date must be valid and unique)"])
+                    reasons=["invalid or duplicate session identity (lowercase 64-hex session_id and canonical "
+                             "ISO et_date, each unique)"])
+    per = [[r for r in rep.get("pairs", []) if r.get("pair") == pair and r.get("outcome") == key
+            and r.get("ell_s", ELL // S) == ell // S] for rep in reports]
+    if any(len(rows_s) != 1 for rows_s in per):
+        return dict(base, status="STOP",
+                    reasons=["each session must contain exactly one comparison row for this pair, outcome and "
+                             "latency (missing or duplicate comparison identity)"])
     if any(rep.get("synthetic", True) for rep in reports):
         return dict(base, status="REFUSED_SYNTHETIC",
                     reasons=["synthetic sessions present; use synthetic_diagnostic"])
     stop = []
     if len({rep.get("rule_version") for rep in reports}) != 1:
         stop.append("rule or constants changed across sessions")
-    rows = _rows(reports, pair, key, ell)
+    rows = [rows_s[0] for rows_s in per]
     tot = {a: [0, 0, 0] for a in (x_arm, y_arm)}       # decisions with outcome, missing, unexplained
     for r in rows:
         for a in (x_arm, y_arm):
@@ -219,6 +226,8 @@ def comparative_report(reports, pair, key="M", ell=ELL):
               "discordant_resolved": sum(r["discordant_resolved"] for r in rows if r["D_s"] is not None),
               "discordant_in_excluded_sessions": sum(r["discordant_resolved"] for r in rows if r["D_s"] is None),
               "missing_rate": rate}
+    if counts["sessions_included"] > len(set(ids)):
+        stop.append("included sessions exceed unique supplied sessions")
     if stop:
         return dict(base, status="STOP", reasons=stop, counts=counts)
     need = []
@@ -231,6 +240,35 @@ def comparative_report(reports, pair, key="M", ell=ELL):
             need.append("%s missing rate %.3f >= 0.20" % (a, rate[a]))
     if need:
         return dict(base, status="INSUFFICIENT", reasons=need, counts=counts)
-    agg = aggregate(reports, pair, key, ell)
+    agg = _agg_rows(rows)
     return dict(base, status="REPORTABLE", counts=counts, D=agg["D"], half_width=agg["half_width"],
                 note="realized interval only; not detection power")
+
+
+def valid_session_id(v):
+    import re
+    return isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v) is not None
+
+
+def valid_iso_date(v):
+    import re
+    from datetime import date
+    if not (isinstance(v, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", v)):
+        return False
+    try:
+        return date.fromisoformat(v).isoformat() == v
+    except ValueError:
+        return False
+
+
+def _agg_rows(rows):
+    ds = [r["D_s"] for r in rows if r["D_s"] is not None]
+    n = len(ds)
+    out = {"D": None, "half_width": None}
+    if n:
+        m = sum(ds) / n
+        out["D"] = m
+        if n >= 2:
+            sd = math.sqrt(sum((d - m) ** 2 for d in ds) / (n - 1))
+            out["half_width"] = t975(n - 1) * sd / math.sqrt(n)
+    return out

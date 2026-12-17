@@ -552,5 +552,75 @@ class GateIdentityAndScope(unittest.TestCase):
         self.assertTrue(any("missing-outcome" in r for r in g["reasons"]))
 
 
+class GateIntegrity(unittest.TestCase):
+    """MARKET-002-I-C3: one comparison row per session and identity; canonical dates and hex IDs."""
+
+    def base(self):
+        return [fake_session(1.0, n_disc=10) for _ in range(20)]
+
+    def test_positive_control(self):
+        g = report.comparative_report(self.base(), "RETAIN-REMOVE")
+        self.assertEqual(g["status"], "REPORTABLE")
+        self.assertEqual(g["counts"]["sessions_included"], 20)
+
+    def test_one_session_twenty_rows(self):
+        one = fake_session(1.0, n_disc=10)
+        one["pairs"] = [dict(one["pairs"][0]) for _ in range(20)]
+        g = report.comparative_report([one], "RETAIN-REMOVE")
+        self.assertEqual(g["status"], "STOP")
+        self.assertNotIn("D", g)
+
+    def test_duplicate_row_with_different_values(self):
+        ss = self.base()
+        extra = dict(ss[3]["pairs"][0], D_s=-5.0)
+        ss[3]["pairs"].append(extra)
+        self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE")["status"], "STOP")
+
+    def test_missing_row(self):
+        ss = self.base()
+        ss[7]["pairs"] = []
+        self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE")["status"], "STOP")
+
+    def test_other_rows_do_not_interfere(self):
+        ss = self.base()
+        for s_ in ss:
+            s_["pairs"].append(dict(s_["pairs"][0], ell_s=60))
+            s_["pairs"].append(dict(s_["pairs"][0], outcome="SA"))
+        self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE")["status"], "REPORTABLE")
+
+    def test_real_reports_have_one_row_each(self):
+        rep = report.session_report(run("ex1"))
+        keys = [(r["pair"], r["outcome"], r["ell_s"]) for r in rep["pairs"]]
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertEqual(len(keys), 3 * 2 * 2)
+
+    def test_invalid_dates(self):
+        for bad in ("2027-02-30", "2027-1-05", "20270105", "2027-13-01", "2027-00-10", " 2027-01-05",
+                    "2027-01-05T00:00", "2027-01-0x", None, 20270105):
+            ss = self.base()
+            ss[0]["et_date"] = bad
+            self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE")["status"], "STOP", repr(bad))
+
+    def test_valid_leap_date(self):
+        ss = self.base()
+        ss[0]["et_date"] = "2028-02-29"
+        self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE")["status"], "REPORTABLE")
+
+    def test_invalid_ids(self):
+        good = ss_id = hashlib.sha256(b"x").hexdigest()
+        for bad in (good.upper(), "g" * 64, good[:63], good + "0", " " + good[1:], None, 12):
+            ss = self.base()
+            ss[0]["session_id"] = bad
+            self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE")["status"], "STOP", repr(bad))
+        ss = self.base()
+        ss[0]["session_id"] = ss_id
+        self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE")["status"], "REPORTABLE")
+
+    def test_validators(self):
+        self.assertTrue(report.valid_iso_date("2026-12-14"))
+        self.assertFalse(report.valid_iso_date("2026-02-29"))
+        self.assertTrue(report.valid_session_id(report.session_report(run("ex1"))["session_id"]))
+
+
 if __name__ == "__main__":
     unittest.main()
