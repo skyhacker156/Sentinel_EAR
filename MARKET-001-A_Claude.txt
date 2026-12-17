@@ -1,0 +1,15 @@
+SENTINEL LABS | MARKET-001-A | 16 December 2026
+Independent documentary review. Select one practical market for a manual paper workflow or HOLD.
+
+Founder constraint
+A U.S. individual in Massachusetts must be able to comply with the applicable day-trading rules. Separate founder-applicable, conditional pending evidence, and general-only conclusions. No access to a live account or assumption of its status. Manual TradingView connected to Alpaca Paper. Long only, no borrowing, one position. Keep the $15 paper BUY reservation ceiling inclusive of applicable costs and $2,700 equity floor. $100, $500 and $3,000 are hypothetical unleveraged capital scenarios only. Smaller standalone balances cannot clear that floor. Do not change it.
+
+Compare eligible fractional US stocks, fractional broad-market unleveraged ETFs, and spot crypto. Assume regular US equity session for comparisons. Assess order minimums and increments, manual entry and complete exit, settlement and buying power after sale, account eligibility, costs, spread, execution delay and practical evidence of movement. Unknowns stay unknown. Separate the old PDT regime, new intraday regime and cash account settlement. Distinguish Trading API, Broker API, connected TradingView ticket and the simulator. Never infer live permission from a paper fill.
+
+Use only public primary documents and hypothetical arithmetic. Cite source links, dates, sections and access limitations. No new quotes, account access, screenshots containing identifiers, orders, code, replay, paid access, or activation. MINI closed. HFX-001 economic STOP. Activation NONE.
+
+MARKET-001-A-C | Claude | Economic feasibility
+
+Compare on identical deployed notional, then show why account size alone may not change the economics. Treat $15 as a ceiling. Show an illustrative $10 exposure and a 1% favorable and adverse movement. Distinguish fee-only break-even, bid/ask spread and slippage. Account for fees charged in the acquired asset where relevant. Do not assume that a limit order earns maker fees or that stops guarantee a loss. Separate historical assumptions from current documented costs. State what data would justify a net economic claim.
+
+Return a compact comparison, best candidate for a manual paper ticket check, one disqualifying observation and the smallest missing evidence. Up to 600 words. Return in chat and preserve review and SHA-256 on claude/market-001-a-c. No further publication.
