@@ -1,0 +1,23 @@
+# SUBUTAI | APP-001-C | Claude
+16 December 2026 · Independent feasibility review
+
+## APP-001 | Practical capability selection · OPEN
+
+Choose at most one decision Sentinel could make earlier than an explicit existing baseline, using evidence already available. STOP is valid. Compare all three on the same terms.
+
+1. Research efficiency. Could a pending computation stop without changing a predeclared decision or omitting required evidence? MINI-011 was serial with three paired seeds. The frozen protocol demanded all seeds, controls and diagnostics. The final positive classification required every seed. An earlier answer to a narrower question cannot count as completion of that run.
+2. Financial research. Could an existing offline screen reject a candidate earlier while preserving the full screening decision? Alternatively, assess a signal suspension rule only if a contemporaneous baseline and costs for missed gains and false alarms already exist. No assumption of an economic edge.
+3. Aviation. Could a time-stamped public record justify an earlier flight-level warning than the contemporaneous estimate? An aircraft swap may be hidden. Monthly final records cannot alone reconstruct what was visible.
+
+For each, identify the operator's action, baseline, earliest admissible evidence, missing dependency, comparable measure and decisive failure case. Keep evidence at receipt time separate from later scoring. Do not tune thresholds on known outcomes. For the top candidate specify an observable decision, proof or error criterion, saved work net of overhead, and one falsifier. Earlier knowledge with no changed action or useful time gain does not qualify. Unknown savings stay unknown.
+
+Return ADMIT FOR DESIGN, HOLD FOR NAMED EVIDENCE or STOP. ADMIT is a recommendation only. No new experiment, code, replay, raw data access, acquisition, paid service, publication outside the authorized handoff, broker activity or trading. MINI closed. HFX-001 STOP. Activation NONE.
+
+Read BND_CLOSEOUT.md in this branch. Use existing repository documents only. Reference any other existing protocol or decision record by immutable pin and path. Check whether an early failure logically fixes a decision across all admissible remaining observations, including mandatory controls, and whether any downstream work could actually be cancelled. Identify the first point where a tempting shortcut would change the required output.
+
+Repository skyhacker156/Sentinel_EAR
+- 250d9838561869f3cb022cf247c543d7a229a694 trx001_mini011/PLAN.md
+- 45cb8f82449c4b17fb0ac99e790789fb10e7f39b trx001_mini011_e/README.md and run/aggregate.json within that directory, summary fields only
+- e12af8f9a21f450d10c3090d0b7dc18cc95c5fda mini-rep-001/README.md
+
+Return up to 650 words in chat. Preserve the review and SHA-256 on claude/app-001-c. No implementation.
