@@ -1,0 +1,16 @@
+SENTINEL LABS / SUBUTAI / MARKET-001-D-C1
+Targeted specification correction only. Base 94e054a342972adab0548b193fa066ff52b154e9, MARKET-001-D_CLAUDE_SPEC.md. Retain the matched A/B comparison and the single unsigned response feature. Return one consolidated corrected spec and checksum on claude/market-001-d-c1 plus a short change summary in chat. No implementation, tests, feeds, data acquisition, replay, credentials, trading or changes to holds. HFX-001 STOP. Activation NONE.
+
+Resolve before synthetic implementation review:
+
+1. Time. (p−1800,p−300] gives five 300-second buckets. Use (p−2100,p−300] for six. Count valid warm-up observations toward required history while suppressing alerts. Specify earliest eligibility, edge freshness and receipt ties, gap / halt / reconnect resets, and consistent quote age limits at publication. Specify the volume percentile lookback, units, quantile convention and zero or insufficient Q60 handling.
+
+2. Timing comparison. Compute one shared causal qualification stream for A. Sample it on the two publication clocks with equally defined elapsed-time persistence. Fifteen 30-second observations must not replace fifteen seconds. Specify whether off-grid alerts can disappear, the open-alert expiry, cap reset, capacity allocation, cooldown and tie order. Give a brief boundary timeline.
+
+3. Fixtures. Two eligible symbols both fit in five slots. Show real fifth-versus-sixth swaps using four common higher-ranked symbols, identical eligibility, sustained ranks and enough budget. Respect the epsilon in example 1: ln(0.041/0.011), not ln 4. Specify whether scores are abstract inputs or realizable midpoint paths including compounded returns. Give the conversion of each log term to score points. Separate hypothetical counts from measured effects.
+
+4. Outcome. An opening burst followed by silence can meet cumulative volume, two trades and a fresh quote at +30. Require fresh activity near the horizon or restrict the claim to cumulative activity and provide a separate persistence check. Freeze bucket edges and episode onset, one-to-one credit and repeat handling, matching tolerance, false and unmatched categories, cancellations/corrections using original trade receipt and as-of horizon, zero baseline and incomplete follow-up. Do not claim human usefulness or consolidated market activity.
+
+5. Decisions. Use a common exposure denominator to convert paired session counts into hourly rates. Specify censored alerts, missing periods, no eligible time and no discordant pairs. Define overlap, denominator and low-volume quartile at decision time. Distinguish synthetic correctness from empirical STOP rules. Keep the +1/hour threshold explicitly provisional. Explain if any empirical STOP is implied by another. No parameter sweep or added feature.
+
+Classify ADMIT FOR SYNTHETIC IMPLEMENTATION REVIEW or HOLD. No broad redesign.
