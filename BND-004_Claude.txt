@@ -1,0 +1,20 @@
+SENTINEL LABS  /  SUBUTAI  /  BND-004
+16 December 2026  •  Independent theoretical review
+
+Can a passive observer identify the earliest time a fixed decision is guaranteed across all feasible continuations, despite delayed observations and hidden interventions? Test for redundancy before proposing any experiment.
+
+At receipt time t use only the history H_t actually available by t. Hold fixed the target event, deadline D, admissible system rules and timing model. Let W_t contain complete histories and futures compatible with H_t. A later correction to a display is itself a message. Distinguish what the display said from the underlying event. Never silently discard earlier messages or treat the last displayed assignment as binding. Include time passing without a message only under explicit reporting assumptions.
+
+Aviation illustration, not operational advice
+At 09:55 aircraft A is displayed as assigned and airborne. The outbound flight is scheduled for 10:00. Can we rule out its gate departure strictly before 10:15? A 20-minute gate turnaround floor is hypothetical. An eligible substitute may be ready at 10:00. Keep cancellation separate and require at least one operating continuation. Distinguish a guarantee about A from one about the flight. A valid lower bound below the deadline is inconclusive unless a feasible early departure is demonstrated.
+
+Separate three tasks. Exclude an outcome, identify a common optimal action across all remaining outcomes under a fixed loss, or forecast a probability. Focus on the first two. Distinguish passive observation from choosing controls. Use no hidden labels or future records in a decision.
+
+BND-004-C  /  Claude  /  Mathematical audit
+
+1. Give necessary and sufficient conditions for each of the first two tasks. Treat ties, empty evidence sets, cancellation-only histories and whether a first decision time is attained. State conditions for a guarantee to persist. Distinguish contraction of possible terminal outcomes from evolution of possible current states.
+2. Construct a minimal example in which one extra observation eliminates the last counterexample. Compare a report that there is no spare now with a constraint excluding every substitute through the deadline. Quantify the decision time if possible. Can favorable observations still leave a hidden intervention available?
+3. Audit BND-003-A-C_CLAUDE_REVIEW.md in this branch, especially whether a forecast, estimated minimum or separate lower bounds certify a joint minimum. Identify any correction affecting the result.
+4. Check the closest prior result you know. Explain exactly which part follows directly and whether any remaining problem is a missing input, a computational challenge or a distinct theorem. A negative result is welcome.
+
+Return a concise proof, strongest counterexample and classification COVERED / APPLICATION ONLY / SPECIFIC OPEN QUESTION / INSUFFICIENT EVIDENCE. Up to 750 words. Provide the answer in chat. Founder may archive the review and checksum under claude/bnd-004-c. No experiments, implementation, data collection, paid resources or external publication. MINI closed. HFX-001 STOP. Activation NONE.
