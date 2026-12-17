@@ -1,0 +1,21 @@
+SENTINEL LABS | MARKET-001-C | 16 December 2026
+Equity WebSocket screen for manual attention • Design only
+
+Decision: Can a local Windows PC shorten the time to notice sustained stock or ETF activity versus a simple periodic watchlist, with enough time left for manual inspection? Select at most five names, including zero. No price-direction forecast, order, or profit claim.
+
+Founder context: TradingView connected to Alpaca Paper displayed a fractional SPY limit ticket, DAY and exit controls. No evidence of broker acceptance, bracket support, full exit, or live account eligibility. Respect applicable PDT or intraday restrictions. Separate general observations from founder-accessible instruments. Paper only, long only, no borrowing, one position, $15 buy ceiling including costs and $2,700 floor unchanged. No account state inferred.
+
+Proposed comparison, open to challenge before any freeze
+- One fixed list of at most 30 fractionable US stocks and unleveraged broad ETFs, regular session only. Assume Basic IEX. Label all prices and volumes IEX-only. Never represent a displayed quote as consolidated or executable. No unsupported fractionability assumptions.
+- Local event updates, display at most once per second. Compare with a 30-second refresh using identical messages, eligibility, ranking and clock origin. Separately compare ranking with a simple five-minute percentage-mover list at equal cadence. No future data, survivor selection or retrospective alert rewriting.
+- Propose one transparent rule using five-minute movement, displayed spread and recent activity. Volume comparisons need a declared past-only baseline. Record receipt and publication times. Distinguish remaining observable activity from mechanical persistence caused by overlapping windows.
+- Score unique episodes, lead time on paired detections, missed and extra alerts, alert burden, stale time and fresh evidence remaining at 15, 30 and 60 seconds. No assumed human response speed. Count every eligible episode, including no-alert cases. Explicitly handle incomplete follow-up. A faster timer alone cannot establish user benefit.
+- References: https://docs.alpaca.markets/us/docs/about-market-data-api , https://docs.alpaca.markets/us/docs/real-time-stock-pricing-data , https://docs.alpaca.markets/us/docs/streaming-market-data
+
+Review only. No implementation, tests, market data retrieval, live connections, credential use, broker access, paid resources, orders or automation. HFX-001 economic STOP and all existing holds preserved. Activation NONE.
+
+MARKET-001-C-C | Claude | Offline design and reuse audit
+
+Inspect radar001/feed.py, radar001/lite.py and relevant tests on this branch, based on 8a17108a306794afb36609d8ed311c9be515c875. Identify exactly what is reusable and what is crypto-specific. Avoid inheriting account and trading paths. Specify the smallest isolated design for Windows PowerShell 5.1 / Python 3.12, a terminal row, deterministic synthetic fixture plan, resource bounds and refusal conditions. Include batched messages, clock skew, trade corrections/cancels, gaps, halts, reconnect warm-up, stale quotes and subscription mismatch. Reject unknowns safely. No new authorization mechanism or secrets in files.
+
+Give one exact scoring proposal, one independent outcome definition, and a falsifier. Identify any need for prior observations or entitlements before implementation. Return ADMIT FOR OFFLINE DESIGN / HOLD / STOP and the smallest next step. Up to 700 words. Return in chat and preserve review and SHA-256 on claude/market-001-c. No other publication.
