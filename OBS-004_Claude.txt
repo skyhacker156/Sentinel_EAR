@@ -1,0 +1,37 @@
+SENTINEL LABS  /  SUBUTAI  /  OBS-004
+Individual pending ages and the next decision
+16 December 2026 • Independent theory review
+
+At the first forecast with nonzero correction z, can individual pending ages eliminate an action that remains possible under the frozen model’s summaries? Hold issue time T fixed. No later observations, refitting or waiting. This is about the next outcome, not ranking already-issued forecasts.
+
+Action m in {+1, 0, −1} retains, removes or reverses the correction. Predictions are p_m = b + m z. Score absolute error. The three forecasts are fixed and computed from information available at T. Treat b and z as given when reasoning symbolically. Do not assume arbitrary numerical forecasts occur in the fitted model.
+
+PROJECT FACTS FOR BOTH REVIEWERS
+
+A trip is predicted at t, starts at s = t + r with integer offset r in [2,45], and completes at g = s + Y. Integer Y is in [0,120]. The observer sees completion only if g < T. An already started pending event of age a = T − s has duration at least a. Background events and forecast trips have different generation rules. Do not equate all pending events with forecast trips.
+
+For a new forecast at T, the generator counts active events B with s < T ≤ g. The feature builder counts pending ages from 1 to 120 and asserts equality with the generating count. It also supplies A, the sum of those ages. The state includes R = r, B, A, demand and recent completion summaries. The extended model also uses a historical flow summary and a delayed residual observer. Preserve the entire input vector, missingness flags and predictions in comparisons.
+
+In the hidden-state worlds the duration is
+Y = min(120, 7 + min(85,3B) + floor((46−r)/4) + ε + I).
+Noise ε is an integer from −7 to 7. Impairment I = min(20, floor(u K / 100)) where u is either 0.5 or 1.5. The hidden state alternates with gamma dwell times of shape 4. K sums max(0,g−s−15) × exp(−(T−g)/180) over eligible completed events with T−360 ≤ g ≤ T−61. The model’s historical feature H uses a different decay constant of 120. Do not silently equate H with K. The hidden state, simulator seed, later labels and true persistence are unavailable. Treat known structural rules as an explicit assumption.
+
+COMPARE
+
+S. Frozen inputs and predictions plus declared structural rules.
+P. Same information plus the multiset of individual pending ages.
+If using detailed completion history or event identities, give them to both sides, and check if they already reconstruct the ages. Separate any extra value of those records from the value of ages.
+
+For each information set, ask which actions can minimize expected absolute error under some admissible conditional law, including ties. Separately ask which choices win for every possible realization. State whether you use unknown laws constrained by support or the full generator law. Distinguish impossibility of unique victory from impossibility of even tying.
+
+No experiments, code, simulations, new data, publication or financial activity. Return in chat. Work independently.
+
+OBS-004-C  /  Claude  /  Mathematical audit
+
+Read-only source if available: skyhacker156/Sentinel_EAR at cc2ceeb3dbd8e5145161b75a7fdafcb8e2e6213b, trx001_mini008/mini008.py, especially generator, accessor, build, STATE and RH. Check inherited assumptions against the MINI plans. If inaccessible, use this enclosure and identify what remains unverified.
+
+1. Derive conservative and, where justified, sharp bounds from S. Include saturation and handle both signs of z. Show how bounds compare with the actual forecast midpoints.
+2. Seek a feasible example where P eliminates an action that S admits, or prove equivalence under precise assumptions. Check if a pending duration can exclude a past hidden state or constrain a current state via dwell support. Check if missing completion history could explain an apparent gain.
+3. Distinguish a symbolic case from one reachable at the first nonzero correction. If reachability is unknown say so. Give the strongest counterargument.
+
+Return up to 750 words. Classify incremental decision value as established, excluded within stated scope or unresolved. Report any tighter bounds separately.
