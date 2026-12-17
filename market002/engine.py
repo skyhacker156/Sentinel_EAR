@@ -15,6 +15,7 @@ FRESH = 2 * S                      # quote freshness and skew limit
 HIST = 2100 * S                    # full history requirement
 KAPPA = 60 * S                     # correction cutoff
 ELL = 30 * S                       # primary manual latency
+ELLS = (30 * S, 60 * S)            # primary and declared sensitivity latency
 H = 300 * S                        # MARKET-002 horizon
 FEES_CENTS = (0, 1, 2)             # declared fee assumptions per side on $15
 NOTIONAL = 15.0
@@ -96,6 +97,16 @@ class Sym:
         if x - r > FRESH or exch > r + FRESH or not (0 < bid < ask):
             return None
         return bid, ask
+
+    def quote_info(self, x):
+        """Evidence record for the as-of quote at x (fresh or not); None if no quote yet."""
+        k = bisect.bisect_right(self.qt, x) - 1
+        if k < 0:
+            return None
+        r = self.qt[k]
+        bid, ask, exch = self.qv[k]
+        return {"bid": bid, "ask": ask, "receipt": r, "exch": exch, "age": x - r,
+                "fresh": x - r <= FRESH and exch <= r + FRESH, "valid": 0 < bid < ask}
 
     def mid(self, x):
         q = self.quote(x)
@@ -338,31 +349,35 @@ class Replay:
                 if plc:
                     q[plc] = q60(self.syms[plc], p)
                 self.alerts[seq] = {"arm": arm, "p": p, "symbol": n, "placebo": plc, "q60": q}
-                self.pending.append((p + ELL + H + KAPPA, seq))
+                for ell in ELLS:
+                    self.pending.append((p + ell + H + KAPPA, seq, ell))
         # ledger step 4: OUTCOME
-        due = sorted(seq for (d, seq) in self.pending if d == p)
-        self.pending = [(d, s) for (d, s) in self.pending if d != p]
-        for seq in due:
+        due = sorted((seq, ell) for (d, seq, ell) in self.pending if d == p)
+        self.pending = [x for x in self.pending if x[0] != p]
+        for seq, ell in due:
             a = self.alerts[seq]
-            o = self.outcome(a["symbol"], a["p"], a["q60"][a["symbol"]])
-            body = {"type": "OUTCOME", "t_us": self.epoch_us(p), "time": hms(p), "ref": seq,
+            o = self.outcome(a["symbol"], a["p"], a["q60"][a["symbol"]], ell)
+            body = {"type": "OUTCOME", "t_us": self.epoch_us(p), "time": hms(p), "ref": seq, "ell_s": ell // S,
                     "arm": a["arm"], "symbol": a["symbol"], **self._fmt(o)}
             if a["placebo"]:
-                po = self.outcome(a["placebo"], a["p"], a["q60"][a["placebo"]])
+                po = self.outcome(a["placebo"], a["p"], a["q60"][a["placebo"]], ell)
                 body["placebo_outcome"] = self._fmt(po)
             self.ledger.append(body)
-            a["outcome"] = o
+            a.setdefault("outcomes", {})[ell] = o
             if a["placebo"]:
-                a["placebo_out"] = po
-            self.written[seq] = a
+                a.setdefault("placebo_outcomes", {})[ell] = po
+            if ell == ELL:
+                a["outcome"] = o
+                a["placebo_out"] = po if a["placebo"] else None
+            self.written[(seq, ell)] = a
         # ledger step 5: NOTE (corrections received after an outcome's cutoff)
         for (r, name, k) in [x for x in self.notes_pending if x[0] <= p]:
             sym = self.syms[name]
-            for seq, a in sorted(self.written.items()):
-                t1 = a["p"] + ELL
+            for (seq, ell), a in sorted(self.written.items()):
+                t1 = a["p"] + ell
                 if a["symbol"] == name and t1 < sym.tt[k] <= t1 + H and r > t1 + H + KAPPA:
                     self.ledger.append({"type": "NOTE", "t_us": self.epoch_us(r), "time": hms(r), "ref": seq,
-                                        "symbol": name, "note": "late correction ignored"})
+                                        "ell_s": ell // S, "symbol": name, "note": "late correction ignored"})
         self.notes_pending = [x for x in self.notes_pending if x[0] > p]
 
     def _inelig_cause(self, n, p):
@@ -378,13 +393,16 @@ class Replay:
         return "ineligible"
 
     # --- outcomes -------------------------------------------------------
-    def outcome(self, name, p, q):
-        """MARKET-002-B-C2 section 3 outcome for a decision at p (data received by t2 + kappa)."""
+    def outcome(self, name, p, q, ell=ELL):
+        """MARKET-002-B-C2 section 3 outcome for a decision at p and latency ell (data received by t2 + kappa)."""
         sym = self.syms[name]
-        t1, t2 = p + ELL, p + ELL + H
+        t1, t2 = p + ell, p + ell + H
         cut = t2 + KAPPA
-        res = {"status": "RESOLVED", "M": None, "SA": None, "signed": None, "o2": None}
-        if sym.halt_overlaps(t1, t2):
+        res = {"status": "RESOLVED", "M": None, "SA": None, "signed": None, "o2": None, "ell": ell,
+               "t1": t1, "t2": t2, "cutoff": cut, "entry": sym.quote_info(t1), "exit": sym.quote_info(t2)}
+        if t2 > CLOSE_LOCAL:
+            res["status"] = "INADMISSIBLE"
+        elif sym.halt_overlaps(t1, t2):
             res["status"] = "HALT"
         elif self.gap_overlaps(t1, t2):
             res["status"] = "GAP"
@@ -413,9 +431,16 @@ class Replay:
                               "touch": touch - 2 * c / 100.0 / NOTIONAL * 1e4} for c in FEES_CENTS}
         return res
 
-    @staticmethod
-    def _fmt(o):
-        f = {"status": o["status"], "M_bp": dec(o["M"], 4), "SA": o["SA"], "signed_bp": dec(o["signed"], 4)}
+    def _q(self, qi):
+        if qi is None:
+            return None
+        return {"bid": dec(qi["bid"], 4), "ask": dec(qi["ask"], 4), "receipt_us": self.epoch_us(qi["receipt"]),
+                "exch_us": self.epoch_us(qi["exch"]), "age_us": qi["age"], "fresh": qi["fresh"], "valid": qi["valid"]}
+
+    def _fmt(self, o):
+        f = {"status": o["status"], "M_bp": dec(o["M"], 4), "SA": o["SA"], "signed_bp": dec(o["signed"], 4),
+             "ell_s": o["ell"] // S, "t1_us": self.epoch_us(o["t1"]), "t2_us": self.epoch_us(o["t2"]),
+             "cutoff_us": self.epoch_us(o["cutoff"]), "entry": self._q(o["entry"]), "exit": self._q(o["exit"])}
         if o["o2"] is not None:
             f["o2_bp"] = {k: {"mid": dec(v["mid"], 4), "touch": dec(v["touch"], 4)} for k, v in o["o2"].items()}
         return f

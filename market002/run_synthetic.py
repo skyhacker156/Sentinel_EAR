@@ -15,7 +15,7 @@ from . import m001, report
 from .engine import Replay, at, hms
 from .ledger import verify_chain
 
-FIXTURES = {"example1": F.example1, "example2": F.example2}
+FIXTURES = {"example1": F.example1, "example2": F.example2, "example3": F.example3}
 
 
 def main(argv=None):
@@ -26,13 +26,17 @@ def main(argv=None):
     os.makedirs(a.out, exist_ok=True)
     if os.listdir(a.out):
         raise SystemExit("refusing: output directory is not empty: " + a.out)
-    rp = Replay(FIXTURES[a.fixture]()).run(end=at(10, 12))
+    rp = Replay(FIXTURES[a.fixture]()).run()
     text = rp.ledger.text()
     with open(os.path.join(a.out, "ledger.jsonl"), "w", encoding="ascii", newline="\n") as f:
         f.write(text)
     rep = report.session_report(rp)
     U, _ = m001.u_counts(rp, ("REMOVE", "RETAIN"), at(10, 5), at(10, 5, 15), at(10, 9, 15))
     rep["market001_U_scoring_interval_10:05:00-10:05:15"] = U
+    rep["gated_comparative"] = [report.comparative_report([rep], x + "-" + y, k, e)
+                                for e in (30 * 10 ** 6, 60 * 10 ** 6) for (x, y) in report.PAIRS for k in ("M", "SA")]
+    rep["synthetic_diagnostics"] = [report.synthetic_diagnostic([rep], x + "-" + y, k, e)
+                                    for e in (30 * 10 ** 6, 60 * 10 ** 6) for (x, y) in report.PAIRS for k in ("M", "SA")]
     with open(os.path.join(a.out, "report.json"), "w", encoding="ascii", newline="\n") as f:
         f.write(json.dumps(rep, sort_keys=True, indent=1, ensure_ascii=True) + "\n")
     digest = hashlib.sha256(text.encode("ascii")).hexdigest()
@@ -44,7 +48,8 @@ def main(argv=None):
     for arm, v in rep["arms"].items():
         print("%-8s decisions=%d resolved_M=%d mean_M=%s" % (arm, v["decisions"], v["resolved_M"], v["mean_M"]))
     print("O3 actual financial outcomes: none")
-    print("pending at fixture end:", rep["pending_at_end"], "(follow-up ended at", hms(at(10, 12)) + ")")
+    print("gated comparative status:", sorted({g["status"] for g in rep["gated_comparative"]}))
+    print("pending at fixture end:", rep["pending_at_end"], "(follow-up ended at", hms(rp.fx.end) + ")")
     return 0
 
 

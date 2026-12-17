@@ -5,7 +5,7 @@ import unittest
 
 from . import fixtures as F
 from . import m001, report
-from .engine import ARMS, CLOSE_LOCAL, ELL, H, KAPPA, Replay, S, Sym, at, hms
+from .engine import ARMS, CLOSE_LOCAL, ELL, H, KAPPA, Replay, S, Sym, at, hms, q60
 from .ledger import canonical, placebo_index, verify_chain
 
 P = at(10, 5, 14)
@@ -16,8 +16,8 @@ _CACHE = {}
 def run(name, **kw):
     key = (name, tuple(sorted(kw.items())))
     if key not in _CACHE:
-        fx = {"ex1": F.example1, "ex2": F.example2}[name]()
-        _CACHE[key] = Replay(fx, **kw).run(end=at(10, 12))
+        fx = {"ex1": F.example1, "ex2": F.example2, "ex3": F.example3}[name]()
+        _CACHE[key] = Replay(fx, **kw).run()
     return _CACHE[key]
 
 
@@ -194,8 +194,8 @@ class Resets(unittest.TestCase):
 
 class LedgerAndReplay(unittest.TestCase):
     def test_deterministic(self):
-        a = Replay(F.example1()).run(end=at(10, 12)).ledger.text()
-        b = Replay(F.example1()).run(end=at(10, 12)).ledger.text()
+        a = Replay(F.example1()).run().ledger.text()
+        b = Replay(F.example1()).run().ledger.text()
         self.assertEqual(a, b)
         self.assertEqual(hashlib.sha256(a.encode()).hexdigest(), hashlib.sha256(b.encode()).hexdigest())
 
@@ -217,14 +217,17 @@ class LedgerAndReplay(unittest.TestCase):
         fx = F.example1()
         fx.extra_msgs = [(at(10, 9, 30), {"T": "t", "S": "U", "i": 10 ** 7, "p": 50.0, "s": 99999}),
                          (at(10, 10), {"T": "r"})]
-        full = Replay(fx).run(end=at(10, 12)).ledger.lines
+        full = Replay(fx).run().ledger.lines
         self.assertEqual(full[:len(short)], short)
 
     def test_outcome_timing(self):
-        o = [x for x in lines(run("ex1")) if x["type"] == "OUTCOME"]
-        self.assertTrue(o and all(x["time"] == "10:11:44" for x in o))
-        u = [x for x in o if x["symbol"] == "U"][0]
-        self.assertEqual(u["M_bp"], "10.0000")
+        o = [x for x in lines(run("ex1")) if x["type"] == "OUTCOME" and x["ref"] <= 15]
+        self.assertTrue(all(x["time"] == "10:11:44" for x in o if x["ell_s"] == 30))
+        self.assertTrue(all(x["time"] == "10:12:14" for x in o if x["ell_s"] == 60))
+        self.assertEqual(sum(1 for x in o if x["ell_s"] == 30), sum(1 for x in o if x["ell_s"] == 60))
+        for ell in (30, 60):
+            u = [x for x in o if x["symbol"] == "U" and x["ell_s"] == ell][0]
+            self.assertEqual(u["M_bp"], "10.0000")
 
     def test_event_order(self):
         rank = {"HEADER": 0, "CLOSE": 1, "ALERT": 2, "OUTCOME": 3, "NOTE": 4}
@@ -273,11 +276,11 @@ class LedgerAndReplay(unittest.TestCase):
         tid = [m["i"] for (t, ms) in fx.frames if t == at(10, 6, 30) for m in ms
                if m["T"] == "t" and m["S"] == "U" and m["s"] == 2400][0]
         fx.extra_msgs = [(at(10, 11, 44) + 1, {"T": "x", "S": "U", "i": tid})]
-        ls = lines(Replay(fx).run(end=at(10, 12)))
+        ls = lines(Replay(fx).run())
         notes = [x for x in ls if x["type"] == "NOTE"]
-        self.assertTrue(notes and notes[0]["symbol"] == "U")
-        base = [x for x in lines(run("ex1")) if x["type"] == "OUTCOME"]
-        self.assertEqual([x["SA"] for x in base], [x["SA"] for x in ls if x["type"] == "OUTCOME"])
+        self.assertTrue(notes and notes[0]["symbol"] == "U" and notes[0]["ell_s"] == 30)
+        base = [x for x in lines(run("ex1")) if x["type"] == "OUTCOME" and x["ell_s"] == 30]
+        self.assertEqual([x["SA"] for x in base], [x["SA"] for x in ls if x["type"] == "OUTCOME" and x["ell_s"] == 30])
 
     def test_admissibility_boundary(self):
         self.assertTrue(at(15, 54, 30) + ELL + H <= CLOSE_LOCAL)
@@ -298,22 +301,192 @@ class Matching(unittest.TestCase):
         self.assertEqual(len(report.match(dx, [{"seq": 2, "p": at(10, 0, 15) + 1, "symbol": "A"}])[0]), 0)
 
     def test_paired_exclusion(self):
-        decs = [{"seq": 1, "arm": "RETAIN", "p": at(10, 0), "symbol": "A", "outcome": {"M": 5.0}},
-                {"seq": 2, "arm": "REMOVE", "p": at(10, 0), "symbol": "A", "outcome": {"M": None}},
-                {"seq": 3, "arm": "RETAIN", "p": at(10, 30), "symbol": "B", "outcome": {"M": 4.0}},
-                {"seq": 4, "arm": "REMOVE", "p": at(10, 30), "symbol": "C", "outcome": {"M": 1.0}}]
+        o = lambda m: {"outcomes": {ELL: {"M": m, "status": "RESOLVED" if m is not None else "MISSING_EXIT"}}}
+        decs = [dict({"seq": 1, "arm": "RETAIN", "p": at(10, 0), "symbol": "A"}, **o(5.0)),
+                dict({"seq": 2, "arm": "REMOVE", "p": at(10, 0), "symbol": "A"}, **o(None)),
+                dict({"seq": 3, "arm": "RETAIN", "p": at(10, 30), "symbol": "B"}, **o(4.0)),
+                dict({"seq": 4, "arm": "REMOVE", "p": at(10, 30), "symbol": "C"}, **o(1.0))]
         r = report.session_pair(decs, "RETAIN", "REMOVE", "M")
         self.assertEqual(r["missing_paired"], 1)
         self.assertEqual((r["n_x"], r["n_y"]), (1, 1))
         self.assertAlmostEqual(r["D_s"], 3.0)
 
     def test_session_report_ex1(self):
-        rep = report.session_report(run("ex1"))
-        m = [x for x in rep["pairs"] if x["pair"] == "RETAIN-REMOVE" and x["outcome"] == "M"][0]
+        rep = report.session_report(run("ex1"), window=(at(10, 5), at(10, 5, 15)))
+        m = [x for x in rep["pairs"] if x["pair"] == "RETAIN-REMOVE" and x["outcome"] == "M" and x["ell_s"] == 30][0]
         self.assertAlmostEqual(m["D_s"], 2.0, places=6)      # U's +10 bp over 5 resolved vs 0
         self.assertEqual(rep["O3_actual_financial_outcomes"], "none")
-        agg = report.aggregate([rep, report.session_report(run("ex2"))], "RETAIN-REMOVE", "M")
+        agg = report.aggregate([rep, report.session_report(run("ex2"), window=(at(10, 5), at(10, 5, 15)))],
+                               "RETAIN-REMOVE", "M")
         self.assertEqual(agg["sessions_included"], 2)
+
+
+class LatencySensitivity(unittest.TestCase):
+    """B2: declared 60 s sensitivity alongside the 30 s primary."""
+
+    def test_admissibility_l60(self):
+        rp = run("ex1")
+        sym = "F1"
+        self.assertEqual(rp.outcome(sym, at(15, 54, 1), 100.0, 60 * S)["status"], "INADMISSIBLE")
+        self.assertNotEqual(rp.outcome(sym, at(15, 54, 0), 100.0, 60 * S)["status"], "INADMISSIBLE")
+        self.assertNotEqual(rp.outcome(sym, at(15, 54, 30), 100.0, 30 * S)["status"], "INADMISSIBLE")
+        self.assertEqual(rp.outcome(sym, at(15, 54, 31), 100.0, 30 * S)["status"], "INADMISSIBLE")
+
+    def test_l60_cutoff(self):
+        fx = F.example1()
+        tid = [m["i"] for (t, ms) in fx.frames if t == at(10, 7, 30) for m in ms
+               if m["T"] == "t" and m["S"] == "U" and m["s"] == 600][0]
+        fx.extra_msgs = [(at(10, 12, 14) + 1, {"T": "x", "S": "U", "i": tid})]
+        ls = lines(Replay(fx).run())
+        notes = [x for x in ls if x["type"] == "NOTE"]
+        # the 10:07:30 trade lies in both windows; l=30 cutoff (10:11:44) and l=60 cutoff (10:12:14) have passed
+        self.assertEqual(sorted({x["ell_s"] for x in notes}), [30, 60])
+        rp = Replay(F.example1())
+        rp.fx.extra_msgs = [(at(10, 12, 14), {"T": "x", "S": "U", "i": tid})]
+        rp.frames = rp.fx.frames
+        rp.run()
+        sym = rp.syms["U"]
+        t1, t2 = at(10, 6, 14), at(10, 11, 14)
+        self.assertEqual(sym.window(t1, t2, t2 + KAPPA)[1] + 600, sym.window(t1, t2, t2 + KAPPA - 1)[1])
+
+
+class OutcomeEvidence(unittest.TestCase):
+    """B3: quotes, receipts, ages and cutoffs recorded for the decision and its placebo."""
+
+    def test_evidence_fields(self):
+        for x in [x for x in lines(run("ex1")) if x["type"] == "OUTCOME"]:
+            for rec in (x, x.get("placebo_outcome")):
+                self.assertIsNotNone(rec)
+                ell = rec["ell_s"] * S
+                self.assertEqual(rec["t2_us"] - rec["t1_us"], H)
+                self.assertEqual(rec["cutoff_us"] - rec["t2_us"], KAPPA)
+                for side, t in (("entry", rec["t1_us"]), ("exit", rec["t2_us"])):
+                    q = rec[side]
+                    self.assertLessEqual(q["receipt_us"], t)
+                    self.assertEqual(q["age_us"], t - q["receipt_us"])
+                    self.assertTrue(q["fresh"] and q["valid"])
+                    self.assertLess(float(q["bid"]), float(q["ask"]))
+            self.assertEqual(x["t_us"], x["cutoff_us"])
+
+    def test_stale_entry_recorded(self):
+        rp = run("ex1")
+        o = rp.outcome("F1", at(10, 12), 100.0, 30 * S)     # entry 10:12:30 fresh; exit after quotes end 10:13
+        self.assertEqual(o["status"], "MISSING_EXIT")
+        self.assertTrue(o["entry"]["fresh"])
+        self.assertFalse(o["exit"]["fresh"])
+        self.assertGreater(o["exit"]["age"], 2 * S)
+
+
+class Example3(unittest.TestCase):
+    """B4: values pre-registered in MARKET-002-I-C1_EXAMPLE3_EXPECTED.md before execution."""
+    W = (at(10, 5), at(10, 5, 15))
+
+    def test_scores(self):
+        rp = run("ex3")
+        self.assertAlmostEqual(rp.score_log[(P, "P")]["s_a"], 15.0986, places=4)
+        self.assertAlmostEqual(rp.score_log[(P, "P")]["dr"], 0.0, places=9)
+        self.assertAlmostEqual(rp.score_log[(P, "Q")]["s_a"], 14.1022, places=4)
+        self.assertAlmostEqual(rp.score_log[(P, "Q")]["dr"], -1.3157, places=4)
+        self.assertAlmostEqual(rp.arm_score("REVERSE", rp.score_log[(P, "Q")]), 15.4179, places=4)
+
+    def test_selection_15_samples(self):
+        rp = run("ex3")
+        for u in range(at(10, 5), at(10, 5, 15), S):
+            self.assertEqual(top5(rp, "REMOVE", u), {"H1", "H2", "H3", "H4", "P"})
+            self.assertEqual(top5(rp, "RETAIN", u), {"H1", "H2", "H3", "H4", "P"})
+            self.assertEqual(top5(rp, "REVERSE", u), {"H1", "H2", "H3", "H4", "Q"})
+        fifth = {x["arm"]: x["symbol"] for x in lines(rp) if x["type"] == "ALERT" and x["time"] == "10:05:14"
+                 and x["rank"] == 5}
+        self.assertEqual(fifth, {"REMOVE": "P", "RETAIN": "P", "REVERSE": "Q"})
+
+    def test_outcomes(self):
+        o = {(x["arm"], x["symbol"], x["ell_s"]): x for x in lines(run("ex3"))
+             if x["type"] == "OUTCOME" and x["time"] in ("10:11:44", "10:12:14")}
+        q30, q60 = o[("REVERSE", "Q", 30)], o[("REVERSE", "Q", 60)]
+        self.assertEqual((q30["M_bp"], q30["signed_bp"], q30["SA"]), ("20.0000", "-20.0000", 1))
+        self.assertEqual(q30["o2_bp"]["0"], {"mid": "-20.0000", "touch": "-21.9958"})
+        self.assertEqual(q30["o2_bp"]["1"], {"mid": "-33.3333", "touch": "-35.3291"})
+        self.assertEqual(q30["o2_bp"]["2"], {"mid": "-46.6667", "touch": "-48.6625"})
+        self.assertEqual((q60["M_bp"], q60["SA"]), ("20.0000", 0))
+        for arm in ("REMOVE", "RETAIN"):
+            for ell in (30, 60):
+                self.assertEqual((o[(arm, "P", ell)]["M_bp"], o[(arm, "P", ell)]["SA"]), ("0.0000", 0))
+        self.assertEqual(q30["placebo_outcome"]["status"], "RESOLVED")
+
+    def test_session_statistics(self):
+        rep = report.session_report(run("ex3"), window=self.W)
+        get = lambda pair, k, e: [r for r in rep["pairs"] if r["pair"] == pair and r["outcome"] == k
+                                  and r["ell_s"] == e][0]["D_s"]
+        self.assertAlmostEqual(get("REVERSE-REMOVE", "M", 30), 4.0, places=9)
+        self.assertAlmostEqual(get("REVERSE-REMOVE", "SA", 30), 0.2, places=9)
+        self.assertAlmostEqual(get("RETAIN-REMOVE", "M", 30), 0.0, places=9)
+        self.assertAlmostEqual(get("RETAIN-REMOVE", "SA", 30), 0.0, places=9)
+        self.assertAlmostEqual(get("REVERSE-REMOVE", "M", 60), 4.0, places=9)
+        self.assertAlmostEqual(get("REVERSE-REMOVE", "SA", 60), 0.0, places=9)
+
+    def test_documented_deviation_unwindowed(self):
+        # Not pre-registered: REVERSE's sixth alert (P at 10:06:14, after Q closes at 10:06:00) resolves
+        # at l=30 within the fixture, so the unwindowed session mean is 20/6.
+        rep = report.session_report(run("ex3"))
+        d = [r for r in rep["pairs"] if r["pair"] == "REVERSE-REMOVE" and r["outcome"] == "M"
+             and r["ell_s"] == 30][0]["D_s"]
+        self.assertAlmostEqual(d, 20.0 / 6.0, places=9)
+
+
+def fake_session(d, placebo=0.0, n_disc=12, miss=(0, 0), unexplained=0, version="v1", synthetic=False):
+    row = {"pair": "RETAIN-REMOVE", "outcome": "M", "ell_s": 30, "D_s": d, "placebo_diff": placebo,
+           "discordant_resolved": n_disc,
+           "missing_by_arm": {"RETAIN": {"resolved_or_missing": 40, "missing": miss[0], "unexplained": unexplained},
+                              "REMOVE": {"resolved_or_missing": 40, "missing": miss[1], "unexplained": 0}}}
+    return {"synthetic": synthetic, "rule_version": version, "pairs": [row]}
+
+
+class EvidenceGate(unittest.TestCase):
+    """B1: MARKET-002-B sections 7-8 enforced before any comparative result."""
+
+    def test_synthetic_refused(self):
+        g = report.comparative_report([report.session_report(run("ex1"))], "RETAIN-REMOVE")
+        self.assertEqual(g["status"], "REFUSED_SYNTHETIC")
+        self.assertNotIn("D", g)
+        dgn = report.synthetic_diagnostic([report.session_report(run("ex1"))], "RETAIN-REMOVE")
+        self.assertIn("SYNTHETIC DIAGNOSTIC", dgn["label"])
+
+    def test_insufficient_sessions(self):
+        g = report.comparative_report([fake_session(1.0) for _ in range(19)], "RETAIN-REMOVE")
+        self.assertEqual(g["status"], "INSUFFICIENT")
+        self.assertNotIn("D", g)
+
+    def test_insufficient_discordant(self):
+        g = report.comparative_report([fake_session(1.0, n_disc=9) for _ in range(20)], "RETAIN-REMOVE")
+        self.assertEqual(g["status"], "INSUFFICIENT")
+        self.assertTrue(any("discordant" in r for r in g["reasons"]))
+
+    def test_insufficient_missing_rate(self):
+        g = report.comparative_report([fake_session(1.0, miss=(8, 8)) for _ in range(20)], "RETAIN-REMOVE")
+        self.assertEqual(g["status"], "INSUFFICIENT")
+
+    def test_reportable(self):
+        g = report.comparative_report([fake_session(1.0 + 0.1 * i) for i in range(20)], "RETAIN-REMOVE")
+        self.assertEqual(g["status"], "REPORTABLE")
+        self.assertAlmostEqual(g["D"], 1.95, places=9)
+        self.assertEqual(g["O3_actual_financial_outcomes"], "none")
+
+    def test_stop_rule_change(self):
+        ss = [fake_session(1.0) for _ in range(19)] + [fake_session(1.0, version="v2")]
+        self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE")["status"], "STOP")
+
+    def test_stop_missing_gap(self):
+        ss = [fake_session(1.0, miss=(3, 0), unexplained=1) for _ in range(20)]
+        g = report.comparative_report(ss, "RETAIN-REMOVE")
+        self.assertEqual(g["status"], "STOP")
+        ok = [fake_session(1.0, miss=(3, 0), unexplained=0) for _ in range(20)]
+        self.assertEqual(report.comparative_report(ok, "RETAIN-REMOVE")["status"], "REPORTABLE")
+
+    def test_stop_placebo_sign(self):
+        ss = [fake_session(1.0, placebo=2.0) for _ in range(20)]
+        g = report.comparative_report(ss, "RETAIN-REMOVE")
+        self.assertEqual(g["status"], "STOP")
+        self.assertNotIn("D", g)
 
 
 if __name__ == "__main__":

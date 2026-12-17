@@ -21,6 +21,7 @@ def d_equal(m5):
 class Fixture:
     def __init__(self, name, end=at(10, 13)):
         self.name = name
+        self.synthetic = True       # every fixture is synthetic; the evidence gate refuses it
         self.session_start = at(9, 30)
         self.end = end
         self.et_date = ET_DATE
@@ -163,4 +164,20 @@ def example2():
     # Y: $10, d1 2, d2 20, s 10, n5 4, Bn 8 (history 31 sh every 37.5 s until 10:00:00; Q60 floors to 100).
     fx.add("Y", price=10.0, m0=10.0, d1=2.0, d2=20.0, spread_bp=10.0, base_s=37.5, base_size=31,
            base_end=at(10, 0), extras=y_trades())
+    return fx
+
+
+def example3():
+    """B4: REVERSE selects Q while REMOVE and RETAIN select P (MARKET-002-I-C1_EXAMPLE3_EXPECTED.md)."""
+    fx = Fixture("C1-Example-3")
+    add_h(fx)
+    add_filler(fx)
+    d = d_equal(16.0)
+    fx.add("P", price=40.0, m0=40.0, d1=d, d2=d, spread_bp=2.0, base_s=12, base_size=200,
+           extras=[(t, 200) for t in spread_in(*W1, 13)] + [(t, 200) for t in spread_in(*W2, 12)])
+    m2 = 50.0 * (1 + 12.0 / 1e4) * (1 + 3.0 / 1e4)
+    fx.add("Q", price=50.0, m0=50.0, d1=12.0, d2=3.0, spread_bp=2.0, base_s=10, base_size=200,
+           extras=[(t, 200) for t in spread_in(*W1, 15)] + [(t, 200) for t in spread_in(*W2, 15)]
+           + post_q1200() + [(at(10, 10, 20), 8000)],
+           steps=[(at(10, 8), m2 * 0.998)])
     return fx
