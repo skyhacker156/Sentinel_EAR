@@ -1,0 +1,12 @@
+SENTINEL LABS / SUBUTAI / MARKET-001-D-C2
+Targeted addendum only. Base 8c9f9db96b93e0f69638124e55f29fc23a8fe4b7 MARKET-001-D-C1_CLAUDE_SPEC.md. Preserve A/B formulas, budget, single feature and hypothesis. Resolve the following before any synthetic implementation. Do not rewrite unchanged sections.
+
+1. Make the expected U counts follow from the examples. U requires an uncensored, useful, episode-credited alert. Thirty seconds of activity alone cannot prove two qualifying minute buckets. For both independent examples give a consistent timeline with alert at 10:05:14, baseline Q60, bucket volumes, horizon-end quotes, final-ten-second trades, onset and termination. Recall that the first bucket includes trades before the alert. Account for rolling Q60 at each edge, no earlier credit, common symbols cancelling, and any additional alerts. State the scoring interval and follow-up. Four common alerts leave one open place and two budget units. A symbol with no post-alert trades may still qualify as matched but not useful. Include a counterexample that passes the 30 s checks but earns no episode credit.
+
+2. Keep 15 consecutive one-second samples, describing 14 s elapsed between endpoints. Earliest 10:05:14 remains. Require fresh valid midpoints at p and p−300 for all arms. Missing or invalid middle edge disables only the added term. If original receipt of an unknown correction is unavailable, do not invent it or assume 300 s resolves the 2100 s history. Specify deterministic local invalidation, recovery and treatment of pending outcomes.
+
+3. Remove ambiguity in scoring. Specify Q60 edge and as-of correction cutoff for episode labels, incomplete episode follow-up (especially close or gap), halt/gap/reconnect versus failure and censoring, and exactly which alerts can consume one-to-one credit. Provide a deterministic empty-set rule for overlap and no B-exclusive alerts.
+
+4. Remove the E1-nearly-implies-E2 inference. Even 100% overlap within 15 s can include two different post-alert windows with different usefulness on the same episode. Common eligible exposure can also be shorter than the budget clock. Give one timing counterexample. Keep the empirical screens separate from synthetic correctness and do not tune thresholds.
+
+Return one short normative addendum with worked arithmetic and a checksum on claude/market-001-d-c2. Flag any unsolved blocker. No code, test execution, real data, feeds, broker access, orders, paid resources or other publication. All existing holds preserved. Activation NONE.
