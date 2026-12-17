@@ -1,0 +1,20 @@
+SENTINEL LABS / SUBUTAI / MARKET-001-D
+16 December 2026 | Claude | Comparative observer design only
+
+Question
+Does one measure of changing price response to trading activity select more sustained, inspectable IEX activity than a conventional watchlist at the same speed and attention budget? No trade recommendations, directional forecasts or profitability claims.
+
+Evidence to inspect
+- MARKET-001-C-C_CLAUDE_REVIEW.md on this branch, inherited from 7bbbfcdfcd9586c3bc4e91ae7f9e54ea29cdd450.
+- MRS-001B.md at 9ce701fce1b0c791ab01f7ea555544e6cd842277 in skyhacker156/Sentinel_EAR. Its BTC pressure used Coinbase maker side to sign dollar turnover. No established equity transfer.
+- https://docs.alpaca.markets/us/docs/real-time-stock-pricing-data (trades, quotes, corrections, status and LULD). The documented trade payload has no aggressor-side field. IEX is one venue. No NBBO, liquidity, causality or fill inference.
+
+Deliver one prospective specification for review, without code.
+
+1. A is a conventional baseline using five-minute movement, displayed spread and relative activity. Specify units, scaling, window edges, zero or insufficient baseline, ties, sign treatment and exposure to thin prints. Treat the prior 25-point threshold as provisional. Predeclare one rule, no grid.
+2. B differs only by ONE feature. Preferred candidate is change in absolute midpoint displacement per unit of traded dollar volume over two consecutive disjoint past windows. Name it as an unsigned price-response proxy. Specify normalization, low-volume and zero cases, direction of ranking effect and a falsifier. Check whether it just repackages inputs already in A or rewards thin markets. If signed pressure is essential, HOLD for named evidence. Do not invent aggressor labels. Defer inversion and all other new features.
+3. Match receipt stream, eligibility, warm-up, publication clock, fixed universe of up to 30 symbols, alert budget and repeat suppression. Up to five names, including zero. Compare A vs B at the same one-second cadence. Separately compare A at 1 s vs 30 s and a plain five-minute mover list. No credit for clock advantage in B.
+4. Give one primary paired measure at 30 seconds and diagnostics at 15 and 60. Define a useful inspection opportunity via genuinely new post-publication observations, excluding mechanical persistence. Specify independent episode boundaries, matching, denominators, no-alert periods, exclusive detections, false alerts, stale quotes, gaps, halts, censoring and reporting burden. Prevent a silent observer from winning by abstention. Define the smallest practically useful advantage and explain its status as an assumption. Separate market persistence from demonstrated human benefit.
+5. Include two hand-worked synthetic examples with expected decisions, one where B fails. Preserve point-in-time outputs under late corrections. LULD band updates alone are not trading halts. List minimal synthetic tests and a STOP condition. Identify a single methodological question for outside review only if it could change the verdict.
+
+Return ADMIT FOR SYNTHETIC IMPLEMENTATION REVIEW / HOLD / STOP with concise rationale. Return in chat and commit the proposed spec and checksum to claude/market-001-d. No implementation, tests, raw data, replay, feeds, broker access, credentials, paid resources, orders or automation. Windows PowerShell 5.1 and Python 3.12 target. Manual paper workflow only. Prior holds including HFX-001 economic STOP, PDT/account checks, $15 BUY ceiling, $2,700 floor, one position and no leverage remain. Activation NONE.
