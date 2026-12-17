@@ -1,0 +1,23 @@
+SENTINEL LABS  /  SUBUTAI  /  BND-002
+16 December 2026  •  Independent theoretical review
+
+Can an observer determine whether to retain, remove or reverse a learned correction before the outcome of the next forecast arrives?
+
+Starting point
+MINI-NOTE-001 reports that a frozen model trained with average hidden-state duration 120 minutes was tested at 480 minutes. In three synthetic seeds, reversing the centered correction beat removing it by 11.1–12.1 seconds of mean absolute prediction error. The experimenter supplied the reversal. The observer did not discover it. MINI-LIT-001 found related prior work. Priority is unresolved.
+
+Question
+At fixed decision time T take midpoint forecast b and centered correction z ≠ 0 as given. For m in {+1, 0, −1} predict b + mz. The next duration Y is an integer in [0,120]. Minimize conditional expected absolute error E[|Y − b − mz| given evidence at T]. Compare all three actions, retaining ties. A unique best action under every compatible probability law is a stronger claim than a winner under one fitted law. A winner for every realized Y is a separate claim.
+
+Hold source training, model, timestamp, b, z and all visible history fixed. Exclude future releases, oracle state, regime label and simulator seed. Distinguish two information sets.
+A. No target outcomes released. Pending status is visible where applicable. Check whether z can actually be nonzero.
+B. Earlier target outcomes available by T, but the new outcome is unresolved. Separate the evidence in earlier releases from what pending status adds.
+
+A visible pending event of elapsed duration a implies its own duration is at least a. Earlier and new outcomes need an explicit relationship. Start with only support constraints, then examine one justified restriction. Never infer a deterministic link from correlation. Treat toy examples separately from generator reachability.
+
+BND-002-C  /  Mathematical review
+
+1. Give two observationally indistinguishable laws with incompatible unique optima, or explain why they cannot exist. Address the difference between matching a single observed history and matching the law of observations.
+2. Derive the sharp condition under which one action is uniquely optimal across all compatible laws. Include ties and both signs of z. Demonstrate with b = 60, z = 10. For an earlier event of elapsed duration 80, compare a hard link Y ≥ Y_old − K with a fallible link Pr(Y ≥ Y_old − K | evidence) ≥ 1 − δ, K ≥ 0 and 0 ≤ δ ≤ 1. State what restrictions make a bound attainable. Does a guarantee over a single rival suffice?
+3. Identify any nontrivial gap beyond standard robust decision theory. For a model-specific claim inspect skyhacker156/Sentinel_EAR, cc2ceeb3dbd8e5145161b75a7fdafcb8e2e6213b, trx001_mini008/mini008.py read-only if accessible. Flag anything unverified, especially whether the link is available before observing Y.
+Return in chat, up to 650 words. Identify one decisive objection and classify as COVERED, SPECIFIC OPEN QUESTION or INSUFFICIENT EVIDENCE. State what would change your conclusion. No code, simulation, acquisition of experimental data, publication or financial activity. MINI closed. Activation NONE.
