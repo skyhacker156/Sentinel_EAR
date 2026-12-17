@@ -48,6 +48,7 @@ Sentinel Labs / Subutai / MARKET-001-D-C2 · 17 December 2026 · Targeted addend
 **Common to both fixtures.**
 
 - Scoring interval [10:05:00, 10:10:00); follow-up to 10:13:00 plus κ.
+- **Quotes:** every symbol receives a valid quote every whole second, so the 2-second freshness test passes at every edge used (p, p − 150, p − 300, horizon ends). Midpoints move only as stated in each path.
 - **H1–H4:** identical in both arms. Each alerts at 10:05:14 and has Q60 = 1,000. Buckets (10:05, 10:06] and (10:06, 10:07] are 5,000 each, so onset is 10:05:00 and the end comes after 10:10. Each has 2,500 in (p, p + 30], and in (p + 20, p + 30] it has 800 shares from 4 trades, with a fresh quote at 10:05:44.
 - So each H is credited and useful in both arms. Four common alerts consume 4 of the 6 units in the hour block [09:30, 10:30); the fifth candidate uses the fifth unit. **The 5-slot cap is then full**, and every open alert stays qualified through 10:10:00, so the sixth unit is never used and there are no additional alerts. The H terms **cancel** in U_B − U_A. No symbol had earlier credit.
 - **Rolling Q60.** Each candidate's pre-history from 09:30 to 10:00 is constant, so for every edge up to 10:10 the median of thirty buckets is unchanged. At most 5 elevated buckets from (10:00, 10:05] can enter, which cannot move a median of 30. Pre-alert buckets are kept below 3 × Q60 unless stated otherwise.
