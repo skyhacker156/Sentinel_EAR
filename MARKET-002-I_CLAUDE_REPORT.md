@@ -69,7 +69,7 @@ The package is `market002/`: Python 3.12 standard library only, with no network 
 
 ## 3. Verification
 
-All **31 tests pass** under Python 3.12.8 and 3.13 on Linux. Ledger hashes are identical across both versions.
+All **31 tests pass** under Python 3.12.3 and 3.13 on Linux. Ledger hashes are identical across both versions.
 
 | Requirement | Tests |
 |---|---|
