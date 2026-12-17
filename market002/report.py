@@ -105,6 +105,7 @@ def session_report(rp, window=None):
         decs = [d for d in decs if window[0] <= d["p"] < window[1]]
     rep = {"fixture": rp.fx.name, "et_date": rp.fx.et_date, "O3_actual_financial_outcomes": "none",
            "synthetic": bool(getattr(rp.fx, "synthetic", True)), "rule_version": rule_version(rp),
+           "session_id": session_id(rp),
            "arms": {}, "pairs": [], "pending_at_end": sum(1 for d in decs if d["outcome"] is None),
            "window_us": list(window) if window is not None else None}
     for arm in ARMS:
@@ -120,6 +121,14 @@ def session_report(rp, window=None):
             for key in ("M", "SA"):
                 rep["pairs"].append(session_pair(decs, x, y, key, ell))
     return rep
+
+
+def session_id(rp):
+    """Session identity: sha256(et_date | final ledger hash)."""
+    import hashlib
+    import json
+    last = json.loads(rp.ledger.lines[-1])["hash"]
+    return hashlib.sha256((rp.fx.et_date + "|" + last).encode("ascii")).hexdigest()
 
 
 def rule_version(rp):
@@ -174,6 +183,13 @@ def comparative_report(reports, pair, key="M", ell=ELL):
     base = {"pair": pair, "outcome": key, "ell_s": ell // S, "O3_actual_financial_outcomes": "none"}
     if not reports:
         return dict(base, status="INSUFFICIENT", reasons=["no sessions"])
+    ids = [rep.get("session_id") for rep in reports]
+    dates = [rep.get("et_date") for rep in reports]
+    bad = [i for i in ids if not (isinstance(i, str) and len(i) == 64)]
+    bad_dates = [d for d in dates if not (isinstance(d, str) and len(d) == 10)]
+    if bad or bad_dates or len(set(ids)) != len(ids) or len(set(dates)) != len(dates):
+        return dict(base, status="STOP",
+                    reasons=["invalid or duplicate session identity (session_id and et_date must be valid and unique)"])
     if any(rep.get("synthetic", True) for rep in reports):
         return dict(base, status="REFUSED_SYNTHETIC",
                     reasons=["synthetic sessions present; use synthetic_diagnostic"])
@@ -199,7 +215,9 @@ def comparative_report(reports, pair, key="M", ell=ELL):
             agree = sum(1 for v in adj if v != 0 and (v > 0) == (pooled > 0))
             if agree * 2 <= len(adj):
                 stop.append("placebo-adjusted session signs inconsistent with the pooled effect in a majority")
-    counts = {"sessions_included": len(ds), "discordant_resolved": sum(r["discordant_resolved"] for r in rows),
+    counts = {"sessions_included": len(ds), "sessions_supplied": len(reports),
+              "discordant_resolved": sum(r["discordant_resolved"] for r in rows if r["D_s"] is not None),
+              "discordant_in_excluded_sessions": sum(r["discordant_resolved"] for r in rows if r["D_s"] is None),
               "missing_rate": rate}
     if stop:
         return dict(base, status="STOP", reasons=stop, counts=counts)
