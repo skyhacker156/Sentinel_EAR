@@ -1,0 +1,26 @@
+SENTINEL LABS  /  SUBUTAI  /  BND-003-A
+16 December 2026  •  Aviation  •  Independent review
+
+Can a public observer rule out an outbound gate departure before a fixed deadline while the planned inbound aircraft is still en route?
+
+Scope
+U.S. domestic scheduled service at one airport. Fix the outbound operating flight, service date and schedule version visible at cutoff T. Use one clock with exact timestamps for the toy case. The motivating decision is whether to flag that a flight cannot depart before the deadline. No operational advice.
+
+Illustration only
+T = 09:55, published gate departure S = 10:00, deadline D = 10:15. At T a public display associates the outbound flight with aircraft A. A is reported airborne. A 20-minute gate-in to gate-out minimum is hypothesized. Each input is challengeable. No airline-specific fact is implied.
+
+Primary claim
+No feasible continuation consistent with evidence received by T has the specified flight leaving its gate before D. Departure exactly at D satisfies this claim. Require at least one feasible operating continuation. Record cancellation separately. A flight that never operates yields no measured departure delay. Separate departure from takeoff, and an aircraft-specific statement from a flight-specific one.
+
+Accept only evidence available by T. Later records can score outcomes but cannot select cases, backfill the aircraft assignment or establish what was visible at T. Account for substitutions, spare aircraft, stale status, missing updates, time precision, schedule changes and disruptions. Compare with the schedule and any public departure estimate already visible at T. Distinguish a hard exclusion, probabilistic forecast and historical association.
+
+BND-003-A-C  /  Mathematical challenge
+
+1. Define the observable history and compatible continuations. Derive a necessary and sufficient condition for excluding a pre-D departure across feasible aircraft assignments. State which bounds are merely sufficient and when an attainable counterexample is required.
+2. Construct two continuations identical through T with opposite deadline outcomes, or prove why impossible. Isolate what knowledge would separate them. Test the illustrative numbers, equality, a stale airborne observation and an unverified turn minimum.
+3. Find the weakest useful alternative if tail continuity is unknown. Can a bound cover all substitute aircraft without identifying the actual tail? Separate assumptions about a future assignment from observations of the current one.
+4. If proposing a probability bound, specify what would justify it under a change of operating regime. No independence assumption by default. Do not import BND-002 loss thresholds without a matching loss function.
+
+Return a compact proof or counterexample and the smallest additional evidence that changes the verdict.
+
+Classify the public flight-level claim as SUPPORTED, REFUTED UNDER STATED ASSUMPTIONS or UNRESOLVED. Give a separate verdict on historical testability. Return in chat in up to 750 words. Work independently. Documentary and mathematical review only. No code, simulations, flight data collection, paid services, publication, operational or financial activity. MINI closed. HFX-001 STOP. Activation NONE.
