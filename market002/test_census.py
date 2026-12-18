@@ -191,6 +191,121 @@ class Detectors(unittest.TestCase):
         self.assertEqual(len(base), census.CONTROLS_PER_EVENT)       # unavailable ones are reported, not replaced
 
 
+class OneSymbolFixture:
+    synthetic, retrospective = True, False
+
+    def __init__(self, fn, end):
+        self.name, self.et_date, self.header_seed = "MARKET-008-I-C1", "2026-12-17", "c1" * 32
+        self.spec_commit = self.c1_commit = self.c2_commit = "0" * 40
+        self.session_start, self.end = at(9, 30), end
+        self.symbols = {"X": {}}
+        self.frames = []
+        t = self.session_start
+        while t <= end:
+            q = fn(t)
+            if q is not None:
+                self.frames.append((t, [{"T": "q", "S": "X", "bp": q[0], "ap": q[1], "t": t}]))
+            t += HALF
+
+
+def primary_event(fn, end):
+    fx = OneSymbolFixture(fn, end)
+    rp = Replay(fx)
+    rp._apply_until(fx.end)
+    ctx = census.Context(rp, alloc.decision_window(fx))
+    cands, opp = census.detect(ctx)
+    fz = json.loads(census.canonical(census.freeze(cands, opp, alloc.decision_window(fx), {})))
+    e = fz["lists"]["D1"][census.PRIMARY]["widening"]["events"][0]
+    return ctx, e
+
+
+class C1Regressions(unittest.TestCase):
+    R = at(10, 10)
+
+    # B1 ------------------------------------------------------------------------------------------------
+    def test_actual_motivating_selections_are_excluded(self):
+        self.assertTrue(census.motivating_selection("NVDA", at(12, 0)))      # alert 330 s before disturbance
+        self.assertTrue(census.motivating_selection("AMZN", at(15, 20)))
+        self.assertTrue(census.motivating_selection("NVDA", at(12, 45)))     # third: span overlaps 12:50:30
+        self.assertFalse(census.motivating_selection("NVDA", at(11, 0)))
+        self.assertFalse(census.motivating_selection("AMZN", at(12, 0)))
+        cell = {"status": "USABLE", "mid_bp": 1.0, "long_touch_bp": 0.5}
+        grid = {k: dict(cell) for k in ("30-330", "30-360", "60-330", "60-360")}
+        recs = [{"policy": "B", "leg": "selected", "matched": True, "seq": i, "symbol": s, "p": p,
+                 "retrospective": {"grid": grid}}
+                for i, (s, p) in enumerate((("NVDA", at(12, 0)), ("AMZN", at(15, 20)), ("AAPL", at(11, 0))))]
+        c = census.contamination(recs, {"D1": {}})["B"]["matched_1030_1530"]["selected"]["observer_weighted"]
+        for k in grid:
+            self.assertEqual(c[k]["all_legs_reference"]["n"], 3)
+            self.assertEqual(c[k]["excluding_motivating"]["n"], 1)
+            self.assertEqual(c[k]["excluding_census_D1_and_motivating"]["n"], 1)
+
+    def test_motivating_candidates_cannot_suppress_admissible_detections(self):
+        cands = {d: {c: {cl: [] for cl in census.CLASSES} for c in census.CELLS} for d in census.DETECTORS}
+        inside, outside = at(12, 11, 50), at(12, 12, 20)                     # windows end 12:12:00 for NVDA
+        self.assertTrue(census.in_motivating("NVDA", inside))
+        self.assertFalse(census.in_motivating("NVDA", outside))
+        cands["D1"][census.PRIMARY]["widening"] = [{"symbol": "NVDA", "r": inside}, {"symbol": "NVDA", "r": outside}]
+        opp = {d: {"evaluable_updates": 1, "contraction_feasible": {c: 0 for c in census.CELLS}}
+               for d in census.DETECTORS}
+        L = census.freeze(cands, opp, (0, 1), {})["lists"]["D1"][census.PRIMARY]["widening"]
+        ev = {e["r"]: e["motivating_window"] for e in L["events"]}
+        self.assertEqual(ev, {inside: True, outside: False})                # 30 s apart, both kept
+        self.assertEqual(L["events_refractory_300s_evidentiary"], 1)
+        self.assertEqual(L["candidates_in_motivating_windows"], 1)
+
+    def test_motivating_window_updates_leave_denominators(self):
+        _, _, opp, _ = build()
+        for d in census.DETECTORS:
+            o = opp[d]
+            self.assertGreater(o["motivating_window_updates"], 0)
+            self.assertEqual(o["updates_scanned"],
+                             o["evaluable_updates"] + sum(o["not_evaluable"].values()) + o["motivating_window_updates"])
+
+    # B2 ------------------------------------------------------------------------------------------------
+    def test_stale_interval_cannot_certify_sustained_recovery(self):
+        R = self.R
+
+        def fn(t):
+            if R + S < t < R + 11 * S:
+                return None                                              # no update: quote goes STALE
+            return (99.50, 100.01) if R <= t < R + S else (99.99, 100.01)
+        ctx, e = primary_event(fn, at(10, 20))
+        self.assertEqual(e["r"], R)
+        ev = census.evolve(ctx, e)
+        self.assertEqual(ev["first_recovery_s"], 1.0)
+        self.assertEqual(ev["sustained_recovery_s"], 11.0)               # not 1.0
+        self.assertFalse(ev["sustained_recovery_censored"])
+
+    # B3 ------------------------------------------------------------------------------------------------
+    def test_confirmation_inspects_updates_beyond_300s(self):
+        R = self.R
+
+        def fn(t):
+            if R <= t < R + 299 * S:
+                return (99.50, 100.01)
+            if R + 301 * S <= t < R + 305 * S:
+                return (99.00, 100.01)                                   # deterioration at +301 s
+            return (99.99, 100.01)
+        ctx, e = primary_event(fn, at(10, 30))
+        ev = census.evolve(ctx, e)
+        self.assertEqual(ev["first_recovery_s"], 299.0)
+        self.assertIsNone(ev["sustained_recovery_s"])                    # +299, +299.5, +300 all fail
+        self.assertFalse(ev["sustained_recovery_censored"])
+        self.assertTrue(census.sustained_at(ctx, e, R + 305 * S))
+
+    def test_insufficient_follow_up_is_censored(self):
+        R = self.R
+
+        def fn(t):
+            return (99.50, 100.01) if R <= t < R + S else (99.99, 100.01)
+        ctx, e = primary_event(fn, R + 6 * S)
+        ev = census.evolve(ctx, e)
+        self.assertEqual(ev["first_recovery_s"], 1.0)
+        self.assertIsNone(ev["sustained_recovery_s"])
+        self.assertTrue(ev["sustained_recovery_censored"])
+
+
 class Runner(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

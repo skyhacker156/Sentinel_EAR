@@ -39,8 +39,12 @@ EPISODE_MAX = 300 * S
 CONTAM_MARGIN = 5 * S
 TICK = 0.01
 ETFS = ("IWM", "QQQ", "SPY")
+# Motivating disturbances (MARKET-007-E) and the alert seconds of the selections they came from (MARKET-008-I-C1
+# audit). The third selection's alert second was not stated; it is caught by the measurement-span overlap rule.
 MOTIVATING = (("NVDA", at(12, 5, 30)), ("NVDA", at(12, 50, 30)), ("AMZN", at(15, 25, 30)))
-MOT_WINDOW = (-300 * S, 720 * S)          # alert second -300 s to the last MARKET-007 offset (+420 s) +300 s
+MOTIVATING_SELECTIONS = (("NVDA", at(12, 0, 0)), ("AMZN", at(15, 20, 0)))
+MOT_MARGIN = 300 * S                       # around each disturbance and each selection's measurement span
+SELECTION_SPAN = 420 * S                   # last MARKET-007 measurement offset
 PRECEDENCE = ("UNOBSERVABLE", "DETERIORATED", "ADJUSTED", "RECOVERED", "STILL_DISPLACED", "PERSISTENT_WIDE", "OTHER")
 CONTROLS_PER_EVENT = 3
 RATIO_BAND = (0.5, 2.0)
@@ -52,8 +56,25 @@ def cell_params(cell):
     return int(k), int(f)
 
 
+def motivating_windows():
+    """Exclusion windows per symbol: disturbance +/- 300 s, and each explicit selection's span
+    [alert - 300 s, alert + 420 s + 300 s]."""
+    w = [(s, t - MOT_MARGIN, t + MOT_MARGIN) for s, t in MOTIVATING]
+    w += [(s, p - MOT_MARGIN, p + SELECTION_SPAN + MOT_MARGIN) for s, p in MOTIVATING_SELECTIONS]
+    return w
+
+
 def in_motivating(symbol, t):
-    return any(symbol == s and m + MOT_WINDOW[0] <= t <= m + MOT_WINDOW[1] for s, m in MOTIVATING)
+    """Census time t (detection, opportunity or control second) inside a motivating exclusion window."""
+    return any(symbol == s and a <= t <= b for s, a, b in motivating_windows())
+
+
+def motivating_selection(symbol, p):
+    """An alert leg is a motivating instrument-time selection if it is one of the explicit selections or if its
+    measurement span [p, p + 420 s] overlaps a motivating disturbance +/- 300 s on its symbol."""
+    if (symbol, p) in MOTIVATING_SELECTIONS:
+        return True
+    return any(symbol == s and p <= t + MOT_MARGIN and p + SELECTION_SPAN >= t - MOT_MARGIN for s, t in MOTIVATING)
 
 
 def _h(*parts):
@@ -139,7 +160,7 @@ def _moves(rb, ra, bid, ask):
 def detect(ctx):
     """Return (candidates, opportunities). Uses only data received at or before each update."""
     cands = {d: {c: {cl: [] for cl in CLASSES} for c in CELLS} for d in DETECTORS}
-    opp = {d: {"updates_scanned": 0, "evaluable_updates": 0, "not_evaluable": {},
+    opp = {d: {"updates_scanned": 0, "evaluable_updates": 0, "not_evaluable": {}, "motivating_window_updates": 0,
                "contraction_feasible": {c: 0 for c in CELLS}} for d in DETECTORS}
     cell_par = [(c,) + cell_params(c) for c in CELLS]
     for n in sorted(ctx.syms):
@@ -169,19 +190,24 @@ def detect(ctx):
                     reasons["D2"] = "previous_not_usable"
                 elif r - prev[0] > D2_MAX_AGE:
                     reasons["D2"] = "previous_older_than_2s"
+            mot = in_motivating(n, r)
             for d in DETECTORS:
+                if mot:
+                    opp[d]["motivating_window_updates"] += 1      # outside every evidentiary denominator
                 if d in reasons:
-                    ne = opp[d]["not_evaluable"]
-                    ne[reasons[d]] = ne.get(reasons[d], 0) + 1
+                    if not mot:
+                        ne = opp[d]["not_evaluable"]
+                        ne[reasons[d]] = ne.get(reasons[d], 0) + 1
                     continue
-                opp[d]["evaluable_updates"] += 1
+                if not mot:
+                    opp[d]["evaluable_updates"] += 1
                 rb, ra = (base["b0"], base["a0"]) if d == "D1" else (prev[1], prev[2])
                 s0, m0 = base["s0"], base["m0"]
                 tol = max(s0, TICK)
                 mv = _moves(rb, ra, bid, ask)
                 thr_min = max(GRID_K[0] * s0, GRID_F[0] * m0 / 1e4)
                 feas_max = (ra - rb) + tol
-                if thr_min < feas_max:
+                if thr_min < feas_max and not mot:
                     for c, kc, fc in cell_par:
                         if max(kc * s0, fc * m0 / 1e4) < feas_max:
                             opp[d]["contraction_feasible"][c] += 1
@@ -267,29 +293,42 @@ def freeze(cands, opp, window, meta):
         for c in CELLS:
             for cl in CLASSES:
                 cs = cands[d][c][cl]
-                ev = cluster(apply_refractory(cs, REFRACTORY))
+                # Motivating-window candidates form their own stream, so they never suppress an admissible
+                # detection through the refractory rule; their clusters are separate ("M" prefix).
+                main = [x for x in cs if not in_motivating(x["symbol"], x["r"])]
+                motc = [x for x in cs if in_motivating(x["symbol"], x["r"])]
+                ev_main = cluster(apply_refractory(main, REFRACTORY))
+                ev_mot = cluster(apply_refractory(motc, REFRACTORY))
+                for e in ev_main:
+                    e["motivating_window"] = False
+                for e in ev_mot:
+                    e["motivating_window"] = True
+                    e["cluster"] = "M%d" % e["cluster"]
+                ev = ev_main + ev_mot
                 wid = sorted((x["symbol"], x["r"]) for x in cands[d][c]["widening"])
                 for i, e in enumerate(ev):
                     e["id"] = "%s-%s-%s-%d" % (d, c, cl, i)
-                    e["motivating_window"] = in_motivating(e["symbol"], e["r"])
                     if cl == "contraction":
                         # detection-time information only: a widening candidate on the same symbol, same detector
                         # and cell, in the previous 60 s (a toward-move may be the return of a displaced side)
                         j = bisect.bisect_left(wid, (e["symbol"], e["r"] - REFRACTORY))
                         e["follows_widening_candidate_60s"] = (j < len(wid) and wid[j][0] == e["symbol"]
                                                                and wid[j][1] < e["r"])
-                sens = apply_refractory(cs, REFRACTORY_SENS)
+                sens_main = apply_refractory(main, REFRACTORY_SENS)
                 lists.setdefault(d, {}).setdefault(c, {})[cl] = {
-                    "candidates": len(cs), "events": ev,
-                    "events_refractory_300s": len(sens),
-                    "events_refractory_300s_evidentiary": sum(1 for e in sens if not in_motivating(e["symbol"], e["r"]))}
+                    "candidates": len(cs), "candidates_in_motivating_windows": len(motc), "events": ev,
+                    "events_refractory_300s": len(sens_main) + len(apply_refractory(motc, REFRACTORY_SENS)),
+                    "events_refractory_300s_evidentiary": len(sens_main)}
     return {"classification": "RETROSPECTIVE_EXPLORATORY", "label": LABEL, "meta": meta,
             "parameters": {"grid_k": GRID_K, "grid_f_bp": GRID_F, "primary": PRIMARY, "baseline_s": BASE // S,
                            "baseline_min_usable_share": BASE_MIN_SHARE, "d2_max_previous_age_s": D2_MAX_AGE // S,
                            "refractory_s": REFRACTORY // S, "refractory_sensitivity_s": REFRACTORY_SENS // S,
                            "cluster_gap_s": CLUSTER_GAP // S, "tick": TICK,
-                           "motivating": [[s, recon_time(t)] for s, t in MOTIVATING],
-                           "motivating_window_s": [MOT_WINDOW[0] // S, MOT_WINDOW[1] // S],
+                           "motivating_disturbances": [[s, recon_time(t)] for s, t in MOTIVATING],
+                           "motivating_selections": [[s, recon_time(p)] for s, p in MOTIVATING_SELECTIONS],
+                           "motivating_windows": [[s, recon_time(a), recon_time(b)] for s, a, b in motivating_windows()],
+                           "motivating_selection_rule": "explicit selection, or measurement span [p, p+420 s] "
+                                                        "overlapping a disturbance +/- 300 s on the symbol",
                            "window": [recon_time(window[0]), recon_time(window[1])]},
             "opportunities": opp, "lists": lists}
 
@@ -359,6 +398,7 @@ def evolve(ctx, e):
         ups.append((sym.qt[kk], flags(e, q, thr=thr)))
         k = kk + 1
     first_rec = first_adj = first_redisp = sustained = None
+    sustained_censored = False
     re_entries_before_rec = redisp_after_rec = unusable_updates = 0
     displaced_state = True
     for i, (t, f) in enumerate(ups):
@@ -369,18 +409,12 @@ def evolve(ctx, e):
             first_adj = t
         if f["recovered"] and first_rec is None:
             first_rec = t
-        if f["recovered"] and sustained is None:
-            ok = True
-            for t2, f2 in ups[i + 1:]:
-                if t2 > t + SUSTAIN:
-                    break
-                if not (f2["usable"] and f2["recovered"]):
-                    ok = False
-                    break
-            if ok:
-                f_end = flags(e, recon.quote_state(sym, t + SUSTAIN))
-                if f_end["usable"] and f_end["recovered"] and t + SUSTAIN <= r + EPISODE_MAX + SUSTAIN:
-                    sustained = t
+        if f["recovered"] and sustained is None and not sustained_censored:
+            ok = sustained_at(ctx, e, t)
+            if ok == "CENSORED":
+                sustained_censored = True
+            elif ok:
+                sustained = t
         now = f["displaced"]
         if now and not displaced_state:
             if first_rec is None:
@@ -406,6 +440,7 @@ def evolve(ctx, e):
     px = sym.tpx[i:j]
     rel = lambda t: None if t is None else (t - r) / S
     return {"first_recovery_s": rel(first_rec), "sustained_recovery_s": rel(sustained),
+            "sustained_recovery_censored": sustained_censored,
             "first_opposite_adjustment_s": rel(first_adj), "first_resolution_s": rel(res),
             "resolution_censored_300s": res is None, "episode_end_s": (end - r) / S,
             "displacement_reentries_before_first_recovery": re_entries_before_rec,
@@ -417,6 +452,34 @@ def evolve(ctx, e):
             "iex_trade_prints_until_end": len(px), "iex_trade_shares_until_end": sum(sym.tsh[i:j]),
             "iex_print_min_rel_m0_bp": (1e4 * (min(px) / e["m0"] - 1)) if px else None,
             "iex_print_max_rel_m0_bp": (1e4 * (max(px) / e["m0"] - 1)) if px else None}
+
+
+def sustained_at(ctx, e, T):
+    """Recovery observed continuously over [T, T + 10 s] under the frozen freshness rule: every quote update in
+    the interval is inspected and USABLE and recovered; consecutive updates are at most 2 s apart (so the as-of
+    quote never goes stale); the as-of quote at T + 10 s is USABLE and recovered; no halt overlaps. Returns
+    "CENSORED" if the archive ends before T + 10 s."""
+    sym = ctx.syms[e["symbol"]]
+    end = T + SUSTAIN
+    if end > ctx.fx.end:
+        return "CENSORED"
+    if sym.halt_overlaps(T, end):
+        return False
+    qt = sym.qt
+    k, b, last = bisect.bisect_right(qt, T), bisect.bisect_right(qt, end), T
+    while k < b:
+        kk = bisect.bisect_right(qt, qt[k]) - 1
+        t = qt[kk]
+        if t - last > FRESH:
+            return False
+        f = flags(e, recon.quote_state(sym, t))
+        if not (f["usable"] and f["recovered"]):
+            return False
+        last, k = t, kk + 1
+    if end - last > FRESH:
+        return False
+    f = flags(e, recon.quote_state(sym, end))
+    return bool(f["usable"] and f["recovered"])
 
 
 def economics(ctx, symbol, t):
@@ -523,7 +586,7 @@ def contamination(recs, eps_by_det):
                         for ex in recon.EXITS:
                             k = "%d-%d" % (en, ex)
                             rows = [r for r in sub if r["retrospective"]["grid"][k]["status"] == "USABLE"]
-                            mot = lambda r: in_motivating(r["symbol"], r["p"])
+                            mot = lambda r: motivating_selection(r["symbol"], r["p"])
                             variants = {"all_legs_reference": rows, "excluding_motivating": [r for r in rows if not mot(r)]}
                             for d, eps in eps_by_det.items():
                                 bad = lambda r, eps=eps: (contaminated(eps, r["symbol"], r["p"] + en * S)
@@ -619,6 +682,7 @@ def summarize_list(events, opp_d, cell, cls, primary):
                 "first_resolution_s": dist([x["first_resolution_s"] for x in evo]),
                 "no_recovery_within_300s": sum(1 for x in evo if x["first_recovery_s"] is None),
                 "no_sustained_recovery_within_300s": sum(1 for x in evo if x["sustained_recovery_s"] is None),
+                "sustained_recovery_censored": sum(1 for x in evo if x["sustained_recovery_censored"]),
                 "resolution_censored_300s": sum(1 for x in evo if x["resolution_censored_300s"]),
                 "events_with_reentry_before_first_recovery": sum(1 for x in evo if x["displacement_reentries_before_first_recovery"]),
                 "events_with_repeated_displacement_after_recovery": sum(1 for x in evo if x["repeated_displacements_after_first_recovery"]),
