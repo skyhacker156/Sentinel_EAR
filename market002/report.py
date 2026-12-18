@@ -105,6 +105,8 @@ def session_report(rp, window=None):
         decs = [d for d in decs if window[0] <= d["p"] < window[1]]
     rep = {"fixture": rp.fx.name, "et_date": rp.fx.et_date, "O3_actual_financial_outcomes": "none",
            "synthetic": bool(getattr(rp.fx, "synthetic", True)), "rule_version": rule_version(rp),
+           "retrospective": bool(getattr(rp.fx, "retrospective", False)),
+           "archive_seal": getattr(rp.fx, "archive_seal", None),
            "session_id": session_id(rp),
            "arms": {}, "pairs": [], "pending_at_end": sum(1 for d in decs if d["outcome"] is None),
            "window_us": list(window) if window is not None else None}
@@ -143,7 +145,7 @@ def rule_version(rp):
 
 def _rows(reports, pair, key, ell):
     return [r for rep in reports for r in rep["pairs"]
-            if r["pair"] == pair and r["outcome"] == key and r.get("ell_s", ELL // S) == ell // S]
+            if r["pair"] == pair and r["outcome"] == key and r.get("ell_s") == ell // S]
 
 
 def aggregate(reports, pair, key="M", ell=ELL):
@@ -169,7 +171,7 @@ MAX_MISSING_RATE = 0.20
 MAX_MISSING_GAP = 0.05
 
 
-def synthetic_diagnostic(reports, pair, key="M", ell=ELL):
+def synthetic_diagnostic(reports, pair, key="M", *, ell):
     """Ungated numbers, explicitly labelled. Never evidence."""
     out = aggregate(reports, pair, key, ell)
     out["label"] = "SYNTHETIC DIAGNOSTIC - not evidence; not a comparative result"
@@ -177,8 +179,11 @@ def synthetic_diagnostic(reports, pair, key="M", ell=ELL):
     return out
 
 
-def comparative_report(reports, pair, key="M", ell=ELL):
-    """Gated comparative report: REFUSED_SYNTHETIC, STOP, INSUFFICIENT or REPORTABLE."""
+def comparative_report(reports, pair, key="M", *, ell):
+    """Gated comparative report: STOP, REFUSED_SYNTHETIC, RETROSPECTIVE_EXPLORATORY, INSUFFICIENT or REPORTABLE.
+    ell must be given explicitly (30 or 60 seconds, in microseconds); there is no default."""
+    if ell not in ELLS:
+        raise ValueError("ell must be explicitly 30 s or 60 s (microseconds)")
     x_arm, y_arm = pair.split("-")
     base = {"pair": pair, "outcome": key, "ell_s": ell // S, "O3_actual_financial_outcomes": "none"}
     if not reports:
@@ -191,8 +196,12 @@ def comparative_report(reports, pair, key="M", ell=ELL):
         return dict(base, status="STOP",
                     reasons=["invalid or duplicate session identity (lowercase 64-hex session_id and canonical "
                              "ISO et_date, each unique)"])
+    if any(r.get("ell_s") not in (30, 60) for rep in reports for r in rep.get("pairs", [])):
+        return dict(base, status="STOP", reasons=["comparison row without an explicit, valid ell_s (30 or 60)"])
+    if any(not isinstance(rep.get("retrospective"), bool) for rep in reports):
+        return dict(base, status="STOP", reasons=["session without an explicit retrospective classification"])
     per = [[r for r in rep.get("pairs", []) if r.get("pair") == pair and r.get("outcome") == key
-            and r.get("ell_s", ELL // S) == ell // S] for rep in reports]
+            and r.get("ell_s") == ell // S] for rep in reports]
     if any(len(rows_s) != 1 for rows_s in per):
         return dict(base, status="STOP",
                     reasons=["each session must contain exactly one comparison row for this pair, outcome and "
@@ -200,6 +209,15 @@ def comparative_report(reports, pair, key="M", ell=ELL):
     if any(rep.get("synthetic", True) for rep in reports):
         return dict(base, status="REFUSED_SYNTHETIC",
                     reasons=["synthetic sessions present; use synthetic_diagnostic"])
+    if any(rep["retrospective"] for rep in reports):
+        return dict(base, status="RETROSPECTIVE_EXPLORATORY",
+                    reasons=["historical (retrospective) sessions are permanently excluded from the prospective "
+                             "reliability gate; counts and labelled diagnostics only"],
+                    counts={"sessions_supplied": len(reports),
+                            "discordant_resolved": sum(r[0]["discordant_resolved"] for r in per),
+                            "missing_by_arm": [r[0]["missing_by_arm"] for r in per]},
+                    diagnostic=dict(_agg_rows([r[0] for r in per]),
+                                    label="RETROSPECTIVE EXPLORATORY - not prospective evidence"))
     stop = []
     if len({rep.get("rule_version") for rep in reports}) != 1:
         stop.append("rule or constants changed across sessions")

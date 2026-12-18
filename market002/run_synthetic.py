@@ -33,9 +33,9 @@ def main(argv=None):
     rep = report.session_report(rp)
     U, _ = m001.u_counts(rp, ("REMOVE", "RETAIN"), at(10, 5), at(10, 5, 15), at(10, 9, 15))
     rep["market001_U_scoring_interval_10:05:00-10:05:15"] = U
-    rep["gated_comparative"] = [report.comparative_report([rep], x + "-" + y, k, e)
+    rep["gated_comparative"] = [report.comparative_report([rep], x + "-" + y, k, ell=e)
                                 for e in (30 * 10 ** 6, 60 * 10 ** 6) for (x, y) in report.PAIRS for k in ("M", "SA")]
-    rep["synthetic_diagnostics"] = [report.synthetic_diagnostic([rep], x + "-" + y, k, e)
+    rep["synthetic_diagnostics"] = [report.synthetic_diagnostic([rep], x + "-" + y, k, ell=e)
                                     for e in (30 * 10 ** 6, 60 * 10 ** 6) for (x, y) in report.PAIRS for k in ("M", "SA")]
     with open(os.path.join(a.out, "report.json"), "w", encoding="ascii", newline="\n") as f:
         f.write(json.dumps(rep, sort_keys=True, indent=1, ensure_ascii=True) + "\n")

@@ -446,53 +446,54 @@ def fake_session(d, placebo=0.0, n_disc=12, miss=(0, 0), unexplained=0, version=
            "discordant_resolved": n_disc,
            "missing_by_arm": {"RETAIN": {"resolved_or_missing": total, "missing": miss[0], "unexplained": unexplained},
                               "REMOVE": {"resolved_or_missing": total, "missing": miss[1], "unexplained": 0}}}
-    return {"synthetic": synthetic, "rule_version": version, "pairs": [row], "session_id": sid, "et_date": date}
+    return {"synthetic": synthetic, "retrospective": False, "rule_version": version, "pairs": [row],
+            "session_id": sid, "et_date": date}
 
 
 class EvidenceGate(unittest.TestCase):
     """B1: MARKET-002-B sections 7-8 enforced before any comparative result."""
 
     def test_synthetic_refused(self):
-        g = report.comparative_report([report.session_report(run("ex1"))], "RETAIN-REMOVE")
+        g = report.comparative_report([report.session_report(run("ex1"))], "RETAIN-REMOVE", ell=ELL)
         self.assertEqual(g["status"], "REFUSED_SYNTHETIC")
         self.assertNotIn("D", g)
-        dgn = report.synthetic_diagnostic([report.session_report(run("ex1"))], "RETAIN-REMOVE")
+        dgn = report.synthetic_diagnostic([report.session_report(run("ex1"))], "RETAIN-REMOVE", ell=ELL)
         self.assertIn("SYNTHETIC DIAGNOSTIC", dgn["label"])
 
     def test_insufficient_sessions(self):
-        g = report.comparative_report([fake_session(1.0) for _ in range(19)], "RETAIN-REMOVE")
+        g = report.comparative_report([fake_session(1.0) for _ in range(19)], "RETAIN-REMOVE", ell=ELL)
         self.assertEqual(g["status"], "INSUFFICIENT")
         self.assertNotIn("D", g)
 
     def test_insufficient_discordant(self):
-        g = report.comparative_report([fake_session(1.0, n_disc=9) for _ in range(20)], "RETAIN-REMOVE")
+        g = report.comparative_report([fake_session(1.0, n_disc=9) for _ in range(20)], "RETAIN-REMOVE", ell=ELL)
         self.assertEqual(g["status"], "INSUFFICIENT")
         self.assertTrue(any("discordant" in r for r in g["reasons"]))
 
     def test_insufficient_missing_rate(self):
-        g = report.comparative_report([fake_session(1.0, miss=(8, 8)) for _ in range(20)], "RETAIN-REMOVE")
+        g = report.comparative_report([fake_session(1.0, miss=(8, 8)) for _ in range(20)], "RETAIN-REMOVE", ell=ELL)
         self.assertEqual(g["status"], "INSUFFICIENT")
 
     def test_reportable(self):
-        g = report.comparative_report([fake_session(1.0 + 0.1 * i) for i in range(20)], "RETAIN-REMOVE")
+        g = report.comparative_report([fake_session(1.0 + 0.1 * i) for i in range(20)], "RETAIN-REMOVE", ell=ELL)
         self.assertEqual(g["status"], "REPORTABLE")
         self.assertAlmostEqual(g["D"], 1.95, places=9)
         self.assertEqual(g["O3_actual_financial_outcomes"], "none")
 
     def test_stop_rule_change(self):
         ss = [fake_session(1.0) for _ in range(19)] + [fake_session(1.0, version="v2")]
-        self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE")["status"], "STOP")
+        self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE", ell=ELL)["status"], "STOP")
 
     def test_stop_missing_gap(self):
         ss = [fake_session(1.0, miss=(3, 0), unexplained=1) for _ in range(20)]
-        g = report.comparative_report(ss, "RETAIN-REMOVE")
+        g = report.comparative_report(ss, "RETAIN-REMOVE", ell=ELL)
         self.assertEqual(g["status"], "STOP")
         ok = [fake_session(1.0, miss=(3, 0), unexplained=0) for _ in range(20)]
-        self.assertEqual(report.comparative_report(ok, "RETAIN-REMOVE")["status"], "REPORTABLE")
+        self.assertEqual(report.comparative_report(ok, "RETAIN-REMOVE", ell=ELL)["status"], "REPORTABLE")
 
     def test_stop_placebo_sign(self):
         ss = [fake_session(1.0, placebo=2.0) for _ in range(20)]
-        g = report.comparative_report(ss, "RETAIN-REMOVE")
+        g = report.comparative_report(ss, "RETAIN-REMOVE", ell=ELL)
         self.assertEqual(g["status"], "STOP")
         self.assertNotIn("D", g)
 
@@ -502,26 +503,26 @@ class GateIdentityAndScope(unittest.TestCase):
 
     def test_duplicate_sessions_rejected(self):
         one = fake_session(1.0)
-        g = report.comparative_report([dict(one) for _ in range(20)], "RETAIN-REMOVE")
+        g = report.comparative_report([dict(one) for _ in range(20)], "RETAIN-REMOVE", ell=ELL)
         self.assertEqual(g["status"], "STOP")
         self.assertNotIn("D", g)
 
     def test_distinct_sessions_accepted(self):
-        g = report.comparative_report([fake_session(1.0) for _ in range(20)], "RETAIN-REMOVE")
+        g = report.comparative_report([fake_session(1.0) for _ in range(20)], "RETAIN-REMOVE", ell=ELL)
         self.assertEqual(g["status"], "REPORTABLE")
 
     def test_same_date_different_id_rejected(self):
         ss = [fake_session(1.0) for _ in range(20)]
         ss[5]["et_date"] = ss[4]["et_date"]
-        self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE")["status"], "STOP")
+        self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE", ell=ELL)["status"], "STOP")
 
     def test_invalid_identity_rejected(self):
         ss = [fake_session(1.0) for _ in range(20)]
         ss[0]["session_id"] = None
-        self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE")["status"], "STOP")
+        self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE", ell=ELL)["status"], "STOP")
         ss = [fake_session(1.0) for _ in range(20)]
         ss[0]["et_date"] = ""
-        self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE")["status"], "STOP")
+        self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE", ell=ELL)["status"], "STOP")
 
     def test_real_session_ids_distinct(self):
         a, b = report.session_report(run("ex1")), report.session_report(run("ex2"))
@@ -530,14 +531,14 @@ class GateIdentityAndScope(unittest.TestCase):
 
     def test_excluded_session_does_not_count(self):
         ss = [fake_session(1.0, n_disc=9) for _ in range(20)] + [fake_session(None, n_disc=20)]
-        g = report.comparative_report(ss, "RETAIN-REMOVE")
+        g = report.comparative_report(ss, "RETAIN-REMOVE", ell=ELL)
         self.assertEqual(g["status"], "INSUFFICIENT")
         self.assertEqual(g["counts"]["discordant_resolved"], 180)
         self.assertEqual(g["counts"]["discordant_in_excluded_sessions"], 20)
 
     def test_included_sessions_reach_threshold(self):
         ss = [fake_session(1.0, n_disc=10) for _ in range(20)] + [fake_session(None, n_disc=20)]
-        g = report.comparative_report(ss, "RETAIN-REMOVE")
+        g = report.comparative_report(ss, "RETAIN-REMOVE", ell=ELL)
         self.assertEqual(g["status"], "REPORTABLE")
         self.assertEqual(g["counts"]["discordant_resolved"], 200)
         self.assertEqual(g["counts"]["sessions_included"], 20)
@@ -545,9 +546,9 @@ class GateIdentityAndScope(unittest.TestCase):
 
     def test_missingness_surveillance_includes_excluded(self):
         base = [fake_session(1.0, n_disc=10) for _ in range(20)]
-        self.assertEqual(report.comparative_report(base, "RETAIN-REMOVE")["status"], "REPORTABLE")
+        self.assertEqual(report.comparative_report(base, "RETAIN-REMOVE", ell=ELL)["status"], "REPORTABLE")
         bad = fake_session(None, n_disc=20, miss=(200, 0), unexplained=1, total=200)
-        g = report.comparative_report(base + [bad], "RETAIN-REMOVE")
+        g = report.comparative_report(base + [bad], "RETAIN-REMOVE", ell=ELL)
         self.assertEqual(g["status"], "STOP")
         self.assertTrue(any("missing-outcome" in r for r in g["reasons"]))
 
@@ -559,14 +560,14 @@ class GateIntegrity(unittest.TestCase):
         return [fake_session(1.0, n_disc=10) for _ in range(20)]
 
     def test_positive_control(self):
-        g = report.comparative_report(self.base(), "RETAIN-REMOVE")
+        g = report.comparative_report(self.base(), "RETAIN-REMOVE", ell=ELL)
         self.assertEqual(g["status"], "REPORTABLE")
         self.assertEqual(g["counts"]["sessions_included"], 20)
 
     def test_one_session_twenty_rows(self):
         one = fake_session(1.0, n_disc=10)
         one["pairs"] = [dict(one["pairs"][0]) for _ in range(20)]
-        g = report.comparative_report([one], "RETAIN-REMOVE")
+        g = report.comparative_report([one], "RETAIN-REMOVE", ell=ELL)
         self.assertEqual(g["status"], "STOP")
         self.assertNotIn("D", g)
 
@@ -574,19 +575,19 @@ class GateIntegrity(unittest.TestCase):
         ss = self.base()
         extra = dict(ss[3]["pairs"][0], D_s=-5.0)
         ss[3]["pairs"].append(extra)
-        self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE")["status"], "STOP")
+        self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE", ell=ELL)["status"], "STOP")
 
     def test_missing_row(self):
         ss = self.base()
         ss[7]["pairs"] = []
-        self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE")["status"], "STOP")
+        self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE", ell=ELL)["status"], "STOP")
 
     def test_other_rows_do_not_interfere(self):
         ss = self.base()
         for s_ in ss:
             s_["pairs"].append(dict(s_["pairs"][0], ell_s=60))
             s_["pairs"].append(dict(s_["pairs"][0], outcome="SA"))
-        self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE")["status"], "REPORTABLE")
+        self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE", ell=ELL)["status"], "REPORTABLE")
 
     def test_real_reports_have_one_row_each(self):
         rep = report.session_report(run("ex1"))
@@ -599,22 +600,22 @@ class GateIntegrity(unittest.TestCase):
                     "2027-01-05T00:00", "2027-01-0x", None, 20270105):
             ss = self.base()
             ss[0]["et_date"] = bad
-            self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE")["status"], "STOP", repr(bad))
+            self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE", ell=ELL)["status"], "STOP", repr(bad))
 
     def test_valid_leap_date(self):
         ss = self.base()
         ss[0]["et_date"] = "2028-02-29"
-        self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE")["status"], "REPORTABLE")
+        self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE", ell=ELL)["status"], "REPORTABLE")
 
     def test_invalid_ids(self):
         good = ss_id = hashlib.sha256(b"x").hexdigest()
         for bad in (good.upper(), "g" * 64, good[:63], good + "0", " " + good[1:], None, 12):
             ss = self.base()
             ss[0]["session_id"] = bad
-            self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE")["status"], "STOP", repr(bad))
+            self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE", ell=ELL)["status"], "STOP", repr(bad))
         ss = self.base()
         ss[0]["session_id"] = ss_id
-        self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE")["status"], "REPORTABLE")
+        self.assertEqual(report.comparative_report(ss, "RETAIN-REMOVE", ell=ELL)["status"], "REPORTABLE")
 
     def test_validators(self):
         self.assertTrue(report.valid_iso_date("2026-12-14"))
