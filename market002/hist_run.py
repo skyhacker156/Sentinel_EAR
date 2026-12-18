@@ -45,21 +45,20 @@ def dir_bytes(p):
     return sum(os.path.getsize(os.path.join(p, n)) for n in os.listdir(p))
 
 
-def replay(archive, out, ell_s):
-    os.makedirs(out, exist_ok=True)
-    if os.listdir(out):
-        raise SystemExit("refusing: output directory is not empty: " + out)
-    t0 = time.monotonic()
+CLASSIFICATION = "RETROSPECTIVE_EXPLORATORY"
+UNBOUND = ("resources",)          # observations of the run, not derivable from the sources
+
+
+def derive(archive, ell_s):
+    """Deterministically derive the ledger text and the semantic report from a sealed archive and ell."""
+    if ell_s not in (30, 60):
+        raise ValueError("ell_s must be 30 or 60")
     fx = hist.HistFixture(archive)
-    t_load = time.monotonic() - t0
     rp = Replay(fx).run()
-    t_run = time.monotonic() - t0 - t_load
     text = rp.ledger.text()
-    with open(os.path.join(out, "ledger.jsonl"), "w", encoding="ascii", newline="\n") as f:
-        f.write(text)
     rep = report.session_report(rp)
     ell = ell_s * S
-    rep["classification"] = "RETROSPECTIVE_EXPLORATORY"
+    rep["classification"] = CLASSIFICATION
     rep["assumptions"] = hist.ASSUMPTIONS
     rep["selected_ell_s"] = ell_s
     rep["binding"] = {"archive_seal": fx.archive_seal, "ledger_sha256": hashlib.sha256(text.encode()).hexdigest(),
@@ -68,27 +67,68 @@ def replay(archive, out, ell_s):
     rep["eligible_share"] = hist.eligibility_share(rp)
     rep["gate"] = [report.comparative_report([rep], x + "-" + y, k, ell=ell)
                    for (x, y) in report.PAIRS for k in ("M", "SA")]
-    rep["resources"] = {"records": fx.n_records, "frames": len(fx.frames), "load_s": round(t_load, 2),
-                        "replay_s": round(t_run, 2), "peak_rss_mb": peak_rss_mb(),
-                        "archive_bytes": dir_bytes(archive), "ledger_bytes": len(text)}
+    return fx, rp, text, rep
+
+
+def _canon(obj):
+    return json.loads(json.dumps(obj, sort_keys=True, ensure_ascii=True, default=str))
+
+
+def replay(archive, out, ell_s):
+    os.makedirs(out, exist_ok=True)
+    if os.listdir(out):
+        raise SystemExit("refusing: output directory is not empty: " + out)
+    t0 = time.monotonic()
+    fx, rp, text, rep = derive(archive, ell_s)
+    t_all = time.monotonic() - t0
+    with open(os.path.join(out, "ledger.jsonl"), "w", encoding="ascii", newline="\n") as f:
+        f.write(text)
+    rep["resources"] = {"records": fx.n_records, "frames": len(fx.frames), "derive_s": round(t_all, 2),
+                        "peak_rss_mb": peak_rss_mb(), "archive_bytes": dir_bytes(archive), "ledger_bytes": len(text),
+                        "note": "unbound observations of this run; not verifiable from the sources"}
     with open(os.path.join(out, "report.json"), "w", encoding="ascii", newline="\n") as f:
         f.write(json.dumps(rep, sort_keys=True, indent=1, ensure_ascii=True, default=str) + "\n")
     return rp, rep
 
 
 def verify_binding(archive, out):
-    """Recompute the archive seal, ledger hash, chain and session id; compare with report.json."""
-    m = hist.verify_archive(archive)
+    """Re-derive everything from the sealed archive and the report's ell; return (ok, reasons).
+
+    Checks: archive seal and file digests; ledger hash chain; ledger bytes identical to a fresh deterministic
+    replay; fixed invariants (classification, retrospective, synthetic, assumptions, ell set and every gate row);
+    and the full semantic report (everything except the unbound 'resources') equal to the re-derivation."""
+    reasons = []
+    try:
+        m = hist.verify_archive(archive)
+    except Exception as e:                                    # noqa: BLE001 - report any archive failure
+        return False, ["archive: %s" % e]
     rep = json.load(open(os.path.join(out, "report.json"), encoding="ascii"))
     text = open(os.path.join(out, "ledger.jsonl"), encoding="ascii").read()
-    lines = text.splitlines()
-    last = json.loads(lines[-1])["hash"]
-    sid = hashlib.sha256((rep["et_date"] + "|" + last).encode("ascii")).hexdigest()
-    ok = (verify_chain(lines) and m["seal"] == rep["binding"]["archive_seal"]
-          and json.loads(lines[0])["header_seed"] == m["seal"]
-          and hashlib.sha256(text.encode()).hexdigest() == rep["binding"]["ledger_sha256"]
-          and sid == rep["session_id"] == rep["binding"]["session_id"])
-    return ok
+    if not verify_chain(text.splitlines()):
+        reasons.append("ledger hash chain invalid")
+    if rep.get("classification") != CLASSIFICATION:
+        reasons.append("classification must be " + CLASSIFICATION)
+    if rep.get("retrospective") is not True or rep.get("synthetic") is not False:
+        reasons.append("historical reports must be retrospective=true, synthetic=false")
+    if rep.get("assumptions") != hist.ASSUMPTIONS:
+        reasons.append("declared assumptions altered")
+    ell_s = rep.get("selected_ell_s")
+    if ell_s not in (30, 60):
+        reasons.append("selected_ell_s must be 30 or 60")
+        return False, reasons
+    if any(g.get("ell_s") != ell_s or g.get("status") != CLASSIFICATION for g in rep.get("gate", [])):
+        reasons.append("gate rows inconsistent with selected latency or classification")
+    if rep.get("archive_seal") != m["seal"] or rep.get("binding", {}).get("archive_seal") != m["seal"]:
+        reasons.append("archive seal mismatch")
+    _, _, text2, rep2 = derive(archive, ell_s)
+    if text2 != text:
+        reasons.append("ledger differs from deterministic re-derivation")
+    a = {k: v for k, v in _canon(rep).items() if k not in UNBOUND}
+    b = {k: v for k, v in _canon(rep2).items() if k not in UNBOUND}
+    if a != b:
+        diff = sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))
+        reasons.append("report fields differ from re-derivation: " + ",".join(diff))
+    return not reasons, reasons
 
 
 def main(argv=None):
@@ -117,7 +157,11 @@ def main(argv=None):
         print("fresh-quote share (B1):", rep["quote_cadence_fresh_share"])
         print("gate statuses  :", sorted({g["status"] for g in rep["gate"]}))
     else:
-        print("binding valid  :", verify_binding(a.archive, a.out))
+        ok, why = verify_binding(a.archive, a.out)
+        print("binding valid  :", ok)
+        for w in why:
+            print("  -", w)
+        return 0 if ok else 2
     return 0
 
 

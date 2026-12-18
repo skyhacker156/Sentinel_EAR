@@ -253,14 +253,14 @@ class Runner(unittest.TestCase):
         self.assertEqual(rep["classification"], "RETROSPECTIVE_EXPLORATORY")
         self.assertEqual(rep["selected_ell_s"], 30)
         self.assertTrue(all(g["status"] == "RETROSPECTIVE_EXPLORATORY" for g in rep["gate"]))
-        for k in ("records", "frames", "replay_s", "archive_bytes", "ledger_bytes"):
+        for k in ("records", "frames", "derive_s", "archive_bytes", "ledger_bytes"):
             self.assertIn(k, rep["resources"])
-        self.assertTrue(hist_run.verify_binding(self.arch, out))
+        self.assertTrue(hist_run.verify_binding(self.arch, out)[0])
         p = os.path.join(out, "ledger.jsonl")
         lines = open(p).read().splitlines()
         lines[2] = lines[2].replace('"rank":2', '"rank":3')
         open(p, "w", newline="\n").write("\n".join(lines) + "\n")
-        self.assertFalse(hist_run.verify_binding(self.arch, out))
+        self.assertFalse(hist_run.verify_binding(self.arch, out)[0])
 
     def test_ell_row_required_in_gate(self):
         rep = report.session_report(Replay(F.example1()).run())
@@ -279,6 +279,114 @@ class Runner(unittest.TestCase):
         rep["synthetic"] = False
         del rep["retrospective"]
         self.assertEqual(report.comparative_report([rep], "RETAIN-REMOVE", "M", ell=ELL)["status"], "STOP")
+
+
+class BindingMutations(unittest.TestCase):
+    """MARKET-004-I-C1: report semantics bound to sealed evidence and run configuration."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp()
+        # Example 3: REVERSE's SA differs between l = 30 (1) and l = 60 (0), so the two latencies derive
+        # different reports and a relabelled latency cannot be made consistent.
+        cls.arch, cls.seal, _ = make_archive(cls.tmp, F.example3())
+        cls.out30 = os.path.join(cls.tmp, "o30")
+        hist_run.replay(cls.arch, cls.out30, 30)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp)
+
+    def mutated(self, fn):
+        d = tempfile.mkdtemp(dir=self.tmp)
+        out = os.path.join(d, "o")
+        shutil.copytree(self.out30, out)
+        p = os.path.join(out, "report.json")
+        rep = json.load(open(p))
+        fn(rep)
+        open(p, "w", newline="\n").write(json.dumps(rep, sort_keys=True, indent=1) + "\n")
+        return hist_run.verify_binding(self.arch, out)
+
+    def assertRejected(self, fn):
+        ok, why = self.mutated(fn)
+        self.assertFalse(ok)
+        self.assertTrue(why)
+
+    def test_untouched_accepted(self):
+        self.assertEqual(hist_run.verify_binding(self.arch, self.out30), (True, []))
+
+    def test_ell_30_to_60(self):
+        self.assertRejected(lambda r: r.update(selected_ell_s=60))
+
+    def test_ell_and_gate_rows_to_60(self):
+        def f(r):
+            r["selected_ell_s"] = 60
+            for g in r["gate"]:
+                g["ell_s"] = 60
+        self.assertRejected(f)
+
+    def test_ell_invalid(self):
+        self.assertRejected(lambda r: r.update(selected_ell_s=45))
+
+    def test_retrospective_false(self):
+        self.assertRejected(lambda r: r.update(retrospective=False))
+
+    def test_synthetic_true(self):
+        self.assertRejected(lambda r: r.update(synthetic=True))
+
+    def test_classification_prospective(self):
+        self.assertRejected(lambda r: r.update(classification="PROSPECTIVE"))
+
+    def test_gate_status_changed(self):
+        self.assertRejected(lambda r: r["gate"][0].update(status="REPORTABLE"))
+
+    def test_assumptions_changed(self):
+        self.assertRejected(lambda r: r.update(assumptions=r["assumptions"][1:]))
+
+    def test_derived_result_changed(self):
+        self.assertRejected(lambda r: r["pairs"][0].update(concordant=r["pairs"][0]["concordant"] + 1))
+
+    def test_cadence_changed(self):
+        self.assertRejected(lambda r: r["quote_cadence_fresh_share"].update(Q=0.5))
+
+    def test_provenance_changed(self):
+        self.assertRejected(lambda r: r.update(archive_seal="0" * 64))
+        self.assertRejected(lambda r: r["binding"].update(ledger_sha256="0" * 64))
+        self.assertRejected(lambda r: r.update(session_id="f" * 64))
+
+    def test_added_field_rejected(self):
+        self.assertRejected(lambda r: r.update(validated=True))
+
+    def test_resources_are_unbound(self):
+        ok, _ = self.mutated(lambda r: r["resources"].update(derive_s=999))
+        self.assertTrue(ok)          # documented: run observations are not source-verifiable
+
+    def test_relabel_accepted_only_if_identical_to_genuine_derivation(self):
+        # A report is accepted only when it equals a fresh derivation at its stated latency. Here the
+        # l = 60 derivation differs, so a relabelled l = 30 report is rejected even with gate rows edited.
+        out60 = os.path.join(self.tmp, "o60b")
+        hist_run.replay(self.arch, out60, 60)
+        r30 = json.load(open(os.path.join(self.out30, "report.json")))
+        r60 = json.load(open(os.path.join(out60, "report.json")))
+        strip = lambda r: {k: v for k, v in r.items() if k not in ("resources", "selected_ell_s", "gate")}
+        self.assertEqual(strip(r30), strip(r60))                    # same ledger and session content
+        self.assertNotEqual([dict(g, ell_s=60) for g in r30["gate"]], r60["gate"])   # relabel != genuine l=60
+
+    def test_genuine_ell60_run_accepted(self):
+        out60 = os.path.join(self.tmp, "o60")
+        hist_run.replay(self.arch, out60, 60)
+        self.assertEqual(hist_run.verify_binding(self.arch, out60), (True, []))
+
+    def test_tampered_archive_rejected(self):
+        d = tempfile.mkdtemp(dir=self.tmp)
+        arch = os.path.join(d, "a")
+        shutil.copytree(self.arch, arch)
+        m = json.load(open(os.path.join(arch, "MANIFEST.json")))
+        m["symbols"] = m["symbols"][:-1]
+        open(os.path.join(arch, "MANIFEST.json"), "w").write(json.dumps(m))
+        ok, why = hist_run.verify_binding(arch, self.out30)
+        self.assertFalse(ok)
+        self.assertTrue(why[0].startswith("archive"))
 
 
 if __name__ == "__main__":
