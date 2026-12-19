@@ -1,0 +1,2 @@
+numpy==2.5.3
+# Python 3.13.x required (tested 3.13.18); enforced by ar2.env_ok() and run_ar2.ps1
