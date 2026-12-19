@@ -3,9 +3,12 @@
 # Credentials are typed at the prompt, held only in this process's environment, and cleared on exit.
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$expected = @{}
-Get-Content (Join-Path $here 'SHA256SUMS.txt') | ForEach-Object {
-    $p = $_ -split '\s+', 2; if ($p.Count -eq 2) { $expected[$p[1].Trim().TrimStart('*')] = $p[0].ToLower() } }
+# C1: expected hashes are pinned here, not read from a colocated manifest.
+# Verify THIS launcher's own SHA-256 against MARKET-014-A-C1_PREFLIGHT.md before running.
+$expected = @{
+    'probe.py'      = '99037e1c9ef853bfca354137fb99da07027f3ed2dc76cdf568b625bf7d0204b4'
+    'test_probe.py' = '6e58c0a7cf2567f664862391e748766ce9baf68488aa43655780814e4feddb72'
+}
 foreach ($f in 'probe.py', 'test_probe.py') {
     $h = (Get-FileHash -Algorithm SHA256 (Join-Path $here $f)).Hash.ToLower()
     if ($h -ne $expected[$f]) { Write-Host "REFUSED: checksum mismatch for $f"; exit 2 }
