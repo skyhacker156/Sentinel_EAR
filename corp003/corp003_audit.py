@@ -36,6 +36,7 @@ except Exception:  # noqa: BLE001
     pypdf = None
 
 MAX_BLOB = 25 * 1024 * 1024
+CUTOFF = None
 CONTEXT = 160
 
 TERMS = {
@@ -101,10 +102,11 @@ def inventory(owner):
     return sorted(repos, key=lambda r: (-r["priority"], r["name"].lower()))
 
 
-def mirror(owner, name, mdir):
+def mirror(owner, name, mdir, refresh=False):
     dest = mdir / (name + ".git")
     if dest.exists():
-        run(["git", "remote", "update", "--prune"], cwd=dest, check=False)
+        if refresh:
+            run(["git", "remote", "update", "--prune"], cwd=dest, check=False)
     else:
         run(["git", "clone", "--mirror", "--quiet", "https://github.com/%s/%s.git" % (owner, name), str(dest)])
     return dest
@@ -152,8 +154,9 @@ def relevant(hits):
     return "entity_name" in cats or len(cats - {"jurisdiction"}) >= 2
 
 
-def all_blobs(repo):
-    out = run(["git", "rev-list", "--all", "--objects"], cwd=repo, check=False).decode("utf-8", "replace")
+def all_blobs(repo, before=None):
+    cmd = ["git", "rev-list", "--all", "--objects"] + (["--before=" + before] if before else [])
+    out = run(cmd, cwd=repo, check=False).decode("utf-8", "replace")
     paths = {}
     for line in out.splitlines():
         parts = line.split(" ", 1)
@@ -179,6 +182,21 @@ def cat_batch(repo, shas):
     p.wait()
 
 
+def path_first_added(repo, before=None):
+    """One pass: path -> (earliest commit that added it, date). Approximate provenance (fast)."""
+    cmd = ["git", "log", "--all", "--reverse", "--format=C|%H|%ad", "--date=short", "--name-only",
+           "--diff-filter=A"] + (["--before=" + before] if before else [])
+    out = run(cmd, cwd=repo, check=False).decode("utf-8", "replace").splitlines()
+    first, cur = {}, None
+    for line in out:
+        if line.startswith("C|"):
+            _, c, d = (line.split("|") + ["", ""])[:3]
+            cur = (c, d)
+        elif line.strip() and cur and line not in first:
+            first[line] = cur
+    return first
+
+
 def introducing_commit(repo, sha):
     out = run(["git", "log", "--all", "--reverse", "--format=%H|%ad|%D", "--date=short", "--find-object=" + sha],
               cwd=repo, check=False).decode("utf-8", "replace").splitlines()
@@ -198,8 +216,9 @@ def label(path, kind, text_hits_ctx):
     return "assertion_or_mention"
 
 
-def scan_repo(name, repo, raw_f, nonsearch, seen):
-    paths = all_blobs(repo)
+def scan_repo(name, repo, raw_f, nonsearch, seen, before=None, exact=False):
+    paths = all_blobs(repo, before)
+    added = None if exact else path_first_added(repo, before)
     found = 0
     for sha, typ, data in cat_batch(repo, list(paths)):
         if typ != "blob":
@@ -251,7 +270,11 @@ def scan_repo(name, repo, raw_f, nonsearch, seen):
         if key in seen:
             seen[key]["also_in"].append({"repo": name, "path": path})
             continue
-        prov = introducing_commit(repo, sha)
+        if exact:
+            prov = introducing_commit(repo, sha)
+        else:
+            c, d = added.get(path, (None, None))
+            prov = {"commit": c, "date": d, "provenance": "path_first_added (approximate)"}
         rec = {"repo": name, "blob": sha, "path": path, "kind": kind, **prov,
                "label": label(path, kind, [(h[0], h[1], h[2]) for h in hits]),
                "categories": sorted({h[0] for h in hits}), "terms": sorted({h[1].lower() for h in hits})[:40],
@@ -259,7 +282,8 @@ def scan_repo(name, repo, raw_f, nonsearch, seen):
                "also_in": []}
         seen[key] = rec
         found += 1
-    for line in run(["git", "log", "--all", "--format=%H|%ad|%s", "--date=short"], cwd=repo,
+    for line in run(["git", "log", "--all", "--format=%H|%ad|%s", "--date=short"]
+                    + (["--before=" + before] if before else []), cwd=repo,
                     check=False).decode("utf-8", "replace").splitlines():
         c, d, s = (line.split("|", 2) + ["", ""])[:3]
         h = hits_in(s)
@@ -320,6 +344,7 @@ def write_reports(work, owner, repos, seen, nonsearch, errors):
         ns[row[3].split("(")[0]] += 1
     juris = pdp_jurisdiction(seen)
     L = ["# CORP-003-A sanitized summary (%s)" % date.today().isoformat(), "",
+         "History cutoff: %s." % (CUTOFF or "none (all history)"),
          "Owner: %s. Read-only scan of all branches, tags and reachable history. Identifiers masked." % owner,
          "Raw files in raw/ contain unmasked context: keep them local.", "",
          "## Repositories (%d)" % len(repos), "", "| repo | priority | private | fork | pushed | findings |",
@@ -360,31 +385,71 @@ def main(argv=None):
     ap.add_argument("--owner", default="skyhacker156")
     ap.add_argument("--work", default=str(Path.home() / "SentinelRuns" / ("CORP003_" + date.today().strftime("%Y%m%d"))))
     ap.add_argument("--local-mirrors", default=None, help="scan existing bare mirrors in this folder (no network)")
-    ap.add_argument("--skip-clone", action="store_true")
+    ap.add_argument("--skip-clone", action="store_true", help="never clone; use only existing mirrors")
+    ap.add_argument("--mirrors", default=None, help="mirror folder to reuse (default WORK\\mirrors)")
+    ap.add_argument("--before", default=None, help="only history before this date, e.g. 2026-11-01")
+    ap.add_argument("--refresh", action="store_true", help="fetch updates into existing mirrors")
+    ap.add_argument("--exact-provenance", action="store_true", help="slow per-file history search")
+    ap.add_argument("--rescan", action="store_true", help="ignore saved per-repo results and scan again")
     a = ap.parse_args(argv)
     work = Path(a.work)
-    (work / "mirrors").mkdir(parents=True, exist_ok=True)
+    work.mkdir(parents=True, exist_ok=True)
+    (work / "raw" / "partial").mkdir(parents=True, exist_ok=True)
     errors = []
     if a.local_mirrors:
         mdir = Path(a.local_mirrors)
         repos = [{"name": p.name[:-4], "priority": "", "isPrivate": "", "isFork": "", "pushedAt": ""}
                  for p in sorted(mdir.glob("*.git"))]
     else:
-        mdir = work / "mirrors"
-        repos = inventory(a.owner)
-        (work / "raw").mkdir(exist_ok=True)
-        (work / "raw" / "repo_inventory.json").write_text(json.dumps(repos, indent=1), encoding="utf-8")
+        mdir = Path(a.mirrors) if a.mirrors else work / "mirrors"
+        mdir.mkdir(parents=True, exist_ok=True)
+        inv = work / "raw" / "repo_inventory.json"
+        if inv.exists() and not a.refresh:
+            repos = json.loads(inv.read_text(encoding="utf-8"))
+        else:
+            repos = inventory(a.owner)
+            inv.write_text(json.dumps(repos, indent=1), encoding="utf-8")
+    print("cutoff: %s   mirrors: %s" % (a.before or "none (all history)", mdir), flush=True)
     seen, nonsearch = {}, []
+    part = work / "raw" / "partial"
     for i, r in enumerate(repos, 1):
         name = r["name"]
+        done = part / (name + ".done")
+        if done.exists() and not a.rescan:
+            for line in (part / (name + ".jsonl")).read_text(encoding="utf-8").splitlines():
+                rec = json.loads(line)
+                k = rec["blob"] or ("commitmsg:" + rec["commit"])
+                if k in seen:
+                    seen[k]["also_in"].append({"repo": name, "path": rec["path"]})
+                else:
+                    seen[k] = rec
+            with open(part / (name + ".ns.csv"), newline="", encoding="utf-8") as f:
+                nonsearch += [row[:4] + [int(row[4])] for row in csv.reader(f)]
+            print("[%d/%d] %s  (saved results reused)" % (i, len(repos), name), flush=True)
+            continue
         print("[%d/%d] %s" % (i, len(repos), name), flush=True)
         try:
-            repo = mdir / (name + ".git") if (a.local_mirrors or a.skip_clone) else mirror(a.owner, name, mdir)
-            n = scan_repo(name, repo, None, nonsearch, seen)
+            if a.local_mirrors or a.skip_clone:
+                repo = mdir / (name + ".git")
+                if not repo.exists():
+                    raise RuntimeError("no mirror (skipped)")
+            else:
+                repo = mirror(a.owner, name, mdir, a.refresh)
+            before_keys, ns0 = set(seen), len(nonsearch)
+            n = scan_repo(name, repo, None, nonsearch, seen, a.before, a.exact_provenance)
+            with open(part / (name + ".jsonl"), "w", encoding="utf-8") as f:
+                for k, rec in seen.items():
+                    if k not in before_keys:
+                        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            with open(part / (name + ".ns.csv"), "w", newline="", encoding="utf-8") as f:
+                csv.writer(f).writerows(nonsearch[ns0:])
+            done.write_text("ok", encoding="utf-8")
             print("    findings:", n, flush=True)
         except Exception as e:  # noqa: BLE001
             errors.append((name, str(e)[:200]))
             print("    ERROR:", str(e)[:200], flush=True)
+    global CUTOFF
+    CUTOFF = a.before
     write_reports(work, a.owner, repos, seen, nonsearch, errors)
     print("Done. Share only:", work / "SANITIZED_SUMMARY.md", "and", work / "sanitized_findings.csv")
     print("Keep local:", work / "raw")
