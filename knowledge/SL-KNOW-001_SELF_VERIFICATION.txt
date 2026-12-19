@@ -1,0 +1,54 @@
+SL-KNOW-001 self-verification (author check, not independent)
+
+A. Commit resolution
+  28c73138     OK Sentinel_EAR
+  33535168     OK Sentinel_EAR
+  3ce8d3c      OK Sentinel_EAR
+  45cb8f82     OK Sentinel_EAR
+  5bfb616      OK Sentinel_EAR
+  6798b59      OK Sentinel_Labs
+  70cf092e     OK Sentinel_EAR
+  86180df3     OK Sentinel_EAR
+  885def7e     OK Sentinel_EAR
+  90215c84     OK Ripeness
+  cb0faf2      OK Sentinel_EAR
+  cc2ceeb3     OK Sentinel_EAR
+  cc4d75d7     -- referenced only: origin/claude/gov-003-protocol:FOUNDER_SITREP.md
+  fc996b45     OK Sentinel_EAR
+
+B. Quoted values found verbatim in sources
+  MINI-011      OK  SIGN-MISMATCH DOMINANT
+  MINI-011      OK  −2.36
+  MINI-011      OK  0.92, 0.91 and 0.94
+  MINI-011      OK  one run in three
+  MINI-011      OK  6% to 9%
+  MINI-010      OK  SOURCE-WEAK
+  MINI-010      OK  −0.024
+  MINI-010      OK  0.25 to 0.32
+  MINI-009      OK  δ = 0.5 min margin was inherited
+  MINI-009      OK  −0.211
+  MARKET-011    OK  Persistence should not be interpreted from MARKET-011 alone
+  MARKET-011    OK  Quiet-control selection
+  MARKET-012    OK  43.6 → 35.3 / 32.7
+  MARKET-012    OK  50.3 → 38.1 / 39.1
+  MARKET-012    OK  | 60 s | −3.0 | −4.5 |
+  MARKET-012    OK  PERSISTENCE_NOT_SUPPORTED
+  MARKET-012    OK  Exactly 1 case per detector
+  MARKET-013-A  OK  adopted STOP, 2026-12-07
+  MARKET-013-A  OK  52.68 bp
+  SITREP        OK  cc4d75d7a37209278bca28545057dcc7d7703923
+  SITREP        OK  PASS
+  AR-MINI-001-V OK  accepts agreement and zero gain without enforcing IDs
+  HFX-001       OK  1.8734
+  HFX-001       OK  0.9458
+  HFX-001       OK  0.3645
+  HFX-001       OK  0.4817
+  HFX-001       OK  0.2445
+  HFX-001       OK  0.1010
+  HFX-001       OK  49.48 bp
+  HFX-001       OK  52.68 bp
+
+Notes
+- cc4d75d7 is a Ripeness commit; only the HFX-001 result commit 90215c84 was fetched here. Its PASS is taken from FOUNDER_SITREP.md, not re-checked.
+- Not checked: raw data, run hosts, any recomputation. Every value is read from a committed record.
+- AR-MINI-001 E1 aggregate: searched in Sentinel_EAR (all 276 remote branches), the Command Center registry/queue and this chat; not found.
