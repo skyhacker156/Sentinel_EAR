@@ -7,7 +7,7 @@ Status: implemented, fixture-tested. **No experimental seed executed** (AR2DEV, 
 | File | Role |
 |---|---|
 | `ar2.py` | Generators F1–F5 (verbatim AR-MINI-001 logic), H1, N1_30, N2_30; arms B/C/D; CAL and E1 paths; statistics; markers |
-| `test_ar2.py` | 21 regression tests, AR2FIX prefixes and fixture boot seeds 7101–7103 only |
+| `test_ar2.py` | 33 regression tests (C1), AR2FIX prefixes and fixture boot seeds 7101–7103 only |
 | `requirements.txt` | `numpy==2.5.3`; Python 3.13.x |
 | `run_ar2.ps1` | PowerShell 5.1 launcher, embedded hashes, `-Mode cal` / `-Mode e1` |
 | `SHA256SUMS.txt` | checksums |

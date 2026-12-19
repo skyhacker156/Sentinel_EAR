@@ -1,4 +1,5 @@
 """Fixture tests for ar2.py. Only prefixes beginning 'AR2FIX' and fixture bootstrap seeds are used."""
+import copy
 import hashlib
 import json
 import math
@@ -14,7 +15,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ar2 as A  # noqa: E402
 
-FX, FXC, FXD, FXH = "AR2FIX", "AR2FIX-CONF", "AR2FIX-DEV", "AR2FIX-HOLD"
+FX = "AR2FIX"
+FXC = FXD = FXH = FX
 FB = (7101, 7102, 7103)          # fixture bootstrap seeds
 _TMP = tempfile.mkdtemp(prefix="ar2_test_")
 A.CAL_MARKER = os.path.join(_TMP, "cal.marker")  # never the real markers
@@ -62,7 +64,7 @@ class Generators(unittest.TestCase):
         self.assertIsNone(tie)
 
     def test_controls_formulas_and_tie_stream(self):
-        for fam in ("N1_30", "N2_30"):
+        for fam in ("N1-30", "N2-30"):
             v, test, m, tie = A.generate(fam, 5, FX)
             r = A.streams(A.seed_int(fam, 5, FX))
             L = A.draw_latent(r[0]); ac = r[1].uniform(0.70, 0.90); tc = float(np.exp(r[1].uniform(math.log(2), math.log(20))))
@@ -73,7 +75,7 @@ class Generators(unittest.TestCase):
                 self.assertAlmostEqual(m[3, e - 1], c(e), places=12)
             for e in (31, 50):
                 self.assertAlmostEqual(m[3, e - 1], c(30) + b(3, e) - b(3, 30), places=12)
-            if fam == "N1_30":
+            if fam == "N1-30":
                 self.assertTrue(np.all(v[:, :30] == v[0, :30])); self.assertIsNone(tie)
             else:
                 np.testing.assert_allclose(v[:, :30], np.clip(m[:, :30] + 0.01 * z[:, :30], 0, 1))
@@ -159,21 +161,21 @@ class Pipeline(unittest.TestCase):
         res = A.confirm(WT3, conf_prefix=FXC, ctrl_prefix=FX, n_conf=4, n_ctrl=3, boot_conf=FB[0], boot_n2=FB[1], reps=50)
         self.assertEqual(res["N1_check"], "PASS")
         seen = []
-        orig = A.ranker
+        orig = A._rank
 
         def stub(p, w):
-            out = orig(p, w); out["C"] = list(range(1, 21)); return out
+            out, keys = orig(p, w); out["C"] = list(range(1, 21)); return out, keys
 
         def gen(f, g, pfx):
             seen.append(f); return A.generate(f, g, pfx)
-        A.ranker = stub
+        A._rank = stub
         try:
             bad = A.confirm(WT3, conf_prefix=FXC, ctrl_prefix=FX, n_conf=4, n_ctrl=3, boot_conf=FB[0], boot_n2=FB[1],
                             reps=50, gen=gen)
         finally:
-            A.ranker = orig
+            A._rank = orig
         self.assertEqual(bad["N1_check"], "INVALID_PIPELINE")
-        self.assertEqual(set(seen), {"N1_30"})
+        self.assertEqual(set(seen), {"N1-30"})
         self.assertNotIn("decision", bad)
 
     def test_n1_requires_count(self):
@@ -266,6 +268,111 @@ class StagesAndMarkers(unittest.TestCase):
 
     def test_real_markers_untouched(self):
         self.assertTrue(A.CAL_MARKER.startswith(_TMP) and A.E1_MARKER.startswith(_TMP))
+
+
+class C1Corrections(unittest.TestCase):
+    """AR-MINI-002-I1-C1 regression fixtures."""
+
+    @classmethod
+    def setUpClass(cls):
+        aw = A.weights_by_t({str(t): 9 for t in A.CHECKPOINTS})
+        cls.good = A.collect("N1-30", FX, 3, aw)
+
+    def fresh(self):
+        return copy.deepcopy(self.good)
+
+    def test_n1_good_passes(self):
+        self.assertEqual(A.n1_check(self.fresh(), 3)[0], "PASS")
+
+    def test_n1_missing_arm_at_one_checkpoint(self):
+        rows = self.fresh(); del rows[1]["t"][18]["D"]
+        st, det = A.n1_check(rows, 3)
+        self.assertEqual(st, "INVALID_PIPELINE"); self.assertEqual(det["bad"][0][2], "arms")
+
+    def test_n1_missing_checkpoint(self):
+        rows = self.fresh(); del rows[0]["t"][30]
+        self.assertEqual(A.n1_check(rows, 3)[0], "INVALID_PIPELINE")
+
+    def test_n1_extra_arm(self):
+        rows = self.fresh(); rows[2]["t"][10]["E"] = dict(rows[2]["t"][10]["B"])
+        self.assertEqual(A.n1_check(rows, 3)[0], "INVALID_PIPELINE")
+
+    def test_n1_wrong_ids_and_nonzero_gain(self):
+        rows = self.fresh(); rows[0]["t"][6]["C"]["ids"] = list(range(1, 21))
+        self.assertEqual(A.n1_check(rows, 3)[0], "INVALID_PIPELINE")
+        rows = self.fresh(); rows[0]["t"][20]["D"]["test"] += 1e-12
+        self.assertEqual(A.n1_check(rows, 3)[0], "INVALID_PIPELINE")
+        rows = self.fresh(); del rows[0]["t"][12]["B"]["test"]
+        self.assertEqual(A.n1_check(rows, 3)[0], "INVALID_PIPELINE")
+
+    def test_n1_row_count(self):
+        self.assertEqual(A.n1_check(self.fresh()[:2], 3)[0], "INVALID_PIPELINE")
+
+    def test_seed_labels_exact(self):
+        self.assertEqual(A.seed_int("N2-30", 7, FX),
+                         int.from_bytes(hashlib.sha256(b"AR2FIX|N2-30|7").digest()[:8], "big"))
+        bad = [("N1_30", 1, FX), ("F1", 1, "AR2FIX-CONF"), ("H1", 1, "AR2CONF"), ("F1", 1, "AR2HOLD"),
+               ("F1", 1, "AR2CTRL"), ("N1-30", 1, "AR2DEV"), ("F1", 0, FX), ("F1", 101, "AR2DEV"),
+               ("F1", "1", FX), ("F1", 201, "AR2CONF")]
+        for k, g, pfx in bad:
+            with self.assertRaises(ValueError):
+                A.generate(k, g, pfx)           # refused before any seed is derived
+
+    def test_diagnostics_clipping_and_final_ties(self):
+        v = np.full((100, 50), 0.5); v[:, 10:] = 0.6
+        v[0, 2] = 1.0; v[1, 3] = 0.0; v[2, 40] = 1.0                 # 2 inside t=10, 1 after
+        v[5, 49] = v[7, 49] = 0.9                                     # top v50 tie
+        r = A.evaluate_group(v, np.zeros(100), None, A.weights_by_t(WT3))
+        self.assertEqual(r["diag"][10]["clipped_in_prefix"], 2)
+        self.assertEqual(r["diag"][10]["clipped_after_cutoff"], 1)
+        self.assertTrue(r["final_tie"])
+        for t in A.CHECKPOINTS:
+            self.assertEqual(sorted(r["t"][t]), ["B", "C", "D"])
+            self.assertEqual(sorted(r["diag"][t]["score_sd"]), ["B", "C", "D"])
+
+    def test_family_summary_and_flags(self):
+        sm = A.summarize(self.good)
+        self.assertEqual(sorted(sm["t"]), sorted(str(t) for t in A.CHECKPOINTS))
+        for t, d in sm["t"].items():
+            self.assertEqual(sorted(d["arms"]), ["B", "C", "D"])
+            for a in "BCD":
+                self.assertEqual(d["arms"][a]["retention_tie_share"], 1.0)   # N1 prefix fully tied
+            self.assertEqual(d["clipped_in_prefix_total"], 0)
+            self.assertEqual("TIE_SENSITIVE" in d, int(t) in A.PRIMARY)
+            if int(t) in A.PRIMARY:
+                self.assertTrue(d["TIE_SENSITIVE"])
+
+    def test_confirmation_reports_sections_6_and_8(self):
+        A.timing_reset()
+        res = A.confirm(WT3, conf_prefix=FX, ctrl_prefix=FX, n_conf=4, n_ctrl=3, boot_conf=FB[0], boot_n2=FB[1], reps=100)
+        self.assertEqual(sorted(res["diagnostics"]), sorted(list(A.F_FAMS) + ["N1-30", "N2-30"]))
+        self.assertEqual(sorted(res["family_estimates_pp"]), sorted(A.F_FAMS))
+        for k in ("SMALL_CHANGE_MARGIN", "TIE_SENSITIVE_pooled", "TIE_SENSITIVE_by_family", "C10_FE_gate_pass",
+                  "D20_FE_gate_pass", "N1_check", "N2_check"):
+            self.assertIn(k, res["threshold_flags"])
+        tr = A.timing_report()
+        for t in A.CHECKPOINTS:
+            for arm in "CD":
+                self.assertGreater(tr["score_%s_t%d" % (arm, t)]["calls"], 0)
+                self.assertIn("process_time_s", tr["score_%s_t%d" % (arm, t)])
+        for k in ("generate_N1-30", "generate_N2-30", "generate_F1", "generate_F5", "bootstrap", "evaluate_total",
+                  "evaluation_bookkeeping_excl_scoring"):
+            self.assertIn(k, tr)
+        self.assertEqual(tr["score_C_t10"]["calls"], 3 + 3 + 5 * 4)
+
+    def test_h1_diagnostics_and_timing(self):
+        A.timing_reset()
+        h = A.transfer({"decision": "DECLINE CONFIRMED, REVERSAL UNRESOLVED"}, WT3, hold_prefix=FX, n=4, boot=FB[2], reps=100)
+        self.assertTrue(h["C10_FE_gate"]["reported_separately"])
+        self.assertEqual(h["diagnostics"]["n_groups"], 4)
+        self.assertIn("generate_H1", A.timing_report())
+
+    def test_calibration_timing(self):
+        A.timing_reset()
+        A.calibrate(prefix=FX, n=1)
+        tr = A.timing_report()
+        self.assertIn("calibration_total", tr)
+        self.assertIn("score_D15_t20", tr)
 
 
 if __name__ == "__main__":

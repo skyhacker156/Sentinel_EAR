@@ -28,7 +28,14 @@ F_FAMS = ("F1", "F2", "F3", "F4", "F5")
 SIGMA = {"F1": 0.002, "F2": 0.002, "F3": 0.002, "F4": 0.002, "F5": 0.020}
 TEST_SD, CTRL_T, CTRL_PREFIX_SD, CTRL_SD = 0.005, 30, 0.01, 0.002
 PFX = {"DEV": "AR2DEV", "CONF": "AR2CONF", "HOLD": "AR2HOLD", "CTRL": "AR2CTRL"}
+FIX_PREFIX = "AR2FIX"
+# Protocol section 2: exact seed labels {P}|{family}|{g}; disjoint prefixes and their families
+PREFIX_FAMILIES = {"AR2DEV": F_FAMS, "AR2CONF": F_FAMS, "AR2HOLD": ("H1",), "AR2CTRL": ("N1-30", "N2-30"),
+                   FIX_PREFIX: F_FAMS + ("H1", "N1-30", "N2-30")}
+ARMS = ("B", "C", "D")
+TIE_SHARE = 0.05
 N_DEV, N_CONF, N_HOLD, N_CTRL = 100, 200, 200, 200
+PREFIX_MAX_G = {"AR2DEV": N_DEV, "AR2CONF": N_CONF, "AR2HOLD": N_HOLD, "AR2CTRL": N_CTRL, FIX_PREFIX: 200}
 BOOT_CONF, BOOT_N2, BOOT_H1, REPS = 20261219, 20261221, 20261222, 10000
 FE_TOL, MARGIN_PP, N2_ALPHA_BINOM = 0.02, 0.10, 0.00625
 N2_Q = (0.003125, 0.996875)
@@ -40,6 +47,14 @@ IDS20 = list(range(KEEP))
 
 
 # ---------------- seeds / generators (F1-F5 identical to AR-MINI-001-A-C1) ----------------
+def check_label(k, g, prefix):
+    """Refuse any seed label outside protocol section 2 (before any seed is derived)."""
+    if prefix not in PREFIX_FAMILIES or k not in PREFIX_FAMILIES[prefix]:
+        raise ValueError("seed label not in protocol: %r|%r" % (prefix, k))
+    if not (isinstance(g, int) and not isinstance(g, bool) and 1 <= g <= PREFIX_MAX_G[prefix]):
+        raise ValueError("group number out of protocol range: %r" % (g,))
+
+
 def seed_int(k, g, prefix):
     return int.from_bytes(hashlib.sha256(f"{prefix}|{k}|{g}".encode("utf-8")).digest()[:8], "big")
 
@@ -88,7 +103,8 @@ def f_latent(family, L):
 
 
 def generate(family, g, prefix):
-    """Returns (v, test, m, tie_order). tie_order is a permutation only for N2_30, else None."""
+    """Returns (v, test, m, tie_order). tie_order is a permutation only for N2-30, else None."""
+    check_label(family, g, prefix)
     r_lat, r_com, r_eps, r_eta, r_tie = streams(seed_int(family, g, prefix))
     E = np.broadcast_to(EPOCHS, (N_CFG, N_EP))
     if family == "H1":
@@ -111,13 +127,13 @@ def generate(family, g, prefix):
         m = f_latent(family, L)
         v = np.clip(m + SIGMA[family] * z, 0.0, 1.0)
         return v, m[:, -1] + eta, m, None
-    if family in ("N1_30", "N2_30"):
+    if family in ("N1-30", "N2-30"):
         base_m = base(L["a"], L["tau"], E)
         c = ac - (ac - 0.10) * np.exp(-EPOCHS / tc)
         after = c[CTRL_T - 1] + base_m - base_m[:, CTRL_T - 1:CTRL_T]
         m = np.where(E <= CTRL_T, np.broadcast_to(c, (N_CFG, N_EP)), after)
         noise = CTRL_SD * z
-        if family == "N1_30":
+        if family == "N1-30":
             noise[:, :CTRL_T] = 0.0
             tie = None
         else:
@@ -126,6 +142,41 @@ def generate(family, g, prefix):
         v = np.clip(m + noise, 0.0, 1.0)
         return v, m[:, -1] + eta, m, tie
     raise ValueError("unknown family")
+
+
+# ---------------- ranking (prefix copies only) ----------------
+# ---------------- computational accounting (protocol section 8) ----------------
+TIMING = {}
+
+
+def timing_reset():
+    TIMING.clear()
+
+
+def _acc(key, p0, c0):
+    d = TIMING.setdefault(key, [0.0, 0.0, 0])
+    d[0] += time.perf_counter() - p0
+    d[1] += time.process_time() - c0
+    d[2] += 1
+
+
+def timing_report():
+    rep = {k: {"perf_counter_s": round(v[0], 6), "process_time_s": round(v[1], 6), "calls": v[2]}
+           for k, v in sorted(TIMING.items())}
+    score_p = sum(v[0] for k, v in TIMING.items() if k.startswith("score_"))
+    score_c = sum(v[1] for k, v in TIMING.items() if k.startswith("score_"))
+    if "evaluate_total" in TIMING:
+        rep["evaluation_bookkeeping_excl_scoring"] = {
+            "perf_counter_s": round(TIMING["evaluate_total"][0] - score_p, 6),
+            "process_time_s": round(TIMING["evaluate_total"][1] - score_c, 6)}
+    return rep
+
+
+def timed_generate(family, g, prefix, gen=None):
+    p0, c0 = time.perf_counter(), time.process_time()
+    out = (gen or generate)(family, g, prefix)
+    _acc("generate_" + family, p0, c0)
+    return out
 
 
 # ---------------- ranking (prefix copies only) ----------------
@@ -155,7 +206,7 @@ def features(prefix):
 
 
 def scores(prefix, w):
-    """Integer score for finite w; None for w = inf (B)."""
+    """Integer score for finite w (lower is better); None for w = inf (B)."""
     if math.isinf(w):
         return None
     V, S, P, D = features(prefix)
@@ -177,14 +228,25 @@ def boundary_tie(key):
     return bool(o[KEEP - 1] == o[KEEP])
 
 
-def ranker(prefix_copy, weights):
-    """Concealment boundary. weights: {'C': 3, 'D': w_t, ...}. Returns retention per arm."""
+def _rank(prefix_copy, weights):
+    """Concealment boundary. Returns (retention by arm, ranking key by arm; lower key is better)."""
     if not isinstance(prefix_copy, np.ndarray) or prefix_copy.shape[0] != N_CFG or prefix_copy.shape[1] >= N_EP:
         raise ValueError("ranker accepts only a strict prefix")
-    out = {"B": retain(prefix_copy, math.inf)}
+    t = prefix_copy.shape[1]
+    keys = {}
+    p0, c0 = time.perf_counter(), time.process_time()
+    keys["B"] = -prefix_copy[:, -1]
+    _acc("score_B_t%d" % t, p0, c0)
     for arm, w in weights.items():
-        out[arm] = retain(prefix_copy, w)
-    return out
+        p0, c0 = time.perf_counter(), time.process_time()
+        sc = scores(prefix_copy, w)
+        keys[arm] = -prefix_copy[:, -1] if sc is None else sc
+        _acc("score_%s_t%d" % (arm, t), p0, c0)
+    return {arm: top_ids(k) for arm, k in keys.items()}, keys
+
+
+def ranker(prefix_copy, weights):
+    return _rank(prefix_copy, weights)[0]
 
 
 def final_choice(v50, ids, tie_order=None):
@@ -192,40 +254,50 @@ def final_choice(v50, ids, tie_order=None):
     return min(sorted(ids), key=lambda i: (-v50[i], pos[i]))
 
 
-def diagnostics(prefix, w_by_arm):
+def top_tie(vals):
+    s = np.sort(np.asarray(vals, float))[::-1]
+    return bool(len(s) > 1 and s[0] == s[1])
+
+
+def clipped(a):
+    """Values at a clip bound (0 or 1); for these generators such values arise only from clipping."""
+    return int(((a <= 0.0) | (a >= 1.0)).sum())
+
+
+def diagnostics(prefix, keys):
     V, S, P, D = features(prefix)
     d = {"distinct_V": int(len(np.unique(V))), "distinct_S": int(len(np.unique(S))),
          "distinct_P": int(len(np.unique(P))), "distinct_D": int(len(np.unique(D))),
-         "clipped_prefix": int(((prefix <= 0) | (prefix >= 1)).sum()),
-         "retention_tie": {"B": boundary_tie(-V)}}
-    for arm, w in w_by_arm.items():
-        sc = scores(prefix, w)
-        d["retention_tie"][arm] = boundary_tie(-V) if sc is None else boundary_tie(sc)
-        if sc is not None:
-            d["score_sd_" + arm] = float(np.std(sc)); d["distinct_scores_" + arm] = int(len(np.unique(sc)))
+         "clipped_in_prefix": clipped(prefix), "retention_tie": {}, "score_sd": {}, "distinct_scores": {}}
+    for arm, k in keys.items():
+        d["retention_tie"][arm] = boundary_tie(k)
+        d["score_sd"][arm] = float(np.std(np.asarray(k, float)))
+        d["distinct_scores"][arm] = int(len(np.unique(k)))
     return d
 
 
 def evaluate_group(v, test, tie_order, arm_weights_by_t):
     """arm_weights_by_t: {t: {'C':3,'D':w_t,...}}. Seals all retention lists before reading finals/tests."""
+    p_all, c_all = time.perf_counter(), time.process_time()
     rets, diags = {}, {}
     for t in CHECKPOINTS:
         pref = v[:, :t].copy(); pref.setflags(write=False)
-        rets[t] = ranker(pref, arm_weights_by_t[t])
-        diags[t] = diagnostics(pref, arm_weights_by_t[t])
+        rets[t], keys = _rank(pref, arm_weights_by_t[t])
+        diags[t] = diagnostics(pref, keys)
     seal = hashlib.sha256(json.dumps({str(t): rets[t] for t in rets}, sort_keys=True).encode()).hexdigest()
     v50 = v[:, -1]                                         # future values read only after the seal
     a_ch = final_choice(v50, range(N_CFG), tie_order)
-    top = np.sort(v50)[::-1]
-    res = {"seal": seal, "final_tie": bool(top[0] == top[1]), "clipped_after": int(((v <= 0) | (v >= 1)).sum()),
-           "t": {}}
+    res = {"seal": seal, "final_tie": top_tie(v50), "t": {}}
     for t in CHECKPOINTS:
+        diags[t]["clipped_after_cutoff"] = clipped(v[:, t:])
         row = {}
         for arm, ids in rets[t].items():
             ch = final_choice(v50, ids, tie_order)
-            row[arm] = {"test": float(test[ch]), "fe": int(a_ch not in ids), "ids": ids}
+            row[arm] = {"test": float(test[ch]), "fe": int(a_ch not in ids), "ids": ids,
+                        "final_tie": top_tie(v50[ids])}
         res["t"][t] = row
     res["diag"] = diags
+    _acc("evaluate_total", p_all, c_all)
     return res
 
 
@@ -240,8 +312,18 @@ def group_indices(seed, reps=REPS, n=200):
 
 def strat_boot(X, idx):
     """X: (n_fam, n) per-group values; equal family weight; returns replicate means."""
+    p0, c0 = time.perf_counter(), time.process_time()
     nf = X.shape[0]
-    return X[np.arange(nf)[None, :, None], idx].mean(axis=2).mean(axis=1)
+    out = X[np.arange(nf)[None, :, None], idx].mean(axis=2).mean(axis=1)
+    _acc("bootstrap", p0, c0)
+    return out
+
+
+def group_boot(x, idx):
+    p0, c0 = time.perf_counter(), time.process_time()
+    out = np.asarray(x, float)[idx].mean(axis=1)
+    _acc("bootstrap", p0, c0)
+    return out
 
 
 def q(x, p):
@@ -297,10 +379,9 @@ def weights_by_t(wt):
 
 
 def collect(fam, prefix, n, arm_w, gen=None):
-    gen = gen or generate
     rows = []
     for g in range(1, n + 1):
-        v, test, _, tie = gen(fam, g, prefix)
+        v, test, _, tie = timed_generate(fam, g, prefix, gen)
         rows.append(evaluate_group(v, test, tie, arm_w))
     return rows
 
@@ -313,16 +394,60 @@ def fediff(rows, arm, t):
     return np.array([r["t"][t][arm]["fe"] - r["t"][t]["B"]["fe"] for r in rows], float)
 
 
+def _m(x):
+    return float(np.mean(x)) if len(x) else None
+
+
+def summarize(rows, arms=ARMS):
+    """Section 6 diagnostics for one family: per arm and checkpoint."""
+    out = {"n_groups": len(rows), "A_final_tie_share": _m([r["final_tie"] for r in rows]), "t": {}}
+    for t in CHECKPOINTS:
+        dg = [r["diag"][t] for r in rows]
+        d = {"clipped_in_prefix_total": int(sum(x["clipped_in_prefix"] for x in dg)),
+             "clipped_after_cutoff_total": int(sum(x["clipped_after_cutoff"] for x in dg)),
+             "distinct_mean": {k: _m([x["distinct_" + k] for x in dg]) for k in "VSPD"},
+             "arms": {}}
+        for a in arms:
+            d["arms"][a] = {"retention_tie_share": _m([x["retention_tie"][a] for x in dg]),
+                            "final_tie_share": _m([r["t"][t][a]["final_tie"] for r in rows]),
+                            "score_sd_mean": _m([x["score_sd"][a] for x in dg]),
+                            "distinct_scores_mean": _m([x["distinct_scores"][a] for x in dg]),
+                            "fe_share": _m([r["t"][t][a]["fe"] for r in rows]),
+                            "mean_gain_pp_vs_B": None if a == "B" else _m(gains(rows, a, t))}
+        if t in PRIMARY:
+            d["TIE_SENSITIVE"] = any(d["arms"][a]["retention_tie_share"] > TIE_SHARE for a in arms)
+        out["t"][str(t)] = d
+    return out
+
+
+def pooled_tie_flags(fam_rows):
+    flags = {}
+    for t in PRIMARY:
+        shares = {a: _m([r["diag"][t]["retention_tie"][a] for f in fam_rows for r in fam_rows[f]]) for a in ARMS}
+        flags[str(t)] = {"retention_tie_share": shares, "TIE_SENSITIVE": any(s > TIE_SHARE for s in shares.values())}
+    return flags
+
+
 def n1_check(rows, required):
+    """Exact: required row count, every checkpoint, exactly arms B,C,D, ids 0-19, zero gain."""
+    det = {"rows": len(rows), "required": required, "bad": []}
     if required < 1 or len(rows) != required:
-        return "INVALID_PIPELINE", {"rows": len(rows), "required": required}
-    bad = 0
-    for r in rows:
+        return "INVALID_PIPELINE", det
+    for gi, r in enumerate(rows, 1):
+        tk = sorted(r.get("t", {}).keys())
+        if tk != sorted(CHECKPOINTS):
+            det["bad"].append([gi, "checkpoints", [str(x) for x in tk]]); continue
         for t in CHECKPOINTS:
             row = r["t"][t]
-            if any(row[a]["ids"] != IDS20 for a in row) or any(row[a]["test"] != row["B"]["test"] for a in row):
-                bad += 1
-    return ("PASS" if bad == 0 else "INVALID_PIPELINE"), {"rows": len(rows), "bad_group_checkpoints": bad}
+            if sorted(row.keys()) != sorted(ARMS):
+                det["bad"].append([gi, t, "arms", sorted(row.keys())]); continue
+            for a in ARMS:
+                if row[a].get("ids") != IDS20:
+                    det["bad"].append([gi, t, a, "ids"])
+                if row[a].get("test") != row["B"].get("test") or row[a].get("test") is None:
+                    det["bad"].append([gi, t, a, "gain"])
+    det["bad"] = det["bad"][:50]
+    return ("PASS" if not det["bad"] else "INVALID_PIPELINE"), det
 
 
 def n2_check(rows, wt, idx):
@@ -330,8 +455,8 @@ def n2_check(rows, wt, idx):
     for t in PRIMARY:
         for arm in ("C", "D"):
             if arm == "D" and math.isinf(wt[str(t)]):
-                det[f"gain_{arm}_{t}"] = "PASS_BY_IDENTITY"; continue
-            b = gains(rows, arm, t)[idx].mean(axis=1)
+                det[f"gain_{arm}_{t}"] = "PASS_BY_IDENTITY (not evidence)"; continue
+            b = group_boot(gains(rows, arm, t), idx)
             lo, hi = q(b, N2_Q[0]), q(b, N2_Q[1])
             p = lo <= 0 <= hi; ok &= p; det[f"gain_{arm}_{t}"] = [lo, hi, "PASS" if p else "REJECT"]
         for arm in ("B", "C"):
@@ -342,6 +467,7 @@ def n2_check(rows, wt, idx):
 
 
 def calibrate(prefix=PFX["DEV"], n=N_DEV, gen=None):
+    p0, c0 = time.perf_counter(), time.process_time()
     allw = {t: {f"D{w}": w for w in GRID if not math.isinf(w)} for t in CHECKPOINTS}
     fam_rows = {f: collect(f, prefix, n, allw, gen) for f in F_FAMS}
     chosen, table = {}, {}
@@ -356,21 +482,26 @@ def calibrate(prefix=PFX["DEV"], n=N_DEV, gen=None):
         chosen[str(t)] = max(w for w in GRID if vals[w] == best)   # ties -> larger w
         table[str(t)] = {("inf" if math.isinf(w) else str(w)): vals[w] for w in GRID}
     manifest = hashlib.sha256(json.dumps({f: [r["seal"] for r in fam_rows[f]] for f in F_FAMS}).encode()).hexdigest()
+    _acc("calibration_total", p0, c0)
     return chosen, table, manifest
 
 
 def confirm(wt, conf_prefix=PFX["CONF"], ctrl_prefix=PFX["CTRL"], n_conf=N_CONF, n_ctrl=N_CTRL,
             boot_conf=BOOT_CONF, boot_n2=BOOT_N2, reps=REPS, gen=None):
     aw = weights_by_t(wt)
-    out = {}
-    n1 = collect("N1_30", ctrl_prefix, n_ctrl, aw, gen)
+    out = {"diagnostics": {}}
+    n1 = collect("N1-30", ctrl_prefix, n_ctrl, aw, gen)
     out["N1_check"], out["N1_detail"] = n1_check(n1, n_ctrl)
+    out["diagnostics"]["N1-30"] = summarize(n1)
     if out["N1_check"] != "PASS":
-        out["status"] = "INVALID_PIPELINE: halted after N1_30"
+        out["status"] = "INVALID_PIPELINE: halted after N1-30"
         return out
-    n2 = collect("N2_30", ctrl_prefix, n_ctrl, aw, gen)
+    n2 = collect("N2-30", ctrl_prefix, n_ctrl, aw, gen)
     out["N2_check"], out["N2_detail"] = n2_check(n2, wt, group_indices(boot_n2, reps, n_ctrl))
+    out["diagnostics"]["N2-30"] = summarize(n2)
     rows = {f: collect(f, conf_prefix, n_conf, aw, gen) for f in F_FAMS}
+    for f in F_FAMS:
+        out["diagnostics"][f] = summarize(rows[f])
     idx = strat_indices(boot_conf, reps, 5, n_conf)
     stack = lambda fn: np.vstack([fn(rows[f]) for f in F_FAMS])  # noqa: E731
     GC10, GC20 = stack(lambda r: gains(r, "C", 10)), stack(lambda r: gains(r, "C", 20))
@@ -384,28 +515,33 @@ def confirm(wt, conf_prefix=PFX["CONF"], ctrl_prefix=PFX["CTRL"], n_conf=N_CONF,
     d_pass, d_up = gate(strat_boot(stack(lambda r: fediff(r, "D", 20)), idx))
     obs_fe = float(np.mean([fediff(rows[f], "C", 10).mean() for f in F_FAMS]))
     gd_ci = [q(bGD, 0.025), q(bGD, 0.975)]
-    out.update({"tests": T, "estimates_pp": {"Delta_C": float(np.mean([(GC20 - GC10)[i].mean() for i in range(5)])),
-                                             "G_C10": float(np.mean([GC10[i].mean() for i in range(5)])),
-                                             "G_C20": float(np.mean([GC20[i].mean() for i in range(5)]))},
+    fam_mean = lambda X: float(np.mean([X[i].mean() for i in range(5)]))  # noqa: E731
+    out.update({"tests": T,
+                "estimates_pp": {"Delta_C": fam_mean(GC20 - GC10), "G_C10": fam_mean(GC10), "G_C20": fam_mean(GC20),
+                                 "G_D20": fam_mean(GD20), "M20": fam_mean(GD20 - GC20)},
+                "family_estimates_pp": {f: {"Delta_C": float((GC20 - GC10)[i].mean()), "G_C10": float(GC10[i].mean()),
+                                            "G_C20": float(GC20[i].mean()), "G_D20": float(GD20[i].mean())}
+                                        for i, f in enumerate(F_FAMS)},
                 "Delta_C_ci95": [q(bD, 0.025), q(bD, 0.975)],
-                "SMALL_CHANGE_MARGIN": q(bD, 0.025) > -MARGIN_PP,
                 "C10_FE_gate": {"pass": g_pass, "upper95": g_up, "observed_diff": obs_fe,
                                 "failure_type": None if g_pass else ("observed_breach" if obs_fe > FE_TOL else "uncertain_bound")},
                 "D20_FE_gate": {"pass": d_pass, "upper95": d_up},
                 "abs_FE": {f"{a}{t}": float(np.mean([np.mean([r["t"][t][a]["fe"] for r in rows[f]]) for f in F_FAMS]))
-                           for a in ("B", "C", "D") for t in PRIMARY},
+                           for a in ARMS for t in PRIMARY},
                 "G_D20_ci95": gd_ci})
     out["decision"] = decide(T["T1"], T["T2"], T["T3"], g_pass)
     if out["N2_check"] != "PASS":
         out["decision"] = "DESCRIPTIVE_ONLY (CONTROL_REJECTED): " + out["decision"]
     out["attribution_exploratory"] = attribution(w20, T["T4"], gd_ci)
-    out["descriptive"] = {str(t): {a: float(np.mean([gains(rows[f], a, t).mean() for f in F_FAMS])) for a in ("C", "D")}
-                          for t in CHECKPOINTS}
-    rt = {str(t): {a: float(np.mean([np.mean([r["diag"][t]["retention_tie"][a] for r in rows[f]]) for f in F_FAMS]))
-                   for a in ("B", "C", "D")} for t in CHECKPOINTS}
-    out["tie_diagnostics"] = {"retention_tie_share": rt,
-                              "TIE_SENSITIVE": {str(t): any(v > 0.05 for v in rt[str(t)].values()) for t in PRIMARY},
-                              "final_tie_share": float(np.mean([np.mean([r["final_tie"] for r in rows[f]]) for f in F_FAMS]))}
+    out["descriptive_mean_gain_pp"] = {str(t): {a: fam_mean(stack(lambda r, a=a, t=t: gains(r, a, t))) for a in ("C", "D")}
+                                       for t in CHECKPOINTS}
+    pooled = pooled_tie_flags(rows)
+    out["threshold_flags"] = {"SMALL_CHANGE_MARGIN": q(bD, 0.025) > -MARGIN_PP,
+                              "TIE_SENSITIVE_pooled": pooled,
+                              "TIE_SENSITIVE_by_family": {f: {t: out["diagnostics"][f]["t"][t]["TIE_SENSITIVE"]
+                                                              for t in ("10", "20")} for f in F_FAMS},
+                              "C10_FE_gate_pass": g_pass, "D20_FE_gate_pass": d_pass,
+                              "N1_check": out["N1_check"], "N2_check": out["N2_check"]}
     out["status"] = "CONFIRMATION_SEALED"
     return out
 
@@ -416,14 +552,17 @@ def transfer(conf, wt, hold_prefix=PFX["HOLD"], n=N_HOLD, boot=BOOT_H1, reps=REP
         return {"transfer": "UNRESOLVED", "reason": "no qualified confirmation decline or controls failed", "evaluated": False}
     rows = collect("H1", hold_prefix, n, weights_by_t(wt), gen)
     idx = group_indices(boot, reps, n)
-    d = (gains(rows, "C", 20) - gains(rows, "C", 10))[idx].mean(axis=1)
+    d = group_boot(gains(rows, "C", 20) - gains(rows, "C", 10), idx)
     lo, hi = q(d, 0.025), q(d, 0.975)
-    gp, gu = gate(fediff(rows, "C", 10)[idx].mean(axis=1))
+    gp, gu = gate(group_boot(fediff(rows, "C", 10), idx))
     verdict = "AGREES" if (hi < 0 and gp) else ("DISAGREES" if lo > 0 else "UNRESOLVED")
-    return {"transfer": verdict, "Delta_C_ci95": [lo, hi], "C10_FE_gate": {"pass": gp, "upper95": gu}, "evaluated": True}
+    return {"transfer": verdict, "Delta_C_ci95": [lo, hi],
+            "Delta_C_pp": float((gains(rows, "C", 20) - gains(rows, "C", 10)).mean()),
+            "C10_FE_gate": {"pass": gp, "upper95": gu, "observed_diff": float(fediff(rows, "C", 10).mean()),
+                            "reported_separately": True},
+            "diagnostics": summarize(rows), "evaluated": True}
 
 
-# ---------------- markers, seals, CLI ----------------
 def reserve(path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     try:
@@ -472,13 +611,14 @@ def cmd_cal(out_dir, marker=None):
     if not reserve(marker or CAL_MARKER):
         print("REFUSED: CAL marker already reserved (no recalibration)"); return 2
     os.makedirs(out_dir)
+    timing_reset()
     t0, c0 = time.perf_counter(), time.process_time()
     chosen, table, manifest = calibrate()
     seal = {"protocol_sha256": PROTOCOL_SHA256, "code_sha256": code_sha(),
             "weights": {k: ("inf" if math.isinf(v) else int(v)) for k, v in chosen.items()},
             "dev_mean_gain_pp_by_weight": table, "dev_manifest_sha256": manifest,
             "elapsed_s_perf_counter": round(time.perf_counter() - t0, 3),
-            "cpu_s_process_time": round(time.process_time() - c0, 3)}
+            "cpu_s_process_time": round(time.process_time() - c0, 3), "timing": timing_report()}
     h = write_json(os.path.join(out_dir, "AR2_CAL_SEAL.json"), seal)
     print("CAL SEAL SHA256", h, "- commit this digest to Git BEFORE any E1 run.")
     return 0
@@ -516,17 +656,22 @@ def cmd_e1(seal_path, expected, out_dir, marker=None):
     if not reserve(marker or E1_MARKER):
         print("REFUSED: E1 marker already reserved (no rerun)"); return 2
     os.makedirs(out_dir)
+    timing_reset()
     t0, c0 = time.perf_counter(), time.process_time()
     conf = confirm(wt)
     conf.update({"protocol_sha256": PROTOCOL_SHA256, "code_sha256": code_sha(), "cal_seal_sha256": expected,
                  "coverage_note": "approximate percentile bootstrap; N2 FE exact binomial",
                  "elapsed_s_perf_counter": round(time.perf_counter() - t0, 3),
-                 "cpu_s_process_time": round(time.process_time() - c0, 3)})
+                 "cpu_s_process_time": round(time.process_time() - c0, 3), "timing": timing_report()})
     hc = write_json(os.path.join(out_dir, "AR2_CONFIRMATION.json"), conf)   # sealed before H1 generation
     print("CONFIRMATION SHA256", hc)
     if conf["status"].startswith("INVALID"):
         return 0
+    timing_reset()
+    t0, c0 = time.perf_counter(), time.process_time()
     h1 = transfer(conf, wt)
+    h1.update({"elapsed_s_perf_counter": round(time.perf_counter() - t0, 3),
+               "cpu_s_process_time": round(time.process_time() - c0, 3), "timing": timing_report()})
     h1["confirmation_sha256"] = hc
     print("H1 SHA256", write_json(os.path.join(out_dir, "AR2_H1_TRANSFER.json"), h1))
     return 0
