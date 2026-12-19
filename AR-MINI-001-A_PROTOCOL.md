@@ -63,7 +63,7 @@ Sentinel Labs / Subutai / AR-MINI-001-A · 18 December 2026. **Design only (froz
 
 **Negative-control validity (required before any family result is reported):**
 - **N1:** every group must have identical B and C retention sets (all ranks tied, so ties go to the lowest id) and gain exactly 0. Anything else means **INVALID_PIPELINE**.
-- **N2:** the gain's CI must include 0, and both arms' FE rates must lie within the Wilson interval of the random-retention expectation of 0.20. Otherwise the result is **INVALID_PIPELINE**.
+- **N2:** the gain's CI must include 0, and both arms' FE rates must be consistent with random retention: each rate's Wilson interval must contain 0.80, which is 1 − 20/100. Otherwise the result is **INVALID_PIPELINE**.
 
 If either control fails, nothing from F1–F5 is reported as a finding.
 
