@@ -220,71 +220,120 @@ def verdict(g_ci, d_ci, g_mean):
     return "UNRESOLVED"
 
 
-def check_n1(rows):
-    ok = all(r["same_sets"] and r["G"] == 0.0 for r in rows)
-    return "PASS" if ok else "INVALID_PIPELINE"
+N2_ALPHA_WILSON = 0.0167          # protocol literal (AR-MINI-001-A-C1 §6)
+N2_Q_LO, N2_Q_HI = 0.00833, 0.99167  # protocol literal bootstrap quantiles
+FE_REPORT_ALPHA = 0.05            # proposed nominal 95% reporting convention for single-arm FE (for verification)
+EXPECTED_IDS = list(range(KEEP))
+MARKER_PATH = os.path.join(os.path.expanduser("~"), ".sentinel_markers",
+                           "AR-MINI-001_%s_I1-C1.marker" % PROTOCOL_SHA256[:16])
+
+
+def check_n1(rows, required=N_GROUPS):
+    """Deterministic N1 check: exactly `required` rows; B and C lists each equal 0..19; gain exactly 0."""
+    if required < 1 or len(rows) != required:
+        return "INVALID_PIPELINE", {"rows": len(rows), "required": required, "reason": "incomplete_or_empty"}
+    bad_b = sum(1 for r in rows if list(r["retB"]) != EXPECTED_IDS)
+    bad_c = sum(1 for r in rows if list(r["retC"]) != EXPECTED_IDS)
+    bad_g = sum(1 for r in rows if r["G"] != 0.0)
+    ok = bad_b == 0 and bad_c == 0 and bad_g == 0
+    return ("PASS" if ok else "INVALID_PIPELINE"), {"rows": len(rows), "required": required, "bad_B_lists": bad_b,
+                                                    "bad_C_lists": bad_c, "nonzero_gain": bad_g}
 
 
 def check_n2(rows, idx):
-    a = 0.05 / 3
     G = [r["G"] for r in rows]
     D = [r["c"] - r["b"] for r in rows]
-    g_ci, _ = paired_boot_ci(G, D, idx, a / 2, 1 - a / 2)
+    g_ci, _ = paired_boot_ci(G, D, idx, N2_Q_LO, N2_Q_HI)
     nb, nc, n = sum(r["b"] for r in rows), sum(r["c"] for r in rows), len(rows)
-    wb, wc = wilson(nb, n, a), wilson(nc, n, a)
+    wb, wc = wilson(nb, n, N2_ALPHA_WILSON), wilson(nc, n, N2_ALPHA_WILSON)
     ok = g_ci[0] <= 0 <= g_ci[1] and wb[0] <= FE_NULL <= wb[1] and wc[0] <= FE_NULL <= wc[1]
-    return ("PASS" if ok else "NEGATIVE_CONTROL_REJECTED"), {"G_ci_9833": g_ci, "FE_B_wilson_9833": wb,
-                                                               "FE_C_wilson_9833": wc, "FE_B": nb, "FE_C": nc}
+    return ("PASS" if ok else "NEGATIVE_CONTROL_REJECTED"), {
+        "G_ci_q00833_q99167": g_ci, "FE_B_wilson_a0167": wb, "FE_C_wilson_a0167": wc, "FE_B": nb, "FE_C": nc}
 
 
-def summarize_family(fi, rows, with_verdict):
+def summarize_family(fi, rows, with_verdict, boot_seed=BOOT_SEED):
     G = [r["G"] for r in rows]
     D = [r["c"] - r["b"] for r in rows]
-    idx = boot_indices(fi, n=len(rows))
+    idx = boot_indices(fi, n=len(rows), seed=boot_seed)   # child chosen by ORIGINAL family index
     g_ci, d_ci = paired_boot_ci(G, D, idx)
     n = len(rows)
+    kb, kc = sum(r["b"] for r in rows), sum(r["c"] for r in rows)
     s = {"G_mean_pp": float(np.mean(G)), "G_ci95": g_ci, "FEdiff_mean": float(np.mean(D)), "FEdiff_ci95": d_ci,
          "RB_mean_pp": float(np.mean([r["RB"] for r in rows])), "RC_mean_pp": float(np.mean([r["RC"] for r in rows])),
-         "FE_B": sum(r["b"] for r in rows) / n, "FE_C": sum(r["c"] for r in rows) / n,
+         "FE_B": kb / n, "FE_C": kc / n,
+         "FE_B_wilson95": wilson(kb, n, FE_REPORT_ALPHA), "FE_C_wilson95": wilson(kc, n, FE_REPORT_ALPHA),
          "retention_hashes_sha256": hashlib.sha256("".join(r["hash"] for r in rows).encode()).hexdigest()}
     if with_verdict:
         s["verdict"] = verdict(g_ci, d_ci, s["G_mean_pp"])
     return s, idx
 
 
-def run(prefix=PREFIX, n_groups=N_GROUPS):
+def _family_rows(fam, prefix, n_groups, timing):
+    r10, r20 = [], []
+    for g in range(1, n_groups + 1):
+        v, test, _, _ = generate(fam, g, prefix)
+        pref = v[:, :T_PRIMARY].copy()                    # copy outside the timed region
+        w0, c0 = time.perf_counter(), time.process_time()
+        c_score(pref)
+        timing["cscore_elapsed_s_perf_counter"] += time.perf_counter() - w0
+        timing["cscore_cpu_s_process_time"] += time.process_time() - c0
+        r10.append(evaluate_group(v, test, T_PRIMARY))
+        r20.append(evaluate_group(v, test, T_DESCRIPTIVE))
+    return r10, r20
+
+
+def run(prefix=PREFIX, n_groups=N_GROUPS, boot_seed=BOOT_SEED):
     t_wall0, t_cpu0 = time.perf_counter(), time.process_time()
-    cscore_cpu = 0.0
+    timing = {"cscore_elapsed_s_perf_counter": 0.0, "cscore_cpu_s_process_time": 0.0}
     out = {"protocol_sha256": PROTOCOL_SHA256, "numpy": np.__version__, "python": "%d.%d.%d" % sys.version_info[:3],
            "coverage_note": "approximate: percentile bootstrap over independent groups; Wilson score intervals",
+           "fe_single_arm_interval": "Wilson, nominal 95% (proposed reporting convention)",
            "epochs_B_C": 100 * T_PRIMARY + KEEP * (N_EP - T_PRIMARY), "epochs_A": N_CFG * N_EP, "families": {}}
-    rows_by = {}
+
+    def finish():
+        out["elapsed_s_perf_counter"] = round(time.perf_counter() - t_wall0, 3)
+        out["cpu_s_process_time_total"] = round(time.process_time() - t_cpu0, 3)
+        out["cscore_t10_elapsed_s_perf_counter"] = round(timing["cscore_elapsed_s_perf_counter"], 4)
+        out["cscore_t10_cpu_s_process_time"] = round(timing["cscore_cpu_s_process_time"], 4)
+        return out
+
+    # 1) N1 first (deterministic validity); halt on failure before any other family.
+    n1_index = FAMILIES.index("N1")
+    r10, r20 = _family_rows("N1", prefix, n_groups, timing)
+    out["N1_check"], out["N1_detail"] = check_n1(r10, required=n_groups)
+    if out["N1_check"] != "PASS":
+        out["status"] = "INVALID_PIPELINE: halted after N1; no F verdicts computed"
+        return finish()
+    prim, _ = summarize_family(n1_index, r10, False, boot_seed)
+    desc, _ = summarize_family(n1_index, r20, False, boot_seed)
+    out["families"]["N1"] = {"t10": prim, "t20_descriptive": desc}
+    # 2) remaining families, bootstrap child = original family index.
     for fi, fam in enumerate(FAMILIES):
-        r10, r20 = [], []
-        for g in range(1, n_groups + 1):
-            v, test, _, _ = generate(fam, g, prefix)
-            c0 = time.process_time(); c_score(v[:, :T_PRIMARY].copy()); cscore_cpu += time.process_time() - c0
-            r10.append(evaluate_group(v, test, T_PRIMARY))
-            r20.append(evaluate_group(v, test, T_DESCRIPTIVE))
-        rows_by[fam] = r10
-        prim, idx = summarize_family(fi, r10, with_verdict=fam.startswith("F"))
-        desc, _ = summarize_family(fi, r20, with_verdict=False)
+        if fam == "N1":
+            continue
+        r10, r20 = _family_rows(fam, prefix, n_groups, timing)
+        prim, idx = summarize_family(fi, r10, fam.startswith("F"), boot_seed)
+        desc, _ = summarize_family(fi, r20, False, boot_seed)
         out["families"][fam] = {"t10": prim, "t20_descriptive": desc}
         if fam == "N2":
             out["N2_check"], out["N2_detail"] = check_n2(r10, idx)
-    out["N1_check"] = check_n1(rows_by["N1"])
-    if out["N1_check"] != "PASS":
-        for fam in FAMILIES[:5]:
-            out["families"][fam]["t10"].pop("verdict", None)
-        out["status"] = "INVALID_PIPELINE: no F verdicts issued"
-    elif out["N2_check"] != "PASS":
+    if out["N2_check"] != "PASS":
         out["status"] = "NEGATIVE_CONTROL_REJECTED: F verdicts descriptive only (flagged)"
     else:
         out["status"] = "CONTROLS_PASS: F verdicts exploratory, unadjusted across families"
-    out["elapsed_s_perf_counter"] = round(time.perf_counter() - t_wall0, 3)
-    out["cpu_s_process_time_total"] = round(time.process_time() - t_cpu0, 3)
-    out["cpu_s_process_time_cscore_t10"] = round(cscore_cpu, 4)
-    return out
+    return finish()
+
+
+def reserve_marker(path):
+    """Atomic, permanent, per-user single-execution marker (local scope only)."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    try:
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError:
+        return False
+    with os.fdopen(fd, "w", encoding="ascii") as f:
+        f.write("reserved_utc %s protocol %s\n" % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), PROTOCOL_SHA256))
+    return True
 
 
 def main(argv):
@@ -297,6 +346,9 @@ def main(argv):
     out = argv[1]
     if os.path.exists(out):
         print("REFUSED: output directory exists (single use)")
+        return 2
+    if not reserve_marker(MARKER_PATH):          # before any experimental generation; kept on success and failure
+        print("REFUSED: single-execution marker already reserved (no rerun)")
         return 2
     os.makedirs(out)
     res = run()

@@ -1,7 +1,7 @@
 # AR-MINI-001 single-use launcher (Windows PowerShell 5.1). Synthetic only; no network.
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$expected = @{ 'armini.py' = 'ef6871fd37212a7654aebe3a879eb4a4a907736220be3d0b70f73cad43ed9212'; 'test_armini.py' = 'edfd82feaaee23244f71c412007086a6a169312d3a9d9075ff8d7eecb3b63722' }
+$expected = @{ 'armini.py' = 'cdc840a0181080ae58b7a0c7ced40d4651cceec5b16c4afeec520fcf6c65c30a'; 'test_armini.py' = '6b46c4ad9981edc170402e784676bb662ae5b52a0dad8dccb783d3a68299fbb5' }
 foreach ($f in $expected.Keys) {
     $h = (Get-FileHash -Algorithm SHA256 (Join-Path $here $f)).Hash.ToLower()
     if ($h -ne $expected[$f]) { Write-Host "REFUSED: checksum mismatch for $f"; exit 2 } }

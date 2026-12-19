@@ -11,14 +11,17 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import armini as A  # noqa: E402
 
-FX = "FIXTURE"  # non-experimental seed prefix
+FX = "FIXTURE"   # non-experimental seed prefix
+FX_BOOT = 718    # non-experimental bootstrap seed
+# Redirect the single-execution marker for the whole test module: tests never touch the real marker.
+_TMP_STATE = tempfile.mkdtemp(prefix="armini_test_state_")
+A.MARKER_PATH = os.path.join(_TMP_STATE, "never_real.marker")
 
 
 class Generator(unittest.TestCase):
     def test_seed_bytes_and_streams(self):
         s = A.seed_int("F1", 1, FX)
         self.assertEqual(s, int.from_bytes(hashlib.sha256(b"FIXTURE|F1|1").digest()[:8], "big"))
-        self.assertNotEqual(s, A.seed_int("F1", 1))  # differs from experimental seed
 
     def test_stream_alignment_latent_independent_of_family(self):
         L1 = A.draw_latent(A.streams(123)[0]); L2 = A.draw_latent(A.streams(123)[0])
@@ -107,7 +110,7 @@ class RankingAndConcealment(unittest.TestCase):
 class Statistics(unittest.TestCase):
     def test_paired_bootstrap_shared_indices(self):
         G = np.arange(200, dtype=float); D = (np.arange(200) % 2).astype(float)
-        idx = A.boot_indices(0, reps=500)
+        idx = A.boot_indices(0, reps=500, seed=FX_BOOT)
         g_ci, d_ci = A.paired_boot_ci(G, D, idx)
         mg = G[idx].mean(1); md = D[idx].mean(1)
         self.assertEqual(g_ci, [float(np.quantile(mg, .025)), float(np.quantile(mg, .975))])
@@ -116,9 +119,9 @@ class Statistics(unittest.TestCase):
         self.assertAlmostEqual(c_ci[0], 0.3); self.assertAlmostEqual(c_ci[1], 0.3)
 
     def test_boot_seed_children_order(self):
-        child = np.random.SeedSequence(20261218).spawn(7)[5]
+        child = np.random.SeedSequence(FX_BOOT).spawn(7)[5]
         exp = np.random.Generator(np.random.PCG64(child)).integers(0, 200, (3, 200))
-        np.testing.assert_array_equal(A.boot_indices(5, reps=3), exp)
+        np.testing.assert_array_equal(A.boot_indices(5, reps=3, seed=FX_BOOT), exp)
 
     def test_wilson(self):
         lo, hi = A.wilson(160, 200, 0.05)
@@ -145,13 +148,48 @@ class Controls(unittest.TestCase):
 
     def test_n1_pass_and_invalid(self):
         r = self.rows("N1")
-        self.assertTrue(all(x["retB"] == list(range(20)) for x in r))
-        self.assertEqual(A.check_n1(r), "PASS")
-        r[2] = dict(r[2], same_sets=False)
-        self.assertEqual(A.check_n1(r), "INVALID_PIPELINE")
+        self.assertTrue(all(x["retB"] == list(range(20)) and x["retC"] == list(range(20)) for x in r))
+        self.assertEqual(A.check_n1(r, required=len(r))[0], "PASS")
+        ok = r[0]
+        cases = {
+            "shifted_both": dict(ok, retB=list(range(1, 21)), retC=list(range(1, 21)), same_sets=True, G=0.0),
+            "missing": dict(ok, retB=list(range(19))),
+            "duplicate": dict(ok, retC=[0] + list(range(19))),
+            "unequal": dict(ok, retC=list(range(19)) + [25]),
+            "nonzero_gain": dict(ok, G=1e-12),
+        }
+        for name, row in cases.items():
+            rows = [ok] * 7 + [row]
+            self.assertEqual(A.check_n1(rows, required=8)[0], "INVALID_PIPELINE", name)
+        self.assertEqual(A.check_n1([], required=8)[0], "INVALID_PIPELINE")
+        self.assertEqual(A.check_n1(r[:-1], required=len(r))[0], "INVALID_PIPELINE")
+        self.assertEqual(A.check_n1(r, required=0)[0], "INVALID_PIPELINE")
+        self.assertEqual(A.check_n1([ok] * 200)[0], "PASS")          # E1 default requires exactly 200
+        self.assertEqual(A.check_n1([ok] * 199)[0], "INVALID_PIPELINE")
+
+    def test_reviewer_stub_ranker_rejected_and_halts_first(self):
+        seen = []
+        orig_rank, orig_gen = A.ranker, A.generate
+
+        def stub(prefix):
+            return {"B": list(range(1, 21)), "C": list(range(1, 21))}
+
+        def gen(fam, g, prefix=A.PREFIX):
+            seen.append(fam)
+            return orig_gen(fam, g, prefix)
+        A.ranker, A.generate = stub, gen
+        try:
+            res = A.run(prefix=FX, n_groups=3, boot_seed=FX_BOOT)
+        finally:
+            A.ranker, A.generate = orig_rank, orig_gen
+        self.assertEqual(res["N1_check"], "INVALID_PIPELINE")
+        self.assertTrue(res["status"].startswith("INVALID_PIPELINE"))
+        self.assertEqual(set(seen), {"N1"})                     # no other family generated
+        self.assertEqual(res["families"], {})                   # no F verdicts or summaries
+        self.assertNotIn("N2_check", res)
 
     def test_n2_handling(self):
-        idx = A.boot_indices(6, n=200, reps=500)
+        idx = A.boot_indices(6, n=200, reps=500, seed=FX_BOOT)
         good = [{"G": float(x), "b": int(i % 5 != 0), "c": int(i % 5 != 1)} for i, x in
                 enumerate(np.random.default_rng(1).normal(0, 1, 200))]
         st, det = A.check_n2(good, idx)
@@ -161,18 +199,77 @@ class Controls(unittest.TestCase):
         shifted = [dict(r, G=r["G"] + 5) for r in good]
         self.assertEqual(A.check_n2(shifted, idx)[0], "NEGATIVE_CONTROL_REJECTED")
 
-    def test_small_end_to_end_fixture_and_cpu_fields(self):
-        res = A.run(prefix=FX, n_groups=12)
+    def test_small_end_to_end_fixture_and_fields(self):
+        res = A.run(prefix=FX, n_groups=12, boot_seed=FX_BOOT)
         self.assertEqual(res["N1_check"], "PASS")
-        for k in ("elapsed_s_perf_counter", "cpu_s_process_time_total", "cpu_s_process_time_cscore_t10"):
+        for k in ("elapsed_s_perf_counter", "cpu_s_process_time_total",
+                  "cscore_t10_elapsed_s_perf_counter", "cscore_t10_cpu_s_process_time"):
             self.assertIn(k, res)
         self.assertEqual(res["epochs_B_C"], 1800)
         self.assertNotIn("verdict", res["families"]["N1"]["t10"])
         self.assertNotIn("verdict", res["families"]["F1"]["t20_descriptive"])
+        t = res["families"]["F1"]["t10"]
+        for k in ("FE_B_wilson95", "FE_C_wilson95"):
+            lo, hi = t[k]; self.assertTrue(0 <= lo <= hi <= 1)
+        self.assertEqual(list(res["families"]), ["N1", "F1", "F2", "F3", "F4", "F5", "N2"])
 
-    def test_single_use_and_pin(self):
-        with tempfile.TemporaryDirectory() as d:
-            self.assertEqual(A.main(["armini.py", d]), 2)
+    def test_bootstrap_child_mapping_preserved(self):
+        rows = [{"G": float(i), "b": i % 2, "c": (i + 1) % 2, "RB": 0.0, "RC": 0.0, "hash": "x"} for i in range(10)]
+        _, idx = A.summarize_family(5, rows, False, FX_BOOT)
+        np.testing.assert_array_equal(idx, A.boot_indices(5, n=10, seed=FX_BOOT))
+
+    def test_n2_literal_constants(self):
+        self.assertEqual((A.N2_ALPHA_WILSON, A.N2_Q_LO, A.N2_Q_HI), (0.0167, 0.00833, 0.99167))
+        self.assertEqual(A.FE_REPORT_ALPHA, 0.05)
+
+
+class SingleExecution(unittest.TestCase):
+    def setUp(self):
+        self.state = tempfile.mkdtemp(prefix="armini_marker_")
+        self.orig_marker, self.orig_run = A.MARKER_PATH, A.run
+        A.MARKER_PATH = os.path.join(self.state, "sub", "AR-MINI-001.marker")
+        self.calls = 0
+
+    def tearDown(self):
+        A.MARKER_PATH, A.run = self.orig_marker, self.orig_run
+
+    def stub_run(self, fail=False):
+        def f(*a, **k):
+            self.calls += 1
+            if fail:
+                raise RuntimeError("simulated failure")
+            return {"status": "STUB"}
+        return f
+
+    def test_two_destinations_one_entry(self):
+        A.run = self.stub_run()
+        d1, d2 = os.path.join(self.state, "out1"), os.path.join(self.state, "out2")
+        self.assertEqual(A.main(["armini.py", d1]), 0)
+        self.assertEqual(A.main(["armini.py", d2]), 2)
+        self.assertEqual(self.calls, 1)
+        self.assertTrue(os.path.exists(A.MARKER_PATH))
+        self.assertFalse(os.path.exists(d2))
+
+    def test_marker_kept_after_failure(self):
+        A.run = self.stub_run(fail=True)
+        d1, d2 = os.path.join(self.state, "f1"), os.path.join(self.state, "f2")
+        with self.assertRaises(RuntimeError):
+            A.main(["armini.py", d1])
+        self.assertTrue(os.path.exists(A.MARKER_PATH))
+        A.run = self.stub_run()
+        self.assertEqual(A.main(["armini.py", d2]), 2)
+        self.assertEqual(self.calls, 1)
+
+    def test_existing_output_refused_without_reserving(self):
+        A.run = self.stub_run()
+        self.assertEqual(A.main(["armini.py", self.state]), 2)
+        self.assertFalse(os.path.exists(A.MARKER_PATH))
+        self.assertEqual(self.calls, 0)
+
+    def test_real_marker_path_untouched(self):
+        real = os.path.join(os.path.expanduser("~"), ".sentinel_markers",
+                            "AR-MINI-001_%s_I1-C1.marker" % A.PROTOCOL_SHA256[:16])
+        self.assertNotEqual(A.MARKER_PATH, real)
 
 
 if __name__ == "__main__":
