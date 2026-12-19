@@ -1,0 +1,19 @@
+# AR-MINI-002-I1-C1-V | HOLD before CAL
+
+Candidate 0171ef1cd253be70e0c3102196ede9df45a0a3ed  
+Execution pins 13c98ff15c99efee38083d1b08fe26f7b2e24d05  
+Frozen protocol 566e725d6bf4c3f8d4e3b4b3c8b74f95f090988c
+
+## Material blockers
+
+1. **Development manifest omits calibration inputs (§8).** In ar2.py 287 and 484 the group seal covers retained IDs only. The development manifest hashes those seals. It cannot authenticate the group-level test differences used to choose weights. A fixture with fixed prefixes and changed test values produced different group records with the same seal. Even the separate aggregate table cannot distinguish offsetting group changes. load_seal (627–645) also accepted a digest-matched mock with no manifest. Keep the pre-future retention seal. Separately hash deterministic ordered development records including family, group, checkpoint, retention seal and per-weight scoring inputs or paired gains. Require the manifest digest in the externally pinned seal. Test that changed group gains alter it even when pooled means are unchanged. Do this before the irreversible CAL reservation.
+2. **Inclusive FE gate can flip the verdict (§5).** At ar2.py 317, 371–373 and 514–516, nested floating means round exact equality upward. Construct five 200-row paired FE vectors with initial ones of lengths (1,1,7,7,4), then zeros. Of 100 fixture resamples, use identity indices for ten and replace index 0 by 199 in each family for ninety. Exact paired totals are 20 or 15 per 1,000. The 95th percentile is exactly 0.02. Observed 0.020000000000000004 blocked an otherwise confirmed crossover. Use integer paired totals for observed differences and linear percentile comparisons against the exact count threshold, converting once for reporting. Cover equality and adjacent values for C10, D20 and H1.
+3. **N1 invalidation can fail before publication (§6).** Removing D at checkpoint 18 correctly returns INVALID_PIPELINE from n1_check. The very next summarize call raises KeyError('D') before the halt branch (ar2.py 494–498). Thus a consumed single-use run can leave no hashed invalid decision. Return the failure detail before normal diagnostics and exercise the invalid-result writer with malformed stubs. Preserve no reruns.
+
+## Verification scope
+
+- Protocol SHA-256 5397c223b87e8bbec2d9e76ae093aabd85f5b3d905a7fda1174268c1ade49431 matches the code and pin. All seven file hashes match PIN.txt and SHA256SUMS.txt. Launcher pins for code, tests and requirements agree.
+- Python 3.13.5 with local NumPy 2.2.4. The environment check correctly refused this version. No external installation. Pinned NumPy 2.5.3 and Windows launcher execution remain unverified.
+- 21 selected component fixtures passed. Checked generator formulas and inherited F curves, hyphenated seed labels, stream roles, N2 tie ordering, N1 malformed rows, structural identities, clipping, ties, paired resampling, multiplicity thresholds and decision precedence. Independently checked all 201 N2 binomial rejection decisions against integer probability weights. Verified seven prefix reads before the retention hash and future access, independent rank and FE calculations and one timing call per arm/checkpoint.
+- Static CAL review found development-only production inputs, equal family weighting and larger-weight tie resolution. External Git digest provenance remains operator-controlled. Temporary marker refused reuse. Wrong digest and code mismatch were refused. CLI verifies seal before E1 reservation. Confirmation is written and hashed before conditional H1. Inconclusive and control-rejected decision fixtures skipped transfer. Only qualified control-passing decisions from the CLI authorize H1 within a separately authorized E1.
+- Component fixtures only. No CAL, confirmation, experimental seeds, held-out run, external acquisition or implementation edits. AR-MINI-001-E1 unchanged. Activation NONE.
