@@ -4,10 +4,10 @@
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 # C1: expected hashes are pinned here, not read from a colocated manifest.
-# Verify THIS launcher's own SHA-256 against MARKET-014-A-C1_PREFLIGHT.md before running.
+# Verify THIS launcher's own SHA-256 against MARKET-014-A-C2_PREFLIGHT.md before running.
 $expected = @{
-    'probe.py'      = '99037e1c9ef853bfca354137fb99da07027f3ed2dc76cdf568b625bf7d0204b4'
-    'test_probe.py' = '6e58c0a7cf2567f664862391e748766ce9baf68488aa43655780814e4feddb72'
+    'probe.py'      = 'cf6e9e23737f6ad982dd4adb1abdad67b9444c8e1f15b68b25f53829d7bcb53c'
+    'test_probe.py' = '669cce2b850f46c0d4ab1a32e6085f89fbde1cd9b75dd0f3b03164bd507dfa87'
 }
 foreach ($f in 'probe.py', 'test_probe.py') {
     $h = (Get-FileHash -Algorithm SHA256 (Join-Path $here $f)).Hash.ToLower()

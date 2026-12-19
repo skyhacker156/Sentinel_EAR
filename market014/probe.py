@@ -32,7 +32,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSION = "MARKET-014-A probe v1-C1"
+VERSION = "MARKET-014-A probe v1-C2"
 HOST = "data.alpaca.markets"
 BASE = "https://" + HOST + "/v2/stocks"
 FEED = "sip"  # fixed; no IEX fallback exists in this script
@@ -130,13 +130,13 @@ def safe_headers(hdrs):
         out["Content-Type"] = "application/json" if CT_RE.match(ct) else "OTHER"
     for k in ("X-RateLimit-Limit", "X-RateLimit-Remaining"):
         v = hdrs.get(k) if hdrs else None
-        if v is not None and DIGITS_RE.match(v):
+        if isinstance(v, str) and DIGITS_RE.match(v):
             out[k] = int(v)
     return out
 
 
 def http_get(url, creds, opener=None):
-    """Return (status, body_bytes, safe_headers, elapsed_s). GET only, no redirects."""
+    """Return (status, body_bytes, raw_selected_headers, elapsed_s). GET only, no redirects."""
     req = urllib.request.Request(url, method="GET", headers={
         "APCA-API-KEY-ID": creds[0], "APCA-API-SECRET-KEY": creds[1], "Accept": "application/json"})
     t0 = time.monotonic()
@@ -149,7 +149,10 @@ def http_get(url, creds, opener=None):
         body, status, hdrs = e.read(), e.code, e.headers
     except Exception:  # network failure: category only
         return None, b"", {}, time.monotonic() - t0
-    return status, body, safe_headers(hdrs), time.monotonic() - t0
+    # C2: return raw header strings only; fetch_paged sanitizes exactly once.
+    raw = {k: hdrs.get(k) for k in ("Content-Type", "X-RateLimit-Limit", "X-RateLimit-Remaining")
+           if hdrs is not None and hdrs.get(k) is not None}
+    return status, body, raw, time.monotonic() - t0
 
 
 def parse_ts(s):
@@ -171,9 +174,11 @@ def valid_page(kind, doc):
     tok = doc["next_page_token"]
     if tok is not None and not (isinstance(tok, str) and TOKEN_RE.match(tok)):
         return False
-    data = doc.get(kind)
+    if kind not in doc:
+        return False  # C2: requested payload key must be present (explicit null allowed)
+    data = doc[kind]
     if data is None:
-        return True  # empty page
+        return True  # explicit null: empty page
     if not isinstance(data, dict) or set(data) - set(SYMBOLS):
         return False
     return all(isinstance(v, list) and all(isinstance(x, dict) for x in v) for v in data.values())

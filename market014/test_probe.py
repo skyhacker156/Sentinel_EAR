@@ -280,5 +280,57 @@ class R4Sanitized(unittest.TestCase):
             self.assertNotIn(k, s)
 
 
+class C2Residual(unittest.TestCase):
+    def test_terminal_page_missing_requested_key_fails(self):
+        body = json.dumps({"bars": {"SPY": []}, "next_page_token": None}).encode()
+        res = run(FakeAPI(body_override={("quotes", "q3"): body}))
+        self.assertEqual(res["quotes"]["state"], "FAILED")
+        self.assertEqual(res["verdicts"]["QUOTES_COMPLETE_WITHIN_CAP"], "FAIL")
+        self.assertEqual(res["verdicts"]["ENTITLEMENT_QUOTES"], "FAIL")
+        null_ok = json.dumps({"quotes": None, "next_page_token": None}).encode()
+        self.assertEqual(run(FakeAPI(body_override={("quotes", "q3"): null_ok}))["quotes"]["state"], "COMPLETE")
+
+    def test_default_http_get_sanitizes_headers_once(self):
+        import email.message
+
+        class Resp:
+            status = 200
+
+            def __init__(self, body):
+                self.body = body
+                self.headers = email.message.Message()
+                self.headers["Content-Type"] = "application/json; charset=utf-8"
+                self.headers["X-RateLimit-Limit"] = "200"
+                self.headers["X-RateLimit-Remaining"] = "199 CANARY"
+
+            def read(self):
+                return self.body
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        calls = []
+
+        def fake_open(req, timeout=None):
+            calls.append(req.full_url)
+            kind = "bars" if "/bars?" in req.full_url else "quotes"
+            return Resp(json.dumps({kind: {}, "next_page_token": None}).encode())
+
+        orig = probe.OPENER.open
+        probe.OPENER.open = fake_open
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                res = probe.run_probe(CREDS, d, sleep=lambda s: None)  # default http_get
+        finally:
+            probe.OPENER.open = orig
+        self.assertEqual(len(calls), 2)
+        h = res["bars"]["pages"][0]["headers"]
+        self.assertEqual(h, {"Content-Type": "application/json", "X-RateLimit-Limit": 200})
+        self.assertNotIn("CANARY", json.dumps(res))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
