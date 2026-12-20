@@ -1,0 +1,138 @@
+// MARKET-RADAR-001-A — Sentinel Labs market observation instrument (observation only)
+// No orders, no alerts, no webhooks. Not a strategy. No predictive or economic claim.
+// Temporal integrity: every flag is evaluated on confirmed bars; the dashboard shows
+// the last CONFIRMED bar's state; divergences are marked on the bar they become known
+// (pivot confirmation bar), never back-dated with a negative offset.
+//@version=6
+indicator("Sentinel Market Radar (MR-001-A)", shorttitle = "MR-001", overlay = true, max_labels_count = 100)
+
+// ---------- Inputs ----------
+grpV = "Relative volume"
+rvLen  = input.int(20, "RVOL baseline length", minval = 2, group = grpV)
+rvThr  = input.float(2.0, "RVOL anomaly ≥", minval = 1.0, step = 0.1, group = grpV)
+
+grpX = "Volatility"
+atrLen = input.int(14, "ATR length", minval = 1, group = grpX)
+bbLen  = input.int(20, "Band width length", minval = 2, group = grpX)
+pctLen = input.int(200, "Percentile lookback", minval = 20, group = grpX)
+expThr = input.float(80, "Expansion percentile ≥", minval = 50, maxval = 100, group = grpX)
+cmpThr = input.float(20, "Compression percentile ≤", minval = 0, maxval = 50, group = grpX)
+
+grpW = "VWAP displacement"
+vwThr  = input.float(2.0, "Displacement ≥ (ATR units)", minval = 0.1, step = 0.1, group = grpW)
+
+grpD = "Momentum divergence"
+rsiLen = input.int(14, "RSI length", minval = 2, group = grpD)
+pvL    = input.int(5, "Pivot left bars", minval = 1, group = grpD)
+pvR    = input.int(5, "Pivot right bars (confirmation delay)", minval = 1, group = grpD)
+showDv = input.bool(true, "Mark divergences", group = grpD)
+
+grpR = "BTC/ETH relative strength"
+symB   = input.symbol("BINANCE:BTCUSDT", "BTC symbol", group = grpR)
+symE   = input.symbol("BINANCE:ETHUSDT", "ETH symbol", group = grpR)
+rsLen  = input.int(20, "Return lookback (bars)", minval = 1, group = grpR)
+rsThr  = input.float(1.0, "Disagreement gap ≥ (%)", minval = 0.0, step = 0.1, group = grpR)
+
+grpU = "Display"
+showVw = input.bool(true, "Plot VWAP", group = grpU)
+showBg = input.bool(true, "Shade compression/expansion", group = grpU)
+tPos   = input.string("top_right", "Dashboard position", options = ["top_right", "top_left", "bottom_right", "bottom_left"], group = grpU)
+
+// ---------- Helper: value as of the last confirmed bar ----------
+// On a live (unconfirmed) bar this returns the previous bar's value, so nothing on the
+// dashboard or in the flags depends on a bar that is still forming.
+conf(x) => x[barstate.isconfirmed ? 0 : 1]
+
+// ---------- Relative volume ----------
+// Baseline excludes the current bar (volume[1]) so the bar is not compared with itself.
+float rvBase = ta.sma(volume[1], rvLen)
+float rvol   = rvBase > 0 ? volume / rvBase : na
+bool  rvFlag = rvol >= rvThr
+
+// ---------- Volatility ----------
+float atr  = ta.atr(atrLen)
+float basis = ta.sma(close, bbLen)
+float bbw  = basis != 0 ? 2.0 * 2.0 * ta.stdev(close, bbLen) / basis : na
+float bbwP = ta.percentrank(bbw, pctLen)
+bool  vExp = bbwP >= expThr
+bool  vCmp = bbwP <= cmpThr
+
+// ---------- VWAP displacement (session-anchored) ----------
+float vw   = ta.vwap(hlc3)
+float vwD  = atr > 0 ? (close - vw) / atr : na
+bool  vwFlag = math.abs(vwD) >= vwThr
+
+// ---------- Momentum divergence (regular, RSI vs price pivots) ----------
+float rsi = ta.rsi(close, rsiLen)
+float pl  = ta.pivotlow(low, pvL, pvR)    // non-na only pvR bars after the pivot
+float ph  = ta.pivothigh(high, pvL, pvR)
+var float lastPlPx = na
+var float lastPlRsi = na
+var float lastPhPx = na
+var float lastPhRsi = na
+bool bullDv = false
+bool bearDv = false
+if not na(pl)
+    float r = rsi[pvR]
+    bullDv := not na(lastPlPx) and pl < lastPlPx and r > lastPlRsi
+    lastPlPx := pl
+    lastPlRsi := r
+if not na(ph)
+    float r = rsi[pvR]
+    bearDv := not na(lastPhPx) and ph > lastPhPx and r < lastPhRsi
+    lastPhPx := ph
+    lastPhRsi := r
+
+// ---------- BTC/ETH relative-strength disagreement ----------
+// Same timeframe as the chart, lookahead off, closes of each bar as they are known.
+float btc = request.security(symB, timeframe.period, close, lookahead = barmerge.lookahead_off, ignore_invalid_symbol = true)
+float eth = request.security(symE, timeframe.period, close, lookahead = barmerge.lookahead_off, ignore_invalid_symbol = true)
+float rB  = ta.roc(btc, rsLen)
+float rE  = ta.roc(eth, rsLen)
+float gap = rB - rE
+bool  rsDis = not na(gap) and (math.sign(rB) != math.sign(rE)) and math.abs(gap) >= rsThr
+
+// ---------- Confirmed-bar state for display ----------
+bool  cRv  = conf(rvFlag)
+bool  cExp = conf(vExp)
+bool  cCmp = conf(vCmp)
+bool  cVw  = conf(vwFlag)
+bool  cRs  = conf(rsDis)
+bool  isC  = barstate.isconfirmed
+float cRvol = conf(rvol)
+float cBbwP = conf(bbwP)
+float cVwD  = conf(vwD)
+float cGap  = conf(gap)
+
+// ---------- Plots ----------
+plot(showVw ? vw : na, "VWAP", color.new(color.orange, 0), 1)
+bgcolor(showBg and isC and vExp ? color.new(color.red, 90) : showBg and isC and vCmp ? color.new(color.blue, 90) : na, title = "Vol regime")
+plotshape(isC and rvFlag, "RVOL anomaly", shape.circle, location.bottom, color.new(color.purple, 0), size = size.tiny)
+plotshape(isC and vwFlag, "VWAP displacement", shape.diamond, location.top, color.new(color.orange, 0), size = size.tiny)
+plotshape(showDv and isC and bullDv, "Bullish divergence (known here)", shape.triangleup, location.belowbar, color.new(color.teal, 0), size = size.tiny)
+plotshape(showDv and isC and bearDv, "Bearish divergence (known here)", shape.triangledown, location.abovebar, color.new(color.maroon, 0), size = size.tiny)
+plotshape(isC and rsDis, "BTC/ETH disagreement", shape.square, location.bottom, color.new(color.yellow, 0), size = size.tiny)
+
+// ---------- Dashboard (built once, updated on the last bar only) ----------
+pos = switch tPos
+    "top_left"     => position.top_left
+    "bottom_right" => position.bottom_right
+    "bottom_left"  => position.bottom_left
+    => position.top_right
+var table dash = table.new(pos, 3, 7, bgcolor = color.new(color.black, 20), border_width = 1)
+cellRow(int row, string name, string val, bool on) =>
+    table.cell(dash, 0, row, name, text_color = color.white, text_size = size.small, text_halign = text.align_left)
+    table.cell(dash, 1, row, val, text_color = color.white, text_size = size.small)
+    table.cell(dash, 2, row, on ? "●" : "·", text_color = on ? color.lime : color.gray, text_size = size.small)
+// Divergence: bars since last known divergence (confirmed bars only)
+int bSinceBull = ta.barssince(isC and bullDv)
+int bSinceBear = ta.barssince(isC and bearDv)
+if barstate.islast
+    table.cell(dash, 0, 0, "MR-001 · last confirmed bar", text_color = color.silver, text_size = size.small)
+    table.merge_cells(dash, 0, 0, 2, 0)
+    cellRow(1, "RVOL", str.tostring(cRvol, "#.##") + "x", cRv)
+    cellRow(2, "Band width pct", str.tostring(cBbwP, "#") + (cExp ? " EXP" : cCmp ? " CMP" : ""), cExp or cCmp)
+    cellRow(3, "VWAP disp (ATR)", str.tostring(cVwD, "#.##"), cVw)
+    cellRow(4, "Bull div (bars ago)", na(bSinceBull) ? "—" : str.tostring(bSinceBull), not na(bSinceBull) and bSinceBull <= pvR)
+    cellRow(5, "Bear div (bars ago)", na(bSinceBear) ? "—" : str.tostring(bSinceBear), not na(bSinceBear) and bSinceBear <= pvR)
+    cellRow(6, "BTC−ETH ret gap %", str.tostring(cGap, "#.##"), cRs)
