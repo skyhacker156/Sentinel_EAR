@@ -28,8 +28,8 @@ pvR    = input.int(5, "Pivot right bars (confirmation delay)", minval = 1, group
 showDv = input.bool(true, "Mark divergences", group = grpD)
 
 grpR = "BTC/ETH relative strength"
-symB   = input.symbol("BINANCE:BTCUSDT", "BTC symbol", group = grpR)
-symE   = input.symbol("BINANCE:ETHUSDT", "ETH symbol", group = grpR)
+symB   = input.symbol("BINANCE:BTCUSDT", "BTC symbol", group = grpR, tooltip = "Default is a Binance USDT pair, which may differ in venue and quote currency from the chart (e.g. COINBASE:BTCUSD). Set to COINBASE:BTCUSD to match a Coinbase USD chart.")
+symE   = input.symbol("BINANCE:ETHUSDT", "ETH symbol", group = grpR, tooltip = "Default is a Binance USDT pair, which may differ in venue and quote currency from the chart (e.g. COINBASE:ETHUSD). Set to COINBASE:ETHUSD to match a Coinbase USD chart.")
 rsLen  = input.int(20, "Return lookback (bars)", minval = 1, group = grpR)
 rsThr  = input.float(1.0, "Disagreement gap ≥ (%)", minval = 0.0, step = 0.1, group = grpR)
 
@@ -85,6 +85,8 @@ if not na(ph)
 
 // ---------- BTC/ETH relative-strength disagreement ----------
 // Same timeframe as the chart, lookahead off, closes of each bar as they are known.
+// Defaults compare Binance USDT pairs; on a Coinbase USD chart this is a cross-venue,
+// cross-quote comparison unless the inputs are changed to COINBASE:BTCUSD / COINBASE:ETHUSD.
 float btc = request.security(symB, timeframe.period, close, lookahead = barmerge.lookahead_off, ignore_invalid_symbol = true)
 float eth = request.security(symE, timeframe.period, close, lookahead = barmerge.lookahead_off, ignore_invalid_symbol = true)
 float rB  = ta.roc(btc, rsLen)
@@ -103,9 +105,10 @@ float cRvol = conf(rvol)
 float cBbwP = conf(bbwP)
 float cVwD  = conf(vwD)
 float cGap  = conf(gap)
+float cVwap = conf(vw)
 
 // ---------- Plots ----------
-plot(showVw ? vw : na, "VWAP", color.new(color.orange, 0), 1)
+plot(showVw ? cVwap : na, "VWAP (last confirmed bar)", color.new(color.orange, 0), 1)
 bgcolor(showBg and isC and vExp ? color.new(color.red, 90) : showBg and isC and vCmp ? color.new(color.blue, 90) : na, title = "Vol regime")
 plotshape(isC and rvFlag, "RVOL anomaly", shape.circle, location.bottom, color.new(color.purple, 0), size = size.tiny)
 plotshape(isC and vwFlag, "VWAP displacement", shape.diamond, location.top, color.new(color.orange, 0), size = size.tiny)
@@ -124,9 +127,10 @@ cellRow(int row, string name, string val, bool on) =>
     table.cell(dash, 0, row, name, text_color = color.white, text_size = size.small, text_halign = text.align_left)
     table.cell(dash, 1, row, val, text_color = color.white, text_size = size.small)
     table.cell(dash, 2, row, on ? "●" : "·", text_color = on ? color.lime : color.gray, text_size = size.small)
-// Divergence: bars since last known divergence (confirmed bars only)
-int bSinceBull = ta.barssince(isC and bullDv)
-int bSinceBear = ta.barssince(isC and bearDv)
+// Divergence: bars since last known divergence, as of the last confirmed bar.
+// barssince runs on every bar; conf() then discards the forming bar.
+int bSinceBull = conf(ta.barssince(bullDv))
+int bSinceBear = conf(ta.barssince(bearDv))
 if barstate.islast
     table.cell(dash, 0, 0, "MR-001 · last confirmed bar", text_color = color.silver, text_size = size.small)
     table.merge_cells(dash, 0, 0, 2, 0)
