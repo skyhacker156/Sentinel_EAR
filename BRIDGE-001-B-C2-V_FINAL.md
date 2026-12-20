@@ -1,0 +1,35 @@
+# BRIDGE-001-B-C2-V | Codex final | HOLD for design readiness
+
+SL-D-95F0CA1B6689 · Candidate f367c7b31c0105c09ef721ca9a32e323b2169f6b · Stage 1 sealed at 5fdfb7b9d97b475798e392b30bf2aa4d80e9b445 (assessment 7d160988056d58f94715c85843870eed19ba075d). No edits to Stage 1. Activation NONE.
+
+## Material blockers
+
+1. **The primary comparison cannot produce a defined win.** Under §6, remove-default certifies every eligible record. If it meets the ceiling its rate is 1. If it fails or is inconclusive the design supplies no constrained rate. Abstain-all does not resolve this by implication. Prespecify the baseline test, comparator and disposition in each state, including sparse data. A prospective option is to compare against a thresholded remove-only rule under the same selection and risk criteria. Revisit multiplicity for any new inferential claims.
+2. **The complete decision is underspecified.** Rule 8 resolves a selected bridge's ceiling only. Make §6 subordination explicit. Define the 200-unit gate with repeat cutoffs, the 40-day requirement, no threshold, flags, mixed bridge outcomes and placebo eligibility. A supported ceiling with only 150 eligible records cannot override the data floor. Reverse remains wrong and disqualifying. All development failures keep confirmation sealed. R3 makes the bootstrap non-decisive and other airports descriptive. Neither supplies the missing primary comparison.
+3. **The tested rule must be fixed independently of its test outcomes or justified.** The base fits b and chooses ε on development data. The margin, ties and earlier-day updates lack a reproducible freeze. Even iid raw days can yield dependent daily errors through shared fitting or rolling calibration. Specify scoring, ties and fit/calibration separation, or drop development FWER and treat development as selection only. For decisive confirmation freeze all fitted components and day mapping, or justify sequential dependence. Preserve the post-T replacement STOP through eligibility and tail linkage. An eventual outbound tail can determine the pairing before a feature mask is applied. Establish an as-of linkage rule or restrict the estimand explicitly to retrospective pairings.
+
+## Manifest 1–3 | R1 and R2 reconciliation
+
+- R1 §1 and §3.1 correctly reject an implied finite-sample guarantee. C1 said high-probability LTT-type, without literally saying finite-sample. C2 rules 4–5 and 9 withdraw it. A split alone cannot supply exact coverage. Conversely, independent confirmation of one frozen choice does not require valid development p-values. The separate development FWER claim does.
+- R1 §1 and §3.2 denominator and variance concerns are resolved for the decisive test. Finite means and E[C]>0 give E[Z]=E[C](R*−.10). All days enter, including zero pairs. The ratio weights daily error rates by certification volume. Varying counts do not by themselves prove bootstrap variance underestimation. R3 describes a percentile diagnostic. Its resampling details need not decide readiness.
+- R1 C1-1 and selection reuse remain conditional as above. The first true null bounds any fixed-sequence false rejection given valid marginal tests. R2 §§1–7 is persuasive on the algebra, admissibility, asymptotic studentization with iid finite positive variance, .05/3 union bound and the local partition. It goes too far if read as establishing development validity from raw-day independence or resolving all §6 outcomes. U≥0 with positive mean is a failure label, not a test proving excess risk.
+- R1 C1-3 is addressed by rule 9. B1/B2 remain hypotheses. Residuals and held-share strata cannot establish exchangeability. C1-5 floors guard against sparsity, without ensuring coverage. Serial persistence, skew and seasonal drift limit interpretation. Keep week disagreement visible and non-decisive. C1-6 remains intact. C1-7 is preserved subject to the gates below.
+- R1 C1-4 is **nonblocking in isolation**. Rules 1–3, 5 and 7 force a pre-data grid and the last primary rejection before the first failure. Worst-case counts cannot replace primary W or select another threshold. No explicit firewall covers indirect tuning of ε or scoring. State that worst-case results are report-only after freeze. Rule 10 alone does not list this metric.
+
+## Manifest 4 | V11 only
+
+Reviewed methods/CLAIMS_LEDGER.md L6/L19 and methods/METHODS_NOTE.md §6.3 at b192d696eaeecf4f3b5b3286161edb1791d36534 under methods/R1_FREEZE.md §3 at 9bb945a11f2321d56dfc4181bbf1fe84f8905a24.
+
+**Lift the evidence quarantine for the documented finding and withdrawal.** R1 explicitly records METHODOLOGICAL HOLD and at best asymptotic justification. R3 accepts the dispatch's blocker and withdraws the wording. R7 adopts approximate inference. R2 records a subsequent methodological PASS. The contemporaneous summary and later recovered review agree on this point. The record supports a reviewer identifying the overclaim and the author responding. It does not establish exclusive causation, a measured effect, or overall design readiness.
+
+Use “at best asymptotic” rather than asserting C1 established asymptotic control. L19 absence is historical at candidate freeze only. Update related §§6.3, 7.3, 8.4 and 10.2 accordingly in a later revision. R4 records partial acceptance on seasonality, so qualify “all findings accepted”. No manuscript edits or other verification items undertaken.
+
+Provenance rests on the manifest-designated verbatim Git filing db647ce12b790fefd90f7e126db0d397c8dd2f54 and R5's upload attestation. R1 hash matches 2b08b550388e853fc7014b0bee33701dd43709d540b084e4435d86762a6b0a5c. The similarly named saved text is the review prompt. No independent comparison to an original Gemini session or separate upload is claimed.
+
+## Manifest 5–6 | Author assessment and record
+
+R5 accurately maps the main correction and its own lack of independent authority. Its “open” description understates the direct primary-only constraint. It understates the consequence of rolling dependence for marginal tests. Its summary of the split alternative must retain the caveat that splitting alone supplies no exact bound. R3's scale argument need not establish impossibility for this withdrawal to stand. See the separate changes list.
+
+R6 documents reported fields only. Scheduled gate and actual wheels times do not establish scheduled wheels times if literally required by C1-7. Resolve that wording, as-of availability, written time zone and midnight handling, and written terms before acquisition. Retain month pins, licence, access, integrity and founder authorization gates. No implementation, simulation, acquisition, external outreach or research execution.
+
+Stage 1 Q9 applies unchanged, including prior awareness of an unspecified gap and board title exposure. Only after sealing did I open the manifest, exposure register and released evidence. Both governance hashes and all full R1–R7 digest pins match, including the placeholder. Full spec matches the supplied prefix. All three source ranges match their hashes with C1's final blank line included.
