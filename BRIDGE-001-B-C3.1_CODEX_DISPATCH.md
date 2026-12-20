@@ -6,7 +6,7 @@ sent.** To be issued by the founder.
 ```
 SUBUTAI — BRIDGE-001-B-C3.1-V (Codex)
 Repository: skyhacker156/Sentinel_EAR
-Candidate: claude/bridge-001-b-c3-1 @ <commit in BRIDGE-001-B-C3.1_MANIFEST.sha256 header>
+Candidate: claude/bridge-001-b-c3-1 @ <full SHA of the commit that adds C31V_STAGE1_PACKET.md; given in Claude's return>
 Targeted independent design verification under SL-GOV-BLIND-FIRST-001.
 
 STAGE 1: read only C31V_STAGE1_PACKET.md (verify its SHA-256 against the manifest).
