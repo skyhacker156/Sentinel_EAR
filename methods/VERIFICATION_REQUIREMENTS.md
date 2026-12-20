@@ -18,7 +18,7 @@ attribution; **L** = presentation.
 | V8 | Preflight refusal (L14) | Against `trx001_mini011_e/preflight.log` | M |
 | V9 | Checksums | Re-hash all files listed in `SHA256SUMS` for MINI-008–011 and BRIDGE C1/C2 | M |
 | V10 | BRIDGE sequence (A2) | Commit times and contents; that `eb1c935a` equals the founder's upload byte for byte | M |
-| V11 | Missing C1 HOLD return (L19) | When the founder files it: confirm the C2 correction answers what it actually says; amend §6.3/§8.4 if not | H |
+| V11 | Missing C1 HOLD return (L19) | **Done (R2):** filed at `db647ce1`; non-author assessment (Codex `2dd27d81`) cleared the narrow quarantine, with qualifications | closed |
 | V12 | Self-verification refusal (L20) | Partly in conversation only. The founder should confirm the account or commit a record of it | M |
 | V13 | Other-line outcomes (L32) | HFX-001, CCR-002-A, MARKET-012, DSM-001 verdicts at the cited commits; whether "most other lines" is accurate needs a portfolio tally | H |
 | V14 | Branch protection (L31) | Repository settings, by an administrator | L |
@@ -26,3 +26,12 @@ attribution; **L** = presentation.
 | V16 | Literature attributions (learn-then-test; Hoeffding; betting bounds, cited in the BRIDGE C2 adjudication) | DOI-level check if the note cites them directly | L |
 
 None of these has been performed by anyone other than the author.
+
+## Added at R2
+
+| # | Item | Check | Priority |
+|---|---|---|---|
+| V17 | P8 values (L35) | Rem, baseline_shift and their difference against `45cb8f82` `trx001_mini011_e/run/terminal.json`; the P8 definition against MINI-010-P-C1 `194c1706` §7.1 | H |
+| V18 | BRIDGE STOP facts (L36, L37) | The counterexample arithmetic and the eligibility algebra against Codex Stage 1 `70d9df69` and author assessment `a5616a62`; the timeline against commit times | M |
+
+V11 is closed. Every other item stays open at its recorded priority. No check has been performed by a third party except V11.

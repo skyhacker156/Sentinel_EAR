@@ -104,3 +104,19 @@ Design/protocol (6): `d840e920`, `39aed15b`, `51c8c48e`, `ba38f677`, `194c1706`,
 Implementation/correction (5): `76a6bb90`, `a36005b2`, `05512577`, `89f18985`, `3f2cb4cd`.
 Review/verification/assessment (10): `06331a95`, `20e9ba1a`, `8277fb48`, `3c2c5224`, `86180df3`, `2c6d36dd`, `a1b0bc72`, `33535168`, `527c7d9a`, `cc2ceeb3`.
 Execution (5, one halted): `9d2a5211`, `28c73138`, `a8e5dbdb` (halted), `70cf092e`, `45cb8f82`.
+
+## Appendix A5 — References added at R2
+
+| Record | Commit |
+|---|---|
+| R1 manuscript (preserved) | `b192d696eaeecf4f3b5b3286161edb1791d36534`; freeze `9bb945a11f2321d56dfc4181bbf1fe84f8905a24` |
+| P8 interpretation | `claude/mini-evidence-p8` @ `c85160a04bceb72d9a503fb926f775c8160b473c` |
+| MINI-010-P-C1 (P8 and class definitions) | `194c17066cc6991d4f6f69a8fccfecdf4d0a5121` |
+| Recovered Gemini C1 return | `db647ce12b790fefd90f7e126db0d397c8dd2f54` (SHA-256 `2b08b550…`) |
+| Codex C2-V final (includes V11) | `2dd27d81fbe16aec418f56b01f52ac02e4752b25` |
+| C3, C3.1 | `52b241a6c5c92e3fe03ab7cdff88b50b6e32bf4b`, `980125b23fbde1981bed3b10a6c9013bb60c343c` |
+| Gemini C3 return (non-blinded) | `0c6c404dfd7dc3570f82257cc55ba9f5ecfc0372` |
+| Codex C3.1-V Stage 1 (sealed) | `70d9df693196f27a5a9f15728762f3cc1e02d5e2` |
+| Mathematical STOP assessment | `a5616a6214a9263978989682f3b2995442e8e341` |
+| BRIDGE terminal closeout | `a469d7cb6cde7c880af3e620c40abec255bc81ff` |
+| SL-GOV-FOUNDATION-001 | `87a0d74fdee4d35d3f2c94b93fd4ef3f388118f9` |

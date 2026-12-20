@@ -2,9 +2,14 @@
 
 **Sentinel Labs — methods note, assembled draft (SENTINEL-METHODS-001-D)**
 19 December 2026 · Author of the draft: Claude, at the direction of the founder.
-**Status:** author draft, revision R1 (answers the REVISE return filed at
-`methods/reviews/METHODS-001-D_REVIEW_RETURN.md`). Not independently verified;
-not submitted anywhere. **None of the 16 factual checks in
+**Status:** author draft, revision **R2** (consolidated documentary revision of
+R1; R1 is preserved at `b192d696`). R2 adds:
+- the P8 interpretation (`c85160a0`);
+- the V11 clearance (Codex `2dd27d81`);
+- the BRIDGE-001-B terminal design STOP (`a469d7cb`);
+- the recorded §10.4 editorial correction.
+
+Not independently verified; not submitted anywhere. **None of the 16 factual checks in
 `VERIFICATION_REQUIREMENTS.md` has been performed by a third party.** Ledger
 rows that depend on them are marked "pending third-party check".
 Claims are tied to the claims ledger (`CLAIMS_LEDGER.md`, rows cited as [Ln]);
@@ -26,7 +31,8 @@ operation relied on:
 - Git-based provenance.
 
 It shows these controls in one complete four-study sequence (MINI-008 to
-MINI-011) and in one design-review sequence (BRIDGE-001-B). It then states their
+MINI-011) and in one design-review sequence (BRIDGE-001-B), which ended in a
+design STOP. It then states their
 limits. Controls that protect artifacts were largely mechanical; controls that
 protect roles were voluntary. Reviewers were separated but not shown to be
 independent. Attribution of work to particular models cannot be established from
@@ -76,15 +82,24 @@ intervals ("persistence").
 - **MINI-011**, chosen after MINI-010 had been seen, repeated the classification
   once on fresh seeds under a terminal rule fixed in advance.
   - It met its single target, SIGN-MISMATCH DOMINANT, with all nine controls
-    passing (`45cb8f82`).
+    passing (`45cb8f82`). This is the protocol's **operational**
+    classification, obtained once, on a second attempt. It is not a causal
+    attribution (§10.1) [L33].
   - The series then closed.
 
-The final assessment describes the result as a replicated instance of concept
-shift, a known phenomenon, shown in one synthetic generator (`cc2ceeb3`) [L24].
+**What replicated.** The transfer harm replicated across nine fresh seeds
+(MINI-009 to MINI-011; descriptive, not pooled). The mechanism classification
+did not replicate: it was obtained once [L34].
+- The final assessment describes the phenomenon as a known form of concept
+  shift, shown in one synthetic generator (`cc2ceeb3`) [L24].
+- The split of the harm between the learned response and baseline drift is
+  unidentified. A preregistered exploratory consistency check (P8) failed in
+  every seed [L35].
 
 The **secondary example** is the design review of BRIDGE-001-B on 19 December
-2026 (§6.3). It has no execution, and its key review return is quarantined
-because it is not in the record verbatim (§7.3).
+2026 (§6.3). It has no execution. After four correction rounds it ended in a
+**design STOP**: a false central proposition and an empty eligible population
+were found late, at the fifth review round [L36, L37].
 
 ### 1.3 What the note does not claim
 
@@ -287,28 +302,47 @@ never rewriting shared branches supports it voluntarily.
 | 18:21 | Scoping | `98829cc9` | question framed |
 | 18:34 | Literature review and design | `de5b2ead` | narrow distinction survives prior art |
 | 18:37 | Gemini review, filed by Claude | `7d3b926d` | REVISE: control target mismatched with endpoint |
-| 18:40 | Corrections C1-1 to C1-7 | `2873d9a1` | all findings accepted |
-| — | Gemini review of C1 | **not in the record verbatim** | HOLD: the confidence bound gave asymptotic, not finite-sample, control as claimed [L19] |
-| 20:02 | Correction C2 | `f367c7b3` | claim withdrawn; finite-sample control assessed impractical (≈150 to ≈15,000 days needed against ≈30 available); asymptotic test adopted and labelled |
-| 20:05 | Gemini review of C2, filed by Claude | `eb1c935a` | PASS; serial dependence between days noted as a disclosed boundary condition |
-| — | Independent design verification | **pending** | the dispatch went first to C2's author, who declined (§8.4) |
+| 18:40 | Corrections C1-1 to C1-7 | `2873d9a1` | findings accepted, with partial acceptance on seasonality |
+| (recovered 20:38) | Gemini review of C1, filed verbatim later | `db647ce1` | METHODOLOGICAL HOLD: C1 claimed at best asymptotic control while describing it in finite-sample terms [L19] |
+| 20:02 | Correction C2 | `f367c7b3` | claim withdrawn; finite-sample control assessed impractical; asymptotic test adopted and labelled |
+| 20:05 | Gemini review of C2, filed by Claude | `eb1c935a` | PASS, with serial dependence as a disclosed boundary condition |
+| 22:03 | Codex design verification of C2 (blind-first, two-stage) | `2dd27d81` | HOLD: undefined primary comparison, incomplete decision table, unfrozen fitting |
+| 22:09–22:17 | Repairs C3 and C3.1 | `52b241a6`, `980125b2` | comparator, decision table and fitting sequence specified |
+| 22:13 | Gemini review of C3, filed verbatim | `0c6c404d` | REVISE. **Non-blinded**: both stages were received at once |
+| 22:20 | Codex verification of C3.1, Stage 1 sealed | `70d9df69` | HOLD: counterexample to the central optimality claim; eligibility vacuous as defined. Stage 2 unopened |
+| 22:24–22:26 | Author mathematical assessment; terminal closeout | `a5616a62`, `a469d7cb` | **STOP**, a negative design assessment |
 
-The times are commit times: they record when a step was filed, not when the
-review was written.
+The times are commit times: they record when a step was filed, not when a review
+was written.
 
 **What the sequence shows, and how far.**
-- The C1 wording that overstated the guarantee is in the record (`2873d9a1`), and
-  so is the C2 correction that withdrew it.
-- The review finding that prompted the correction is **not** in the record
-  verbatim. Its content is known only from a one-sentence dispatch summary and
-  the author's adjudication. The claim that "a reviewer caught the overclaim"
-  therefore rests on a quarantined artifact [L6, L19].
-- The PASS that followed reviewed an unexecuted specification. It shows only
-  that the corrected text was judged acceptable.
+- **Reviewers caught author errors.** At C1, an overstated guarantee was
+  withdrawn. The recovered review supports this narrowly, under the V11
+  qualifications in §7.3 [L6]. At C3.1, an independent verifier's counterexample
+  showed that the B2 certification rule did not establish expected-loss
+  optimality, and that the eligible population was empty as defined [L36].
+- **The PASS at C2 and the REVISE at C3** reviewed specifications that later
+  failed on foundations. Passing a review was not evidence of a sound
+  foundation.
 
-**What it does not show.** There was no execution, so it says nothing about the
-method producing a correct empirical result. A design that passes review can
-still be INCONCLUSIVE in execution, and the C2 adjudication expects low power.
+**Late detection of foundational defects** [L37].
+- Both fatal defects were present in the first design (`de5b2ead`): the
+  definition of the propagation term, and a margin inherited from unverified
+  earlier work.
+- Four correction rounds each fixed inference-level issues, correctly.
+- The defects surfaced only when a reviewer worked a numerical counterexample.
+  Contributing causes in the record:
+  - reviews scoped to the corrections under review;
+  - sections inherited as given;
+  - an unverified inherited result treated as settled;
+  - no required worked example or population non-emptiness check.
+- A prospective foundation-challenge requirement was adopted afterwards
+  (SL-GOV-FOUNDATION-001, `87a0d74f`). It is a proposed safeguard, not a
+  validated one.
+
+**What it does not show.** There was no execution. The sequence shows review
+acting on designs, including catching foundational errors, but late. It says
+nothing about the method producing correct empirical results.
 
 ### 6.4 Limits
 
@@ -350,10 +384,17 @@ but only by the author [L7].
 
 ### 7.3 Missing evidence
 
-Three gaps are known and disclosed, not filled. Nothing in this note relies on
-the content of a missing artifact beyond what is marked **quarantined**:
-- the verbatim Gemini C1 return (§6.3) [L19];
-- the AR-MINI-001 E1 outputs, which exist only on the founder's machine;
+Gaps known at the R1 freeze, and their status at R2:
+- **Verbatim Gemini C1 return: recovered and filed** (`db647ce1`). An
+  independent assessment (Codex `2dd27d81`, item V11) lifted the narrow
+  evidence quarantine. The record supports a reviewer identifying the overclaim
+  and the author responding. It does not establish exclusive causation, a
+  measured effect, or design readiness. Qualifications:
+  - C1 had at best asymptotic justification;
+  - its absence was historical, at the R1 freeze only;
+  - provenance rests on the verbatim Git filing and the founder's upload
+    attestation [L19].
+- The AR-MINI-001 E1 outputs, which exist only on the founder's machine;
 - the self-verification refusal (§8.4), which is recorded in conversation and in
   a handoff document but not as a commit [L20].
 
@@ -415,9 +456,10 @@ Controls that protect **roles and process** are largely voluntary.
    design. It does not show statistical independence: author and reviewer are
    both language models, and the reviewer saw the author's adjudication beside
    the specification.
-2. **The missing C1 artifact.** The correction rests on a finding that the
-   record shows only as a one-sentence summary in a dispatch. The gap is
-   disclosed in three places and is not closed [L19].
+2. **The recovered C1 artifact.** Before recovery, the correction rested on a
+   one-sentence dispatch summary, and that gap was disclosed. The verbatim
+   return was later filed, and a non-author assessment cleared the narrow
+   quarantine with qualifications (§7.3) [L19].
 3. **The self-verification refusal.** The founder dispatched the independent
    verification of C2 to its author, with output to the verifier's branch.
    - The author declined, citing self-review and misattribution; the founder
@@ -425,6 +467,9 @@ Controls that protect **roles and process** are largely voluntary.
    - A voluntary control held against a contrary instruction, and the
      participant was its only safeguard: nothing in the infrastructure would
      have refused the push [L20].
+4. **Late foundational detection.** In BRIDGE-001-B, separated review over four
+   rounds did not catch foundational defects until a counterexample was worked
+   (§6.3) [L37].
 
 ### 8.5 What a reader may conclude
 
@@ -466,12 +511,30 @@ across studies.
 
 ### 10.1 Scientific content
 
-A replicated instance of concept shift (a pipeline trained under one persistence
-regime transfers with a reversed relationship to another) in one synthetic
-generator, one fold and three paired seeds per study, with within-world
-bootstrap only. It is a known phenomenon. The transfer cost is inside the
-practical-equivalence margin. Nothing here bears on real data or any applied
-domain [L12, L24].
+**Directly measured** (deployable arms; one synthetic generator, fold 0, three
+fresh paired seeds per study; within-world bootstrap):
+- A frozen pipeline transferred from P120 to P480 had 0.20–0.24 min higher error
+  (MINI-011). This harm **replicated** on nine fresh seeds across MINI-009 to
+  MINI-011.
+- Removing the learned response reduced the cost.
+- Reversing it reduced the cost further, by 0.19–0.20 min, with every interval
+  above zero.
+- Refitting only the four response coefficients recovered more than half of the
+  total transfer cost.
+- Matching the input marginal recovered little.
+
+**Measured recovery is not causal attribution.**
+- The refit's recovery cannot be apportioned between the learned response and
+  baseline drift. In every seed, the preregistered exploratory consistency check
+  P8 failed: the remainder was 0.04–0.06 min against a baseline shift of
+  0.23–0.27 min (`c85160a0`) [L35].
+- Retrospective diagnostics indicate a destination relationship opposite in sign
+  to the learned one, and larger, which favours concept over covariate shift
+  within the design. They do not separate the response from correlated drift.
+- SIGN-MISMATCH DOMINANT is an operational classification, obtained once [L33].
+
+The phenomenon is known. The effects are inside the practical-equivalence
+margin. Nothing here bears on real data or any applied domain [L12, L24].
 
 ### 10.2 Method content, as demonstrated behaviour
 
@@ -482,7 +545,9 @@ The process:
 - withheld a weak classification and kept it weak [L3];
 - closed a sequence by rule [L5];
 - withdrew a statistical claim the author had overstated, after a review
-  finding that the record holds only in summary [L6, quarantined pending L19].
+  finding now recovered and narrowly cleared (§7.3) [L6];
+- stopped a design on foundational defects. These were detected late, at the
+  fifth review round [L36, L37].
 
 ### 10.3 What would be needed for stronger claims
 
@@ -496,32 +561,32 @@ The process:
 
 ---
 
-### 10.4 What would falsify this note's governance diagnosis
+### 10.4 Falsification, resolution of uncertainty, and framework effectiveness
 
-The note's diagnosis has three parts:
-- artifact controls were mechanical, and role and process controls were
-  voluntary;
-- reviewers were separated but not shown to be independent;
-- model attribution cannot be established from the record.
+Three kinds of finding would bear on this note. They are kept separate.
 
-The diagnosis would be wrong, in whole or in part, if any of the following
-were found.
+**(a) Claim-specific falsification** would show a particular ledger row false:
+1. Branch protection or required signed commits restrict each role prefix to a
+   distinct key (V14). This falsifies "role controls were voluntary" for
+   branches.
+2. Platform logs or signatures attribute the founder-identity commits to
+   specific models (L8).
+3. The supervisor and entry-point code does not enforce the pins, budgets or
+   gates the commits describe (V7, L28). This falsifies "artifact controls were
+   mechanical" for those runs.
+4. A third-party check finds errors in the evidence index or headline numbers
+   (V1, V3–V5).
 
-1. **Role prefixes or identities were mechanically enforced.** Branch
-   protection or required signed commits that restrict each `codex/`, `claude/`,
-   `gpt/` or `gemini/` prefix to a distinct key (V14).
-2. **Attribution exists after all.** Platform logs or signatures attribute the
-   founder-identity commits to specific models (L8).
-3. **Reviewer errors are not correlated.** A designed agreement study with
-   ground truth shows the participating models' errors to be approximately
-   uncorrelated, which would weaken L16 and §8.2.
-4. **The code did not enforce what the commits say.** A reading of the
-   supervisor and entry-point code (V7) shows pins, budgets or gates were not
-   enforced, which would weaken the "artifact controls were mechanical" half.
-5. **The record itself is wrong.** A third-party check of the evidence index or
-   headline numbers (V1, V3–V5) finds errors.
-6. **Selection was not as described.** A full portfolio tally (V13) shows most
-   lines in the period produced positive findings, which would overturn §9.
+**(b) Resolution of uncertainty** would turn a recorded unknown into a known
+without refuting anything stated:
+- a measured inter-model error correlation, which bears on §8.2 (L16);
+- a full portfolio tally, which bears on §9 (V13, L32);
+- an identified split between response and drift in MINI (L35).
+
+**(c) Framework-level effectiveness.** Whether the arrangement improves research
+outcomes, reliability or speed **is not claimed** (L10, L11). It could be
+assessed only by a comparative design against a conventional workflow on
+matched questions. Re-checking this record cannot establish it.
 
 ## 11. Limitations
 
@@ -548,7 +613,12 @@ were found.
    resampling only. The finding is a known phenomenon [L12, L24].
 9. **Internal preregistration.** Commit timestamps in a repository the operation
    controls, not a public registry (§3.3).
-10. **Author-written note.** This note was drafted by a participant in the
+10. **Late foundational detection.** In the secondary example, separated review
+    caught inference-level errors promptly, but foundational defects only at the
+    fifth round [L37].
+11. **Recovery is not attribution.** In MINI-011, measured recoveries could not
+    be apportioned between response and drift (P8) [L35].
+12. **Author-written note.** This note was drafted by a participant in the
     sequences it describes. It has not been read by an outside reviewer, and its
     evidence index has not been independently checked
     (`VERIFICATION_REQUIREMENTS.md`).
@@ -564,7 +634,9 @@ were found.
 | **MIXED / UNRESOLVED** | Neither of the above, including intervals touching zero |
 | **CONFIRMED / WEAK / UNCONFIRMED** (source pattern) | CONFIRMED: all seeds meet the source gate's interval and sign conditions. WEAK: point estimates agree in sign only. UNCONFIRMED: otherwise |
 | **SOURCE-WEAK** | MINI-010 classification: a required source gate failed in a seed, so no mechanism class may be reported |
-| **SIGN-MISMATCH DOMINANT** | MINI-010/011 mechanism class: reversing the learned response's sign recovers more of the transfer cost than removing it, with the other class conditions met |
+| **SIGN-MISMATCH DOMINANT** | MINI-010/011 operational mechanism class. Assigned when, under the protocol's interval rule, five predictions are SUPPORTED and no other class qualifies: P1 (realised response scale negative); P2 (reversing the learned response helps); P3 (removing it helps); P4a (refitting the response coefficients recovers more than half of the total transfer cost; this is the meaning of "dominant"); P5 (marginal matching does not remove the harm). Reversal beating removal is reported but is not a class condition. The class is not a causal attribution (P8) |
+| **P8 (MINI-010/011)** | Exploratory consistency check, never used by any verdict: the remainder after the response refit should approximately equal the baseline's own transfer shift. It failed in all seeds |
+| **Design STOP** | A founder decision ending a design before any data, on foundational grounds (e.g. BRIDGE-001-B) |
 | **PRACTICAL BENEFIT / DETERIORATION / EQUIVALENCE / INCONCLUSIVE** | Interval compared with a fixed practical margin (0.5 minutes primary): lower bound ≥ margin; upper bound ≤ −margin; interval inside ±margin; otherwise |
 | **HOLD** | A reviewer or verifier finding that blocks the next step until a correction is committed and closed |
 | **PASS** | A review or verification finding that clears the next step; not an authorization to execute or acquire |
