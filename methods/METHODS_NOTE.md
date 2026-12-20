@@ -2,7 +2,11 @@
 
 **Sentinel Labs — methods note, assembled draft (SENTINEL-METHODS-001-D)**
 19 December 2026 · Author of the draft: Claude, at the direction of the founder.
-**Status:** author draft, not independently verified, not submitted anywhere.
+**Status:** author draft, revision R1 (answers the REVISE return filed at
+`methods/reviews/METHODS-001-D_REVIEW_RETURN.md`). Not independently verified;
+not submitted anywhere. **None of the 16 factual checks in
+`VERIFICATION_REQUIREMENTS.md` has been performed by a third party.** Ledger
+rows that depend on them are marked "pending third-party check".
 Claims are tied to the claims ledger (`CLAIMS_LEDGER.md`, rows cited as [Ln]);
 commits are cited by their first eight characters, with full SHAs in
 `EVIDENCE_INDEX.md`.
@@ -79,7 +83,8 @@ The final assessment describes the result as a replicated instance of concept
 shift, a known phenomenon, shown in one synthetic generator (`cc2ceeb3`) [L24].
 
 The **secondary example** is the design review of BRIDGE-001-B on 19 December
-2026 (§6.3). It has no execution and shows the review loop acting on a design.
+2026 (§6.3). It has no execution, and its key review return is quarantined
+because it is not in the record verbatim (§7.3).
 
 ### 1.3 What the note does not claim
 
@@ -291,9 +296,15 @@ never rewriting shared branches supports it voluntarily.
 The times are commit times: they record when a step was filed, not when the
 review was written.
 
-**What the sequence shows.** The reviewer's value was in withdrawing a
-guarantee the author had overstated, and the correction narrowed the claim
-rather than enlarging the study [L6].
+**What the sequence shows, and how far.**
+- The C1 wording that overstated the guarantee is in the record (`2873d9a1`), and
+  so is the C2 correction that withdrew it.
+- The review finding that prompted the correction is **not** in the record
+  verbatim. Its content is known only from a one-sentence dispatch summary and
+  the author's adjudication. The claim that "a reviewer caught the overclaim"
+  therefore rests on a quarantined artifact [L6, L19].
+- The PASS that followed reviewed an unexecuted specification. It shows only
+  that the corrected text was judged acceptable.
 
 **What it does not show.** There was no execution, so it says nothing about the
 method producing a correct empirical result. A design that passes review can
@@ -339,13 +350,16 @@ but only by the author [L7].
 
 ### 7.3 Missing evidence
 
-Three gaps are known and disclosed, not filled:
+Three gaps are known and disclosed, not filled. Nothing in this note relies on
+the content of a missing artifact beyond what is marked **quarantined**:
 - the verbatim Gemini C1 return (§6.3) [L19];
 - the AR-MINI-001 E1 outputs, which exist only on the founder's machine;
 - the self-verification refusal (§8.4), which is recorded in conversation and in
   a handoff document but not as a commit [L20].
 
 Any conclusion resting on these should be re-checked when they are filed.
+**Quarantine:** statements that depend on the C1 return (L6 and §6.3) are
+labelled as resting on a summary. They do not support any other row.
 
 ---
 
@@ -426,8 +440,11 @@ provenance. Agreement among the participating models should be read as
 ## 9. Selection across research directions
 
 **The example was selected.** MINI-008 to MINI-011 was chosen as the worked
-example because it is complete. The operation ran many other lines in the same
-period, and most ended without a positive finding. In the record:
+example because its record runs without a break from preregistration to a
+declared closure. That is a property of the record, not evidence of good
+science. The operation ran other lines in the same period, and
+the ones cited here ended without a positive finding. No full portfolio tally
+has been compiled (V13), so no claim is made about the share. In the record:
 - HFX-001 economic STOP (cited at `723bbf01`);
 - CCR-002-A STOP (`6c8da5a0`);
 - MARKET-012 INCONCLUSIVE (`3ce8d3c1`);
@@ -464,7 +481,8 @@ The process:
 - refused to start runs that could not meet their pins [L4, L14];
 - withheld a weak classification and kept it weak [L3];
 - closed a sequence by rule [L5];
-- withdrew an author's statistical overclaim under review [L6].
+- withdrew a statistical claim the author had overstated, after a review
+  finding that the record holds only in summary [L6, quarantined pending L19].
 
 ### 10.3 What would be needed for stronger claims
 
@@ -477,6 +495,33 @@ The process:
 | General finding | External replication, a second implementation, other generators, real data |
 
 ---
+
+### 10.4 What would falsify this note's governance diagnosis
+
+The note's diagnosis has three parts:
+- artifact controls were mechanical, and role and process controls were
+  voluntary;
+- reviewers were separated but not shown to be independent;
+- model attribution cannot be established from the record.
+
+The diagnosis would be wrong, in whole or in part, if any of the following
+were found.
+
+1. **Role prefixes or identities were mechanically enforced.** Branch
+   protection or required signed commits that restrict each `codex/`, `claude/`,
+   `gpt/` or `gemini/` prefix to a distinct key (V14).
+2. **Attribution exists after all.** Platform logs or signatures attribute the
+   founder-identity commits to specific models (L8).
+3. **Reviewer errors are not correlated.** A designed agreement study with
+   ground truth shows the participating models' errors to be approximately
+   uncorrelated, which would weaken L16 and §8.2.
+4. **The code did not enforce what the commits say.** A reading of the
+   supervisor and entry-point code (V7) shows pins, budgets or gates were not
+   enforced, which would weaken the "artifact controls were mechanical" half.
+5. **The record itself is wrong.** A third-party check of the evidence index or
+   headline numbers (V1, V3–V5) finds errors.
+6. **Selection was not as described.** A full portfolio tally (V13) shows most
+   lines in the period produced positive findings, which would overturn §9.
 
 ## 11. Limitations
 
