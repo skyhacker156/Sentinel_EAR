@@ -1,0 +1,43 @@
+# Hypothesis Parking Lot
+
+Status: OPEN LOG — not a research assignment, not a dispatch, no board entry.
+Created: 2026-12-19 (Claude, at founder's instruction "advance")
+
+## Purpose
+
+Capture market (or other) observations as one-line candidate hypotheses
+**without opening a research line**. Entries are reviewed only at the end of
+the 90-day window; the few that still look interesting become candidates for
+the next preregistered study.
+
+## Rules
+
+1. One line per entry. No analysis, no data pulls, no code.
+2. Observation source may be informal (e.g. TradingView chart, indicative data).
+   An entry is **not evidence** and is never cited as a finding.
+3. No action follows from an entry: no trading, paper or live; no new dispatch;
+   no redesign of an active study.
+4. Each entry states what would test it, so it can later be preregistered
+   on primary data (exchange/broker APIs, public records), committed to Git.
+5. Review cadence: weekly glance optional; formal review only at the
+   90-day checkpoint. Entries older than the review are either promoted
+   (to a proposal), kept, or struck with a one-word reason.
+
+Holds preserved: HFX-001 STOP, MARKET sequence closed, AR line parked,
+no financial execution, Activation NONE.
+
+## Suggested fixed watch layout (weekly, optional)
+
+- BTCUSD daily, with volume
+- BTC perpetual funding rate and open interest
+- DXY and VIX (macro backdrop)
+
+Same layout each time, so entries are comparable.
+
+## Entries
+
+| # | Date | Instrument / domain | What was seen (one line) | What would test it | Status |
+|---|------|---------------------|--------------------------|--------------------|--------|
+| 1 |      |                     |                          |                    | open   |
+
+Status values: open · promoted · struck (reason)
