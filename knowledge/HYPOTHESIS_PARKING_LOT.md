@@ -38,6 +38,6 @@ Same layout each time, so entries are comparable.
 
 | # | Date | Instrument / domain | What was seen (one line) | What would test it | Status |
 |---|------|---------------------|--------------------------|--------------------|--------|
-| 1 |      |                     |                          |                    | open   |
+| 1 | 2026-12-19 | AI-assisted research governance | Prior-art return (methods branch @ b2ebe9f5) proposes: with tasks, models and token budget fixed, does blinded artifact-pinned review (no author rationale) lower false-certification on seeded methodological defects vs context-sharing review? | Prerequisites per the return: seeded-defect benchmark, power analysis allowing inter-model correlation, automated API isolation replacing human relay. Charter non-goal until 2027-03-19 | open |
 
 Status values: open · promoted · struck (reason)
