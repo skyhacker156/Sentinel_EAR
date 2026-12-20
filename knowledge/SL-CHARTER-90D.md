@@ -66,4 +66,18 @@ Changes to goals, dates or non-goals require an explicit founder instruction,
 recorded as a dated amendment below. Adding a fifth goal is discouraged.
 
 ## Amendments
-(none)
+
+### A1 — 2026-12-20 (founder instruction, chat-relayed)
+Founder dispatch SUBUTAI — MARKET-RADAR-001-A, confirmed by the founder at 18:43 ET
+("Amend charter, proceed"), reversing the park recorded at `5d5e28e`.
+- **Scope:** MARKET-RADAR-001-A only — TradingView browser reconnaissance, one Pine
+  Script v6 observation indicator, reversible visual testing, and a Codex
+  verification packet.
+- **Lifts:** the non-goal "no new research lines" and the TV-001 STOP, for this
+  scope alone.
+- **Unchanged:** no trading or financial execution (paper or live), no broker
+  connection, no purchases, no webhooks or notifications, no persistent
+  collection, no predictive or economic claims; HFX-001 STOP and every hold above.
+- **Goals:** unchanged. MARKET-RADAR-001-A does not count toward Goal 2 (it is an
+  instrument, not a real-data study).
+Chat-relayed founder authorization, not a cryptographic signature.
