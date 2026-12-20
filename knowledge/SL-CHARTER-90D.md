@@ -1,0 +1,69 @@
+# SL-CHARTER-90D — Sentinel Labs 90-Day Success Charter
+
+Status: ADOPTED by founder instruction ("ok complete the charter info"), 2026-12-19
+Window: 2026-12-19 → 2027-03-19
+Authored: Claude (drafted 2026-12-19; recorded at founder's instruction)
+Authority: founder. Under SL-KNOW-001-E, Git is the authoritative record; this
+charter governs which work is prioritised, not how any study is run.
+
+## Definition of success
+
+By 2027-03-19, Sentinel Labs is **a sound company that owns its work, with one
+completed real-data result and one artifact it can show.**
+
+Success is not defined as a discovery, a trading edge or revenue.
+
+## Goals
+
+### G1 — Company sound (pass/fail)
+- Sentinel Labs LLC annual report filed; company in good standing.
+- IP assignment to Sentinel Labs LLC executed; signed copy retained.
+- One folder holds formation, compliance and IP documents, ready for the
+  intended future transfer of ownership.
+- Founder files and signs. Claude prepares checklists and drafts only.
+  Legal drafts pass the founder's legal review gate before signing.
+
+### G2 — One study finished on real data (pass/fail)
+- BRIDGE-001 goes from design review to a single preregistered run on BTS data.
+- Independently verified (Codex); result committed to Git **whatever the
+  verdict**, including NO ADVANTAGE.
+
+### G3 — One showable artifact (pass/fail)
+- A finished methods note on the preregistered, multi-model, provenance-checked
+  research process, using MINI-008–011 or BRIDGE as the worked example.
+- Read by at least one outside reader. Publication is the founder's call; the
+  note must be finished either way.
+
+### G4 — Discipline held (measured weekly)
+- At most **one** active research study at a time.
+- At most **three** items awaiting review.
+- Git and the assignment board remain the only status sources.
+
+## Explicit non-goals for the window
+- No trading or financial execution, paper or live. Markets remain a downstream
+  application domain.
+- No new research lines. Q-SEIS (EDS-001) and the AR line stay parked as
+  documented. Market observations go only to
+  `knowledge/HYPOTHESIS_PARKING_LOT.md` (branch claude/hypothesis-parking-lot).
+- No revenue target. Any paid interest arising from G3 is a bonus, not a measure.
+
+## Checkpoints and fallbacks
+
+| By | Checkpoint | If missed |
+|----|------------|-----------|
+| 2027-01-02 | G1 complete | Pause research work until it is |
+| 2027-01-19 | BRIDGE-001-B-C1 verified by Codex; BTS terms of use and time zone confirmed in writing | If BTS terms are still unconfirmed 30 days after the request, switch G2's study to the Q-SEIS restricted historical sample (USGS ComCat, public domain), under preregistration |
+| 2027-02-19 | BRIDGE-001 executed once | Record the partial state; no redesign |
+| 2027-03-19 | Methods note finished and read by an outsider; 90-day review | — |
+
+## Holds preserved
+HFX-001 economic STOP; AR-MINI-002 HOLD; LCBench HOLD; AR line parked; MARKET
+sequence closed; DSM-001 STOP. No experimental execution, external email or
+acquisition without separate founder authorisation. Activation NONE.
+
+## Change control
+Changes to goals, dates or non-goals require an explicit founder instruction,
+recorded as a dated amendment below. Adding a fifth goal is discouraged.
+
+## Amendments
+(none)
