@@ -98,3 +98,13 @@ Founder dispatch SUBUTAI — MARKET-RADAR-001-B-I, 19:24 ET.
   parameter changes, and any economic or selector use. Execution needs a separate founder authorization.
 - **Unchanged:** HFX-001 STOP, all holds and goals. The verified Radar is unchanged.
 Chat-relayed founder authorization, not a cryptographic signature.
+
+### A4 — 2026-12-20 (founder instruction, chat-relayed)
+Founder dispatch SUBUTAI — MARKET-RADAR-001-B-E, 19:38 ET.
+- **Scope:** one bounded historical observational evaluation with the frozen evaluator (SHA-256
+  `deadae5d…1777`, candidate `2fc466d`, Codex verification `1276df4`). One execution each on
+  COINBASE:BTCUSD 1D, then COINBASE:ETHUSD 1D. INFERENTIAL mode.
+- **Excluded:** retries, substitutions, tuning, descriptive salvage, trading, broker, orders, alerts,
+  webhooks, and economic or selector claims.
+- **Unchanged:** HFX-001 STOP, all holds and goals.
+Chat-relayed founder authorization, not a cryptographic signature.
