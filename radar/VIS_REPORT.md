@@ -1,5 +1,9 @@
 # MARKET-RADAR-001-A-VIS — Visual demonstration report (Claude)
 
+> **Superseded in part by `VIS_C1_RECONCILIATION.md`.** The within-bar instability reported in §3 is
+> **withdrawn**: the values were misread or hidden by price badges. The bounded retest observed no
+> within-bar change. The "My scripts" note in §2 is also corrected there.
+
 Founder dispatch SUBUTAI — MARKET-RADAR-001-A-VIS, 2026-12-20. Candidate `7ad72d3` (Codex static PASS
 `c73e34f`). One chart connection, founder layout `oM2VMYn0`, COINBASE:LTCUSD 1m, unchanged.
 No broker, orders, alerts, subscriptions or webhooks. Source not modified. Activation NONE.
