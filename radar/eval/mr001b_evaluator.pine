@@ -1,0 +1,271 @@
+// MARKET-RADAR-001-B-I — frozen historical observational evaluator (Sentinel Labs)
+// Implements design C1 (66a55e9) + C2 (6444eba); Codex clarifications at 07ef366.
+// Observation only. Not a strategy. No orders, alerts, webhooks or economic claims.
+// All parameters are frozen constants (no inputs). Run once per symbol on a 1D chart:
+//   primary COINBASE:BTCUSD, replication COINBASE:ETHUSD.
+//@version=6
+indicator("MR-001-B Evaluator (frozen)", shorttitle = "MR-001-B-EVAL", overlay = true, max_bars_back = 300)
+
+// ===== FROZEN CONSTANTS (C1 §2–§5, C2) =====
+string MODE        = "INFERENTIAL"   // fixed at freeze (C2-7)
+int    BW_LEN      = 20              // Radar band-width length
+int    PCT_LEN     = 200             // Radar percentile lookback
+int    ATR_LEN     = 14
+int    H           = 5               // forward window t+1..t+5
+float  CMP_THR     = 20.0            // compression: BW percentile <= 20
+int    WARM        = 250             // consecutive valid bars ending at t
+int    MIN_BASE    = 10              // baseline bars per usable cell
+int    MIN_EVENTS  = 50
+int    LOWN_BELOW  = 88              // 50..87 events -> LOW-N label
+float  MAX_UNMATCH = 0.20
+int    MIN_BLOCKS  = 20
+float  DELTA       = 0.10            // equivalence margin, log units
+float  FLOOR       = 0.01            // numeric guard applied to S/A_t (C2-4)
+int    T_START     = timestamp("UTC", 2017, 1, 1, 0, 0)
+int    T_LASTEV    = timestamp("UTC", 2026, 11, 25, 0, 0)
+int    T_CUTOFF    = timestamp("UTC", 2026, 11, 30, 0, 0)   // last permitted bar
+int    Y0          = 2017
+int    NQ          = 40              // quarters 2017Q1..2026Q4
+int    DAY_MS      = 86400000
+
+// One-sided 0.95 t quantiles, df = 19..60 (scipy.stats.t.ppf); z above 60
+var array<float> TQ = array.from(1.7291,1.7247,1.7207,1.7171,1.7139,1.7109,1.7081,1.7056,1.7033,1.7011,1.6991,1.6973,1.6955,1.6939,1.6924,1.6909,1.6896,1.6883,1.6871,1.6860,1.6849,1.6839,1.6829,1.6820,1.6811,1.6802,1.6794,1.6787,1.6779,1.6772,1.6766,1.6759,1.6753,1.6747,1.6741,1.6736,1.6730,1.6725,1.6720,1.6716,1.6711,1.6706)
+tcrit(int df) => df < 19 ? float(na) : df > 60 ? 1.6449 : array.get(TQ, df - 19)
+
+// ===== Run-context checks =====
+string sym   = syminfo.prefix + ":" + syminfo.ticker
+bool   symOK = sym == "COINBASE:BTCUSD" or sym == "COINBASE:ETHUSD"
+bool   tfOK  = timeframe.isdaily and timeframe.multiplier == 1
+
+// ===== Per-bar series (computed on every bar; Radar-identical formulas) =====
+float basis = ta.sma(close, BW_LEN)
+float bbw   = basis != 0 ? 2.0 * 2.0 * ta.stdev(close, BW_LEN) / basis : na
+float bwP   = ta.percentrank(bbw, PCT_LEN)
+float atr   = ta.atr(ATR_LEN)
+float atrP  = ta.percentrank(atr, PCT_LEN)
+float trv   = math.max(high - low, math.max(math.abs(high - close[1]), math.abs(low - close[1])))
+
+// C2-1: invalid data vs valid zero-range days
+bool gapT    = not na(time[1]) and (time - time[1]) > DAY_MS
+bool badPx   = na(open) or na(high) or na(low) or na(close) or high < low or open > high or open < low or close > high or close < low
+bool invalid = badPx or gapT
+float bad5   = math.sum(invalid ? 1 : 0, H)     // invalid bars among the last H (t+1..t+5 at resolution)
+float s5     = math.sum(trv, H)                 // cumulative TR over the last H bars
+
+// ===== State =====
+var int validRun = 0
+var array<int>   pIdx = array.new<int>()
+var array<int>   pGrp = array.new<int>()        // 1 = event, 2 = baseline
+var array<int>   pCel = array.new<int>()        // quarter*5 + stratum
+var array<float> pA   = array.new<float>()      // frozen A_t = 5*ATR14(t)
+var array<int>   evN  = array.new<int>(NQ * 5, 0)
+var array<float> evS  = array.new<float>(NQ * 5, 0.0)
+var array<int>   bsN  = array.new<int>(NQ * 5, 0)
+var array<float> bsS  = array.new<float>(NQ * 5, 0.0)
+var int cEvCls = 0
+var int cBsCls = 0
+var int cEvRes = 0
+var int cBsRes = 0
+var int cEvExc = 0
+var int cBsExc = 0
+var int cEvFlr = 0
+var int cBsFlr = 0
+var int cNonPos = 0
+var int cInvalid = 0
+var int cIdxErr = 0
+var bool finalized = false
+var bool cutoffMissing = false
+
+bool inRange = time <= T_CUTOFF and barstate.isconfirmed
+
+if inRange
+    validRun := invalid ? 0 : validRun + 1
+    if invalid and time >= T_START
+        cInvalid += 1
+    // --- Resolve pending items exactly at t+H (C2-5) ---
+    while array.size(pIdx) > 0 and bar_index - array.get(pIdx, 0) >= H
+        int   idx = array.shift(pIdx)
+        int   grp = array.shift(pGrp)
+        int   cel = array.shift(pCel)
+        float a   = array.shift(pA)
+        if bar_index - idx != H
+            cIdxErr += 1
+        bool ok = bar_index - idx == H and bad5 == 0 and not na(s5)
+        if ok
+            float ratio = s5 / a
+            float y = math.log(math.max(ratio, FLOOR))
+            bool fl = ratio < FLOOR
+            if grp == 1
+                array.set(evN, cel, array.get(evN, cel) + 1)
+                array.set(evS, cel, array.get(evS, cel) + y)
+                cEvRes += 1
+                cEvFlr += fl ? 1 : 0
+            else
+                array.set(bsN, cel, array.get(bsN, cel) + 1)
+                array.set(bsS, cel, array.get(bsS, cel) + y)
+                cBsRes += 1
+                cBsFlr += fl ? 1 : 0
+        else
+            if grp == 1
+                cEvExc += 1
+            else
+                cBsExc += 1
+    // --- Classify bar t, frozen at its close using bars <= t only (C2-2) ---
+    if time >= T_START and time <= T_LASTEV and validRun >= WARM and not na(bwP) and not na(atrP) and not na(atr)
+        if atr <= 0
+            cNonPos += 1
+        else
+            bool isEv = bwP <= CMP_THR and not na(bwP[1]) and bwP[1] > CMP_THR
+            bool isBs = bwP > CMP_THR
+            if isEv or isBs
+                int q = (year(time, "UTC") - Y0) * 4 + int((month(time, "UTC") - 1) / 3)
+                int s = math.min(int(atrP / 20.0), 4)
+                array.push(pIdx, bar_index)
+                array.push(pGrp, isEv ? 1 : 2)
+                array.push(pCel, q * 5 + s)
+                array.push(pA, H * atr)
+                if isEv
+                    cEvCls += 1
+                else
+                    cBsCls += 1
+
+// ===== Finalisation after the last permitted bar (Codex clarification 3) =====
+bool trigCut  = not finalized and barstate.isconfirmed and time == T_CUTOFF
+bool trigLate = not finalized and time > T_CUTOFF   // cut-off bar absent: finalise without reading this bar's data
+var string cls = "NOT FINAL"
+var string lown = "N/A"
+var string integ = "N/A"
+var int   B = 0
+var float Dm = na
+var float Dsd = na
+var float lo = na
+var float hi = na
+var float tc = na
+var int   matched = 0
+var int   unmatched = 0
+var int   BH = 0
+var float DHm = na
+var float DHsd = na
+if trigCut or trigLate
+    finalized := true
+    cutoffMissing := trigLate
+    // quarter blocks
+    array<float> D = array.new<float>()
+    for q = 0 to NQ - 1
+        float num = 0.0
+        int den = 0
+        for s = 0 to 4
+            int k = q * 5 + s
+            int ne = array.get(evN, k)
+            if ne > 0
+                int nb = array.get(bsN, k)
+                if nb >= MIN_BASE
+                    num += ne * (array.get(evS, k) / ne - array.get(bsS, k) / nb)
+                    den += ne
+                    matched += ne
+                else
+                    unmatched += ne
+        if den > 0
+            array.push(D, num / den)
+    B := array.size(D)
+    if B > 0
+        Dm := array.avg(D)
+    if B > 1
+        float ss = 0.0
+        for i = 0 to B - 1
+            ss += math.pow(array.get(D, i) - Dm, 2)
+        Dsd := math.sqrt(ss / (B - 1))
+        tc := tcrit(B - 1)
+        float se = Dsd / math.sqrt(B)
+        lo := na(tc) ? na : Dm - tc * se
+        hi := na(tc) ? na : Dm + tc * se
+    // half-year blocks (descriptive only, C1 §4)
+    array<float> DH = array.new<float>()
+    for h = 0 to NQ / 2 - 1
+        float num2 = 0.0
+        int den2 = 0
+        for s = 0 to 4
+            int k1 = (2 * h) * 5 + s
+            int k2 = (2 * h + 1) * 5 + s
+            int ne2 = array.get(evN, k1) + array.get(evN, k2)
+            int nb2 = array.get(bsN, k1) + array.get(bsN, k2)
+            if ne2 > 0 and nb2 >= MIN_BASE
+                float em = (array.get(evS, k1) + array.get(evS, k2)) / ne2
+                float bm = (array.get(bsS, k1) + array.get(bsS, k2)) / nb2
+                num2 += ne2 * (em - bm)
+                den2 += ne2
+        if den2 > 0
+            array.push(DH, num2 / den2)
+    BH := array.size(DH)
+    if BH > 0
+        DHm := array.avg(DH)
+    if BH > 1
+        float ss2 = 0.0
+        for i = 0 to BH - 1
+            ss2 += math.pow(array.get(DH, i) - DHm, 2)
+        DHsd := math.sqrt(ss2 / (BH - 1))
+    // integrity diagnostics
+    string f = ""
+    f += symOK ? "" : "symbol;"
+    f += tfOK ? "" : "timeframe;"
+    f += cutoffMissing ? "cutoff-bar-missing;" : ""
+    f += array.size(pIdx) == 0 ? "" : "pending-at-cutoff;"
+    f += cEvCls == cEvRes + cEvExc ? "" : "event-accounting;"
+    f += cBsCls == cBsRes + cBsExc ? "" : "baseline-accounting;"
+    f += matched + unmatched == cEvRes ? "" : "matching-accounting;"
+    f += cIdxErr == 0 ? "" : "resolution-index;"
+    f += MODE == "INFERENTIAL" ? "" : "mode;"
+    integ := f == "" ? "OK" : f
+    // outcome precedence (C1 §5 as amended by C2-7)
+    float unFrac = cEvRes > 0 ? float(unmatched) / cEvRes : na
+    if integ != "OK"
+        cls := "INVALID RUN"
+    else if cEvRes < MIN_EVENTS
+        cls := "INSUFFICIENT — events"
+    else if unFrac > MAX_UNMATCH
+        cls := "INSUFFICIENT — matching"
+    else if B < MIN_BLOCKS or na(lo) or na(hi)
+        cls := "INSUFFICIENT — blocks"
+    else if lo > 0
+        cls := "POSITIVE"
+    else if hi < 0
+        cls := "NEGATIVE"
+    else if lo > -DELTA and hi < DELTA
+        cls := "NO MATERIAL EFFECT"
+    else
+        cls := "INCONCLUSIVE"
+    lown := cEvRes >= MIN_EVENTS and cEvRes < LOWN_BELOW and cls != "INVALID RUN" ? "LOW-N" : "—"
+
+// ===== Results table (drawn on the last bar only) =====
+fmt(float x) => na(x) ? "N/A" : str.tostring(x, "#.####")
+fmtI(int x) => str.tostring(x)
+var table tbl = table.new(position.top_right, 2, 22, bgcolor = color.new(color.black, 10), border_width = 1)
+putRow(int r, string k, string v) =>
+    table.cell(tbl, 0, r, k, text_color = color.silver, text_size = size.small, text_halign = text.align_left)
+    table.cell(tbl, 1, r, v, text_color = color.white, text_size = size.small, text_halign = text.align_right)
+if barstate.islast
+    string status = finalized ? "FINAL" : "NOT FINAL — INVALID RUN (cut-off not processed)"
+    putRow(0,  "MR-001-B-EVAL · " + MODE, status)
+    putRow(1,  "Symbol / TF", sym + " / " + timeframe.period)
+    putRow(2,  "Classification", finalized ? cls : "INVALID RUN")
+    putRow(3,  "Sample label", finalized ? lown : "N/A")
+    putRow(4,  "Integrity", finalized ? integ : "N/A")
+    putRow(5,  "Events classified / resolved", fmtI(cEvCls) + " / " + fmtI(cEvRes))
+    putRow(6,  "Events excluded (data) / floored", fmtI(cEvExc) + " / " + fmtI(cEvFlr))
+    putRow(7,  "Baseline classified / resolved", fmtI(cBsCls) + " / " + fmtI(cBsRes))
+    putRow(8,  "Baseline excluded (data) / floored", fmtI(cBsExc) + " / " + fmtI(cBsFlr))
+    putRow(9,  "Events matched / unmatched", finalized ? fmtI(matched) + " / " + fmtI(unmatched) : "N/A")
+    putRow(10, "Ineligible: nonpositive ATR", fmtI(cNonPos))
+    putRow(11, "Invalid bars (since start)", fmtI(cInvalid))
+    putRow(12, "Quarter blocks B", finalized ? fmtI(B) : "N/A")
+    putRow(13, "Mean D (log units)", finalized ? fmt(Dm) : "N/A")
+    putRow(14, "SD of D_q", finalized ? fmt(Dsd) : "N/A")
+    putRow(15, "t crit (df = B−1)", finalized ? fmt(tc) : "N/A")
+    putRow(16, "90% CI lower", finalized ? fmt(lo) : "N/A")
+    putRow(17, "90% CI upper", finalized ? fmt(hi) : "N/A")
+    putRow(18, "Half-year blocks (descr.)", finalized ? fmtI(BH) : "N/A")
+    putRow(19, "Half-year mean / SD (descr.)", finalized ? fmt(DHm) + " / " + fmt(DHsd) : "N/A")
+    putRow(20, "Margin δ / floor", fmt(DELTA) + " / " + fmt(FLOOR))
+    putRow(21, "Window", "events 2017-01-01..2026-11-25; cut-off 2026-11-30")
+
+plot(na, "no-op", display = display.none)
