@@ -32,3 +32,17 @@ HFX-001 STOP preserved. Radar `7ad72d3` unchanged. Activation NONE.
   - symbol, timeframe and pane count were unchanged.
 - **Lesson for any future run:** after restoring, save the layout before closing the tab. This is now step 5
   of the instructions.
+
+## C1 corrections (after Codex HOLD 10/12, `de9c56a`)
+Candidate SHA-256 `deadae5dd81cc91b499ae3b6e3d6ad52cf0df7409897c481bc7a10ca4f5f1777`.
+1. Eligibility counts missing or nonpositive ATR first, then undefined series. All four series are
+   required before classification.
+2. All OHLC inputs are gated at the cut-off. ATR is computed explicitly as rma(TR(true)), identical to
+   `ta.atr` before the cut-off.
+3. Coverage diagnostics: first loaded and first eligible dates; prehistory gaps separated from invalid-data
+   resets; integrity fails if there is no history at the study start.
+4. Standard candles are required (`chart.is_standard`).
+5. Numeric results are suppressed unless FINAL, integrity OK and classification not INVALID. The acceptance
+   rule is in the table and the instructions.
+6. Static v6 review: removed the int division in the half-year loop bound. No compile run (A3).
+No statistical, parameter or hypothesis change.

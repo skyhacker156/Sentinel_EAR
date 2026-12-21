@@ -1,5 +1,5 @@
 // MARKET-RADAR-001-B-I — frozen historical observational evaluator (Sentinel Labs)
-// Implements design C1 (66a55e9) + C2 (6444eba); Codex clarifications at 07ef366.
+// Implements design C1 (66a55e9) + C2 (6444eba); Codex clarifications at 07ef366; corrections C1 (after de9c56a).
 // Observation only. Not a strategy. No orders, alerts, webhooks or economic claims.
 // All parameters are frozen constants (no inputs). Run once per symbol on a 1D chart:
 //   primary COINBASE:BTCUSD, replication COINBASE:ETHUSD.
@@ -36,18 +36,27 @@ tcrit(int df) => df < 19 ? float(na) : df > 60 ? 1.6449 : array.get(TQ, df - 19)
 string sym   = syminfo.prefix + ":" + syminfo.ticker
 bool   symOK = sym == "COINBASE:BTCUSD" or sym == "COINBASE:ETHUSD"
 bool   tfOK  = timeframe.isdaily and timeframe.multiplier == 1
+bool   stdOK = chart.is_standard                // reject Heikin Ashi, Renko and other transformed OHLC
+var int firstTime = time                         // first loaded bar (control metadata)
 
 // ===== Per-bar series (computed on every bar; Radar-identical formulas) =====
-float basis = ta.sma(close, BW_LEN)
-float bbw   = basis != 0 ? 2.0 * 2.0 * ta.stdev(close, BW_LEN) / basis : na
+// Price inputs are gated: no OHLC value after the cut-off enters any calculation (C1-2).
+bool  pre   = time <= T_CUTOFF
+float pO    = pre ? open  : na
+float pH    = pre ? high  : na
+float pL    = pre ? low   : na
+float pC    = pre ? close : na
+float basis = ta.sma(pC, BW_LEN)
+float bbw   = basis != 0 ? 2.0 * 2.0 * ta.stdev(pC, BW_LEN) / basis : na
 float bwP   = ta.percentrank(bbw, PCT_LEN)
-float atr   = ta.atr(ATR_LEN)
+float trTrue = na(pC[1]) ? pH - pL : math.max(pH - pL, math.max(math.abs(pH - pC[1]), math.abs(pL - pC[1])))
+float atr   = ta.rma(trTrue, ATR_LEN)           // identical to ta.atr(ATR_LEN) = ta.rma(ta.tr(true), ATR_LEN)
 float atrP  = ta.percentrank(atr, PCT_LEN)
-float trv   = math.max(high - low, math.max(math.abs(high - close[1]), math.abs(low - close[1])))
+float trv   = math.max(pH - pL, math.max(math.abs(pH - pC[1]), math.abs(pL - pC[1])))
 
 // C2-1: invalid data vs valid zero-range days
 bool gapT    = not na(time[1]) and (time - time[1]) > DAY_MS
-bool badPx   = na(open) or na(high) or na(low) or na(close) or high < low or open > high or open < low or close > high or close < low
+bool badPx   = na(pO) or na(pH) or na(pL) or na(pC) or pH < pL or pO > pH or pO < pL or pC > pH or pC < pL
 bool invalid = badPx or gapT
 float bad5   = math.sum(invalid ? 1 : 0, H)     // invalid bars among the last H (t+1..t+5 at resolution)
 float s5     = math.sum(trv, H)                 // cumulative TR over the last H bars
@@ -70,7 +79,11 @@ var int cEvExc = 0
 var int cBsExc = 0
 var int cEvFlr = 0
 var int cBsFlr = 0
-var int cNonPos = 0
+var int cNonPos = 0        // missing or nonpositive ATR (ineligible at t)
+var int cUndef = 0         // BW, BW%, ATR% undefined at t
+var int cPreHist = 0       // window bars lacking WARM loaded history (unavailable, not invalid)
+var int cWarmInv = 0       // window bars in warm-up reset by invalid data
+var int firstElig = na
 var int cInvalid = 0
 var int cIdxErr = 0
 var bool finalized = false
@@ -111,10 +124,20 @@ if inRange
             else
                 cBsExc += 1
     // --- Classify bar t, frozen at its close using bars <= t only (C2-2) ---
-    if time >= T_START and time <= T_LASTEV and validRun >= WARM and not na(bwP) and not na(atrP) and not na(atr)
-        if atr <= 0
-            cNonPos += 1
+    bool inWin = time >= T_START and time <= T_LASTEV
+    if inWin and validRun < WARM
+        if bar_index + 1 < WARM
+            cPreHist += 1
         else
+            cWarmInv += 1
+    if inWin and validRun >= WARM
+        if na(atr) or atr <= 0
+            cNonPos += 1
+        else if na(bbw) or na(bwP) or na(atrP)
+            cUndef += 1
+        else
+            if na(firstElig)
+                firstElig := time
             bool isEv = bwP <= CMP_THR and not na(bwP[1]) and bwP[1] > CMP_THR
             bool isBs = bwP > CMP_THR
             if isEv or isBs
@@ -181,7 +204,7 @@ if trigCut or trigLate
         hi := na(tc) ? na : Dm + tc * se
     // half-year blocks (descriptive only, C1 §4)
     array<float> DH = array.new<float>()
-    for h = 0 to NQ / 2 - 1
+    for h = 0 to int(NQ / 2) - 1
         float num2 = 0.0
         int den2 = 0
         for s = 0 to 4
@@ -208,6 +231,8 @@ if trigCut or trigLate
     string f = ""
     f += symOK ? "" : "symbol;"
     f += tfOK ? "" : "timeframe;"
+    f += stdOK ? "" : "non-standard-candles;"
+    f += firstTime <= T_START ? "" : "no-history-at-study-start;"
     f += cutoffMissing ? "cutoff-bar-missing;" : ""
     f += array.size(pIdx) == 0 ? "" : "pending-at-cutoff;"
     f += cEvCls == cEvRes + cEvExc ? "" : "event-accounting;"
@@ -239,33 +264,42 @@ if trigCut or trigLate
 // ===== Results table (drawn on the last bar only) =====
 fmt(float x) => na(x) ? "N/A" : str.tostring(x, "#.####")
 fmtI(int x) => str.tostring(x)
-var table tbl = table.new(position.top_right, 2, 22, bgcolor = color.new(color.black, 10), border_width = 1)
+fmtD(int t) => na(t) ? "N/A" : str.format_time(t, "yyyy-MM-dd", "UTC")
+var table tbl = table.new(position.top_right, 2, 27, bgcolor = color.new(color.black, 10), border_width = 1)
 putRow(int r, string k, string v) =>
     table.cell(tbl, 0, r, k, text_color = color.silver, text_size = size.small, text_halign = text.align_left)
     table.cell(tbl, 1, r, v, text_color = color.white, text_size = size.small, text_halign = text.align_right)
 if barstate.islast
-    string status = finalized ? "FINAL" : "NOT FINAL — INVALID RUN (cut-off not processed)"
+    // Acceptance: FINAL, integrity OK, classification not INVALID. Otherwise numbers are suppressed (C1-5).
+    bool acc = finalized and integ == "OK" and cls != "INVALID RUN"
+    string SUP = "SUPPRESSED"
+    string status = not finalized ? "NOT FINAL — INVALID RUN" : acc ? "FINAL · ACCEPTABLE" : "FINAL · INVALID RUN"
     putRow(0,  "MR-001-B-EVAL · " + MODE, status)
-    putRow(1,  "Symbol / TF", sym + " / " + timeframe.period)
-    putRow(2,  "Classification", finalized ? cls : "INVALID RUN")
-    putRow(3,  "Sample label", finalized ? lown : "N/A")
-    putRow(4,  "Integrity", finalized ? integ : "N/A")
-    putRow(5,  "Events classified / resolved", fmtI(cEvCls) + " / " + fmtI(cEvRes))
-    putRow(6,  "Events excluded (data) / floored", fmtI(cEvExc) + " / " + fmtI(cEvFlr))
-    putRow(7,  "Baseline classified / resolved", fmtI(cBsCls) + " / " + fmtI(cBsRes))
-    putRow(8,  "Baseline excluded (data) / floored", fmtI(cBsExc) + " / " + fmtI(cBsFlr))
-    putRow(9,  "Events matched / unmatched", finalized ? fmtI(matched) + " / " + fmtI(unmatched) : "N/A")
-    putRow(10, "Ineligible: nonpositive ATR", fmtI(cNonPos))
-    putRow(11, "Invalid bars (since start)", fmtI(cInvalid))
-    putRow(12, "Quarter blocks B", finalized ? fmtI(B) : "N/A")
-    putRow(13, "Mean D (log units)", finalized ? fmt(Dm) : "N/A")
-    putRow(14, "SD of D_q", finalized ? fmt(Dsd) : "N/A")
-    putRow(15, "t crit (df = B−1)", finalized ? fmt(tc) : "N/A")
-    putRow(16, "90% CI lower", finalized ? fmt(lo) : "N/A")
-    putRow(17, "90% CI upper", finalized ? fmt(hi) : "N/A")
-    putRow(18, "Half-year blocks (descr.)", finalized ? fmtI(BH) : "N/A")
-    putRow(19, "Half-year mean / SD (descr.)", finalized ? fmt(DHm) + " / " + fmt(DHsd) : "N/A")
-    putRow(20, "Margin δ / floor", fmt(DELTA) + " / " + fmt(FLOOR))
-    putRow(21, "Window", "events 2017-01-01..2026-11-25; cut-off 2026-11-30")
+    putRow(1,  "Symbol / TF / candles", sym + " / " + timeframe.period + " / " + (stdOK ? "standard" : "NON-STANDARD"))
+    putRow(2,  "Classification", acc ? cls : "INVALID RUN")
+    putRow(3,  "Sample label", acc ? lown : SUP)
+    putRow(4,  "Integrity", finalized ? integ : "N/A (not final)")
+    putRow(5,  "First loaded bar", fmtD(firstTime))
+    putRow(6,  "First eligible bar", fmtD(firstElig))
+    putRow(7,  "Window bars: no prehistory / warm-up reset", fmtI(cPreHist) + " / " + fmtI(cWarmInv))
+    putRow(8,  "Ineligible: ATR missing≤0 / series undefined", fmtI(cNonPos) + " / " + fmtI(cUndef))
+    putRow(9,  "Invalid bars (since start)", fmtI(cInvalid))
+    putRow(10, "Events classified / resolved", acc ? fmtI(cEvCls) + " / " + fmtI(cEvRes) : SUP)
+    putRow(11, "Events excluded (data) / floored", acc ? fmtI(cEvExc) + " / " + fmtI(cEvFlr) : SUP)
+    putRow(12, "Baseline classified / resolved", acc ? fmtI(cBsCls) + " / " + fmtI(cBsRes) : SUP)
+    putRow(13, "Baseline excluded (data) / floored", acc ? fmtI(cBsExc) + " / " + fmtI(cBsFlr) : SUP)
+    putRow(14, "Events matched / unmatched", acc ? fmtI(matched) + " / " + fmtI(unmatched) : SUP)
+    putRow(15, "Quarter blocks B", acc ? fmtI(B) : SUP)
+    putRow(16, "Mean D (log units)", acc ? fmt(Dm) : SUP)
+    putRow(17, "SD of D_q", acc ? fmt(Dsd) : SUP)
+    putRow(18, "t crit (df = B−1)", acc ? fmt(tc) : SUP)
+    putRow(19, "90% CI lower", acc ? fmt(lo) : SUP)
+    putRow(20, "90% CI upper", acc ? fmt(hi) : SUP)
+    putRow(21, "Half-year blocks (descr.)", acc ? fmtI(BH) : SUP)
+    putRow(22, "Half-year mean / SD (descr.)", acc ? fmt(DHm) + " / " + fmt(DHsd) : SUP)
+    putRow(23, "Margin δ / floor", fmt(DELTA) + " / " + fmt(FLOOR))
+    putRow(24, "Window", "events 2017-01-01..2026-11-25; cut-off 2026-11-30")
+    putRow(25, "Accept only if", "FINAL · ACCEPTABLE and all 27 cells filled")
+    putRow(26, "Source", "see SHA256SUMS.txt")
 
 plot(na, "no-op", display = display.none)
