@@ -89,3 +89,12 @@ Founder chose "Amend (A2), design only" for SUBUTAI — MARKET-RADAR-001-B at 19
   economic, selector or return-to-trade claims. Execution needs a separate founder authorization.
 - **Unchanged:** HFX-001 economic STOP (this is not BTC selector research), every other hold, and all goals.
 Chat-relayed founder authorization, not a cryptographic signature.
+
+### A3 — 2026-12-20 (founder instruction, chat-relayed)
+Founder dispatch SUBUTAI — MARKET-RADAR-001-B-I, 19:24 ET.
+- **Scope:** implementation and source freezing of the MARKET-RADAR-001-B evaluator against the verified
+  C1 + C2 specification, plus static verification.
+- **Excluded:** adding the evaluator to any chart, executing against historical data, inspecting outcomes,
+  parameter changes, and any economic or selector use. Execution needs a separate founder authorization.
+- **Unchanged:** HFX-001 STOP, all holds and goals. The verified Radar is unchanged.
+Chat-relayed founder authorization, not a cryptographic signature.
