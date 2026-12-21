@@ -81,3 +81,11 @@ Founder dispatch SUBUTAI — MARKET-RADAR-001-A, confirmed by the founder at 18:
 - **Goals:** unchanged. MARKET-RADAR-001-A does not count toward Goal 2 (it is an
   instrument, not a real-data study).
 Chat-relayed founder authorization, not a cryptographic signature.
+
+### A2 — 2026-12-20 (founder instruction, chat-relayed)
+Founder chose "Amend (A2), design only" for SUBUTAI — MARKET-RADAR-001-B at 19:15 ET.
+- **Scope:** MARKET-RADAR-001-B observational study **design and feasibility only**.
+- **Excluded:** implementation, historical execution, data export, collection, strategies, and
+  economic, selector or return-to-trade claims. Execution needs a separate founder authorization.
+- **Unchanged:** HFX-001 economic STOP (this is not BTC selector research), every other hold, and all goals.
+Chat-relayed founder authorization, not a cryptographic signature.
