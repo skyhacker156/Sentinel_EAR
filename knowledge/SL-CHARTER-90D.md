@@ -108,3 +108,11 @@ Founder dispatch SUBUTAI — MARKET-RADAR-001-B-E, 19:38 ET.
   webhooks, and economic or selector claims.
 - **Unchanged:** HFX-001 STOP, all holds and goals.
 Chat-relayed founder authorization, not a cryptographic signature.
+
+### A5 — 2026-12-20 (founder instruction, chat-relayed)
+Founder chose "Amend (A5), paper only" for SUBUTAI — PAPER-TRADER-001-CLAUDE at 19:54 ET.
+- **Lifts:** the trading non-goal for **one paper-trading session only** (≤30 min, ≤$15 notional, one
+  position, ≤3 round trips, stop at −$1, no leverage, no averaging down).
+- **Unchanged:** live activation NONE; HFX-001 economic STOP (no economic or selector claim follows from a
+  paper session); all other holds and goals. The non-goal resumes when the session ends.
+Chat-relayed founder authorization, not a cryptographic signature.
