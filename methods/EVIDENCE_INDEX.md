@@ -2,16 +2,18 @@
 
 Reconstructed from the repository record on 2026-12-19 by Claude (author).
 Revised at R3 after the non-author review `bb126e92`, which matched all 26 A1
-hashes and times but could not confirm the raw author names.
+hashes and times but could not confirm the raw author names. Revised at R4 after
+the publication review `4e70ccab`.
 
-## Appendix A1 — Evidence index: MINI-008 to MINI-011
+## Appendix A1 — Evidence index: 26 selected MINI-008 to MINI-011 commits
 
 Reconstructed from the repository record on 2026-12-19. Times are commit
 timestamps set by the committing client (UTC−5, 15 Dec 2026). "Git identity" is
 the raw commit author name, read by the author with `git log --format=%an`. It
 does not identify a model or a person. "Role" is the author's reading of the
 branch prefix and commit text. Reachability from a branch does not show where a
-commit was first made. Outcome labels are sourced in A1-S. The P/R column is the
+commit was first made. The table is a selection, not a census; A4 lists known
+exclusions. Outcome labels are sourced in A1-S. The P/R column is the
 author's classification. **P** = prospective (fixed before the observations it
 governs); **R** = retrospective (formed after results were seen).
 
@@ -86,7 +88,7 @@ the file. "Interpretation" means it is the author's summary.
    MINI-010-I), and one design did (MINI-009-P). Each of these was closed by a
    separate correction commit and a separate closure commit. MINI-011-I passed at
    its first verification.
-3. **Submission identity differs from recorded role.** Eleven of the 26 commits
+3. **Submission identity differs from recorded role.** Eleven of the 26 indexed commits
    carry the founder's Git author name (`Gosu_Thunder`) while their branch
    prefixes assign them to the codex or gpt roles. The record establishes that
    the commits exist, with client-supplied names and times. It does not establish
@@ -95,9 +97,12 @@ the file. "Interpretation" means it is the author's summary.
    assessments are author reviews and say so. The non-author elements are the
    verifier-role checks and the separately performed pinned executions; there is
    no second implementation and no non-author re-derivation.
-5. **One run refused to start** because its pinned interpreter was unavailable,
-   and one later preflight refused because four inherited inputs were missing
-   (MINI-011-R §1). Neither consumed seeds; both are in the record.
+5. **Two starts did not proceed.** The executor's record says one run was not
+   started because its pinned interpreter was unavailable (`a8e5dbdb`). A later
+   preflight log names four inputs that differed from their pinned digests
+   (`45cb8f82`). Their omission, the timing before launch and the absence of seed
+   use are participant testimony (`a8e5dbdb`, the `45cb8f82` README, MINI-011-R
+   §1).
 6. **The elapsed time was about 23 hours.** This is reported as a fact of the
    record, not as evidence of speed: there is no comparison baseline.
 7. **Grading.** The knowledge consolidation graded MINI-009 as E2 (systematic,
@@ -155,7 +160,7 @@ interpretation, preserved as filed.
 | MARKET-012 INCONCLUSIVE | `3ce8d3c1593a0362383355b08311c4d76e4bcf23` |
 | DSM-001-A-C1 STOP | `7c7f1ef5179f6aace6d55a2b8047959e19270ff3` |
 | SL-K-0002 (MINI-009 graded E2) | `955bacdf838a5184dd194e72d68c6b47721fb992` |
-| Campaign documents (Command Center assessment, Codex handoff) | `95c547424bf1d1d66bcb54aa7511460594f74df3` |
+| Campaign documents. `COMMAND-CENTER-002-A_ASSESSMENT.md` §3: author's board observation. `CLAUDE-CAMPAIGN-001_RECONCILIATION.md`: records acceptance of the earlier refusal. `CODEX-HANDOFF-001.md`: does not mention a refusal | `95c547424bf1d1d66bcb54aa7511460594f74df3` |
 
 ## Appendix A4 — Commit classification used for L27
 
@@ -163,6 +168,26 @@ Design/protocol (6): `d840e920`, `39aed15b`, `51c8c48e`, `ba38f677`, `194c1706`,
 Implementation/correction (5): `76a6bb90`, `a36005b2`, `05512577`, `89f18985`, `3f2cb4cd`.
 Review/verification/assessment (10): `06331a95`, `20e9ba1a`, `8277fb48`, `3c2c5224`, `86180df3`, `2c6d36dd`, `a1b0bc72`, `33535168`, `527c7d9a`, `cc2ceeb3`.
 Execution (5, one halted): `9d2a5211`, `28c73138`, `a8e5dbdb` (halted), `70cf092e`, `45cb8f82`.
+
+**Scope.** These are the 26 indexed commits only. A non-author classification
+filed before the author's packet was opened (`0e061816`) agrees on all 26. That
+reviewer had seen this table in earlier work.
+
+**Known exclusions.** Six further commits touched the same study paths on 15
+December (UTC−5):
+
+| Commit | Files changed |
+|---|---|
+| `38e7df0f75ccd140e29b7314dbd2a593c9b29899` | MINI-010 plan and fixture parameters |
+| `3ee6d04342951578940ac9484902b24400685331` | MINI-010 fixture addendum |
+| `ca9cd0592a4655aefe63d3aff265c3d64dffe858` | MINI-010 code, tests and fixture parameters |
+| `9d63a4f557c82bcb412734210090b1a21900a5bf` | MINI-010 fixture-attempt ledger |
+| `a415a4adf765b4df1171e3fbe4a484640136e2e2` | MINI-010-R, first filing |
+| `58a792cff88893a6b5e8b4347f6530ec643dca90` | MINI-011-R, first filing |
+
+At least 32 commits are therefore evidenced. That the total is exactly 32 is the
+author's count by path and date, not an exhaustive one. Including the six would
+need a new classification.
 
 ## Appendix A5 — References added at R2
 
@@ -189,3 +214,15 @@ Execution (5, one halted): `9d2a5211`, `28c73138`, `a8e5dbdb` (halted), `70cf092
 | Non-author review of R2 (REVISE); report at `476af325b7a85921bd6210949d8353349d79c87a` | `bb126e92ae66ac30bee058b5ffaa52379a13bafa` |
 | MINI-010-R, first filing | `a415a4adf765b4df1171e3fbe4a484640136e2e2` |
 | MINI-011-R, first filing | `58a792cff88893a6b5e8b4347f6530ec643dca90` |
+
+## Appendix A7 — References added at R4
+
+| Record | Commit | Kind of evidence |
+|---|---|---|
+| R3 manuscript (preserved) | `77390f5a14a6a446115a293b2c458968a55000d9` | filed record |
+| R3 freeze | `0a8dae9dbd8a36141465c577815df1010d4b1930` | filed record |
+| R3 delta verification, PASS | `9fa6772f0b5249ad008fccecbbdc885990e32fba` | non-author check |
+| Publication review PUB-V-C1; report at `bb3c6a025d685ca3ae1985f3c804f3519eee67b3` | `4e70ccab4eb53baf8a7ebcde74c478dc5bff3a41` | non-author check |
+| Its Stage 1 classification (V2); sealed at `1c5def56da1152eda722a136f7b78857d7a7e67d` | `0e0618163400f30757f3a07edfc1926aaf2d82ad` | non-author check, prior exposure |
+| Author evidence packet for the publication review | `8e7930628854a6128c2ab97bfaf41ae17ea5f420` | author report |
+| Record of two declined dispatches | `249ef2e73349ceb7e11ec414464d2ab68f3b8d1b` | participant testimony (author) |

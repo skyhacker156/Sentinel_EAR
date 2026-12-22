@@ -2,20 +2,29 @@
 
 **Sentinel Labs — methods note, assembled draft (SENTINEL-METHODS-001-D)**
 19 December 2026 · Author of the draft: Claude, at the direction of the founder.
-**Status:** author draft, revision **R3** (targeted correction of R2 after the
-non-author review `bb126e92`, verdict REVISE; R2 is preserved at `dfb41d73`).
-Changes are listed in `R3_CHANGES.md`. Not submitted anywhere.
+**Status:** author draft, revision **R4** (the eight corrections required by the
+publication review `4e70ccab`; R3 is preserved at `77390f5a`, and its delta was
+passed at `9fa6772f`). Changes are listed in `R4_CHANGES.md`. Not submitted
+anywhere.
 
 **Checks.** `VERIFICATION_REQUIREMENTS.md` lists 18 factual checks: V1–V16 from
 R1, and V17–V18 added at R2.
-- V11 was closed before R2 by a non-author assessment (Codex role, `2dd27d81`).
-- Eight more were examined on R2 (Codex role, `bb126e92`). V3, V4, V5, V7, V13
-  and V17 passed within stated bounds. V1 could not be checked in full. V18
-  passed for the counterexample and failed for two statements that R3 corrects.
-- Nine remain open.
+- **Ten are supported by a non-author check, within stated bounds:** V2–V7, V11,
+  V13, V17 and V18.
+- **Seven keep open evidence limits,** and the text is worded to match: V1, V8,
+  V9, V10, V12, V14 and V15.
+- **One does not apply:** V16. The note cites none of the sources it names.
 
-These are non-author checks by a participant in the operation. No outside party
-has checked anything, and R3 itself has not been checked.
+"Non-author" means the Codex role, a participant in the operation with prior
+exposure to this work. No outside party has checked anything. R4 had not been
+checked when it was frozen.
+
+**Kinds of evidence.** The note separates four:
+- **checked record:** a filed artifact examined by a non-author participant;
+- **author's reading:** a filed artifact examined only by the author;
+- **participant testimony:** a statement by the author, an executor or the
+  founder. Filing it shows that it was made, not that it is true;
+- **unavailable:** nothing on file.
 
 Claims are tied to the claims ledger (`CLAIMS_LEDGER.md`, rows cited as [Ln]);
 commits are cited by their first eight characters, with full SHAs in
@@ -229,19 +238,23 @@ pattern, not a written rule [L21].
 
 ### 4.3 Overhead and its cost
 
-**Commit count.** Of the 26 commits in the MINI sequence:
+**Commit count.** Of the 26 *indexed* MINI commits:
 - 6 are designs or protocols;
 - 5 are implementations or corrections;
 - 10 are reviews, verifications or assessments;
 - 5 are executions, one of which halted before starting [L27].
 
-MINI-008, with no external review, took 2 commits. MINI-009 took 9. The record
-holds commit timestamps, not effort, so overhead can be counted in steps but not
-in hours.
+A non-author classification agreed on all 26, with prior exposure to this table.
+The tally describes selected records only. At least six more MINI commits were
+filed that day and are not in it (`EVIDENCE_INDEX.md` A4).
+
+In the index, MINI-008, with no external review, has 2 commits. MINI-009 has 10:
+nine through execution, and one later assessment. The record holds commit
+timestamps, not effort, so overhead can be counted in steps but not in hours.
 
 **What gets least checking.** Documentary assessments, which shape how results
-are read, received only author review. The same model implemented and assessed
-MINI-010 and MINI-011 [L15].
+are read, received only author review. By the assessor's own statement, the same
+participant implemented and assessed MINI-010 and MINI-011 [L15].
 
 ---
 
@@ -272,9 +285,13 @@ reading, `bb126e92`, V7) [L28]:
 - *Other files or past runs.* The MINI-008 and MINI-010 drivers were not part of
   this reading, and reading code does not show how a past run behaved.
 
-**Runs that refused to start.** A run whose pinned interpreter was unavailable
-did not start (`a8e5dbdb`) [L4]. A later preflight refused on four missing
-inherited inputs (MINI-011-R §1) [L14]. Neither consumed seeds.
+**Runs that did not start.** The executor's record says that a run was not
+started because its pinned interpreter was unavailable (`a8e5dbdb`) [L4]. A later
+preflight refused. Its log (`45cb8f82`) names four inputs that differed from their
+pinned digests: the plan and three fixture-parameter files. That they had been
+omitted from the checkout, and that the refusal came before launch, is stated in
+the execution README [L14]. That no seed was consumed in either case is
+participant testimony. The log does not show it.
 
 **Stopping rules inside studies.** These withheld interpretation when gates
 failed. MINI-010's failed source gate left no mechanism class [L3].
@@ -288,9 +305,11 @@ failed. MINI-010's failed source gate left no mechanism class [L3].
 **Limits:**
 - Termination was bounded only from the point that rule was written, after
   MINI-010 had been seen. MINI-011 is a second attempt at the same
-  classification, and its thinnest gate (forward source lower bounds of +0.024,
-  +0.010 and +0.007 minutes) fails in some seed in about one run in three on the
-  MINI-009 to MINI-011 record (MINI-011-R §1) [L23].
+  classification. Its thinnest gate, the forward source gate, passed with lower
+  bounds of +0.024, +0.010 and +0.007 minutes. That gate failed in one of the
+  three recorded studies, MINI-010, where one of the nine seed bounds across the
+  studies was not positive (seed 1, −0.024) [L23]. These are observed counts, not
+  a failure rate.
 - Budgets bound cost and forking paths. They do not make three seeds an
   adequate sample.
 
@@ -406,18 +425,24 @@ re-derivation.
 ### 7.2 What it does not establish
 
 - **Who produced a commit.**
-  - 11 of the 26 MINI commits carry the founder's Git identity under branch
-    names that assign them to other models [L8].
+  - 11 of the 26 indexed MINI commits carry the founder's Git identity under
+    branch names that assign them to other models [L8].
   - Gemini's returns enter Git only as Claude's commits [L17].
-  - Board labels are chosen by whoever acts [L18].
+  - The author observed that board labels are chosen by whoever acts
+    (`95c54742`). No one else has repeated that observation [L18].
   - Model attribution rests on branch convention and dispatch text.
 - **Where a commit originated, or who is behind it.** Being reachable from a
   branch does not show that the commit was first made there. An author name or
   linked account does not identify a model or a person, or show that two
   participants acted independently.
 - **That checksums were checked.** Checksums detect alteration only when someone
-  re-hashes. Re-hashing is reported for MINI-010-R, MINI-011-R and the Gemini C2
-  return, and not for most other files [L29].
+  re-hashes. The author reports matching 264 listed entries for MINI-008 to
+  MINI-011 and BRIDGE C1 and C2 (`8e793062`). A non-author matched four of the
+  MINI-011 entries (`4e70ccab`). A match shows that a file is unchanged since it
+  was listed, not that its contents are right [L29].
+- **That the raw arrays are all available or valid.** MINI-008's results list
+  hashes for 15 error arrays, but the arrays are not in that commit. No one has
+  validated raw arrays [L29].
 - **Reproduction by a second implementation.** There is none. Raw world arrays
   are not committed for every run.
 
@@ -433,11 +458,13 @@ Gaps known at the R1 freeze, and their status since R2:
   - its absence was historical, at the R1 freeze only;
   - provenance rests on the verbatim Git filing and the founder's upload
     attestation [L19].
-- The AR-MINI-001 E1 outputs, which exist only on the founder's machine;
-- the self-verification refusal (§8.4), which is recorded in conversation and in
-  a handoff document but not as a commit [L20].
+- **Unavailable:** the AR-MINI-001 E1 outputs, which the founder reports holding
+  on a local machine. Any conclusion resting on them should be re-checked when
+  they are filed.
+- **Participant testimony: two self-verification refusals** (§8.4). An
+  author-written record (`249ef2e7`) reports both. The dispatch wording, the
+  conduct and the founder's acceptance are not corroborated [L20].
 
-Any conclusion resting on these should be re-checked when they are filed.
 **Quarantine status:** lifted for the documented C1 finding and its withdrawal
 only (L6, §6.3). Those statements do not support any other row.
 
@@ -478,14 +505,14 @@ only (L6, §6.3). Those statements do not support any other row.
 
 | Control | Enforced by | Strength |
 |---|---|---|
-| Content hash of shared commits | Git | Enforced. History rewrite by the repository owner is detectable only against an independent copy. Branch protection **not checked** [L31] |
+| Content hash of shared commits | Git | Enforced. History rewrite by the repository owner is detectable only against an independent copy. On 21 December 2026 the author reported no protected branch among 336, no rulesets and an unprotected `main`. No administrator response is on file, and the settings on 15–19 December are unknown [L31] |
 | File checksums | Authors record; reviewers check | Recorded, not enforced (§7.2) |
 | Pins, input preflight, computation cutoffs, evidence gates | Study code | Present in the two files inspected: `mini009.py` at `a36005b2` (cutoffs, evidence gate) and `mini011.py` at `3f2cb4cd` (pins and preflight). Not shown for other files, total wall time or global single launch (§5) [L28] |
 | Role separation; no self-review | Participants | Voluntary |
-| Role-named branches | Participants | Voluntary; nothing observed prevents cross-prefix pushes |
-| Verbatim filing of returns | Participants | Voluntary; byte equality checked for the Gemini C2 return |
+| Role-named branches | Participants | Voluntary by convention. Whether access rules would have stopped a cross-prefix push was not tested [L31] |
+| Verbatim filing of returns | Participants | Voluntary. The author reports a byte comparison for the Gemini C2 return; no upload digest or comparison record is on file |
 | Holds on execution, acquisition, email and financial action | Founder; participants | Voluntary, except where a tool itself refuses |
-| Board lifecycle states | Application | Partly enforced: states logged; actor labels not |
+| Board lifecycle states | Application | Author's observation only (`95c54742`): states logged; actor labels self-selected [L18] |
 
 **Pattern** (author's reading of the table). Some controls that protect
 **artifacts** have mechanical support. Controls that protect **roles and
@@ -501,14 +528,18 @@ process** are largely voluntary.
    one-sentence dispatch summary, and that gap was disclosed. The verbatim
    return was later filed, and a non-author assessment cleared the narrow
    quarantine with qualifications (§7.3) [L19].
-3. **The self-verification refusal.** The founder dispatched the verification of
-   C2, a step reserved for a non-author, to its author, with output to the
-   verifier's branch.
-   - The author declined, citing self-review and misattribution; the founder
-     accepted.
-   - A voluntary control held against a contrary instruction, and the
-     participant was its only safeguard: nothing in the infrastructure would
-     have refused the push [L20].
+3. **Two reported self-verification refusals.** This example is participant
+   testimony. An author-written record (`249ef2e7`, filed 19 December, 21:06)
+   reports that the author was twice sent the verification of C2, at about 20:06
+   and 21:05, and declined both times.
+   - Its stated reasons are self-review, misattribution and, for the second,
+     prior exposure to material a blind review must withhold.
+   - A second author-written document (`95c54742`) records that the founder
+     accepted the earlier refusal. No acceptance of the later one is recorded
+     there.
+   - These documents show what was filed. They do not corroborate the dispatch
+     wording, the conduct or the acceptance. Whether access rules would have
+     refused the push is unknown [L20, L31].
 4. **Foundational problems recorded after several revisions.** In BRIDGE-001-B,
    the cited reviews of the original design, C1, C2 and C3 do not state the two
    problems recorded at C3.1 (§6.3) [L37]. The record does not show why.
@@ -609,9 +640,9 @@ The process:
 Three kinds of finding would bear on this note. They are kept separate.
 
 **(a) Claim-specific falsification** would show a particular ledger row false:
-1. Branch protection or required signed commits restrict each role prefix to a
-   distinct key (V14). This falsifies "role controls were voluntary" for
-   branches.
+1. Evidence that, on 15–19 December, access rules tied each role prefix to a
+   distinct account or key (V14). This falsifies "role controls were voluntary"
+   for branches. A signature requirement alone would not show it.
 2. Platform logs or signatures attribute the founder-identity commits to
    specific models (L8).
 3. A test or run record shows that the mechanisms described in §5 do not operate
@@ -642,14 +673,17 @@ matched questions. Re-checking this record cannot establish it.
    verbatim filing and holds depend on participants observing them. Mechanical
    support was found only for some artifact-level controls [§8.3].
 4. **Incomplete attribution and missing evidence.** Model authorship cannot be
-   established from Git identity, branch names or board labels. Two known items
-   are missing or outside Git (§7.3) [L8, L17, L18, L20].
+   established from Git identity, branch names or board labels. One known item is
+   outside Git, and the reported refusals rest on participant testimony (§7.3)
+   [L8, L17, L18, L20].
 5. **Selection.** Each study after MINI-008, and each research direction, was
    chosen after seeing results; the worked example is the most complete line
    [L25, L32].
-6. **Verification overhead.** Review and verification steps outnumber
-   executions by about two to one in the MINI sequence. Effort is unmeasured,
-   and the least-checked documents are the interpretive ones [L27, L15].
+6. **Verification overhead.** Among the 26 indexed commits, 10 are reviews,
+   verifications or assessments and 5 are executions, one of which did not
+   start. That tally includes author assessments. It measures neither labour nor
+   the full sequence. The least-checked documents are the interpretive ones
+   [L27, L15].
 7. **No comparative measurements.** No evidence supports superior reliability or
    acceleration [L10, L11].
 8. **Narrow findings.** One synthetic generator, small seed counts, within-world

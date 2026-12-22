@@ -1,0 +1,316 @@
+diff --git a/methods/CLAIMS_LEDGER.md b/methods/CLAIMS_LEDGER.md
+index 186c12a0b520d7905cd41f26a6e9b7eb86fcdd81..d250dfd8f8f1d04d479d7960eecf70db6ec9e8ee 100644
+--- a/methods/CLAIMS_LEDGER.md
++++ b/methods/CLAIMS_LEDGER.md
+@@ -1 +1 @@
+-# Claims ledger — SENTINEL-METHODS-001 (R3, rows L1–L38)
++# Claims ledger — SENTINEL-METHODS-001 (R4, rows L1–L38)
+@@ -5,4 +5,4 @@ Each substantive assertion in `METHODS_NOTE.md` maps to one row.
+-**Checking rule (revised at R3).** "Demonstrated" means "shown by the author's
+-reading of the record". **V# passed** means that a non-author participant (Codex
+-role) also checked the named item at `bb126e92`, within the bounds stated there,
+-or at `2dd27d81` for V11. **pending V#** means the item is open. No row has been
++**Checking rule (revised at R4).** "Demonstrated" means "shown by the author's
++reading of the record". **V# passed** or **V# checked** means that a non-author
++participant (Codex role) also examined the named item, within the bounds stated at
++`bb126e92`, `9fa6772f` or `4e70ccab`, or at `2dd27d81` for V11. No row has been
+@@ -14,0 +15,3 @@ checked by an outside party, and no row is "independently confirmed".
++- **Participant testimony:** a statement by the author, an executor or the
++  founder. Its filing shows that it was made, not that it is true.
++- **Unavailable:** nothing on file.
+@@ -28 +31 @@ an author review.
+-| L4 | A run that could not meet its pins did not run | Demonstrated (author report that no seeds were consumed); V1 partly checked | `a8e5dbdb`, `HOLD_MINI010_E.md` | §5, §10.2 |
++| L4 | A run that could not meet its pins did not run | Participant testimony (executor's record), including that no seeds were consumed; V1 partly checked | `a8e5dbdb`, `HOLD_MINI010_E.md` | §5, §10.2 |
+@@ -32 +35 @@ an author review.
+-| L8 | Roles were performed by the models the branches name | Not established | 11 of 26 MINI commits carry the founder's Git author name; author names, linked accounts and branch reachability do not identify a model or show where a commit originated; would need platform attestation or separately keyed signatures | §1.3, §7.2, §11 |
++| L8 | Roles were performed by the models the branches name | Not established | 11 of the 26 indexed MINI commits carry the founder's Git author name; author names, linked accounts and branch reachability do not identify a model or show where a commit originated; would need platform attestation or separately keyed signatures | §1.3, §7.2, §11 |
+@@ -38 +41 @@ an author review.
+-| L14 | A preflight refused on missing inputs before any seed was consumed | Demonstrated (author report); pending V8 | MINI-011-R §1; MINI-011-E README | §5, §10.2 |
++| L14 | A preflight refused because four inputs differed from their pinned digests | Demonstrated; V8 checked against the log. **Participant testimony:** that the files had been omitted, that the refusal came before launch, and that no seed was consumed. V7 supports the intended order only | `45cb8f82` `preflight.log`; for the testimony, its `README.md` and MINI-011-R §1 | §5, §10.2 |
+@@ -42 +45 @@ an author review.
+-| L18 | Board contributor labels are self-selected | Demonstrated (observed application behaviour) | SL-KNOW-001-E; COMMAND-CENTER-002-A §3 (`95c54742`) | §7.2, §11 |
++| L18 | The author observed board contributor labels to be self-selected, and lifecycle states to be logged | Author's observation; not repeated by anyone else, and no authentication test was made (V15) | `95c54742` `COMMAND-CENTER-002-A_ASSESSMENT.md` §3 | §7.2, §8.3, §11 |
+@@ -44 +47 @@ an author review.
+-| L20 | A participant declined a self-verification dispatch, and the founder accepted | Demonstrated, partly outside Git | Refusal and acceptance in conversation; handoff in CODEX-HANDOFF-001 (`95c54742`) | §7.3, §8.4 |
++| L20 | The author reports declining two self-verification dispatches; an author document records acceptance of the earlier one | **Participant testimony.** V12 checked what was filed. Dispatch wording, conduct and acceptance are uncorroborated; no acceptance of the later refusal is recorded there | `249ef2e7` `governance/C2V_REFUSAL_RECORD.md`; `95c54742` `CLAUDE-CAMPAIGN-001_RECONCILIATION.md` | §7.3, §8.4, §11 |
+@@ -47 +50 @@ an author review.
+-| L23 | Termination was rule-bound only from MINI-011-P; the forward source gate is thin | Demonstrated (gate frequency is author estimate); pending V6 | `250d9838` after `33535168`; MINI-011-R §1 limit 2 | §5 |
++| L23 | Termination was rule-bound only from MINI-011-P. The forward source gate failed in one of three recorded studies (MINI-010); one of nine seed lower bounds was not positive | Demonstrated; V6 checked. Observed counts only: no failure rate is claimed | `250d9838` after `33535168`. Lower bounds in minutes, seeds 1–3: `28c73138` `VERDICTS.md` +0.0079, +0.0096, +0.0230; `70cf092e` −0.0244, +0.0351, +0.0051; `45cb8f82` +0.0237, +0.0103, +0.0070 (both `run/aggregate.json`) | §5 |
+@@ -51 +54 @@ an author review.
+-| L27 | MINI commits: 6 design, 5 implementation, 10 review/verification/assessment, 5 execution (1 halted) | Demonstrated (classification by this author); pending V2 | `EVIDENCE_INDEX.md` table A; classification not independently checked | §4.3, §11 |
++| L27 | Of the 26 indexed MINI commits: 6 design, 5 implementation, 10 review/verification/assessment, 5 execution (1 did not start) | Demonstrated for the indexed records; V2 checked, 26 of 26 agree (non-author, with prior exposure). Not a census: at least six further commits are listed as exclusions | `EVIDENCE_INDEX.md` A4; `0e061816` | §4.3, §11 |
+@@ -53 +56 @@ an author review.
+-| L29 | Checksums have been re-verified for most files | Not established; pending V9 | Re-hashing reported only in MINI-010-R, MINI-011-R and the Gemini C2 byte comparison | §7.2 |
++| L29 | Listed checksums match the committed files | Author report (264 entries, including four aliases resolved at other commits); V9 checked four MINI-011 entries. **Unavailable:** the 15 MINI-008 error arrays. **Not established:** a full non-author audit, or the validity of any raw array | `8e793062`; `4e70ccab` item 8; `9d2a5211` `ERRS_NPZ_SHA256` | §7.2 |
+@@ -55 +58 @@ an author review.
+-| L31 | Branch protection prevents cross-prefix pushes | Not checked | Would need repository administrator view | §8.3 |
++| L31 | Access rules prevent cross-prefix pushes | Not established. Author report for 21 December 2026 only: 0 of 336 branches protected, no rulesets, `main` unprotected. **Unavailable:** an administrator response, the settings on 15–19 December, and any test of permissions | `8e793062`; `4e70ccab` item 4 | §8.3, §8.4, §10.4 |
+diff --git a/methods/EVIDENCE_INDEX.md b/methods/EVIDENCE_INDEX.md
+index fbf547fd89e9a534105ed5664fc284ecc4c427b6..216265cf6d1351b8d5d3113025b77fbb01288be2 100644
+--- a/methods/EVIDENCE_INDEX.md
++++ b/methods/EVIDENCE_INDEX.md
+@@ -5 +5,2 @@ Revised at R3 after the non-author review `bb126e92`, which matched all 26 A1
+-hashes and times but could not confirm the raw author names.
++hashes and times but could not confirm the raw author names. Revised at R4 after
++the publication review `4e70ccab`.
+@@ -7 +8 @@ hashes and times but could not confirm the raw author names.
+-## Appendix A1 — Evidence index: MINI-008 to MINI-011
++## Appendix A1 — Evidence index: 26 selected MINI-008 to MINI-011 commits
+@@ -14 +15,2 @@ branch prefix and commit text. Reachability from a branch does not show where a
+-commit was first made. Outcome labels are sourced in A1-S. The P/R column is the
++commit was first made. The table is a selection, not a census; A4 lists known
++exclusions. Outcome labels are sourced in A1-S. The P/R column is the
+@@ -89 +91 @@ the file. "Interpretation" means it is the author's summary.
+-3. **Submission identity differs from recorded role.** Eleven of the 26 commits
++3. **Submission identity differs from recorded role.** Eleven of the 26 indexed commits
+@@ -98,3 +100,6 @@ the file. "Interpretation" means it is the author's summary.
+-5. **One run refused to start** because its pinned interpreter was unavailable,
+-   and one later preflight refused because four inherited inputs were missing
+-   (MINI-011-R §1). Neither consumed seeds; both are in the record.
++5. **Two starts did not proceed.** The executor's record says one run was not
++   started because its pinned interpreter was unavailable (`a8e5dbdb`). A later
++   preflight log names four inputs that differed from their pinned digests
++   (`45cb8f82`). Their omission, the timing before launch and the absence of seed
++   use are participant testimony (`a8e5dbdb`, the `45cb8f82` README, MINI-011-R
++   §1).
+@@ -158 +163 @@ interpretation, preserved as filed.
+-| Campaign documents (Command Center assessment, Codex handoff) | `95c547424bf1d1d66bcb54aa7511460594f74df3` |
++| Campaign documents. `COMMAND-CENTER-002-A_ASSESSMENT.md` §3: author's board observation. `CLAUDE-CAMPAIGN-001_RECONCILIATION.md`: records acceptance of the earlier refusal. `CODEX-HANDOFF-001.md`: does not mention a refusal | `95c547424bf1d1d66bcb54aa7511460594f74df3` |
+@@ -166,0 +172,20 @@ Execution (5, one halted): `9d2a5211`, `28c73138`, `a8e5dbdb` (halted), `70cf092
++**Scope.** These are the 26 indexed commits only. A non-author classification
++filed before the author's packet was opened (`0e061816`) agrees on all 26. That
++reviewer had seen this table in earlier work.
++
++**Known exclusions.** Six further commits touched the same study paths on 15
++December (UTC−5):
++
++| Commit | Files changed |
++|---|---|
++| `38e7df0f75ccd140e29b7314dbd2a593c9b29899` | MINI-010 plan and fixture parameters |
++| `3ee6d04342951578940ac9484902b24400685331` | MINI-010 fixture addendum |
++| `ca9cd0592a4655aefe63d3aff265c3d64dffe858` | MINI-010 code, tests and fixture parameters |
++| `9d63a4f557c82bcb412734210090b1a21900a5bf` | MINI-010 fixture-attempt ledger |
++| `a415a4adf765b4df1171e3fbe4a484640136e2e2` | MINI-010-R, first filing |
++| `58a792cff88893a6b5e8b4347f6530ec643dca90` | MINI-011-R, first filing |
++
++At least 32 commits are therefore evidenced. That the total is exactly 32 is the
++author's count by path and date, not an exhaustive one. Including the six would
++need a new classification.
++
+@@ -191,0 +217,12 @@ Execution (5, one halted): `9d2a5211`, `28c73138`, `a8e5dbdb` (halted), `70cf092
++
++## Appendix A7 — References added at R4
++
++| Record | Commit | Kind of evidence |
++|---|---|---|
++| R3 manuscript (preserved) | `77390f5a14a6a446115a293b2c458968a55000d9` | filed record |
++| R3 freeze | `0a8dae9dbd8a36141465c577815df1010d4b1930` | filed record |
++| R3 delta verification, PASS | `9fa6772f0b5249ad008fccecbbdc885990e32fba` | non-author check |
++| Publication review PUB-V-C1; report at `bb3c6a025d685ca3ae1985f3c804f3519eee67b3` | `4e70ccab4eb53baf8a7ebcde74c478dc5bff3a41` | non-author check |
++| Its Stage 1 classification (V2); sealed at `1c5def56da1152eda722a136f7b78857d7a7e67d` | `0e0618163400f30757f3a07edfc1926aaf2d82ad` | non-author check, prior exposure |
++| Author evidence packet for the publication review | `8e7930628854a6128c2ab97bfaf41ae17ea5f420` | author report |
++| Record of two declined dispatches | `249ef2e73349ceb7e11ec414464d2ab68f3b8d1b` | participant testimony (author) |
+diff --git a/methods/METHODS_NOTE.md b/methods/METHODS_NOTE.md
+index 60927bf20381f68abc29b4b0baa9eb300be18061..e0ac6c54ee93c9f3c5d9a013412fba1a5a30dd8f 100644
+--- a/methods/METHODS_NOTE.md
++++ b/methods/METHODS_NOTE.md
+@@ -5,3 +5,4 @@
+-**Status:** author draft, revision **R3** (targeted correction of R2 after the
+-non-author review `bb126e92`, verdict REVISE; R2 is preserved at `dfb41d73`).
+-Changes are listed in `R3_CHANGES.md`. Not submitted anywhere.
++**Status:** author draft, revision **R4** (the eight corrections required by the
++publication review `4e70ccab`; R3 is preserved at `77390f5a`, and its delta was
++passed at `9fa6772f`). Changes are listed in `R4_CHANGES.md`. Not submitted
++anywhere.
+@@ -11,8 +12,16 @@ R1, and V17–V18 added at R2.
+-- V11 was closed before R2 by a non-author assessment (Codex role, `2dd27d81`).
+-- Eight more were examined on R2 (Codex role, `bb126e92`). V3, V4, V5, V7, V13
+-  and V17 passed within stated bounds. V1 could not be checked in full. V18
+-  passed for the counterexample and failed for two statements that R3 corrects.
+-- Nine remain open.
+-
+-These are non-author checks by a participant in the operation. No outside party
+-has checked anything, and R3 itself has not been checked.
++- **Ten are supported by a non-author check, within stated bounds:** V2–V7, V11,
++  V13, V17 and V18.
++- **Seven keep open evidence limits,** and the text is worded to match: V1, V8,
++  V9, V10, V12, V14 and V15.
++- **One does not apply:** V16. The note cites none of the sources it names.
++
++"Non-author" means the Codex role, a participant in the operation with prior
++exposure to this work. No outside party has checked anything. R4 had not been
++checked when it was frozen.
++
++**Kinds of evidence.** The note separates four:
++- **checked record:** a filed artifact examined by a non-author participant;
++- **author's reading:** a filed artifact examined only by the author;
++- **participant testimony:** a statement by the author, an executor or the
++  founder. Filing it shows that it was made, not that it is true;
++- **unavailable:** nothing on file.
+@@ -232 +241 @@ pattern, not a written rule [L21].
+-**Commit count.** Of the 26 commits in the MINI sequence:
++**Commit count.** Of the 26 *indexed* MINI commits:
+@@ -238,3 +247,7 @@ pattern, not a written rule [L21].
+-MINI-008, with no external review, took 2 commits. MINI-009 took 9. The record
+-holds commit timestamps, not effort, so overhead can be counted in steps but not
+-in hours.
++A non-author classification agreed on all 26, with prior exposure to this table.
++The tally describes selected records only. At least six more MINI commits were
++filed that day and are not in it (`EVIDENCE_INDEX.md` A4).
++
++In the index, MINI-008, with no external review, has 2 commits. MINI-009 has 10:
++nine through execution, and one later assessment. The record holds commit
++timestamps, not effort, so overhead can be counted in steps but not in hours.
+@@ -243,2 +256,2 @@ in hours.
+-are read, received only author review. The same model implemented and assessed
+-MINI-010 and MINI-011 [L15].
++are read, received only author review. By the assessor's own statement, the same
++participant implemented and assessed MINI-010 and MINI-011 [L15].
+@@ -275,3 +288,7 @@ reading, `bb126e92`, V7) [L28]:
+-**Runs that refused to start.** A run whose pinned interpreter was unavailable
+-did not start (`a8e5dbdb`) [L4]. A later preflight refused on four missing
+-inherited inputs (MINI-011-R §1) [L14]. Neither consumed seeds.
++**Runs that did not start.** The executor's record says that a run was not
++started because its pinned interpreter was unavailable (`a8e5dbdb`) [L4]. A later
++preflight refused. Its log (`45cb8f82`) names four inputs that differed from their
++pinned digests: the plan and three fixture-parameter files. That they had been
++omitted from the checkout, and that the refusal came before launch, is stated in
++the execution README [L14]. That no seed was consumed in either case is
++participant testimony. The log does not show it.
+@@ -291,3 +308,5 @@ failed. MINI-010's failed source gate left no mechanism class [L3].
+-  classification, and its thinnest gate (forward source lower bounds of +0.024,
+-  +0.010 and +0.007 minutes) fails in some seed in about one run in three on the
+-  MINI-009 to MINI-011 record (MINI-011-R §1) [L23].
++  classification. Its thinnest gate, the forward source gate, passed with lower
++  bounds of +0.024, +0.010 and +0.007 minutes. That gate failed in one of the
++  three recorded studies, MINI-010, where one of the nine seed bounds across the
++  studies was not positive (seed 1, −0.024) [L23]. These are observed counts, not
++  a failure rate.
+@@ -409,2 +428,2 @@ re-derivation.
+-  - 11 of the 26 MINI commits carry the founder's Git identity under branch
+-    names that assign them to other models [L8].
++  - 11 of the 26 indexed MINI commits carry the founder's Git identity under
++    branch names that assign them to other models [L8].
+@@ -412 +431,2 @@ re-derivation.
+-  - Board labels are chosen by whoever acts [L18].
++  - The author observed that board labels are chosen by whoever acts
++    (`95c54742`). No one else has repeated that observation [L18].
+@@ -419,2 +439,7 @@ re-derivation.
+-  re-hashes. Re-hashing is reported for MINI-010-R, MINI-011-R and the Gemini C2
+-  return, and not for most other files [L29].
++  re-hashes. The author reports matching 264 listed entries for MINI-008 to
++  MINI-011 and BRIDGE C1 and C2 (`8e793062`). A non-author matched four of the
++  MINI-011 entries (`4e70ccab`). A match shows that a file is unchanged since it
++  was listed, not that its contents are right [L29].
++- **That the raw arrays are all available or valid.** MINI-008's results list
++  hashes for 15 error arrays, but the arrays are not in that commit. No one has
++  validated raw arrays [L29].
+@@ -436,3 +461,6 @@ Gaps known at the R1 freeze, and their status since R2:
+-- The AR-MINI-001 E1 outputs, which exist only on the founder's machine;
+-- the self-verification refusal (§8.4), which is recorded in conversation and in
+-  a handoff document but not as a commit [L20].
++- **Unavailable:** the AR-MINI-001 E1 outputs, which the founder reports holding
++  on a local machine. Any conclusion resting on them should be re-checked when
++  they are filed.
++- **Participant testimony: two self-verification refusals** (§8.4). An
++  author-written record (`249ef2e7`) reports both. The dispatch wording, the
++  conduct and the founder's acceptance are not corroborated [L20].
+@@ -440 +467,0 @@ Gaps known at the R1 freeze, and their status since R2:
+-Any conclusion resting on these should be re-checked when they are filed.
+@@ -481 +508 @@ only (L6, §6.3). Those statements do not support any other row.
+-| Content hash of shared commits | Git | Enforced. History rewrite by the repository owner is detectable only against an independent copy. Branch protection **not checked** [L31] |
++| Content hash of shared commits | Git | Enforced. History rewrite by the repository owner is detectable only against an independent copy. On 21 December 2026 the author reported no protected branch among 336, no rulesets and an unprotected `main`. No administrator response is on file, and the settings on 15–19 December are unknown [L31] |
+@@ -485,2 +512,2 @@ only (L6, §6.3). Those statements do not support any other row.
+-| Role-named branches | Participants | Voluntary; nothing observed prevents cross-prefix pushes |
+-| Verbatim filing of returns | Participants | Voluntary; byte equality checked for the Gemini C2 return |
++| Role-named branches | Participants | Voluntary by convention. Whether access rules would have stopped a cross-prefix push was not tested [L31] |
++| Verbatim filing of returns | Participants | Voluntary. The author reports a byte comparison for the Gemini C2 return; no upload digest or comparison record is on file |
+@@ -488 +515 @@ only (L6, §6.3). Those statements do not support any other row.
+-| Board lifecycle states | Application | Partly enforced: states logged; actor labels not |
++| Board lifecycle states | Application | Author's observation only (`95c54742`): states logged; actor labels self-selected [L18] |
+@@ -504,8 +531,12 @@ process** are largely voluntary.
+-3. **The self-verification refusal.** The founder dispatched the verification of
+-   C2, a step reserved for a non-author, to its author, with output to the
+-   verifier's branch.
+-   - The author declined, citing self-review and misattribution; the founder
+-     accepted.
+-   - A voluntary control held against a contrary instruction, and the
+-     participant was its only safeguard: nothing in the infrastructure would
+-     have refused the push [L20].
++3. **Two reported self-verification refusals.** This example is participant
++   testimony. An author-written record (`249ef2e7`, filed 19 December, 21:06)
++   reports that the author was twice sent the verification of C2, at about 20:06
++   and 21:05, and declined both times.
++   - Its stated reasons are self-review, misattribution and, for the second,
++     prior exposure to material a blind review must withhold.
++   - A second author-written document (`95c54742`) records that the founder
++     accepted the earlier refusal. No acceptance of the later one is recorded
++     there.
++   - These documents show what was filed. They do not corroborate the dispatch
++     wording, the conduct or the acceptance. Whether access rules would have
++     refused the push is unknown [L20, L31].
+@@ -612,3 +643,3 @@ Three kinds of finding would bear on this note. They are kept separate.
+-1. Branch protection or required signed commits restrict each role prefix to a
+-   distinct key (V14). This falsifies "role controls were voluntary" for
+-   branches.
++1. Evidence that, on 15–19 December, access rules tied each role prefix to a
++   distinct account or key (V14). This falsifies "role controls were voluntary"
++   for branches. A signature requirement alone would not show it.
+@@ -645,2 +676,3 @@ matched questions. Re-checking this record cannot establish it.
+-   established from Git identity, branch names or board labels. Two known items
+-   are missing or outside Git (§7.3) [L8, L17, L18, L20].
++   established from Git identity, branch names or board labels. One known item is
++   outside Git, and the reported refusals rest on participant testimony (§7.3)
++   [L8, L17, L18, L20].
+@@ -650,3 +682,5 @@ matched questions. Re-checking this record cannot establish it.
+-6. **Verification overhead.** Review and verification steps outnumber
+-   executions by about two to one in the MINI sequence. Effort is unmeasured,
+-   and the least-checked documents are the interpretive ones [L27, L15].
++6. **Verification overhead.** Among the 26 indexed commits, 10 are reviews,
++   verifications or assessments and 5 are executions, one of which did not
++   start. That tally includes author assessments. It measures neither labour nor
++   the full sequence. The least-checked documents are the interpretive ones
++   [L27, L15].
+diff --git a/methods/VERIFICATION_REQUIREMENTS.md b/methods/VERIFICATION_REQUIREMENTS.md
+index 16a83acb4b862c2adffc2e37f0db23d2b4ff81c2..60f01fa29406493ca258007a9bb7d44ad72ec789 100644
+--- a/methods/VERIFICATION_REQUIREMENTS.md
++++ b/methods/VERIFICATION_REQUIREMENTS.md
+@@ -3,2 +3,2 @@
+-**Current status is in "Status at R3" below.** The first two tables keep the
+-original wording of each check.
++**Current status is in "Status at R4" below.** The first two tables keep the
++original wording of each check, including wording that later proved wrong.
+@@ -40 +40 @@ At R1, none of these had been performed by anyone other than the author.
+-## Status at R3
++## Status at R3 (superseded)
+@@ -55,0 +56,30 @@ role within this operation, not an outside party.
++
++## Status at R4
++
++Basis: R2-V `bb126e92`, R3-V `9fa6772f` and PUB-V-C1 `4e70ccab`. "Checked" means by
++the Codex role, a non-author participant with prior exposure, not an outside
++party. "Limit" states what remains uncorroborated or unavailable. None of the
++limits is recorded as completed.
++
++| Item | Disposition at R4 | Limit that remains |
++|---|---|---|
++| V1 | Hashes, times and ancestry checked; index names match the author's table | Raw author names are read by the author only. Metadata does not authenticate a person or model |
++| V2 | Checked: 26 of 26 agree | Indexed commits only; reviewer had prior exposure |
++| V3, V4, V5, V13, V17 | Passed on R2 | As stated at `bb126e92` |
++| V6 | Bounds checked; the rate is removed | Observed counts only |
++| V7 | Passed for the specified mechanisms | Static reading of two files |
++| V8 | Log checked: four digest discrepancies | Omission, timing and seed use are participant testimony |
++| V9 | Four MINI-011 entries checked; 264 entries are an author count | No full non-author audit. 15 MINI-008 arrays unavailable. No raw array validated |
++| V10 | Filing chronology checked | Equality of `eb1c935a` with the founder's upload: no record on file |
++| V11 | Closed before R2, with qualifications | As stated at `2dd27d81` |
++| V12 | What was filed is checked (`249ef2e7`, `95c54742`) | Dispatch wording, conduct and acceptance are participant testimony |
++| V14 | Author's inspection of 21 December 2026 only | No administrator response on file; settings on 15–19 December unknown; permissions untested |
++| V15 | Author's observation, attributed as such | Not repeated by anyone else |
++| V16 | **Inapplicable:** the note cites none of these sources | Applies only if one is added |
++| V18 | Counterexample passed; eligibility passed conditionally; revised chronology wording passed at `9fa6772f` | The eligibility result depends on the stated reading |
++
++**Tally of the 18 items:** ten supported within bounds (V2–V7, V11, V13, V17,
++V18); seven with open evidence limits (V1, V8, V9, V10, V12, V14, V15); one
++inapplicable (V16).
++
++**Final delta check requested for R4:** the entries in `R4_CHANGES.md`.
