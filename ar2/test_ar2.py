@@ -671,5 +671,260 @@ class C2N1Terminal(unittest.TestCase):
         self.assertEqual(self._run(e)["N1_detail"]["exception"]["step"], "diagnostics")
 
 
+class C3Terminal(unittest.TestCase):
+    """AR-MINI-002-I1-C3: section 9 terminal records. Fault injection with stubs; no fixture depends on another."""
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp(prefix="ar2_c3_")
+        self.m, self.out = os.path.join(self.d, "mk", "x.marker"), os.path.join(self.d, "out")
+        self.names = ("calibrate", "confirm", "transfer", "collect", "write_json", "_write_partial", "reserve", "say")
+        self.saved = {n: getattr(A, n) for n in self.names}
+        self.calls = []
+        A.calibrate = self._stub("cal", ({str(t): 3 for t in A.CHECKPOINTS}, {}, "ab" * 32))
+        A.confirm = lambda wt: (self.calls.append("confirm"),
+                                {"status": "CONFIRMATION_SEALED", "decision": "CROSSOVER CONFIRMED"})[1]
+        A.transfer = self._stub("h1", {"transfer": "AGREES"})
+
+    def tearDown(self):
+        for n, f in self.saved.items():
+            setattr(A, n, f)
+        shutil.rmtree(self.d, ignore_errors=True)
+
+    def _stub(self, name, value):
+        def f(*a, **k):
+            self.calls.append(name)
+            return dict(value) if isinstance(value, dict) else value
+        return f
+
+    def _boom(self, exc=RuntimeError("injected")):
+        def f(*a, **k):
+            self.calls.append("boom"); raise exc
+        return f
+
+    def _fail_write(self, part, exc=OSError(28, "No space left on device")):
+        """Storage fault for every partial file whose name contains part."""
+        real = self.saved["_write_partial"]
+
+        def f(path, data):
+            if part in os.path.basename(path):
+                with open(path, "wb") as h:
+                    h.write(data[:5])
+                raise exc
+            return real(path, data)
+        return f
+
+    def _cal(self, out=None):
+        return A.cmd_cal(out or self.out, marker=self.m)
+
+    def _e1(self, out=None):
+        p = os.path.join(self.d, "seal.json")
+        if not os.path.exists(p):
+            self.saved["write_json"](p, {"protocol_sha256": A.PROTOCOL_SHA256, "code_sha256": A.code_sha(), "weights": dict(WT3),
+                                         "dev_manifest_sha256": "ab" * 32, "dev_manifest_schema": "AR2-DEV-MANIFEST-1"})
+        self.seal_sha = A.file_sha(p)
+        return A.cmd_e1(p, self.seal_sha, out or self.out, marker=self.m)
+
+    def _record(self, stage, phase, etype, path=None):
+        p = path or os.path.join(self.out, "AR2_TERMINAL_ERROR.json")
+        with open(p + ".sha256") as f:
+            self.assertEqual(f.read(), "%s  %s\n" % (A.file_sha(p), os.path.basename(p)))
+        with open(p, encoding="utf-8") as f:
+            r = json.load(f)
+        self.assertEqual((r["record_type"], r["stage"], r["phase"], r["error"]["type"]), ("EXECUTION_FAILURE", stage, phase, etype))
+        self.assertEqual((r["marker_consumed"], r["rerun_permitted"], r["scientific_result"]), (True, False, None))
+        self.assertEqual((r["protocol_sha256"], r["code_sha256"]), (A.PROTOCOL_SHA256, A.code_sha()))
+        self.assertFalse({"decision", "transfer", "status", "tests"} & set(r))
+        self.assertTrue(os.path.isfile(self.m))
+        if stage == "E1":
+            self.assertEqual(r["cal_seal_sha256"], self.seal_sha)
+        return r
+
+    def _no_retry(self, run):
+        n, before = len(self.calls), self._tree()
+        self.assertEqual(run(os.path.join(self.d, "again")), 2)
+        self.assertEqual(len(self.calls), n); self.assertEqual(self._tree(), before)
+
+    def _tree(self):
+        return {os.path.join(r, f): A.file_sha(os.path.join(r, f)) for r, _, fs in os.walk(self.d) for f in fs}
+
+    def test_cal_failure(self):
+        A.calibrate = self._boom()
+        self.assertEqual(self._cal(), 3)
+        r = self._record("CAL", "calibration", "RuntimeError")
+        self.assertEqual((r["error"]["message"], r["published_results"]), ("injected", {})); self.assertNotIn("confirmation", r)
+        self.assertEqual(sorted(os.listdir(self.out)), ["AR2_TERMINAL_ERROR.json", "AR2_TERMINAL_ERROR.json.sha256"])
+        self._no_retry(self._cal)
+
+    def test_cal_seal_write_failure_leaves_no_partial_seal(self):
+        for part in ("AR2_CAL_SEAL.json.partial", "AR2_CAL_SEAL.json.sha256.partial"):
+            with self.subTest(part):
+                self.m = os.path.join(self.d, part, "m"); self.out = os.path.join(self.d, "o" + part)
+                A._write_partial = self._fail_write(part)
+                self.assertEqual(self._cal(), 3)
+                self.assertEqual(self._record("CAL", "calibration_seal", "OSError")["published_results"], {})
+                self.assertEqual(len(os.listdir(self.out)), 2)
+
+    def test_operator_interrupt_and_exit(self):
+        for i, exc in enumerate((KeyboardInterrupt(), SystemExit(0), MemoryError())):
+            with self.subTest(type(exc).__name__):
+                self.m = os.path.join(self.d, "m%d" % i); self.out = os.path.join(self.d, "o%d" % i)
+                A.calibrate = self._boom(exc)
+                self.assertEqual(self._cal(), 3); self._record("CAL", "calibration", type(exc).__name__)
+
+    def test_e1_post_n1_failure_through_real_confirm(self):
+        real, conf = self.saved["collect"], self.saved["confirm"]
+        A.confirm = lambda wt: conf(wt, conf_prefix=FX, ctrl_prefix=FX, n_conf=2, n_ctrl=2, boot_conf=FB[0], boot_n2=FB[1], reps=20)
+        for i, bad in enumerate(("N2-30", "F3")):
+            with self.subTest(bad):
+                self.m = os.path.join(self.d, "m%d" % i); self.out = os.path.join(self.d, "o%d" % i)
+
+                def col(fam, *a, **k):
+                    if fam == bad:
+                        raise ZeroDivisionError("injected in " + fam)
+                    return real(fam, *a, **k)
+                A.collect = col
+                self.assertEqual(self._e1(), 3)
+                r = self._record("E1", "confirmation", "ZeroDivisionError")
+                self.assertEqual((r["confirmation"], r["h1_transfer"]), ("NOT PUBLISHED", "NOT AVAILABLE - EXECUTION_FAILURE"))
+                self.assertFalse(os.path.exists(os.path.join(self.out, "AR2_CONFIRMATION.json")))
+                self.assertNotIn("h1", self.calls); self._no_retry(self._e1)
+
+    def test_n1_error_stays_invalid_pipeline_but_interrupt_is_execution_failure(self):
+        conf = self.saved["confirm"]
+        A.confirm = lambda wt: conf(wt, conf_prefix=FX, ctrl_prefix=FX, n_conf=2, n_ctrl=2, boot_conf=FB[0], boot_n2=FB[1], reps=20)
+        A.collect = self._boom(KeyError("D"))
+        self.assertEqual(self._e1(), 0)
+        with open(os.path.join(self.out, "AR2_CONFIRMATION.json"), encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["N1_check"], "INVALID_PIPELINE")
+        self.assertFalse(os.path.exists(os.path.join(self.out, "AR2_TERMINAL_ERROR.json")))
+        self.m, self.out = os.path.join(self.d, "m2"), os.path.join(self.d, "o2")
+        A.collect = self._boom(KeyboardInterrupt())
+        self.assertEqual(self._e1(), 3); self._record("E1", "confirmation", "KeyboardInterrupt")
+
+    def test_confirmation_write_failure(self):
+        A._write_partial = self._fail_write("AR2_CONFIRMATION.json.sha256")
+        self.assertEqual(self._e1(), 3)
+        self.assertEqual(self._record("E1", "confirmation_seal", "OSError")["confirmation"], "NOT PUBLISHED")
+        self.assertEqual(len(os.listdir(self.out)), 2); self.assertNotIn("h1", self.calls)
+
+    def test_h1_failures_preserve_sealed_confirmation(self):
+        p = lambda: os.path.join(self.out, "AR2_CONFIRMATION.json")  # noqa: E731
+        snap = {}
+
+        def boom(*a, **k):
+            snap["h"] = A.file_sha(p()); raise FloatingPointError("injected")
+        for i, phase in enumerate(("h1_transfer", "h1_seal")):
+            with self.subTest(phase):
+                self.m = os.path.join(self.d, "m%d" % i); self.out = os.path.join(self.d, "o%d" % i)
+                if phase == "h1_transfer":
+                    A.transfer = boom
+                else:
+                    A.transfer = lambda *a, **k: (snap.update(h=A.file_sha(p())), {"transfer": "AGREES"})[1]
+                    A._write_partial = self._fail_write("AR2_H1_TRANSFER.json")
+                self.assertEqual(self._e1(), 3)
+                r = self._record("E1", phase, "FloatingPointError" if phase == "h1_transfer" else "OSError")
+                self.assertEqual((r["confirmation"], r["h1_transfer"]), ("STANDS AS SEALED", "NOT AVAILABLE - EXECUTION_FAILURE"))
+                self.assertEqual(r["published_results"], {"AR2_CONFIRMATION.json": {"sha256": snap["h"], "sidecar_matches": True}})
+                self.assertEqual(A.file_sha(p()), snap["h"])
+                with open(p(), encoding="utf-8") as f:
+                    self.assertEqual(json.load(f)["decision"], "CROSSOVER CONFIRMED")
+                self.assertFalse(os.path.exists(os.path.join(self.out, "AR2_H1_TRANSFER.json")))
+                self._no_retry(self._e1)
+
+    def test_fallback_beside_marker(self):
+        with open(os.path.join(self.d, "file"), "w"):
+            pass
+        self.out = os.path.join(self.d, "file", "out")                 # directory cannot be created
+        self.assertEqual(self._cal(), 3)
+        self._record("CAL", "create_output", "NotADirectoryError" if os.name != "nt" else "FileNotFoundError",
+                     self.m + ".terminal_error.json")
+        self._no_retry(self._cal)
+
+    def test_fallback_when_output_not_writable(self):
+        A.calibrate = self._boom(); A._write_partial = self._fail_write("AR2_TERMINAL_ERROR")
+        self.assertEqual(self._cal(), 3)
+        self._record("CAL", "calibration", "RuntimeError", self.m + ".terminal_error.json"); self.assertEqual(os.listdir(self.out), [])
+
+    def test_no_storage_prints_record(self):
+        lines = []
+        A.calibrate = self._boom(); A._write_partial = self._fail_write("")
+        A.say = lambda *a: lines.append(a)
+        self.assertEqual(self._cal(), 3)
+        self.assertEqual(json.loads(lines[0][1])["record_type"], "EXECUTION_FAILURE")
+        self.assertEqual(lines[1][1], hashlib.sha256(lines[0][1].encode()).hexdigest()); self.assertTrue(os.path.isfile(self.m))
+
+    def test_marker_note_failure_is_consumed_and_recorded(self):
+        real = A.os.fsync
+        A.os.fsync = self._boom(OSError(5, "I/O error"))
+        try:
+            with self.assertRaises(A.MarkerIncomplete):
+                A.reserve(os.path.join(self.d, "probe"))
+        finally:
+            A.os.fsync = real
+
+        def res(path):
+            self.saved["reserve"](path); raise A.MarkerIncomplete("OSError")
+        A.reserve = res
+        self.assertEqual(self._cal(), 3)
+        self._record("CAL", "reserve_marker", "MarkerIncomplete", self.m + ".terminal_error.json")
+        self.assertFalse(os.path.exists(self.out)); A.reserve = self.saved["reserve"]; self._no_retry(self._cal)
+
+    def test_failure_before_reservation_consumes_nothing(self):
+        A.reserve = self._boom(PermissionError("injected"))
+        with self.assertRaises(PermissionError):
+            self._cal()
+        self.assertFalse(os.path.exists(self.m)); self.assertFalse(os.path.exists(self.out))
+
+    def test_dead_console_does_not_fail_a_finished_run(self):
+        real = sys.stdout
+
+        class Dead:
+            def write(self, *a):
+                raise BrokenPipeError()
+            flush = write
+        sys.stdout = Dead()
+        try:
+            rc = self._e1()
+        finally:
+            sys.stdout = real
+        self.assertEqual(rc, 0)
+        self.assertEqual(sorted(f for f in os.listdir(self.out) if f.endswith(".json")), ["AR2_CONFIRMATION.json", "AR2_H1_TRANSFER.json"])
+
+    def test_interrupt_after_last_result_is_not_a_failure(self):
+        def say(*a):
+            if a[0] == last:
+                raise KeyboardInterrupt()
+        A.say = say
+        for i, (last, run, status) in enumerate((("CAL SEAL SHA256", self._cal, None), ("H1 SHA256", self._e1, "CONFIRMATION_SEALED"),
+                                                 ("CONFIRMATION SHA256", self._e1, "INVALID_PIPELINE: halted after N1-30"))):
+            with self.subTest(last):
+                self.m = os.path.join(self.d, "m%d" % i); self.out = os.path.join(self.d, "o%d" % i)
+                A.confirm = lambda wt: {"status": status, "decision": "CROSSOVER CONFIRMED"}
+                self.assertEqual(run(), 0)
+                self.assertFalse(os.path.exists(os.path.join(self.out, "AR2_TERMINAL_ERROR.json")))
+
+    def test_published_results_never_replaced(self):
+        p = os.path.join(self.d, "r.json"); h = A.publish(p, {"a": 1})
+        with self.assertRaises(FileExistsError):
+            A.publish(p, {"a": 2})
+        self.assertEqual(A.file_sha(p), h)
+
+    def test_scientific_outcomes_write_no_terminal_record(self):
+        for i, dec in enumerate(("INCONCLUSIVE", "DESCRIPTIVE_ONLY (CONTROL_REJECTED): INCONCLUSIVE")):
+            self.m = os.path.join(self.d, "m%d" % i); self.out = os.path.join(self.d, "o%d" % i)
+            A.confirm = lambda wt, dec=dec: {"status": "CONFIRMATION_SEALED", "decision": dec}
+            A.transfer = self.saved["transfer"]
+            self.assertEqual(self._e1(), 0)
+            self.assertFalse(os.path.exists(os.path.join(self.out, "AR2_TERMINAL_ERROR.json")))
+            with open(os.path.join(self.out, "AR2_H1_TRANSFER.json"), encoding="utf-8") as f:
+                self.assertEqual(json.load(f)["transfer"], "UNRESOLVED")
+
+    def test_marker_identity_unchanged_by_amendment(self):
+        with open(os.path.join(HERE, "ar2.py"), encoding="utf-8") as f:
+            src = f.read()
+        self.assertEqual(A.MARKER_PROTOCOL_ID, "5397c223b87e8bbe")
+        self.assertEqual(src.count('.marker" % MARKER_PROTOCOL_ID'), 2)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
