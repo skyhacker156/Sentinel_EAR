@@ -1121,5 +1121,62 @@ class C4Publication(unittest.TestCase):
         self.assertEqual({x["status"] for x in r["publication_status"].values()}, {"NOT_PUBLISHED"})
 
 
+class C5SingleAssessment(unittest.TestCase):
+    """AR-MINI-002-I1-C5: one publication assessment governs disposition and record (stubs only)."""
+
+    CAL, CONF, H1 = C4Publication.CAL, C4Publication.CONF, C4Publication.H1
+    setUp, tearDown = C4Publication.setUp, C4Publication.tearDown
+    _stub, _boom, _cal, _e1 = C3Terminal._stub, C3Terminal._boom, C3Terminal._cal, C3Terminal._e1
+    _record, _no_retry, _tree = C3Terminal._record, C3Terminal._no_retry, C3Terminal._tree
+    _fresh, _replace, _outcomes, _intact, _read = (C4Publication._fresh, C4Publication._replace, C4Publication._outcomes,
+                                                   C4Publication._intact, C4Publication._read)
+
+    def _deny_calls(self, name, which):
+        """Deny only the numbered rereads (1-based) of name; returns the list of rereads seen."""
+        real, seen = self.sys[1], []
+
+        def f(p):
+            if os.path.basename(p) == name:
+                seen.append(name)
+                if len(seen) in which:
+                    raise PermissionError("transient denial")
+            return real(p)
+        A.file_sha = f
+        return seen
+
+    def test_one_shot_denial_is_consistently_indeterminate(self):       # Codex C4-V reproduction
+        for stage, name, run in self._outcomes():
+            with self.subTest(name=name):
+                self._fresh(); self._replace(name, "after", KeyboardInterrupt()); seen = self._deny_calls(name, {1})
+                self.assertEqual(run(), 3)
+                self.assertEqual(len(seen), 1)                          # assessed once, not sampled again
+                r = self._record(stage, {self.CAL: "calibration_seal", self.CONF: "confirmation_seal", self.H1: "h1_seal"}[name],
+                                 "KeyboardInterrupt")
+                h = self._intact(name)
+                self.assertEqual(r["declared_terminal"], name)
+                self.assertEqual(r["publication_status"][name],
+                                 {"status": "INDETERMINATE", "sha256": h, "recheck": "UNAVAILABLE: PermissionError"})
+                self.assertNotIn(name, r["published_results"])
+                if name != self.CAL:
+                    self.assertEqual(r["confirmation" if name == self.CONF else "h1_transfer"], "PUBLICATION STATUS INDETERMINATE")
+                if name == self.H1:
+                    self.assertEqual(r["confirmation"], "STANDS AS SEALED")
+                self._no_retry(run)
+
+    def test_verified_first_assessment_completes(self):
+        for stage, name, run in self._outcomes():
+            with self.subTest(name=name):
+                self._fresh(); self._replace(name, "after", KeyboardInterrupt()); seen = self._deny_calls(name, {2, 3})
+                self.assertEqual((run(), len(seen)), (0, 1))
+                self._intact(name); self.assertNotIn("AR2_TERMINAL_ERROR.json", os.listdir(self.out))
+
+    def test_one_shot_denial_of_sealed_confirmation_during_h1_failure(self):
+        A.transfer = self._boom(); seen = self._deny_calls(self.CONF, {1})
+        self.assertEqual((self._e1(), len(seen)), (3, 1))
+        r, h = self._record("E1", "h1_transfer", "RuntimeError"), self._intact(self.CONF)
+        self.assertEqual(r["confirmation"], "STANDS AS SEALED - RECHECK UNAVAILABLE")
+        self.assertEqual(r["published_results"], {self.CONF: {"sha256": h, "sidecar_matches": None}})
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

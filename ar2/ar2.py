@@ -772,7 +772,8 @@ class Run:
         return {"status": st, "sha256": h, "recheck": why}
 
 
-def terminal_record(run, exc, marker, meta):
+def terminal_record(run, exc, marker, meta, stat):
+    """stat is the single publication assessment that decided the disposition; it is never sampled again here."""
     try:
         msg = str(exc)[:300]
     except Exception:  # noqa: BLE001
@@ -780,7 +781,6 @@ def terminal_record(run, exc, marker, meta):
     where, tb = [], exc.__traceback__
     while tb is not None:
         where.append("%s:%d" % (tb.tb_frame.f_code.co_name, tb.tb_lineno)); tb = tb.tb_next
-    stat = {n: run.status(n) for n in STAGE_FILES[run.stage]}
     pub = {n: {"sha256": x["sha256"], "sidecar_matches": True if x["status"] == RECHECKED else None}
            for n, x in stat.items() if x["status"] in (RECHECKED, UNRECHECKED)}
     rec = {"record_type": "EXECUTION_FAILURE", "stage": run.stage, "phase": run.phase,
@@ -800,9 +800,9 @@ def terminal_record(run, exc, marker, meta):
     return rec
 
 
-def fail_terminal(run, exc, marker, meta):
+def fail_terminal(run, exc, marker, meta, stat):
     """Record a catchable failure: output directory, else beside the marker, else console. Returns exit code 3."""
-    rec = terminal_record(run, exc, marker, meta)
+    rec = terminal_record(run, exc, marker, meta, stat)
     for p in ([os.path.join(run.out_dir, TERMINAL_FILE)] if run.out_dir else []) + [marker + ".terminal_error.json"]:
         try:
             h = publish(p, rec)
@@ -830,11 +830,12 @@ def run_reserved(stage, marker, refusal, out_dir, meta, body):
     except BaseException as e:  # noqa: BLE001 - includes KeyboardInterrupt
         if not held and not isinstance(e, MarkerIncomplete):
             raise                                        # nothing was reserved
-        end = run.status(run.terminal) if run.terminal else {"status": NOT_PUBLISHED}
+        stat = {n: run.status(n) for n in STAGE_FILES[stage]}   # one assessment for both disposition and record
+        end = stat[run.terminal] if run.terminal else {"status": NOT_PUBLISHED}
         if end["status"] in (RECHECKED, UNRECHECKED):    # declared last result published: the stage is complete
             say("COMPLETED", stage, run.terminal, "SHA256", end["sha256"], end["status"])
             return 0
-        return fail_terminal(run, e, marker, meta)
+        return fail_terminal(run, e, marker, meta, stat)
 
 
 def env_ok():

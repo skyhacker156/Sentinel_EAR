@@ -4,7 +4,7 @@
 param([Parameter(Mandatory=$true)][ValidateSet('cal','e1')][string]$Mode, [string]$Seal, [string]$SealSha256)
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$expected = @{ 'ar2.py' = 'f223d760992abac1f3ecd5a1dc362bb4cad9bb2874a0c0fcb01fcbd2529d12e5'; 'test_ar2.py' = '0b9dc08e32597878d525e6128744cc07c5d6f4af3dde831903af66223ec31f15'; 'requirements.txt' = '22816e91e5e743dbf5adf9737bf649c463fb03fcada3f5a905ebeb248585505b' }
+$expected = @{ 'ar2.py' = '26ca491a0282814bd901db37c5469437216261d15bf700541c5b5f7b7e0bd56c'; 'test_ar2.py' = '47067fc40045376356b439d20a7c41eef949f3dc85b4055568ffd38d06073878'; 'requirements.txt' = '22816e91e5e743dbf5adf9737bf649c463fb03fcada3f5a905ebeb248585505b' }
 foreach ($f in $expected.Keys) {
     $h = (Get-FileHash -Algorithm SHA256 (Join-Path $here $f)).Hash.ToLower()
     if ($h -ne $expected[$f]) { Write-Host "REFUSED: checksum mismatch for $f"; exit 2 } }
