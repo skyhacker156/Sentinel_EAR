@@ -375,5 +375,301 @@ class C1Corrections(unittest.TestCase):
         self.assertIn("score_D15_t20", tr)
 
 
+class C2Manifest(unittest.TestCase):
+    """AR-MINI-002-I1-C2 blocker 1: the manifest authenticates the calibration inputs."""
+
+    def _cal(self, edit=None, gen=None, n=2):
+        """Calibrate on AR2FIX; edit(fam, rows) may alter rows after the retention seal."""
+        orig, kept = A.collect, {}
+
+        def col(fam, prefix, k, arm_w, g=None):
+            rows = orig(fam, prefix, k, arm_w, g)
+            if edit:
+                edit(fam, rows)
+            kept[fam] = rows
+            return rows
+        A.collect = col
+        try:
+            return A.calibrate(prefix=FX, n=n, gen=gen) + (kept,)
+        finally:
+            A.collect = orig
+
+    @staticmethod
+    def _flat(fam, rows, offs=(0.0, 0.0), only=None):
+        for r, o in zip(rows, offs):
+            for t in r["t"]:
+                for a in r["t"][t]:
+                    r["t"][t][a]["test"] = 0.5 + (o if a != "B" and (only is None or fam == only) else 0.0)
+
+    def test_deterministic_and_independent_reconstruction(self):
+        c1, t1, m1, kept = self._cal()
+        c2, t2, m2, _ = self._cal()
+        self.assertEqual((c1, t1, m1), (c2, t2, m2))
+        recs = []
+        for f in ("F1", "F2", "F3", "F4", "F5"):
+            for g in (1, 2):
+                for t in (6, 10, 12, 15, 18, 20, 30):
+                    x = kept[f][g - 1]; b = x["t"][t]["B"]["test"]
+                    ws = [[str(w), x["t"][t]["D%d" % w]["test"].hex(), (100.0 * (x["t"][t]["D%d" % w]["test"] - b)).hex()]
+                          for w in (1, 2, 3, 4, 6, 9, 15)] + [["inf", b.hex(), (0.0).hex()]]
+                    recs.append({"family": f, "group": g, "checkpoint": t, "retention_seal": x["seal"], "test_B": b.hex(),
+                                 "weights": ws})
+        doc = {"schema": "AR2-DEV-MANIFEST-1", "prefix": FX, "groups_per_family": 2, "families": ["F1", "F2", "F3", "F4", "F5"],
+               "checkpoints": [6, 10, 12, 15, 18, 20, 30], "grid": ["1", "2", "3", "4", "6", "9", "15", "inf"], "records": recs}
+        self.assertEqual(m1, hashlib.sha256(json.dumps(doc, sort_keys=True, separators=(",", ":")).encode()).hexdigest())
+
+    def test_offsetting_group_gains_change_manifest_not_means(self):
+        d = 1 / 64                                         # exact in binary, so pooled means are identical
+        base = self._cal(lambda f, r: self._flat(f, r))
+        pair = self._cal(lambda f, r: self._flat(f, r, (d, -d)))
+        swap = self._cal(lambda f, r: self._flat(f, r, (-d, d)))
+        other = self._cal(lambda f, r: self._flat(f, r, (d, -d), only="F4"))
+        for x in (pair, swap, other):
+            self.assertEqual(base[0], x[0]); self.assertEqual(base[1], x[1])          # weights and table equal
+            for f in A.F_FAMS:                                                        # retention seals equal
+                self.assertEqual([r["seal"] for r in base[3][f]], [r["seal"] for r in x[3][f]])
+        self.assertEqual(len({base[2], pair[2], swap[2], other[2]}), 4)
+
+    def test_fixed_prefix_changed_test_values(self):
+        def gen(f, g, p):
+            v, test, m, tie = A.generate(f, g, p)
+            return v, (test[::-1].copy() if (f, g) == ("F2", 1) else test), m, tie
+        a, b = self._cal(), self._cal(gen=gen)
+        self.assertEqual([r["seal"] for r in a[3]["F2"]], [r["seal"] for r in b[3]["F2"]])
+        self.assertNotEqual(a[2], b[2])
+
+    def test_single_weight_and_B_shift_are_bound(self):
+        base = self._cal(lambda f, r: self._flat(f, r))
+
+        def one(f, rows):
+            self._flat(f, rows)
+            if f == "F5":
+                rows[1]["t"][30]["D15"]["test"] = float(np.nextafter(0.5, 0))        # one ulp, one weight
+
+        def shift(f, rows):
+            self._flat(f, rows)
+            for a in rows[0]["t"][6]:
+                rows[0]["t"][6][a]["test"] = 0.75                                     # gains stay 0, inputs differ
+        self.assertNotEqual(base[2], self._cal(one)[2])
+        self.assertNotEqual(base[2], self._cal(shift)[2])
+
+    def test_load_seal_requires_manifest(self):
+        d = tempfile.mkdtemp(prefix="ar2_seal_")
+        try:
+            good = {"protocol_sha256": A.PROTOCOL_SHA256, "code_sha256": A.code_sha(), "weights": dict(WT3),
+                    "dev_manifest_sha256": "ab" * 32, "dev_manifest_schema": "AR2-DEV-MANIFEST-1"}
+
+            def load(**kw):
+                s = {k: v for k, v in dict(good, **kw).items() if v is not None}
+                p = os.path.join(d, "s.json"); h = A.write_json(p, s)
+                return A.load_seal(p, h), p, h
+            self.assertIsNone(load()[0][1])
+            mk = os.path.join(d, "e1.m")
+            for kw in ({"dev_manifest_sha256": None}, {"dev_manifest_sha256": ""}, {"dev_manifest_sha256": "AB" * 32},
+                       {"dev_manifest_sha256": "ab" * 32 + "\n"}, {"dev_manifest_sha256": 7},
+                       {"dev_manifest_schema": None}, {"dev_manifest_schema": "other"}):
+                (w, why), p, h = load(**kw)
+                self.assertIsNone(w); self.assertIn("manifest", why)
+                self.assertEqual(A.cmd_e1(p, h, os.path.join(d, "o"), marker=mk), 2)
+            self.assertFalse(os.path.exists(mk)); self.assertFalse(os.path.exists(os.path.join(d, "o")))
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+
+def ones(k, n=200):
+    x = np.zeros(n, dtype=np.int64); x[:k] = 1
+    return x
+
+
+class C2Gate(unittest.TestCase):
+    """AR-MINI-002-I1-C2 blocker 2: exact inclusive FE gates for C10, D20 and H1."""
+
+    @staticmethod
+    def _idx(n_fam=None):
+        """100 resamples: ten identity, ninety replacing index 0 by 199 (in each family)."""
+        i = np.tile(np.arange(200), (100, n_fam, 1) if n_fam else (100, 1))
+        i[10:, ..., 0] = 199
+        return i
+
+    def test_exact_quantile_and_adjacent_counts(self):
+        T = A.fe_gate_totals
+        r = T([15] * 90 + [20] * 10, 20, 1000)
+        self.assertEqual((r["pass"], r["upper95"], r["observed_diff"], r["failure_type"]), (True, 0.02, 0.02, None))
+        self.assertEqual(T([15] * 90 + [19] * 10, 19, 1000)["pass"], True)
+        r = T([15] * 90 + [21] * 10, 21, 1000)
+        self.assertEqual((r["pass"], r["failure_type"]), (False, "observed_breach"))
+        r = T([15] * 90 + [21] * 10, 20, 1000)              # observed exactly 0.02 is not a breach
+        self.assertEqual((r["pass"], r["failure_type"]), (False, "uncertain_bound"))
+        r = T([20] * 95 + [21] * 5, 20, 1000)               # position 94.05: 20.05/1000, smallest step above
+        self.assertEqual((r["pass"], r["exact"]["upper95_total_x20"]), (False, 401))
+        self.assertTrue(T([19] * 95 + [20] * 5, 20, 1000)["pass"])
+        self.assertTrue(T([4] * 100, 4, 200)["pass"]); self.assertFalse(T([5] * 100, 5, 200)["pass"])
+        self.assertTrue(T([-3] * 100, -3, 200)["pass"])
+
+    def test_matches_numpy_linear_quantile(self):
+        rng = np.random.default_rng(FB[0])
+        for reps in (1, 2, 21, 100, 777, 10000):
+            x = rng.integers(-30, 60, reps)
+            self.assertAlmostEqual(A.fe_gate_totals(x, 0, 1000)["upper95"], float(np.quantile(x, 0.95)) / 1000, places=12)
+
+    def test_totals_match_family_mean_bootstrap_and_reject_floats(self):
+        rng = np.random.default_rng(FB[1])
+        D = rng.integers(-1, 2, (5, 8)); idx = A.strat_indices(FB[0], reps=50, n=8)
+        np.testing.assert_allclose(A.fe_boot_totals(D, idx) / 40, A.strat_boot(D.astype(float), idx), atol=1e-15)
+        with self.assertRaises(TypeError):
+            A.fe_boot_totals(D.astype(float), idx)
+
+    def _confirm(self, c10=(1, 1, 7, 7, 4), d20=(1, 1, 7, 7, 4)):
+        """Otherwise confirmed crossover with prescribed paired FE vectors."""
+        aw = A.weights_by_t({str(t): 9 for t in A.CHECKPOINTS})
+        real, tmpl = A.collect, A.collect("F1", FX, 1, aw)[0]
+        saved = (A.collect, A.strat_indices, A.n2_check)
+
+        def col(fam, prefix, n, arm_w, gen=None):
+            if fam not in A.F_FAMS:
+                return real(fam, prefix, 3, arm_w, gen)
+            f, rows = A.F_FAMS.index(fam), []
+            fe = {("C", 10): ones(c10[f]), ("D", 20): ones(d20[f])}
+            for g in range(200):
+                r = dict(tmpl, t={t: {a: dict(tmpl["t"][t][a], fe=0, test=0.5) for a in A.ARMS} for t in A.CHECKPOINTS})
+                r["t"][10]["C"]["test"] = 0.51 + g * 1e-5
+                r["t"][20]["C"]["test"] = 0.49 - g * 1e-5
+                for (a, t), x in fe.items():
+                    r["t"][t][a]["fe"] = int(x[g])
+                rows.append(r)
+            return rows
+        A.collect = col
+        A.strat_indices = lambda *a, **k: self._idx(5)
+        A.n2_check = lambda *a, **k: ("PASS", {})
+        try:
+            return A.confirm({str(t): 9 for t in A.CHECKPOINTS}, conf_prefix=FX, ctrl_prefix=FX, n_conf=200, n_ctrl=3,
+                             boot_conf=FB[0], boot_n2=FB[1], reps=100)
+        finally:
+            A.collect, A.strat_indices, A.n2_check = saved
+
+    def test_confirmation_equality_passes_c10_and_d20(self):
+        r = self._confirm()
+        self.assertEqual([r["tests"][k] for k in ("T1", "T2", "T3")], ["PASS"] * 3)
+        for g in ("C10_FE_gate", "D20_FE_gate"):
+            self.assertEqual((r[g]["pass"], r[g]["upper95"], r[g]["observed_diff"]), (True, 0.02, 0.02))
+        self.assertEqual(r["decision"], "CROSSOVER CONFIRMED")
+        self.assertTrue(r["threshold_flags"]["C10_FE_gate_pass"] and r["threshold_flags"]["D20_FE_gate_pass"])
+
+    def test_confirmation_adjacent_counts(self):
+        r = self._confirm(c10=(1, 1, 7, 7, 5), d20=(1, 1, 7, 7, 3))              # C10 21/1000, D20 19/1000
+        self.assertEqual(r["decision"], "INCONCLUSIVE — FE gate blocked")
+        self.assertEqual(r["C10_FE_gate"]["failure_type"], "observed_breach"); self.assertTrue(r["D20_FE_gate"]["pass"])
+        r = self._confirm(c10=(1, 1, 7, 7, 3), d20=(1, 1, 7, 7, 5))              # and the reverse
+        self.assertEqual(r["decision"], "CROSSOVER CONFIRMED")
+        self.assertTrue(r["C10_FE_gate"]["pass"]); self.assertFalse(r["D20_FE_gate"]["pass"])
+
+    def test_h1_equality_and_adjacent(self):
+        aw = A.weights_by_t(WT3)
+        tmpl = A.collect("H1", FX, 1, aw)[0]
+        saved = (A.collect, A.group_indices)
+        A.group_indices = lambda *a, **k: self._idx()
+        try:
+            for k, ok, verdict in ((3, True, "AGREES"), (4, True, "AGREES"), (5, False, "UNRESOLVED")):
+                def col(fam, prefix, n, arm_w, gen=None, k=k):
+                    rows = []
+                    for g in range(200):
+                        r = dict(tmpl, t={t: {a: dict(tmpl["t"][t][a], fe=0, test=0.5) for a in A.ARMS} for t in A.CHECKPOINTS})
+                        r["t"][10]["C"].update(fe=int(g < k)); r["t"][20]["C"]["test"] = 0.49 - g * 1e-5
+                        rows.append(r)
+                    return rows
+                A.collect = col
+                h = A.transfer({"decision": "CROSSOVER CONFIRMED"}, WT3, hold_prefix=FX, n=200, boot=FB[2], reps=100)
+                self.assertEqual((h["C10_FE_gate"]["pass"], h["C10_FE_gate"]["upper95"], h["transfer"]), (ok, k / 200, verdict))
+        finally:
+            A.collect, A.group_indices = saved
+
+
+class C2N1Terminal(unittest.TestCase):
+    """AR-MINI-002-I1-C2 blocker 3: every N1-30 failure publishes a hashed INVALID_PIPELINE."""
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp(prefix="ar2_n1_")
+        self.saved = (A.collect, A.confirm, A.transfer)
+        self.real_confirm, self.seen = A.confirm, []
+
+    def tearDown(self):
+        A.collect, A.confirm, A.transfer = self.saved
+        shutil.rmtree(self.d, ignore_errors=True)
+
+    def _run(self, edit):
+        """Drive cmd_e1 itself (temporary marker, AR2FIX) with N1-30 rows malformed by edit(rows)."""
+        real = self.saved[0]
+
+        def col(fam, prefix, n, arm_w, gen=None):
+            self.seen.append(fam)
+            return edit(real(fam, prefix, n, arm_w, gen))
+        A.collect = col
+        A.confirm = lambda wt: self.real_confirm(wt, conf_prefix=FX, ctrl_prefix=FX, n_conf=3, n_ctrl=3,
+                                                 boot_conf=FB[0], boot_n2=FB[1], reps=20)
+        A.transfer = lambda *a, **k: self.fail("H1 reached after INVALID_PIPELINE")
+        seal = os.path.join(self.d, "seal.json")
+        h = A.write_json(seal, {"protocol_sha256": A.PROTOCOL_SHA256, "code_sha256": A.code_sha(), "weights": dict(WT3),
+                                "dev_manifest_sha256": "ab" * 32, "dev_manifest_schema": "AR2-DEV-MANIFEST-1"})
+        out, mk = os.path.join(self.d, "out"), os.path.join(self.d, "m")
+        self.assertEqual(A.cmd_e1(seal, h, out, marker=mk), 0)
+        p = os.path.join(out, "AR2_CONFIRMATION.json")
+        with open(p + ".sha256") as f:
+            self.assertEqual(f.read().split()[0], A.file_sha(p))
+        with open(p, encoding="utf-8") as f:
+            r = json.load(f)
+        self.assertEqual(r["N1_check"], "INVALID_PIPELINE")
+        self.assertEqual(r["status"], "INVALID_PIPELINE: halted after N1-30")
+        self.assertNotIn("decision", r); self.assertEqual(set(self.seen), {"N1-30"})
+        self.assertEqual((r["cal_seal_sha256"], r["code_sha256"]), (h, A.code_sha()))
+        self.assertEqual(sorted(os.listdir(out)), ["AR2_CONFIRMATION.json", "AR2_CONFIRMATION.json.sha256"])
+        before = A.file_sha(p)                                                # no rerun, first result preserved
+        self.assertEqual(A.cmd_e1(seal, h, os.path.join(self.d, "again"), marker=mk), 2)
+        self.assertEqual(len(self.seen), 1); self.assertEqual(A.file_sha(p), before)
+        self.assertFalse(os.path.exists(os.path.join(self.d, "again")))
+        return r
+
+    def test_missing_D_at_checkpoint_18(self):
+        def e(rows):
+            del rows[1]["t"][18]["D"]; return rows
+        self.assertEqual(self._run(e)["N1_detail"]["bad"], [[2, 18, "arms", ["B", "C"]]])
+
+    def test_missing_checkpoint_and_mixed_keys(self):
+        def e(rows):
+            rows[0]["t"]["30"] = rows[0]["t"].pop(30); rows[1]["t"][10][7] = {}; return rows
+        bad = self._run(e)["N1_detail"]["bad"]
+        self.assertEqual([b[:2] for b in bad], [[1, "checkpoints"], [2, 10]])
+
+    def test_malformed_cells(self):
+        def e(rows):
+            rows[0]["t"][6]["C"] = None; rows[0]["t"][10]["D"]["ids"] = np.arange(20)
+            rows[1]["t"] = None; rows[2]["t"][20] = []
+            rows[0]["t"][12]["D"]["test"] = float("nan")
+            for a in "BCD":
+                rows[0]["t"][15][a]["test"] = "0.5"
+            return rows
+        bad = self._run(e)["N1_detail"]["bad"]
+        for x in ([1, 6, "C", "ids"], [1, 6, "C", "gain"], [1, 10, "D", "ids"], [1, 12, "D", "gain"], [1, 15, "B", "gain"],
+                  [2, "checkpoints", None], [3, 20, "arms", None]):
+            self.assertIn(x, bad)
+
+    def test_wrong_ids_and_row_count(self):
+        def e(rows):
+            rows[2]["t"][30]["B"]["ids"] = list(range(1, 21)); return rows
+        self.assertEqual(self._run(e)["N1_detail"]["bad"], [[3, 30, "B", "ids"]])
+
+    def test_short_rows(self):
+        self.assertEqual(self._run(lambda rows: rows[:2])["N1_detail"]["rows"], 2)
+
+    def test_exception_while_collecting(self):
+        def e(rows):
+            raise KeyError("D")
+        self.assertEqual(self._run(e)["N1_detail"]["exception"], {"step": "collect", "type": "KeyError", "message": "'D'"})
+
+    def test_missing_diagnostics_after_exact_rows(self):
+        def e(rows):
+            del rows[0]["diag"]; return rows
+        self.assertEqual(self._run(e)["N1_detail"]["exception"]["step"], "diagnostics")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

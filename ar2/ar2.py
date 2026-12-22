@@ -13,6 +13,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import sys
 import time
 
@@ -37,7 +38,9 @@ TIE_SHARE = 0.05
 N_DEV, N_CONF, N_HOLD, N_CTRL = 100, 200, 200, 200
 PREFIX_MAX_G = {"AR2DEV": N_DEV, "AR2CONF": N_CONF, "AR2HOLD": N_HOLD, "AR2CTRL": N_CTRL, FIX_PREFIX: 200}
 BOOT_CONF, BOOT_N2, BOOT_H1, REPS = 20261219, 20261221, 20261222, 10000
-FE_TOL, MARGIN_PP, N2_ALPHA_BINOM = 0.02, 0.10, 0.00625
+FE_TOL_DEN = 50                      # section 5 inclusive FE tolerance 0.02 = 1/50, compared exactly
+MARGIN_PP, N2_ALPHA_BINOM = 0.10, 0.00625
+DEV_MANIFEST_SCHEMA = "AR2-DEV-MANIFEST-1"
 N2_Q = (0.003125, 0.996875)
 MARKER_DIR = os.path.join(os.path.expanduser("~"), ".sentinel_markers")
 CAL_MARKER = os.path.join(MARKER_DIR, "AR-MINI-002_%s_CAL.marker" % PROTOCOL_SHA256[:16])
@@ -368,9 +371,41 @@ def attribution(w20, T4, gd20_ci):
     return out or ["no claim"]
 
 
-def gate(boot_fe):
-    up = q(boot_fe, 0.95)
-    return up <= FE_TOL, up
+def fe_boot_totals(D, idx):
+    """Exact integer totals of paired FE differences per bootstrap replicate.
+
+    D: integer (n_fam, n) with idx (reps, n_fam, n), or integer (n,) with idx (reps, n)."""
+    p0, c0 = time.perf_counter(), time.process_time()
+    D = np.asarray(D)
+    if not np.issubdtype(D.dtype, np.integer):
+        raise TypeError("paired FE differences must be integers")
+    if D.ndim == 2:
+        out = D[np.arange(D.shape[0])[None, :, None], idx].sum(axis=(1, 2))
+    else:
+        out = D[idx].sum(axis=1)
+    _acc("bootstrap", p0, c0)
+    return out
+
+
+def fe_gate_totals(totals, observed_total, n_rows):
+    """Inclusive section 5 gate in integer arithmetic: linear 0.95 quantile of totals / n_rows <= 1/50.
+
+    The linear (NumPy default) quantile sits at order position 19(R-1)/20, so 20 x quantile is an integer.
+    Equal group counts per family make total / n_rows the equal-family mean. Floats are for reporting only."""
+    o = sorted(int(x) for x in totals)
+    lo, rem = divmod(19 * (len(o) - 1), 20)
+    up20 = o[lo] * (20 - rem) + (o[lo + 1] * rem if rem else 0)
+    obs = int(observed_total)
+    ok = FE_TOL_DEN * up20 <= 20 * n_rows
+    breach = FE_TOL_DEN * obs > n_rows
+    return {"pass": ok, "upper95": up20 / (20 * n_rows), "observed_diff": obs / n_rows,
+            "failure_type": None if ok else ("observed_breach" if breach else "uncertain_bound"),
+            "exact": {"observed_total": obs, "upper95_total_x20": up20, "paired_rows": n_rows}}
+
+
+def fe_gate(D, idx):
+    D = np.asarray(D)
+    return fe_gate_totals(fe_boot_totals(D, idx), int(D.sum()), int(D.size))
 
 
 # ---------------- run helpers ----------------
@@ -391,7 +426,7 @@ def gains(rows, arm, t):
 
 
 def fediff(rows, arm, t):
-    return np.array([r["t"][t][arm]["fe"] - r["t"][t]["B"]["fe"] for r in rows], float)
+    return np.array([r["t"][t][arm]["fe"] - r["t"][t]["B"]["fe"] for r in rows], dtype=np.int64)
 
 
 def _m(x):
@@ -428,26 +463,49 @@ def pooled_tie_flags(fam_rows):
     return flags
 
 
+def _finite(x):
+    return isinstance(x, float) and math.isfinite(x)
+
+
 def n1_check(rows, required):
     """Exact: required row count, every checkpoint, exactly arms B,C,D, ids 0-19, zero gain."""
     det = {"rows": len(rows), "required": required, "bad": []}
     if required < 1 or len(rows) != required:
         return "INVALID_PIPELINE", det
     for gi, r in enumerate(rows, 1):
-        tk = sorted(r.get("t", {}).keys())
-        if tk != sorted(CHECKPOINTS):
-            det["bad"].append([gi, "checkpoints", [str(x) for x in tk]]); continue
+        tt = r.get("t") if isinstance(r, dict) else None
+        if not isinstance(tt, dict) or set(tt) != set(CHECKPOINTS):
+            det["bad"].append([gi, "checkpoints", sorted(str(x) for x in tt) if isinstance(tt, dict) else None]); continue
         for t in CHECKPOINTS:
-            row = r["t"][t]
-            if sorted(row.keys()) != sorted(ARMS):
-                det["bad"].append([gi, t, "arms", sorted(row.keys())]); continue
+            row = tt[t]
+            if not isinstance(row, dict) or set(row) != set(ARMS):
+                det["bad"].append([gi, t, "arms", sorted(str(x) for x in row) if isinstance(row, dict) else None]); continue
+            cell = {a: (row[a] if isinstance(row[a], dict) else {}) for a in ARMS}
             for a in ARMS:
-                if row[a].get("ids") != IDS20:
+                ids, test = cell[a].get("ids"), cell[a].get("test")
+                if not isinstance(ids, list) or ids != IDS20:
                     det["bad"].append([gi, t, a, "ids"])
-                if row[a].get("test") != row["B"].get("test") or row[a].get("test") is None:
+                if not _finite(test) or not _finite(cell["B"].get("test")) or test != cell["B"]["test"]:
                     det["bad"].append([gi, t, a, "gain"])
     det["bad"] = det["bad"][:50]
     return ("PASS" if not det["bad"] else "INVALID_PIPELINE"), det
+
+
+def n1_stage(ctrl_prefix, n_ctrl, aw, gen=None):
+    """Section 6: N1-30 first. Always returns (status, detail, diagnostics or None), so a consumed run can
+    publish its terminal INVALID_PIPELINE. Diagnostics are computed only after an exact pass."""
+    step = "collect"
+    try:
+        rows = collect("N1-30", ctrl_prefix, n_ctrl, aw, gen)
+        step = "check"
+        status, det = n1_check(rows, n_ctrl)
+        if status != "PASS":
+            return status, det, None
+        step = "diagnostics"
+        return status, det, summarize(rows)
+    except Exception as e:  # noqa: BLE001 - any N1-30 failure is a terminal invalidation, never a rerun
+        return "INVALID_PIPELINE", {"required": n_ctrl, "exception": {"step": step, "type": type(e).__name__,
+                                                                     "message": str(e)[:300]}, "bad": []}, None
 
 
 def n2_check(rows, wt, idx):
@@ -466,22 +524,44 @@ def n2_check(rows, wt, idx):
     return ("PASS" if ok else "CONTROL_REJECTED"), det
 
 
+def _wname(w):
+    return "inf" if math.isinf(w) else str(w)
+
+
+def dev_manifest(fam_rows, dev_gain, prefix, n):
+    """Section 8: SHA-256 of the ordered group-level development records that calibration consumed.
+
+    Order: family F1..F5, group 1..n, checkpoint ascending, weight in GRID order. Each record binds the
+    pre-future retention seal, B's test value and, per weight, the test value and the paired gain (pp) that is
+    pooled for selection. Floats are exact (float.hex)."""
+    recs = []
+    for f in F_FAMS:
+        for gi, r in enumerate(fam_rows[f]):
+            for t in CHECKPOINTS:
+                row, tb = r["t"][t], float(r["t"][t]["B"]["test"])
+                recs.append({"family": f, "group": gi + 1, "checkpoint": t, "retention_seal": r["seal"],
+                             "test_B": tb.hex(),
+                             "weights": [[_wname(w), (tb if math.isinf(w) else float(row[f"D{w}"]["test"])).hex(),
+                                          float(dev_gain[t, w, f][gi]).hex()] for w in GRID]})
+    doc = {"schema": DEV_MANIFEST_SCHEMA, "prefix": prefix, "groups_per_family": n, "families": list(F_FAMS),
+           "checkpoints": list(CHECKPOINTS), "grid": [_wname(w) for w in GRID], "records": recs}
+    return hashlib.sha256(json.dumps(doc, sort_keys=True, separators=(",", ":")).encode("ascii")).hexdigest()
+
+
 def calibrate(prefix=PFX["DEV"], n=N_DEV, gen=None):
     p0, c0 = time.perf_counter(), time.process_time()
     allw = {t: {f"D{w}": w for w in GRID if not math.isinf(w)} for t in CHECKPOINTS}
     fam_rows = {f: collect(f, prefix, n, allw, gen) for f in F_FAMS}
+    # one set of paired gains feeds both the weight choice and the manifest
+    dev_gain = {(t, w, f): (np.zeros(len(fam_rows[f])) if math.isinf(w) else gains(fam_rows[f], f"D{w}", t))
+                for t in CHECKPOINTS for w in GRID for f in F_FAMS}
     chosen, table = {}, {}
     for t in CHECKPOINTS:
-        vals = {}
-        for w in GRID:
-            if math.isinf(w):
-                vals[w] = 0.0
-            else:
-                vals[w] = float(np.mean([gains(fam_rows[f], f"D{w}", t).mean() for f in F_FAMS]))
+        vals = {w: 0.0 if math.isinf(w) else float(np.mean([dev_gain[t, w, f].mean() for f in F_FAMS])) for w in GRID}
         best = max(vals.values())
         chosen[str(t)] = max(w for w in GRID if vals[w] == best)   # ties -> larger w
-        table[str(t)] = {("inf" if math.isinf(w) else str(w)): vals[w] for w in GRID}
-    manifest = hashlib.sha256(json.dumps({f: [r["seal"] for r in fam_rows[f]] for f in F_FAMS}).encode()).hexdigest()
+        table[str(t)] = {_wname(w): vals[w] for w in GRID}
+    manifest = dev_manifest(fam_rows, dev_gain, prefix, n)
     _acc("calibration_total", p0, c0)
     return chosen, table, manifest
 
@@ -490,12 +570,11 @@ def confirm(wt, conf_prefix=PFX["CONF"], ctrl_prefix=PFX["CTRL"], n_conf=N_CONF,
             boot_conf=BOOT_CONF, boot_n2=BOOT_N2, reps=REPS, gen=None):
     aw = weights_by_t(wt)
     out = {"diagnostics": {}}
-    n1 = collect("N1-30", ctrl_prefix, n_ctrl, aw, gen)
-    out["N1_check"], out["N1_detail"] = n1_check(n1, n_ctrl)
-    out["diagnostics"]["N1-30"] = summarize(n1)
+    out["N1_check"], out["N1_detail"], n1_diag = n1_stage(ctrl_prefix, n_ctrl, aw, gen)
     if out["N1_check"] != "PASS":
         out["status"] = "INVALID_PIPELINE: halted after N1-30"
         return out
+    out["diagnostics"]["N1-30"] = n1_diag
     n2 = collect("N2-30", ctrl_prefix, n_ctrl, aw, gen)
     out["N2_check"], out["N2_detail"] = n2_check(n2, wt, group_indices(boot_n2, reps, n_ctrl))
     out["diagnostics"]["N2-30"] = summarize(n2)
@@ -511,9 +590,9 @@ def confirm(wt, conf_prefix=PFX["CONF"], ctrl_prefix=PFX["CTRL"], n_conf=N_CONF,
     w20 = wt["20"]
     T = {"T1": test_result(bD, "upper"), "T2": test_result(b10, "lower"), "T3": test_result(b20, "upper"),
          "T4": test_result(bM, "lower", structural=(w20 == 3))}
-    g_pass, g_up = gate(strat_boot(stack(lambda r: fediff(r, "C", 10)), idx))
-    d_pass, d_up = gate(strat_boot(stack(lambda r: fediff(r, "D", 20)), idx))
-    obs_fe = float(np.mean([fediff(rows[f], "C", 10).mean() for f in F_FAMS]))
+    c10_gate = fe_gate(stack(lambda r: fediff(r, "C", 10)), idx)
+    d20_gate = fe_gate(stack(lambda r: fediff(r, "D", 20)), idx)
+    g_pass, d_pass = c10_gate["pass"], d20_gate["pass"]
     gd_ci = [q(bGD, 0.025), q(bGD, 0.975)]
     fam_mean = lambda X: float(np.mean([X[i].mean() for i in range(5)]))  # noqa: E731
     out.update({"tests": T,
@@ -523,9 +602,8 @@ def confirm(wt, conf_prefix=PFX["CONF"], ctrl_prefix=PFX["CTRL"], n_conf=N_CONF,
                                             "G_C20": float(GC20[i].mean()), "G_D20": float(GD20[i].mean())}
                                         for i, f in enumerate(F_FAMS)},
                 "Delta_C_ci95": [q(bD, 0.025), q(bD, 0.975)],
-                "C10_FE_gate": {"pass": g_pass, "upper95": g_up, "observed_diff": obs_fe,
-                                "failure_type": None if g_pass else ("observed_breach" if obs_fe > FE_TOL else "uncertain_bound")},
-                "D20_FE_gate": {"pass": d_pass, "upper95": d_up},
+                "C10_FE_gate": c10_gate,
+                "D20_FE_gate": d20_gate,
                 "abs_FE": {f"{a}{t}": float(np.mean([np.mean([r["t"][t][a]["fe"] for r in rows[f]]) for f in F_FAMS]))
                            for a in ARMS for t in PRIMARY},
                 "G_D20_ci95": gd_ci})
@@ -554,12 +632,11 @@ def transfer(conf, wt, hold_prefix=PFX["HOLD"], n=N_HOLD, boot=BOOT_H1, reps=REP
     idx = group_indices(boot, reps, n)
     d = group_boot(gains(rows, "C", 20) - gains(rows, "C", 10), idx)
     lo, hi = q(d, 0.025), q(d, 0.975)
-    gp, gu = gate(group_boot(fediff(rows, "C", 10), idx))
-    verdict = "AGREES" if (hi < 0 and gp) else ("DISAGREES" if lo > 0 else "UNRESOLVED")
+    h_gate = fe_gate(fediff(rows, "C", 10), idx)
+    verdict = "AGREES" if (hi < 0 and h_gate["pass"]) else ("DISAGREES" if lo > 0 else "UNRESOLVED")
     return {"transfer": verdict, "Delta_C_ci95": [lo, hi],
             "Delta_C_pp": float((gains(rows, "C", 20) - gains(rows, "C", 10)).mean()),
-            "C10_FE_gate": {"pass": gp, "upper95": gu, "observed_diff": float(fediff(rows, "C", 10).mean()),
-                            "reported_separately": True},
+            "C10_FE_gate": dict(h_gate, reported_separately=True),
             "diagnostics": summarize(rows), "evaluated": True}
 
 
@@ -617,6 +694,7 @@ def cmd_cal(out_dir, marker=None):
     seal = {"protocol_sha256": PROTOCOL_SHA256, "code_sha256": code_sha(),
             "weights": {k: ("inf" if math.isinf(v) else int(v)) for k, v in chosen.items()},
             "dev_mean_gain_pp_by_weight": table, "dev_manifest_sha256": manifest,
+            "dev_manifest_schema": DEV_MANIFEST_SCHEMA,
             "elapsed_s_perf_counter": round(time.perf_counter() - t0, 3),
             "cpu_s_process_time": round(time.process_time() - c0, 3), "timing": timing_report()}
     h = write_json(os.path.join(out_dir, "AR2_CAL_SEAL.json"), seal)
@@ -635,6 +713,9 @@ def load_seal(path, expected):
         return None, "seal protocol mismatch"
     if s.get("code_sha256") != code_sha():
         return None, "seal code mismatch"
+    m = s.get("dev_manifest_sha256")
+    if s.get("dev_manifest_schema") != DEV_MANIFEST_SCHEMA or not isinstance(m, str) or not re.fullmatch("[0-9a-f]{64}", m):
+        return None, "seal development manifest missing or malformed"
     w = s.get("weights", {})
     if sorted(w) != sorted(str(t) for t in CHECKPOINTS):
         return None, "seal weights incomplete"
