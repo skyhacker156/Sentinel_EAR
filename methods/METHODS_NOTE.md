@@ -2,16 +2,21 @@
 
 **Sentinel Labs — methods note, assembled draft (SENTINEL-METHODS-001-D)**
 19 December 2026 · Author of the draft: Claude, at the direction of the founder.
-**Status:** author draft, revision **R2** (consolidated documentary revision of
-R1; R1 is preserved at `b192d696`). R2 adds:
-- the P8 interpretation (`c85160a0`);
-- the V11 clearance (Codex `2dd27d81`);
-- the BRIDGE-001-B terminal design STOP (`a469d7cb`);
-- the recorded §10.4 editorial correction.
+**Status:** author draft, revision **R3** (targeted correction of R2 after the
+non-author review `bb126e92`, verdict REVISE; R2 is preserved at `dfb41d73`).
+Changes are listed in `R3_CHANGES.md`. Not submitted anywhere.
 
-Not independently verified; not submitted anywhere. **None of the 16 factual checks in
-`VERIFICATION_REQUIREMENTS.md` has been performed by a third party.** Ledger
-rows that depend on them are marked "pending third-party check".
+**Checks.** `VERIFICATION_REQUIREMENTS.md` lists 18 factual checks: V1–V16 from
+R1, and V17–V18 added at R2.
+- V11 was closed before R2 by a non-author assessment (Codex role, `2dd27d81`).
+- Eight more were examined on R2 (Codex role, `bb126e92`). V3, V4, V5, V7, V13
+  and V17 passed within stated bounds. V1 could not be checked in full. V18
+  passed for the counterexample and failed for two statements that R3 corrects.
+- Nine remain open.
+
+These are non-author checks by a participant in the operation. No outside party
+has checked anything, and R3 itself has not been checked.
+
 Claims are tied to the claims ledger (`CLAIMS_LEDGER.md`, rows cited as [Ln]);
 commits are cited by their first eight characters, with full SHAs in
 `EVIDENCE_INDEX.md`.
@@ -33,10 +38,10 @@ operation relied on:
 It shows these controls in one complete four-study sequence (MINI-008 to
 MINI-011) and in one design-review sequence (BRIDGE-001-B), which ended in a
 design STOP. It then states their
-limits. Controls that protect artifacts were largely mechanical; controls that
-protect roles were voluntary. Reviewers were separated but not shown to be
-independent. Attribution of work to particular models cannot be established from
-the record. The scientific finding of the worked example is a known phenomenon in
+limits. Some controls that protect artifacts had mechanical support, confirmed
+here only for the mechanisms inspected; controls that protect roles were
+voluntary. Reviewers were separated but not shown to be independent.
+Attribution of work to particular models cannot be established from the record. The scientific finding of the worked example is a known phenomenon in
 one synthetic generator. The note makes no claim of novelty, superior
 reliability or research acceleration, because no comparative evidence exists.
 
@@ -97,9 +102,10 @@ did not replicate: it was obtained once [L34].
   every seed [L35].
 
 The **secondary example** is the design review of BRIDGE-001-B on 19 December
-2026 (§6.3). It has no execution. After four correction rounds it ended in a
-**design STOP**: a false central proposition and an empty eligible population
-were found late, at the fifth review round [L36, L37].
+2026 (§6.3). It has no execution. After four named revisions (C1, C2, C3 and
+C3.1) it ended in a **design STOP**. A counterexample showed that its central
+certification claim was false [L36]. Its eligibility rule was also underspecified,
+and admits no records under one simple reading of the undefined terms [L38].
 
 ### 1.3 What the note does not claim
 
@@ -184,8 +190,9 @@ froze the transforms and added a leakage challenge, and a targeted check
 ### 3.3 Limits
 
 **Internal preregistration.** It is a commit in a repository the operation
-controls, not a public registry. Its timestamps are as trustworthy as the
-repository host, and whoever controls the repository can rewrite history.
+controls, not a public registry. Commit timestamps are set by the committing
+client, not certified by the repository host, and whoever controls the repository
+can rewrite history.
 
 **It governs the inside of a study, not the choice of study.** It does not
 protect against a well-specified test of a poorly chosen question.
@@ -208,7 +215,7 @@ pattern, not a written rule [L21].
 | Documentary assessment | Interpretation | Author review, labelled as such |
 | Design or protocol | What is tested and how it is judged | Methodological review and/or design verification before implementation |
 | Implementation | What code consumes fresh seeds | Verifier HOLD/PASS before execution [L2] |
-| Execution | Consumes seeds once | Separate release; single launch; code-enforced pins and budgets (§5) |
+| Execution | Consumes seeds once | Separate release for one launch; pin checks and computation cutoffs in the code inspected (§5) |
 | Acquisition, communication, financial or legal action | Commitments outside the repository | Founder authorization only; currently withheld or deferred |
 
 ### 4.2 Instances
@@ -240,16 +247,30 @@ MINI-010 and MINI-011 [L15].
 
 ## 5. Budgets, stopping rules and bounded termination
 
-**Per-run bounds.** Each execution had:
-- a fixed wall-clock budget (1,200 s);
-- a single authorized launch;
+**Per-run bounds, as specified.** The protocols and run records state:
+- a declared budget of 1,200 s;
+- authorization for a single launch;
 - one solver thread;
 - last-start and cutoff boundaries;
 - coverage reduced in advance where the budget required it (MINI-008).
 
-These bounds were enforced by the study code: supervisors with process-group
-cutoffs and a verified-evidence gate before verdicts, from `a36005b2` onward
-[L28].
+**Mechanisms found in code.** Two files have been read by a non-author (static
+reading, `bb126e92`, V7) [L28]:
+- **`mini009.py` at `a36005b2`.** The supervisor starts no further world run
+  after 1,080 s, and kills the running process group once its poll finds 1,170 s
+  elapsed. Verdicts are withheld unless all 12 records verify across three seeds.
+- **`mini011.py` at `3f2cb4cd`.** The entry point checks the code digest, report
+  digest, pins and limits before it claims a run directory. It refuses if that
+  directory already exists.
+
+**What this does not establish.**
+- *Total wall time.* The cutoff applies to computation and is polled. The last
+  30 s are reserved for writing the summary, and no mechanism found stops the
+  supervisor itself at 1,200 s.
+- *One launch globally.* The directory check is local. It cannot detect a launch
+  from another copy or host.
+- *Other files or past runs.* The MINI-008 and MINI-010 drivers were not part of
+  this reading, and reading code does not show how a past run behaved.
 
 **Runs that refused to start.** A run whose pinned interpreter was unavailable
 did not start (`a8e5dbdb`) [L4]. A later preflight refused on four missing
@@ -302,47 +323,60 @@ never rewriting shared branches supports it voluntarily.
 | 18:21 | Scoping | `98829cc9` | question framed |
 | 18:34 | Literature review and design | `de5b2ead` | narrow distinction survives prior art |
 | 18:37 | Gemini review, filed by Claude | `7d3b926d` | REVISE: control target mismatched with endpoint |
-| 18:40 | Corrections C1-1 to C1-7 | `2873d9a1` | findings accepted, with partial acceptance on seasonality |
+| 18:38 | Corrections C1-1 to C1-7 | `6f186671` | findings accepted, with partial acceptance on seasonality |
+| 18:40 | Field check added to the C1 record | `2873d9a1` | time zone and terms of use unconfirmed |
 | (recovered 20:38) | Gemini review of C1, filed verbatim later | `db647ce1` | METHODOLOGICAL HOLD: C1 claimed at best asymptotic control while describing it in finite-sample terms [L19] |
 | 20:02 | Correction C2 | `f367c7b3` | claim withdrawn; finite-sample control assessed impractical; asymptotic test adopted and labelled |
 | 20:05 | Gemini review of C2, filed by Claude | `eb1c935a` | PASS, with serial dependence as a disclosed boundary condition |
-| 22:03 | Codex design verification of C2 (blind-first, two-stage) | `2dd27d81` | HOLD: undefined primary comparison, incomplete decision table, unfrozen fitting |
+| 22:03 | Codex-role design verification of C2 (blind-first, two-stage) | `2dd27d81` (checksum; report at `e286660f`) | HOLD: undefined primary comparison, incomplete decision table, unfrozen fitting |
 | 22:09–22:17 | Repairs C3 and C3.1 | `52b241a6`, `980125b2` | comparator, decision table and fitting sequence specified |
 | 22:13 | Gemini review of C3, filed verbatim | `0c6c404d` | REVISE. **Non-blinded**: both stages were received at once |
-| 22:20 | Codex verification of C3.1, Stage 1 sealed | `70d9df69` | HOLD: counterexample to the central optimality claim; eligibility vacuous as defined. Stage 2 unopened |
+| 22:20 | Codex-role verification of C3.1, Stage 1 sealed | `70d9df69` (checksum; report at `a2c08cd6`) | HOLD: counterexample to the central optimality claim; exact delay bound and turn slack undefined, with a conditional example in which no record is eligible. Stage 2 unopened |
 | 22:24–22:26 | Author mathematical assessment; terminal closeout | `a5616a62`, `a469d7cb` | **STOP**, a negative design assessment |
 
 The times are commit times: they record when a step was filed, not when a review
-was written.
+was written. Some commits are snapshot anchors, not first filings: they add a
+checksum or a later file to work already committed. `EVIDENCE_INDEX.md` A2
+separates the two.
 
 **What the sequence shows, and how far.**
 - **Reviewers caught author errors.** At C1, an overstated guarantee was
   withdrawn. The recovered review supports this narrowly, under the V11
-  qualifications in §7.3 [L6]. At C3.1, an independent verifier's counterexample
-  showed that the B2 certification rule did not establish expected-loss
-  optimality, and that the eligible population was empty as defined [L36].
-- **The PASS at C2 and the REVISE at C3** reviewed specifications that later
-  failed on foundations. Passing a review was not evidence of a sound
+  qualifications in §7.3 [L6]. At C3.1, a counterexample from a non-author
+  reviewer (Codex role) showed that the B2 certification rule did not establish
+  expected-loss optimality [L36].
+- **Eligibility was underspecified.** The same review recorded that the exact
+  arrival-delay lower bound and turn slack were undefined. *If* both are taken as
+  simple clock differences (cutoff minus scheduled arrival, and scheduled
+  departure minus scheduled arrival), then z = 0 for every departure scheduled
+  after the cutoff. C3 requires z > 0, so no record is eligible. The author's
+  later assessment (`a5616a62` §4) adopted that reading. The protocol did not
+  require it, and other definitions could admit records [L38].
+- **The PASS at C2 and the REVISE at C3** reviewed versions of a design that was
+  later stopped on foundational grounds. Passing a review was not evidence of a sound
   foundation.
 
-**Late detection of foundational defects** [L37].
-- Both fatal defects were present in the first design (`de5b2ead`): the
-  definition of the propagation term, and a margin inherited from unverified
-  earlier work.
-- Four correction rounds each fixed inference-level issues, correctly.
-- The defects surfaced only when a reviewer worked a numerical counterexample.
-  Contributing causes in the record:
-  - reviews scoped to the corrections under review;
-  - sections inherited as given;
-  - an unverified inherited result treated as settled;
-  - no required worked example or population non-emptiness check.
-- A prospective foundation-challenge requirement was adopted afterwards
+**When the foundational problems entered the record** [L37].
+- **Inherited inputs.** The first design (`de5b2ead`) already contained the
+  propagation formula z = max(0, ℓ_T − s), without exact formulas for ℓ_T or s.
+  It also used a margin taken from unverified earlier work (DSM-001-A).
+- **Later explicit design text.** C3 (`52b241a6`) added the requirement z > 0 and
+  the statement that an action is optimal exactly when the median lies in its
+  cell. Neither appears in the first design.
+- **First explicit diagnosis found.** Among the reviews cited here, the C3.1
+  Stage 1 report is the first that states both problems. This concerns filed
+  documents. It does not show when anyone first noticed them.
+- **Why not earlier.** The timeline does not establish a reason, and this note
+  offers none. The closeout (`a469d7cb` §4) records the author's own account of
+  contributing causes and calls this the "fifth" round. Both are author
+  interpretation and are not relied on here.
+- **Afterwards,** a prospective foundation-challenge requirement was adopted
   (SL-GOV-FOUNDATION-001, `87a0d74f`). It is a proposed safeguard, not a
   validated one.
 
 **What it does not show.** There was no execution. The sequence shows review
-acting on designs, including catching foundational errors, but late. It says
-nothing about the method producing correct empirical results.
+acting on designs, including one review that identified foundational problems
+after several revisions. It says nothing about the method producing correct empirical results.
 
 ### 6.4 Limits
 
@@ -359,14 +393,15 @@ note therefore reports SOURCE-WEAK beside the positive MINI-011 result.
 
 ### 7.1 What the record establishes
 
-For each commit, the record establishes its content, its parent and when it was
-filed:
-- each return sits on its own branch with a full SHA;
+For each commit, the record establishes its content and parent, and carries the
+author name and timestamp that the committing client supplied:
+- each return can be reached from a role-named branch by its full SHA;
 - files carry checksums (`SHA256SUMS`, `.sha256`);
 - executions carry environment records, ledgers and launch bindings.
 
 Every verdict in MINI-010 and MINI-011 was re-derived from published aggregates,
-but only by the author [L7].
+but only by the author [L7]. The R2 review checked the recorded outcomes, not the
+re-derivation.
 
 ### 7.2 What it does not establish
 
@@ -376,6 +411,10 @@ but only by the author [L7].
   - Gemini's returns enter Git only as Claude's commits [L17].
   - Board labels are chosen by whoever acts [L18].
   - Model attribution rests on branch convention and dispatch text.
+- **Where a commit originated, or who is behind it.** Being reachable from a
+  branch does not show that the commit was first made there. An author name or
+  linked account does not identify a model or a person, or show that two
+  participants acted independently.
 - **That checksums were checked.** Checksums detect alteration only when someone
   re-hashes. Re-hashing is reported for MINI-010-R, MINI-011-R and the Gemini C2
   return, and not for most other files [L29].
@@ -384,10 +423,10 @@ but only by the author [L7].
 
 ### 7.3 Missing evidence
 
-Gaps known at the R1 freeze, and their status at R2:
-- **Verbatim Gemini C1 return: recovered and filed** (`db647ce1`). An
-  independent assessment (Codex `2dd27d81`, item V11) lifted the narrow
-  evidence quarantine. The record supports a reviewer identifying the overclaim
+Gaps known at the R1 freeze, and their status since R2:
+- **Verbatim Gemini C1 return: recovered and filed** (`db647ce1`). A non-author
+  assessment (Codex role, `2dd27d81`, item V11) lifted the narrow evidence
+  quarantine. The record supports a reviewer identifying the overclaim
   and the author responding. It does not establish exclusive causation, a
   measured effect, or design readiness. Qualifications:
   - C1 had at best asymptotic justification;
@@ -399,8 +438,8 @@ Gaps known at the R1 freeze, and their status at R2:
   a handoff document but not as a commit [L20].
 
 Any conclusion resting on these should be re-checked when they are filed.
-**Quarantine:** statements that depend on the C1 return (L6 and §6.3) are
-labelled as resting on a summary. They do not support any other row.
+**Quarantine status:** lifted for the documented C1 finding and its withdrawal
+only (L6, §6.3). Those statements do not support any other row.
 
 ---
 
@@ -412,7 +451,7 @@ labelled as resting on a summary. They do not support any other row.
 |---|---|---|
 | **Role separation** | Different participants take different steps; none confirms its own work | Role assignments, and a record that each step was taken by its assignee |
 | **Procedural independence** | The reviewer judges from the artifact, not the author's account; the review path bypasses the author; the reviewer's veto takes effect | Pinned-artifact access, an author-free review path, holds that block |
-| **Statistical independence** | Reviewer errors are uncorrelated with author errors, so agreement is informative | Reviewers differing in training, information and incentives; a measured error correlation |
+| **Statistical independence** | One participant's errors carry no information about another's. Zero correlation alone does not establish this. Nor does independence alone make agreement informative: that also depends on each reviewer's accuracy | Joint error rates measured against known answers. Differences in training, information and incentives make it more plausible but do not establish it |
 | **Identity provenance** | It can be shown who produced each artifact | Platform attestation, separately keyed signatures, or an audit log participants cannot write |
 
 ### 8.2 Why none implies the others
@@ -427,10 +466,11 @@ labelled as resting on a summary. They do not support any other row.
     relay errors would propagate unseen [L30].
 - **Procedural independence does not give statistical independence.** The
   models' training corpora overlap. Agreement between them may reflect a shared
-  prior, not two checks. No error correlation has been measured, so the
-  dependence is unknown, not merely unquantified [L16].
-- **Statistical independence would not give provenance.** Uncorrelated
-  reviewers whose work cannot be attributed still leave "who did what" open.
+  prior, not two checks. The record contains no estimate of error dependence, so
+  its direction and size are unknown [L16].
+- **Statistical independence would not give provenance.** Reviewers with
+  independent errors whose work cannot be attributed still leave "who did what"
+  open.
 - **Provenance would not give role separation.** Attribution records a violation
   but does not prevent it.
 
@@ -440,15 +480,16 @@ labelled as resting on a summary. They do not support any other row.
 |---|---|---|
 | Content hash of shared commits | Git | Enforced. History rewrite by the repository owner is detectable only against an independent copy. Branch protection **not checked** [L31] |
 | File checksums | Authors record; reviewers check | Recorded, not enforced (§7.2) |
-| Pins, input preflight, budgets, evidence gates | Study code | Enforced where implemented [L28] |
+| Pins, input preflight, computation cutoffs, evidence gates | Study code | Present in the two files inspected: `mini009.py` at `a36005b2` (cutoffs, evidence gate) and `mini011.py` at `3f2cb4cd` (pins and preflight). Not shown for other files, total wall time or global single launch (§5) [L28] |
 | Role separation; no self-review | Participants | Voluntary |
 | Role-named branches | Participants | Voluntary; nothing observed prevents cross-prefix pushes |
 | Verbatim filing of returns | Participants | Voluntary; byte equality checked for the Gemini C2 return |
 | Holds on execution, acquisition, email and financial action | Founder; participants | Voluntary, except where a tool itself refuses |
 | Board lifecycle states | Application | Partly enforced: states logged; actor labels not |
 
-**Pattern.** Controls that protect **artifacts** are largely mechanical.
-Controls that protect **roles and process** are largely voluntary.
+**Pattern** (author's reading of the table). Some controls that protect
+**artifacts** have mechanical support. Controls that protect **roles and
+process** are largely voluntary.
 
 ### 8.4 Bounded examples
 
@@ -460,16 +501,17 @@ Controls that protect **roles and process** are largely voluntary.
    one-sentence dispatch summary, and that gap was disclosed. The verbatim
    return was later filed, and a non-author assessment cleared the narrow
    quarantine with qualifications (§7.3) [L19].
-3. **The self-verification refusal.** The founder dispatched the independent
-   verification of C2 to its author, with output to the verifier's branch.
+3. **The self-verification refusal.** The founder dispatched the verification of
+   C2, a step reserved for a non-author, to its author, with output to the
+   verifier's branch.
    - The author declined, citing self-review and misattribution; the founder
      accepted.
    - A voluntary control held against a contrary instruction, and the
      participant was its only safeguard: nothing in the infrastructure would
      have refused the push [L20].
-4. **Late foundational detection.** In BRIDGE-001-B, separated review over four
-   rounds did not catch foundational defects until a counterexample was worked
-   (§6.3) [L37].
+4. **Foundational problems recorded after several revisions.** In BRIDGE-001-B,
+   the cited reviews of the original design, C1, C2 and C3 do not state the two
+   problems recorded at C3.1 (§6.3) [L37]. The record does not show why.
 
 ### 8.5 What a reader may conclude
 
@@ -488,8 +530,9 @@ provenance. Agreement among the participating models should be read as
 example because its record runs without a break from preregistration to a
 declared closure. That is a property of the record, not evidence of good
 science. The operation ran other lines in the same period, and
-the ones cited here ended without a positive finding. No full portfolio tally
-has been compiled (V13), so no claim is made about the share. In the record:
+the ones cited here ended without a positive finding. The four cited verdicts
+were checked by a non-author (V13). No full portfolio tally has been compiled, so
+no claim is made about the share. In the record:
 - HFX-001 economic STOP (cited at `723bbf01`);
 - CCR-002-A STOP (`6c8da5a0`);
 - MARKET-012 INCONCLUSIVE (`3ce8d3c1`);
@@ -541,13 +584,13 @@ margin. Nothing here bears on real data or any applied domain [L12, L24].
 The process:
 - committed predictions before executions [L1];
 - caught implementation defects before seeds were consumed [L2];
-- refused to start runs that could not meet their pins [L4, L14];
+- did not start runs that could not meet their pins or inputs [L4, L14];
 - withheld a weak classification and kept it weak [L3];
 - closed a sequence by rule [L5];
 - withdrew a statistical claim the author had overstated, after a review
   finding now recovered and narrowly cleared (§7.3) [L6];
-- stopped a design on foundational defects. These were detected late, at the
-  fifth review round [L36, L37].
+- stopped a design on foundational grounds, after four named revisions
+  [L36–L38].
 
 ### 10.3 What would be needed for stronger claims
 
@@ -555,7 +598,7 @@ The process:
 |---|---|
 | More reliable than conventional practice | A controlled comparison on matched questions, with outcome checks against ground truth |
 | Faster | Matched timing against a conventional workflow, including verification overhead |
-| Independent review | Outside reviewers with separate incentives; a measured inter-model error correlation |
+| Independent review | Outside reviewers with separate incentives; joint error rates measured against known answers |
 | Attributable roles | Signed commits with separately held keys, or platform attestation |
 | General finding | External replication, a second implementation, other generators, real data |
 
@@ -571,16 +614,16 @@ Three kinds of finding would bear on this note. They are kept separate.
    branches.
 2. Platform logs or signatures attribute the founder-identity commits to
    specific models (L8).
-3. The supervisor and entry-point code does not enforce the pins, budgets or
-   gates the commits describe (V7, L28). This falsifies "artifact controls were
-   mechanical" for those runs.
-4. A third-party check finds errors in the evidence index or headline numbers
+3. A test or run record shows that the mechanisms described in §5 do not operate
+   as read, or were bypassed (L28). The static reading (V7) found them present;
+   it did not test them.
+4. A further check finds errors in the evidence index or headline numbers
    (V1, V3–V5).
 
 **(b) Resolution of uncertainty** would turn a recorded unknown into a known
 without refuting anything stated:
-- a measured inter-model error correlation, which bears on §8.2 (L16);
-- a full portfolio tally, which bears on §9 (V13, L32);
+- a measurement of error dependence between models, which bears on §8.2 (L16);
+- a full portfolio tally, which bears on §9 (L32);
 - an identified split between response and drift in MINI (L35).
 
 **(c) Framework-level effectiveness.** Whether the arrangement improves research
@@ -593,14 +636,14 @@ matched questions. Re-checking this record cannot establish it.
 1. **Single coordinator.** All coordination passes through the founder. This
    bounds throughput, frames reviews and is an unmonitored point of failure for
    relay fidelity [L30].
-2. **Correlated reviewers.** Participating models may share blind spots. Their
-   agreement is not independent confirmation [L9, L16].
+2. **Unmeasured dependence among reviewers.** Participating models may share
+   blind spots. Their agreement is not independent confirmation [L9, L16].
 3. **Voluntary role controls.** Role separation, no self-review, branch naming,
-   verbatim filing and holds depend on participants observing them. Only
-   artifact-level controls are mechanical [§8.3].
+   verbatim filing and holds depend on participants observing them. Mechanical
+   support was found only for some artifact-level controls [§8.3].
 4. **Incomplete attribution and missing evidence.** Model authorship cannot be
-   established from Git identity or board labels. Three known artifacts are
-   missing or outside Git [L8, L17–L20].
+   established from Git identity, branch names or board labels. Two known items
+   are missing or outside Git (§7.3) [L8, L17, L18, L20].
 5. **Selection.** Each study after MINI-008, and each research direction, was
    chosen after seeing results; the worked example is the most complete line
    [L25, L32].
@@ -613,14 +656,14 @@ matched questions. Re-checking this record cannot establish it.
    resampling only. The finding is a known phenomenon [L12, L24].
 9. **Internal preregistration.** Commit timestamps in a repository the operation
    controls, not a public registry (§3.3).
-10. **Late foundational detection.** In the secondary example, separated review
-    caught inference-level errors promptly, but foundational defects only at the
-    fifth round [L37].
+10. **Foundational problems recorded after several revisions.** In the secondary
+    example, the first cited review to state them is that of C3.1. The record does
+    not show why [L37].
 11. **Recovery is not attribution.** In MINI-011, measured recoveries could not
     be apportioned between response and drift (P8) [L35].
 12. **Author-written note.** This note was drafted by a participant in the
-    sequences it describes. It has not been read by an outside reviewer, and its
-    evidence index has not been independently checked
+    sequences it describes. It has not been read by an outside reviewer. Its
+    evidence index has been checked only in part, by a non-author participant
     (`VERIFICATION_REQUIREMENTS.md`).
 
 ---

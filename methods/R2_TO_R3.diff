@@ -1,0 +1,505 @@
+diff --git a/methods/CLAIMS_LEDGER.md b/methods/CLAIMS_LEDGER.md
+index 5d001cdfe483b149a57abf64eb69e0b6dc5fd7f2..186c12a0b520d7905cd41f26a6e9b7eb86fcdd81 100644
+--- a/methods/CLAIMS_LEDGER.md
++++ b/methods/CLAIMS_LEDGER.md
+@@ -1 +1 @@
+-# Claims ledger — SENTINEL-METHODS-001 (R2, rows L1–L37)
++# Claims ledger — SENTINEL-METHODS-001 (R3, rows L1–L38)
+@@ -5,4 +5,5 @@ Each substantive assertion in `METHODS_NOTE.md` maps to one row.
+-**Revision R1 rule.** No row has been checked by a third party. Rows whose
+-support depends on an open item in `VERIFICATION_REQUIREMENTS.md` carry
+-**pending V#** in their status. "Demonstrated" therefore means "shown by the
+-author's reading of the record", never "independently confirmed".
++**Checking rule (revised at R3).** "Demonstrated" means "shown by the author's
++reading of the record". **V# passed** means that a non-author participant (Codex
++role) also checked the named item at `bb126e92`, within the bounds stated there,
++or at `2dd27d81` for V11. **pending V#** means the item is open. No row has been
++checked by an outside party, and no row is "independently confirmed".
+@@ -24,5 +25,5 @@ an author review.
+-| L1 | Predictions and verdict rules were committed before the executions they govern | Demonstrated; pending V1 | Commit order, e.g. `d840e920` → `9d2a5211`; each MINI-009–011 design precedes its execution | §3.1, §10.2 |
+-| L2 | Verifier holds were closed by separate corrections before execution | Demonstrated; pending V1 | MINI-009-I `8277fb48` → `a36005b2` → `3c2c5224`; MINI-010-I `2c6d36dd` → `89f18985` → `a1b0bc72` | §4.1, §10.2 |
+-| L3 | A weak result was kept weak and not pooled or replaced | Demonstrated; pending V5 | MINI-010-E `70cf092e` SOURCE-WEAK; cited unchanged in MINI-011-P `250d9838` and the MINI-011 terminal record | §5, §6.1, §10.2 |
+-| L4 | A run that could not meet its pins did not run | Demonstrated; pending V1 | `a8e5dbdb` (no seeds consumed) | §5, §10.2 |
+-| L5 | A terminal rule closed the sequence as declared | Demonstrated; pending V5 | `250d9838` → `45cb8f82` | §5, §10.2 |
++| L1 | Predictions and verdict rules were committed before the executions they govern | Demonstrated; V1 partly checked (hashes, times and ancestry match) | Commit order as recorded, e.g. `d840e920` → `9d2a5211`; each MINI-009–011 design precedes its execution | §3.1, §10.2 |
++| L2 | Verifier holds were closed by separate corrections before execution | Demonstrated; V1 partly checked | MINI-009-I `8277fb48` → `a36005b2` → `3c2c5224`; MINI-010-I `2c6d36dd` → `89f18985` → `a1b0bc72` | §4.1, §10.2 |
++| L3 | A weak result was kept weak and not pooled or replaced | Demonstrated; V5 passed for the recorded outcome | MINI-010-E `70cf092e` SOURCE-WEAK; cited unchanged in MINI-011-P `250d9838` and the MINI-011 terminal record | §5, §6.1, §10.2 |
++| L4 | A run that could not meet its pins did not run | Demonstrated (author report that no seeds were consumed); V1 partly checked | `a8e5dbdb`, `HOLD_MINI010_E.md` | §5, §10.2 |
++| L5 | A terminal rule closed the sequence as declared | Demonstrated; V5 passed for the terminal class | `250d9838` → `45cb8f82` | §5, §10.2 |
+@@ -30,3 +31,3 @@ an author review.
+-| L7 | Every MINI-010/011 verdict can be re-derived from published aggregates | Demonstrated (author report); pending V5 | MINI-010-R `33535168`, MINI-011-R `cc2ceeb3`; no third-party re-derivation | §3.1, §7.1 |
+-| L8 | Roles were performed by the models the branches name | Not established | 11 of 26 MINI commits carry the founder's Git identity; would need platform attestation or separately keyed signatures | §1.3, §7.2, §11 |
+-| L9 | Reviewers were statistically or institutionally independent | Not established | One account, founder relay, overlapping model training; would need outside reviewers | §1.3, §11 |
++| L7 | Every MINI-010/011 verdict can be re-derived from published aggregates | Demonstrated (author report); V5 checked the recorded outcomes, not the re-derivation | MINI-010-R `33535168`, MINI-011-R `cc2ceeb3`; no non-author re-derivation | §3.1, §7.1 |
++| L8 | Roles were performed by the models the branches name | Not established | 11 of 26 MINI commits carry the founder's Git author name; author names, linked accounts and branch reachability do not identify a model or show where a commit originated; would need platform attestation or separately keyed signatures | §1.3, §7.2, §11 |
++| L9 | Reviewers were statistically or institutionally independent | Not established | One account, founder relay, overlapping model training; would need outside reviewers and joint error rates measured against known answers | §1.3, §11 |
+@@ -38,2 +39,2 @@ an author review.
+-| L15 | The assessor of MINI-010/011 also implemented them | Demonstrated | Branch authorship; MINI-011-R §1 item 3 | §4.3, §11 |
+-| L16 | Error correlation between participating models is unknown | Demonstrated as unknown | No measurement exists | §8.2, §11 |
++| L15 | The assessor of MINI-010/011 also implemented them | Demonstrated as the assessor's own statement; model identity subject to L8 | MINI-011-R §1 limit 3; branch naming | §4.3, §11 |
++| L16 | Error dependence between participating models is unknown | Demonstrated as unknown | The record contains no estimate | §8.2, §11 |
+@@ -45 +46 @@ an author review.
+-| L22 | MINI-008 reported mixed and contrary outcomes beside its headline | Demonstrated; pending V3 | `9d2a5211` prediction scorecard | §6.1 |
++| L22 | MINI-008 reported mixed and contrary outcomes beside its headline | Demonstrated; V3 passed | `9d2a5211` prediction scorecard | §6.1 |
+@@ -47,2 +48,2 @@ an author review.
+-| L24 | The scientific result is a known phenomenon (concept shift) in one synthetic generator; split between response and drift unidentified (L35) | Demonstrated (author assessment); pending V5 | MINI-011-R `cc2ceeb3` §0 | §1.2, §10.1, §11 |
+-| L25 | Each study after MINI-008 was selected after seeing the previous result | Demonstrated; pending V1 | MINI-009-P cites MINI-008; MINI-010-P follows MINI-009-R; MINI-011-P states selection after MINI-010-R | §1.4, §11 |
++| L24 | The scientific result is a known phenomenon (concept shift) in one synthetic generator; split between response and drift unidentified (L35) | Author interpretation; V5 checked the outcomes, not the interpretation | MINI-011-R `cc2ceeb3` §0 | §1.2, §10.1, §11 |
++| L25 | Each study after MINI-008 was selected after seeing the previous result | Demonstrated; V1 partly checked | MINI-009-P cites MINI-008; MINI-010-P follows MINI-009-R; MINI-011-P states selection after MINI-010-R | §1.4, §11 |
+@@ -51 +52 @@ an author review.
+-| L28 | Pins, budgets, cutoffs and evidence gates were code-enforced from MINI-009-I-C1 onward | **Unchecked**: asserted in commit text, code not read; pending V7 | `a36005b2` commit text and downstream records; code not re-read for this note | §5, §8.3 |
++| L28 | Two inspected files contain the stated mechanisms: `mini009.py` (child-start limit, polled computation cutoff with process-group kill, 12-record evidence gate) and `mini011.py` (digest, report, pin and limit checks before a local run directory is claimed) | Demonstrated by static reading; V7 passed for these mechanisms only. **Not established:** other files, total wall time, global single launch, behaviour of past runs | `a36005b2` `mini009.py` lines 27, 877–1047; `3f2cb4cd` `mini011.py` lines 333–355 | §4.1, §5, §8.3 |
+@@ -55 +56 @@ an author review.
+-| L32 | The cited other lines ended STOP or INCONCLUSIVE; "most" is uncompiled | **Unchecked** portfolio characterization: cited verdicts pending V13; no tally | HFX-001 STOP (`723bbf01` cites it), CCR-002-A STOP `6c8da5a0`, MARKET-012 INCONCLUSIVE `3ce8d3c1`, DSM-001 STOP `7c7f1ef5`; full portfolio tally not done | §9, §11 |
++| L32 | The cited other lines ended STOP or INCONCLUSIVE; "most" is uncompiled | Demonstrated for the four cited verdicts (V13 passed); no portfolio tally, so no share is claimed | HFX-001 STOP (`723bbf01` cites it), CCR-002-A STOP `6c8da5a0`, MARKET-012 INCONCLUSIVE `3ce8d3c1`, DSM-001 STOP `7c7f1ef5`; full portfolio tally not done | §9, §11 |
+@@ -57,5 +58,6 @@ an author review.
+-| L33 | SIGN-MISMATCH DOMINANT is the protocol's operational class (P1, P2, P3, P4a, P5 SUPPORTED, no other class), obtained once on a second attempt; it is not a causal attribution | Demonstrated (author reading; pending V5) | MINI-010-P-C1 `194c1706` §7; `45cb8f82` terminal.json; MINI-011-R §4; `c85160a0` | §1.2, §10.1, Appendix B |
+-| L34 | Transfer harm replicated across nine fresh seeds (MINI-009–011, descriptive, not pooled); the mechanism class did not replicate | Demonstrated (pending V4, V5) | `28c73138`, `70cf092e`, `45cb8f82` | §1.2, §10.1 |
+-| L35 | Measured recovery cannot be apportioned between learned response and baseline drift: P8 failed in all MINI-011 seeds (Rem 0.04–0.06 vs baseline shift 0.23–0.27; differences −0.17 to −0.21 with intervals below −0.10) | Demonstrated (author reading of terminal.json; pending V17) | `45cb8f82`; `c85160a0`; MINI-010-R `33535168` §4 | §1.2, §10.1, §11 |
+-| L36 | BRIDGE-001-B ended in a design STOP: B2 certification claim false (counterexample); eligible population empty as defined | Demonstrated (independent counterexample, Codex Stage 1 `70d9df69`; author derivation `a5616a62`; pending V18) | `70d9df69`, `a5616a62`, `a469d7cb` | §1.2, §6.3, §10.2 |
+-| L37 | The fatal BRIDGE defects were present from the first design and detected only at the fifth review round | Demonstrated (author reconstruction of the record; pending V18) | `de5b2ead` → `70d9df69`; closeout `a469d7cb` §4 | §6.3, §8.4, §11 |
++| L33 | SIGN-MISMATCH DOMINANT is the protocol's operational class (P1, P2, P3, P4a, P5 SUPPORTED, no other class), obtained once on a second attempt; it is not a causal attribution | Demonstrated; V5 passed | MINI-010-P-C1 `194c1706` §7; `45cb8f82` terminal.json; MINI-011-R §4; `c85160a0` | §1.2, §10.1, Appendix B |
++| L34 | Transfer harm replicated across nine fresh seeds (MINI-009–011, descriptive, not pooled); the mechanism class did not replicate | Demonstrated (V4 and V5 passed on their items; the nine-seed synthesis is an author report) | `28c73138`, `70cf092e`, `45cb8f82` | §1.2, §10.1 |
++| L35 | Measured recovery cannot be apportioned between learned response and baseline drift: P8 failed in all MINI-011 seeds (Rem 0.04–0.06 vs baseline shift 0.23–0.27; differences −0.17 to −0.21 with intervals below −0.10) | Demonstrated; V17 passed on the values and definition. The non-apportionment is author interpretation | `45cb8f82`; `c85160a0`; MINI-010-R `33535168` §4 | §1.2, §10.1, §11 |
++| L36 | BRIDGE-001-B ended in a design STOP; its B2 certification claim is false (counterexample: losses 6.94 for the certified action against 3.06) | Demonstrated; V18A passed (counterexample from a non-author reviewer, Codex role) | `70d9df69`, `a5616a62` §1, `a469d7cb` | §1.2, §6.3, §10.2 |
++| L37 | The first design contained the propagation formula and the inherited margin; the z > 0 rule and the median-cell statement appear in C3; the C3.1 Stage 1 report is the first cited review found to state both problems | Demonstrated from filed documents (author reading, revised after V18C). **Not established:** any round ordinal, reason for the timing, or first private discovery | `de5b2ead`, `52b241a6` (C3-1, C3-3), `a2c08cd6`/`70d9df69` Q1 and Q5; author account only: `a469d7cb` §4 | §6.3, §8.4, §10.2, §11 |
++| L38 | *If* ℓ_T and s are the simple clock differences T − A and D − A, z = 0 for every departure scheduled after T, and C3-1 admits no record | Demonstrated, **conditional** (V18B passed conditionally). The protocol left both terms unspecified, so the reading is not uniquely required | `70d9df69` Q1; `980125b2` Stage 1 packet; `a5616a62` §4 | §1.2, §6.3, §10.2 |
+diff --git a/methods/EVIDENCE_INDEX.md b/methods/EVIDENCE_INDEX.md
+index 9ae5b5ce980b9e2a7186440b003fd798dc5d8077..fbf547fd89e9a534105ed5664fc284ecc4c427b6 100644
+--- a/methods/EVIDENCE_INDEX.md
++++ b/methods/EVIDENCE_INDEX.md
+@@ -3 +3,3 @@
+-Reconstructed from the repository record on 2026-12-19 by Claude (author; not independently checked).
++Reconstructed from the repository record on 2026-12-19 by Claude (author).
++Revised at R3 after the non-author review `bb126e92`, which matched all 26 A1
++hashes and times but could not confirm the raw author names.
+@@ -8,3 +10,6 @@ Reconstructed from the repository record on 2026-12-19. Times are commit
+-timestamps (UTC−5, 15 Dec 2026). "Git identity" is the commit author field; it
+-records submission identity, not model authorship. Role is taken from the branch
+-prefix and commit text. **P** = prospective (fixed before the observations it
++timestamps set by the committing client (UTC−5, 15 Dec 2026). "Git identity" is
++the raw commit author name, read by the author with `git log --format=%an`. It
++does not identify a model or a person. "Role" is the author's reading of the
++branch prefix and commit text. Reachability from a branch does not show where a
++commit was first made. Outcome labels are sourced in A1-S. The P/R column is the
++author's classification. **P** = prospective (fixed before the observations it
+@@ -35 +40 @@ governs); **R** = retrospective (formed after results were seen).
+-| 23:01 | MINI-010-R assessment | assessor, author (claude/) | Claude | `33535168363a0f4f68441ff2d6bc2664f480d309` | SOURCE-WEAK stands | R |
++| 23:01 | MINI-010-R assessment | assessor, author (claude/) | Claude | `33535168363a0f4f68441ff2d6bc2664f480d309` (ratio correction; first filed at `a415a4a`) | SOURCE-WEAK stands | R |
+@@ -40 +45,35 @@ governs); **R** = retrospective (formed after results were seen).
+-| 23:53 | MINI-011-R final assessment (+ note review) | assessor, author (claude/) | Claude | `cc2ceeb3dbd8e5145161b75a7fdafcb8e2e6213b` | formally valid; known phenomenon | R |
++| 23:53 | MINI-011-R note-review addendum; tree also holds the final assessment | assessor, author (claude/) | Claude | `cc2ceeb3dbd8e5145161b75a7fdafcb8e2e6213b` (assessment first filed 23:34 at `58a792c`) | formally valid; known phenomenon | R |
++
++### A1-S · Direct sources for the outcome labels
++
++Paths are relative to the commit in the same row. "Stated" means the label is in
++the file. "Interpretation" means it is the author's summary.
++
++| Commit | Label | Source file | Basis |
++|---|---|---|---|
++| `d840e920` | predictions frozen | `trx001_mini008/PLAN.md` | Stated |
++| `9d2a5211` | 2 SUPPORTED, 8 MIXED; P8 term opposite | `trx001_mini008/TRX-001-MINI-008.md`, prediction scorecard | Stated; counts by the author, V3 passed |
++| `39aed15b` | proposed | `trx001_mini009/PLAN.md` | Stated |
++| `06331a95` | HOLD (narrow): leak undetectable | `trx001_mini009/REVIEW_TRX-001-MINI-009-P-R.md` | Stated |
++| `51c8c48e` | transforms frozen, controls added | `trx001_mini009/PLAN.md` | Interpretation of the amendment |
++| `20e9ba1a` | PASS | `trx001_mini009/REVIEW_TRX-001-MINI-009-P-C1-V.md` | Stated |
++| `76a6bb90` | candidate, no execution | `trx001_mini009/IMPLEMENTATION.md` | Stated |
++| `8277fb48` | HOLD: B1–B3 | `trx001_mini009/REVIEW_MINI009_I_V.md` | Stated |
++| `a36005b2` | B1–B3 addressed | `trx001_mini009/IMPLEMENTATION.md` | Stated by the implementer |
++| `3c2c5224` | B1–B3 closed | `trx001_mini009/REVIEW_MINI009_I_C1_V.md` | Stated |
++| `28c73138` | 4/4 SUPPORTED; source CONFIRMED | `trx001_mini009_e/VERDICTS.md` | Stated; V4 passed on the four predictions |
++| `86180df3` | documentary | `trx001_mini009_r/REVIEW_TRX-001-MINI-009-R.md` | Stated |
++| `ba38f677` | design only | `trx001_mini010_p/PLAN.md` | Stated |
++| `194c1706` | controls, gates | `trx001_mini010_p_c1/DELTA.md` | Interpretation of the amendment |
++| `05512577` | candidate | `trx001_mini010/IMPLEMENTATION.md` | Stated |
++| `2c6d36dd` | HOLD: fixtures, report integrity | `trx001_mini010/REVIEW_MINI010_I_V.md` | Stated |
++| `89f18985` | corrective candidate | `trx001_mini010/IMPLEMENTATION_C1.md` | Stated |
++| `a1b0bc72` | B1, B2 closed | `trx001_mini010/REVIEW_MINI010_I_C1_V.md` | Stated |
++| `a8e5dbdb` | HOLD: pinned CPython unavailable; no seeds consumed | `trx001_mini010_e/HOLD_MINI010_E.md` | Stated by the executor |
++| `70cf092e` | SOURCE-WEAK; no mechanism class | `trx001_mini010_e/run/aggregate.json` | Recorded output; V5 passed |
++| `33535168` | SOURCE-WEAK stands | `trx001_mini010_r/REVIEW_TRX-001-MINI-010-R.md` §0 | Stated by the assessor |
++| `250d9838` | one launch; series closes | `trx001_mini011/PLAN.md` | Stated |
++| `3f2cb4cd` | candidate | `trx001_mini011/IMPLEMENTATION_DELTA.md` | Stated |
++| `527c7d9a` | PASS | `trx001_mini011/REVIEW_MINI011_I_V.md` | Stated |
++| `45cb8f82` | SIGN-MISMATCH DOMINANT; 9/9 controls; CLOSED | `trx001_mini011_e/run/terminal.json`, `README.md` | Recorded output; V5 passed |
++| `cc2ceeb3` | formally valid; known phenomenon | `trx001_mini011_r/REVIEW_TRX-001-MINI-011-R.md` §0 | Author's assessment, not a checked fact |
+@@ -46,3 +85,4 @@ governs); **R** = retrospective (formed after results were seen).
+-2. **Each implementation passed through a verifier HOLD before execution**
+-   (MINI-009-I, MINI-010-I) or a design HOLD (MINI-009-P). Each HOLD was closed
+-   by a separate correction commit and a separate closure commit.
++2. **Two implementations drew a verifier HOLD before execution** (MINI-009-I,
++   MINI-010-I), and one design did (MINI-009-P). Each of these was closed by a
++   separate correction commit and a separate closure commit. MINI-011-I passed at
++   its first verification.
+@@ -50,4 +90,4 @@ governs); **R** = retrospective (formed after results were seen).
+-   carry the founder's Git identity (`Gosu_Thunder`) while their branch prefixes
+-   assign them to the codex or gpt roles. The record establishes that the
+-   commits exist and when; it does not establish which model, if any, produced
+-   them.
++   carry the founder's Git author name (`Gosu_Thunder`) while their branch
++   prefixes assign them to the codex or gpt roles. The record establishes that
++   the commits exist, with client-supplied names and times. It does not establish
++   which model, if any, produced them.
+@@ -55,3 +95,3 @@ governs); **R** = retrospective (formed after results were seen).
+-   assessments are author reviews and say so. The independent elements are the
+-   verifier's checks and the separately performed pinned executions; there is no
+-   second implementation and no third-party re-derivation.
++   assessments are author reviews and say so. The non-author elements are the
++   verifier-role checks and the separately performed pinned executions; there is
++   no second implementation and no non-author re-derivation.
+@@ -77,10 +117,29 @@ governs); **R** = retrospective (formed after results were seen).
+-| Time | Step | Git identity | Commit |
+-|---|---|---|---|
+-| 18:21 | Scoping note | Claude | `98829cc981ab7b4c56b38d08132d464df724c5b1` |
+-| 18:34 | Literature review and design candidate | Claude | `de5b2ead71de1785a28f064fbee8084a519ccf7f` |
+-| 18:37 | Gemini REVISE, filed verbatim | Claude | `7d3b926d20cb829972d318818ce1a3e7983b9c09` |
+-| 18:40 | C1 corrections and field check | Claude | `2873d9a109bd66257b60a821f695959ea89a4174` |
+-| — | Gemini HOLD on C1 | — | **not in record** (placeholder `1f0b46f645938e25750dec03555fb4ce81abfeed3867bd7436b6692de421e087` in `f367c7b3`) |
+-| 20:02 | C2 correction | Claude | `f367c7b31c0105c09ef721ca9a32e323b2169f6b` |
+-| 20:05 | Gemini PASS on C2, filed verbatim | Claude | `eb1c935ab362c865187b3126b2c9dd84045d7d8b` |
+-| — | Codex design verification | — | pending (CODEX-HANDOFF-001, `95c547424bf1d1d66bcb54aa7511460594f74df3`) |
++Times and names are those supplied by the committing client. "Filing" separates
++first filings from checksums, later additions and snapshots.
++
++| Time | Step | Git identity | Commit | Filing |
++|---|---|---|---|---|
++| 18:21 | Scoping note | Claude | `98829cc981ab7b4c56b38d08132d464df724c5b1` | first filing |
++| 18:34 | Literature review and design. Contains z = max(0, ℓ_T − s) and the DSM-001-A margin; no z > 0 rule, no median-cell statement | Claude | `de5b2ead71de1785a28f064fbee8084a519ccf7f` | first filing |
++| 18:37 | Gemini REVISE on the original design, filed verbatim | Claude | `7d3b926d20cb829972d318818ce1a3e7983b9c09` | filing of a relayed return |
++| 18:38 | C1 corrections (C1-1 to C1-7) | Claude | `6f18667113f39e0863d59de9f9c26a42a1aeef13` | first filing |
++| 18:40 | Field check added to the C1 record | Claude | `2873d9a109bd66257b60a821f695959ea89a4174` | later addition; C1 snapshot |
++| 20:02 | C2 correction | Claude | `f367c7b31c0105c09ef721ca9a32e323b2169f6b` | first filing |
++| 20:05 | Gemini PASS on C2, filed verbatim | Claude | `eb1c935ab362c865187b3126b2c9dd84045d7d8b` | filing of a relayed return |
++| 20:38 | Gemini HOLD on C1, recovered and filed verbatim. At the R1 freeze only a placeholder existed (`1f0b46f6…`, in `f367c7b3`) | Claude | `db647ce12b790fefd90f7e126db0d397c8dd2f54` | late filing |
++| 22:01 | Codex-role verification of C2, Stage 1 sealed | Gosu_Thunder | `5fdfb7b9d97b475798e392b30bf2aa4d80e9b445` | seal |
++| 22:03 | Codex-role verification of C2, final report | Gosu_Thunder | `e286660fc35f29aaefad7273defb1b75d8b1e5f0` | first filing |
++| 22:03 | Checksum for that report | Gosu_Thunder | `2dd27d81fbe16aec418f56b01f52ac02e4752b25` | checksum; snapshot cited in the note |
++| 22:09 | C3. Adds z > 0 (C3-1) and the median-cell statement (C3-3) | Claude | `52b241a6c5c92e3fe03ab7cdff88b50b6e32bf4b` | first filing |
++| 22:13 | Gemini REVISE on C3, filed verbatim; non-blinded | Claude | `0c6c404dfd7dc3570f82257cc55ba9f5ecfc0372` | filing of a relayed return |
++| 22:17 | C3.1 amendment | Claude | `1d680894ccdfdeb2f9697126fb44d630c5c0df26` | first filing |
++| 22:17 | C3.1 consolidated specification and review packets | Claude | `980125b23fbde1981bed3b10a6c9013bb60c343c` | candidate snapshot |
++| 22:19 | Codex-role verification of C3.1, Stage 1 report. Q1: bound and slack undefined, conditional example. Q5: counterexample | Gosu_Thunder | `a2c08cd6566cc798056e3e6046a5aad327ec4028` | first filing |
++| 22:20 | Checksum sealing that report | Gosu_Thunder | `70d9df693196f27a5a9f15728762f3cc1e02d5e2` | checksum; snapshot cited in the note |
++| 22:24 | Author mathematical assessment. §4 adopts the simple clock differences | Claude | `a5616a6214a9263978989682f3b2995442e8e341` | first filing |
++| 22:26 | Terminal closeout; STOP | Claude | `a469d7cb6cde7c880af3e620c40abec255bc81ff` | first filing |
++
++The closeout `a469d7cb` §4 calls C3.1 Stage 1 the "fifth" review round and lists
++contributing causes. No counting rule is documented. The reviews listed above cover
++the original design, C1, C2 (twice), C3 and C3.1. That account is author
++interpretation, preserved as filed.
+@@ -122,0 +182,10 @@ Execution (5, one halted): `9d2a5211`, `28c73138`, `a8e5dbdb` (halted), `70cf092
++
++## Appendix A6 — References added at R3
++
++| Record | Commit |
++|---|---|
++| R2 manuscript (preserved) | `dfb41d738aafde823e54aef6597f53e99c391ec0` |
++| R2 freeze | `dc5a212ffebeeb84223b444a99b9c8baa4960db1` |
++| Non-author review of R2 (REVISE); report at `476af325b7a85921bd6210949d8353349d79c87a` | `bb126e92ae66ac30bee058b5ffaa52379a13bafa` |
++| MINI-010-R, first filing | `a415a4adf765b4df1171e3fbe4a484640136e2e2` |
++| MINI-011-R, first filing | `58a792cff88893a6b5e8b4347f6530ec643dca90` |
+diff --git a/methods/METHODS_NOTE.md b/methods/METHODS_NOTE.md
+index 1bc6c414233dbfa97704a6d34ac049e5d9cf414b..60927bf20381f68abc29b4b0baa9eb300be18061 100644
+--- a/methods/METHODS_NOTE.md
++++ b/methods/METHODS_NOTE.md
+@@ -5,10 +5,15 @@
+-**Status:** author draft, revision **R2** (consolidated documentary revision of
+-R1; R1 is preserved at `b192d696`). R2 adds:
+-- the P8 interpretation (`c85160a0`);
+-- the V11 clearance (Codex `2dd27d81`);
+-- the BRIDGE-001-B terminal design STOP (`a469d7cb`);
+-- the recorded §10.4 editorial correction.
+-
+-Not independently verified; not submitted anywhere. **None of the 16 factual checks in
+-`VERIFICATION_REQUIREMENTS.md` has been performed by a third party.** Ledger
+-rows that depend on them are marked "pending third-party check".
++**Status:** author draft, revision **R3** (targeted correction of R2 after the
++non-author review `bb126e92`, verdict REVISE; R2 is preserved at `dfb41d73`).
++Changes are listed in `R3_CHANGES.md`. Not submitted anywhere.
++
++**Checks.** `VERIFICATION_REQUIREMENTS.md` lists 18 factual checks: V1–V16 from
++R1, and V17–V18 added at R2.
++- V11 was closed before R2 by a non-author assessment (Codex role, `2dd27d81`).
++- Eight more were examined on R2 (Codex role, `bb126e92`). V3, V4, V5, V7, V13
++  and V17 passed within stated bounds. V1 could not be checked in full. V18
++  passed for the counterexample and failed for two statements that R3 corrects.
++- Nine remain open.
++
++These are non-author checks by a participant in the operation. No outside party
++has checked anything, and R3 itself has not been checked.
++
+@@ -36,4 +41,4 @@ design STOP. It then states their
+-limits. Controls that protect artifacts were largely mechanical; controls that
+-protect roles were voluntary. Reviewers were separated but not shown to be
+-independent. Attribution of work to particular models cannot be established from
+-the record. The scientific finding of the worked example is a known phenomenon in
++limits. Some controls that protect artifacts had mechanical support, confirmed
++here only for the mechanisms inspected; controls that protect roles were
++voluntary. Reviewers were separated but not shown to be independent.
++Attribution of work to particular models cannot be established from the record. The scientific finding of the worked example is a known phenomenon in
+@@ -100,3 +105,4 @@ The **secondary example** is the design review of BRIDGE-001-B on 19 December
+-2026 (§6.3). It has no execution. After four correction rounds it ended in a
+-**design STOP**: a false central proposition and an empty eligible population
+-were found late, at the fifth review round [L36, L37].
++2026 (§6.3). It has no execution. After four named revisions (C1, C2, C3 and
++C3.1) it ended in a **design STOP**. A counterexample showed that its central
++certification claim was false [L36]. Its eligibility rule was also underspecified,
++and admits no records under one simple reading of the undefined terms [L38].
+@@ -187,2 +193,3 @@ froze the transforms and added a leakage challenge, and a targeted check
+-controls, not a public registry. Its timestamps are as trustworthy as the
+-repository host, and whoever controls the repository can rewrite history.
++controls, not a public registry. Commit timestamps are set by the committing
++client, not certified by the repository host, and whoever controls the repository
++can rewrite history.
+@@ -211 +218 @@ pattern, not a written rule [L21].
+-| Execution | Consumes seeds once | Separate release; single launch; code-enforced pins and budgets (§5) |
++| Execution | Consumes seeds once | Separate release for one launch; pin checks and computation cutoffs in the code inspected (§5) |
+@@ -243,3 +250,3 @@ MINI-010 and MINI-011 [L15].
+-**Per-run bounds.** Each execution had:
+-- a fixed wall-clock budget (1,200 s);
+-- a single authorized launch;
++**Per-run bounds, as specified.** The protocols and run records state:
++- a declared budget of 1,200 s;
++- authorization for a single launch;
+@@ -250,3 +257,17 @@ MINI-010 and MINI-011 [L15].
+-These bounds were enforced by the study code: supervisors with process-group
+-cutoffs and a verified-evidence gate before verdicts, from `a36005b2` onward
+-[L28].
++**Mechanisms found in code.** Two files have been read by a non-author (static
++reading, `bb126e92`, V7) [L28]:
++- **`mini009.py` at `a36005b2`.** The supervisor starts no further world run
++  after 1,080 s, and kills the running process group once its poll finds 1,170 s
++  elapsed. Verdicts are withheld unless all 12 records verify across three seeds.
++- **`mini011.py` at `3f2cb4cd`.** The entry point checks the code digest, report
++  digest, pins and limits before it claims a run directory. It refuses if that
++  directory already exists.
++
++**What this does not establish.**
++- *Total wall time.* The cutoff applies to computation and is polled. The last
++  30 s are reserved for writing the summary, and no mechanism found stops the
++  supervisor itself at 1,200 s.
++- *One launch globally.* The directory check is local. It cannot detect a launch
++  from another copy or host.
++- *Other files or past runs.* The MINI-008 and MINI-010 drivers were not part of
++  this reading, and reading code does not show how a past run behaved.
+@@ -305 +326,2 @@ never rewriting shared branches supports it voluntarily.
+-| 18:40 | Corrections C1-1 to C1-7 | `2873d9a1` | findings accepted, with partial acceptance on seasonality |
++| 18:38 | Corrections C1-1 to C1-7 | `6f186671` | findings accepted, with partial acceptance on seasonality |
++| 18:40 | Field check added to the C1 record | `2873d9a1` | time zone and terms of use unconfirmed |
+@@ -309 +331 @@ never rewriting shared branches supports it voluntarily.
+-| 22:03 | Codex design verification of C2 (blind-first, two-stage) | `2dd27d81` | HOLD: undefined primary comparison, incomplete decision table, unfrozen fitting |
++| 22:03 | Codex-role design verification of C2 (blind-first, two-stage) | `2dd27d81` (checksum; report at `e286660f`) | HOLD: undefined primary comparison, incomplete decision table, unfrozen fitting |
+@@ -312 +334 @@ never rewriting shared branches supports it voluntarily.
+-| 22:20 | Codex verification of C3.1, Stage 1 sealed | `70d9df69` | HOLD: counterexample to the central optimality claim; eligibility vacuous as defined. Stage 2 unopened |
++| 22:20 | Codex-role verification of C3.1, Stage 1 sealed | `70d9df69` (checksum; report at `a2c08cd6`) | HOLD: counterexample to the central optimality claim; exact delay bound and turn slack undefined, with a conditional example in which no record is eligible. Stage 2 unopened |
+@@ -316 +338,3 @@ The times are commit times: they record when a step was filed, not when a review
+-was written.
++was written. Some commits are snapshot anchors, not first filings: they add a
++checksum or a later file to work already committed. `EVIDENCE_INDEX.md` A2
++separates the two.
+@@ -321,5 +345,12 @@ was written.
+-  qualifications in §7.3 [L6]. At C3.1, an independent verifier's counterexample
+-  showed that the B2 certification rule did not establish expected-loss
+-  optimality, and that the eligible population was empty as defined [L36].
+-- **The PASS at C2 and the REVISE at C3** reviewed specifications that later
+-  failed on foundations. Passing a review was not evidence of a sound
++  qualifications in §7.3 [L6]. At C3.1, a counterexample from a non-author
++  reviewer (Codex role) showed that the B2 certification rule did not establish
++  expected-loss optimality [L36].
++- **Eligibility was underspecified.** The same review recorded that the exact
++  arrival-delay lower bound and turn slack were undefined. *If* both are taken as
++  simple clock differences (cutoff minus scheduled arrival, and scheduled
++  departure minus scheduled arrival), then z = 0 for every departure scheduled
++  after the cutoff. C3 requires z > 0, so no record is eligible. The author's
++  later assessment (`a5616a62` §4) adopted that reading. The protocol did not
++  require it, and other definitions could admit records [L38].
++- **The PASS at C2 and the REVISE at C3** reviewed versions of a design that was
++  later stopped on foundational grounds. Passing a review was not evidence of a sound
+@@ -328,12 +359,15 @@ was written.
+-**Late detection of foundational defects** [L37].
+-- Both fatal defects were present in the first design (`de5b2ead`): the
+-  definition of the propagation term, and a margin inherited from unverified
+-  earlier work.
+-- Four correction rounds each fixed inference-level issues, correctly.
+-- The defects surfaced only when a reviewer worked a numerical counterexample.
+-  Contributing causes in the record:
+-  - reviews scoped to the corrections under review;
+-  - sections inherited as given;
+-  - an unverified inherited result treated as settled;
+-  - no required worked example or population non-emptiness check.
+-- A prospective foundation-challenge requirement was adopted afterwards
++**When the foundational problems entered the record** [L37].
++- **Inherited inputs.** The first design (`de5b2ead`) already contained the
++  propagation formula z = max(0, ℓ_T − s), without exact formulas for ℓ_T or s.
++  It also used a margin taken from unverified earlier work (DSM-001-A).
++- **Later explicit design text.** C3 (`52b241a6`) added the requirement z > 0 and
++  the statement that an action is optimal exactly when the median lies in its
++  cell. Neither appears in the first design.
++- **First explicit diagnosis found.** Among the reviews cited here, the C3.1
++  Stage 1 report is the first that states both problems. This concerns filed
++  documents. It does not show when anyone first noticed them.
++- **Why not earlier.** The timeline does not establish a reason, and this note
++  offers none. The closeout (`a469d7cb` §4) records the author's own account of
++  contributing causes and calls this the "fifth" round. Both are author
++  interpretation and are not relied on here.
++- **Afterwards,** a prospective foundation-challenge requirement was adopted
+@@ -344,2 +378,2 @@ was written.
+-acting on designs, including catching foundational errors, but late. It says
+-nothing about the method producing correct empirical results.
++acting on designs, including one review that identified foundational problems
++after several revisions. It says nothing about the method producing correct empirical results.
+@@ -362,3 +396,3 @@ note therefore reports SOURCE-WEAK beside the positive MINI-011 result.
+-For each commit, the record establishes its content, its parent and when it was
+-filed:
+-- each return sits on its own branch with a full SHA;
++For each commit, the record establishes its content and parent, and carries the
++author name and timestamp that the committing client supplied:
++- each return can be reached from a role-named branch by its full SHA;
+@@ -369 +403,2 @@ Every verdict in MINI-010 and MINI-011 was re-derived from published aggregates,
+-but only by the author [L7].
++but only by the author [L7]. The R2 review checked the recorded outcomes, not the
++re-derivation.
+@@ -378,0 +414,4 @@ but only by the author [L7].
++- **Where a commit originated, or who is behind it.** Being reachable from a
++  branch does not show that the commit was first made there. An author name or
++  linked account does not identify a model or a person, or show that two
++  participants acted independently.
+@@ -387,4 +426,4 @@ but only by the author [L7].
+-Gaps known at the R1 freeze, and their status at R2:
+-- **Verbatim Gemini C1 return: recovered and filed** (`db647ce1`). An
+-  independent assessment (Codex `2dd27d81`, item V11) lifted the narrow
+-  evidence quarantine. The record supports a reviewer identifying the overclaim
++Gaps known at the R1 freeze, and their status since R2:
++- **Verbatim Gemini C1 return: recovered and filed** (`db647ce1`). A non-author
++  assessment (Codex role, `2dd27d81`, item V11) lifted the narrow evidence
++  quarantine. The record supports a reviewer identifying the overclaim
+@@ -402,2 +441,2 @@ Any conclusion resting on these should be re-checked when they are filed.
+-**Quarantine:** statements that depend on the C1 return (L6 and §6.3) are
+-labelled as resting on a summary. They do not support any other row.
++**Quarantine status:** lifted for the documented C1 finding and its withdrawal
++only (L6, §6.3). Those statements do not support any other row.
+@@ -415 +454 @@ labelled as resting on a summary. They do not support any other row.
+-| **Statistical independence** | Reviewer errors are uncorrelated with author errors, so agreement is informative | Reviewers differing in training, information and incentives; a measured error correlation |
++| **Statistical independence** | One participant's errors carry no information about another's. Zero correlation alone does not establish this. Nor does independence alone make agreement informative: that also depends on each reviewer's accuracy | Joint error rates measured against known answers. Differences in training, information and incentives make it more plausible but do not establish it |
+@@ -430,4 +469,5 @@ labelled as resting on a summary. They do not support any other row.
+-  prior, not two checks. No error correlation has been measured, so the
+-  dependence is unknown, not merely unquantified [L16].
+-- **Statistical independence would not give provenance.** Uncorrelated
+-  reviewers whose work cannot be attributed still leave "who did what" open.
++  prior, not two checks. The record contains no estimate of error dependence, so
++  its direction and size are unknown [L16].
++- **Statistical independence would not give provenance.** Reviewers with
++  independent errors whose work cannot be attributed still leave "who did what"
++  open.
+@@ -443 +483 @@ labelled as resting on a summary. They do not support any other row.
+-| Pins, input preflight, budgets, evidence gates | Study code | Enforced where implemented [L28] |
++| Pins, input preflight, computation cutoffs, evidence gates | Study code | Present in the two files inspected: `mini009.py` at `a36005b2` (cutoffs, evidence gate) and `mini011.py` at `3f2cb4cd` (pins and preflight). Not shown for other files, total wall time or global single launch (§5) [L28] |
+@@ -450,2 +490,3 @@ labelled as resting on a summary. They do not support any other row.
+-**Pattern.** Controls that protect **artifacts** are largely mechanical.
+-Controls that protect **roles and process** are largely voluntary.
++**Pattern** (author's reading of the table). Some controls that protect
++**artifacts** have mechanical support. Controls that protect **roles and
++process** are largely voluntary.
+@@ -463,2 +504,3 @@ Controls that protect **roles and process** are largely voluntary.
+-3. **The self-verification refusal.** The founder dispatched the independent
+-   verification of C2 to its author, with output to the verifier's branch.
++3. **The self-verification refusal.** The founder dispatched the verification of
++   C2, a step reserved for a non-author, to its author, with output to the
++   verifier's branch.
+@@ -470,3 +512,3 @@ Controls that protect **roles and process** are largely voluntary.
+-4. **Late foundational detection.** In BRIDGE-001-B, separated review over four
+-   rounds did not catch foundational defects until a counterexample was worked
+-   (§6.3) [L37].
++4. **Foundational problems recorded after several revisions.** In BRIDGE-001-B,
++   the cited reviews of the original design, C1, C2 and C3 do not state the two
++   problems recorded at C3.1 (§6.3) [L37]. The record does not show why.
+@@ -491,2 +533,3 @@ science. The operation ran other lines in the same period, and
+-the ones cited here ended without a positive finding. No full portfolio tally
+-has been compiled (V13), so no claim is made about the share. In the record:
++the ones cited here ended without a positive finding. The four cited verdicts
++were checked by a non-author (V13). No full portfolio tally has been compiled, so
++no claim is made about the share. In the record:
+@@ -544 +587 @@ The process:
+-- refused to start runs that could not meet their pins [L4, L14];
++- did not start runs that could not meet their pins or inputs [L4, L14];
+@@ -549,2 +592,2 @@ The process:
+-- stopped a design on foundational defects. These were detected late, at the
+-  fifth review round [L36, L37].
++- stopped a design on foundational grounds, after four named revisions
++  [L36–L38].
+@@ -558 +601 @@ The process:
+-| Independent review | Outside reviewers with separate incentives; a measured inter-model error correlation |
++| Independent review | Outside reviewers with separate incentives; joint error rates measured against known answers |
+@@ -574,4 +617,4 @@ Three kinds of finding would bear on this note. They are kept separate.
+-3. The supervisor and entry-point code does not enforce the pins, budgets or
+-   gates the commits describe (V7, L28). This falsifies "artifact controls were
+-   mechanical" for those runs.
+-4. A third-party check finds errors in the evidence index or headline numbers
++3. A test or run record shows that the mechanisms described in §5 do not operate
++   as read, or were bypassed (L28). The static reading (V7) found them present;
++   it did not test them.
++4. A further check finds errors in the evidence index or headline numbers
+@@ -582,2 +625,2 @@ without refuting anything stated:
+-- a measured inter-model error correlation, which bears on §8.2 (L16);
+-- a full portfolio tally, which bears on §9 (V13, L32);
++- a measurement of error dependence between models, which bears on §8.2 (L16);
++- a full portfolio tally, which bears on §9 (L32);
+@@ -596,2 +639,2 @@ matched questions. Re-checking this record cannot establish it.
+-2. **Correlated reviewers.** Participating models may share blind spots. Their
+-   agreement is not independent confirmation [L9, L16].
++2. **Unmeasured dependence among reviewers.** Participating models may share
++   blind spots. Their agreement is not independent confirmation [L9, L16].
+@@ -599,2 +642,2 @@ matched questions. Re-checking this record cannot establish it.
+-   verbatim filing and holds depend on participants observing them. Only
+-   artifact-level controls are mechanical [§8.3].
++   verbatim filing and holds depend on participants observing them. Mechanical
++   support was found only for some artifact-level controls [§8.3].
+@@ -602,2 +645,2 @@ matched questions. Re-checking this record cannot establish it.
+-   established from Git identity or board labels. Three known artifacts are
+-   missing or outside Git [L8, L17–L20].
++   established from Git identity, branch names or board labels. Two known items
++   are missing or outside Git (§7.3) [L8, L17, L18, L20].
+@@ -616,3 +659,3 @@ matched questions. Re-checking this record cannot establish it.
+-10. **Late foundational detection.** In the secondary example, separated review
+-    caught inference-level errors promptly, but foundational defects only at the
+-    fifth round [L37].
++10. **Foundational problems recorded after several revisions.** In the secondary
++    example, the first cited review to state them is that of C3.1. The record does
++    not show why [L37].
+@@ -622,2 +665,2 @@ matched questions. Re-checking this record cannot establish it.
+-    sequences it describes. It has not been read by an outside reviewer, and its
+-    evidence index has not been independently checked
++    sequences it describes. It has not been read by an outside reviewer. Its
++    evidence index has been checked only in part, by a non-author participant
+diff --git a/methods/VERIFICATION_REQUIREMENTS.md b/methods/VERIFICATION_REQUIREMENTS.md
+index 1b4cc823b510752fae26afcf6a7ee293101de710..16a83acb4b862c2adffc2e37f0db23d2b4ff81c2 100644
+--- a/methods/VERIFICATION_REQUIREMENTS.md
++++ b/methods/VERIFICATION_REQUIREMENTS.md
+@@ -2,0 +3,3 @@
++**Current status is in "Status at R3" below.** The first two tables keep the
++original wording of each check.
++
+@@ -12 +15 @@ attribution; **L** = presentation.
+-| V2 | Commit classification A4 / L27 | Independent classification of the 26 commits into design, implementation, review, execution | M |
++| V2 | Commit classification A4 / L27 | Non-author classification of the 26 commits into design, implementation, review, execution | M |
+@@ -28 +31 @@ attribution; **L** = presentation.
+-None of these has been performed by anyone other than the author.
++At R1, none of these had been performed by anyone other than the author.
+@@ -37 +40,16 @@ None of these has been performed by anyone other than the author.
+-V11 is closed. Every other item stays open at its recorded priority. No check has been performed by a third party except V11.
++## Status at R3
++
++There are 18 items: V1–V16 (R1) and V17–V18 (R2). "Non-author" means the Codex
++role within this operation, not an outside party.
++
++| Item | Status | Basis |
++|---|---|---|
++| V11 | Closed before R2, with qualifications | Non-author assessment `2dd27d81`; not reopened at `bb126e92` |
++| V3, V4, V5, V13, V17 | Passed on R2 | `bb126e92` |
++| V7 | Passed on R2 for the specified mechanisms only | `bb126e92`; static reading of two files |
++| V1 | **Open in part** | `bb126e92` matched all 26 hashes, times and ancestry but could not read the raw author names. The author reads 15 `Claude` and 11 `Gosu_Thunder` with `git log -1 --format=%an <sha>`. That is not a non-author check |
++| V18 | Counterexample passed. Eligibility passed only conditionally. Chronology failed as stated in R2 | `bb126e92`; L36–L38 rewritten at R3. **Delta check needed** |
++| V2, V6, V8, V9, V10, V12, V14, V15, V16 | Open at recorded priority | — |
++
++**Delta check requested for R3:** the rewritten L28, L36, L37 and L38; §5, §6.3,
++§7.1–7.3 and §8.1–8.4; index tables A1-S and A2; and the 18-item count above.
