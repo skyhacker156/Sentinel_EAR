@@ -678,7 +678,18 @@ def _write_partial(path, data):
         f.write(data); f.flush(); os.fsync(f.fileno())
 
 
-def write_json(path, obj):
+def presence(path):
+    """'present', 'absent' (certain) or 'unknown' (the check itself failed)."""
+    try:
+        os.lstat(path)
+        return "present"
+    except FileNotFoundError:
+        return "absent"
+    except OSError:
+        return "unknown"
+
+
+def write_json(path, obj, run=None):
     """Publish JSON plus sidecar. The final JSON name appears last, so its presence implies a complete pair."""
     data = (json.dumps(obj, indent=2, sort_keys=True, default=lambda o: "inf" if o == math.inf else str(o)) + "\n").encode("utf-8")
     h = hashlib.sha256(data).hexdigest()
@@ -688,9 +699,13 @@ def write_json(path, obj):
         _write_partial(path + ".partial", data)
         _write_partial(side + ".partial", f"{h}  {os.path.basename(path)}\n".encode("ascii"))
         os.replace(side + ".partial", side); placed = True
+        if run is not None:
+            run.begin(os.path.basename(path), h)         # digest kept before the rename is attempted
         os.replace(path + ".partial", path)
+        if run is not None:
+            run.done(os.path.basename(path))
     except BaseException:
-        for q_ in [path + ".partial", side + ".partial"] + ([side] if placed and not os.path.lexists(path) else []):
+        for q_ in [path + ".partial", side + ".partial"] + ([side] if placed and presence(path) == "absent" else []):
             try:
                 os.remove(q_)
             except OSError:
@@ -699,11 +714,11 @@ def write_json(path, obj):
     return h
 
 
-def publish(path, obj):
-    """write_json for run outputs; never replaces an existing result or record."""
-    if os.path.lexists(path) or os.path.lexists(path + ".sha256"):
+def publish(path, obj, run=None):
+    """write_json for run outputs; proceeds only if neither name exists for certain."""
+    if presence(path) != "absent" or presence(path + ".sha256") != "absent":
         raise FileExistsError("refusing to replace " + os.path.basename(path))
-    return write_json(path, obj)
+    return write_json(path, obj, run)
 
 
 # ---------------- terminal execution records (protocol section 9) ----------------
@@ -715,21 +730,49 @@ def say(*a):
         pass
 
 
-def published(out_dir):
-    res = {}
-    for name in RESULT_FILES:
-        p = os.path.join(out_dir, name)
-        if os.path.isfile(p):
-            try:
-                h = file_sha(p)
-                with open(p + ".sha256", encoding="ascii") as f:
-                    res[name] = {"sha256": h, "sidecar_matches": f.read().split()[:1] == [h]}
-            except (OSError, ValueError) as e:
-                res[name] = {"sha256": None, "sidecar_matches": False, "error": type(e).__name__}
-    return res
+RECHECKED, UNRECHECKED = "PUBLISHED_RECHECKED", "PUBLISHED_RECHECK_UNAVAILABLE"
+NOT_PUBLISHED, INDETERMINATE = "NOT_PUBLISHED", "INDETERMINATE"
+STAGE_FILES = {"CAL": RESULT_FILES[:1], "E1": RESULT_FILES[1:]}
 
 
-def terminal_record(stage, phase, exc, marker, out_dir, meta):
+class Run:
+    """Publication ledger of one reserved run. `terminal` names the file whose publication completes the stage;
+    it is declared before that file's publication starts."""
+
+    def __init__(self, stage):
+        self.stage, self.phase, self.terminal, self.out_dir, self.pubs = stage, "reserve_marker", None, None, {}
+
+    def begin(self, name, digest):
+        self.pubs[name] = {"sha256": digest, "renamed": False}
+
+    def done(self, name):
+        self.pubs[name]["renamed"] = True
+
+    def status(self, name):
+        """Publication is claimed only if the final rename returned, or a reread confirms file and sidecar."""
+        e = self.pubs.get(name)
+        if e is None:
+            return {"status": NOT_PUBLISHED, "sha256": None}
+        path, h = os.path.join(self.out_dir, name), e["sha256"]
+        try:
+            at = presence(path)
+            if at == "absent" and not e["renamed"]:
+                return {"status": NOT_PUBLISHED, "sha256": None}
+            if at == "present":
+                now = file_sha(path)
+                with open(path + ".sha256", encoding="ascii") as f:
+                    ok = now == h and f.read().split() == [h, name]
+                return {"status": RECHECKED if ok else INDETERMINATE, "sha256": h, "recheck": "MATCH" if ok else "MISMATCH"}
+            why = "MISSING" if at == "absent" else "UNAVAILABLE"
+        except FileNotFoundError:
+            why = "MISSING"
+        except Exception as x:  # noqa: BLE001 - a failed reread is never evidence of absence
+            why = "UNAVAILABLE: " + type(x).__name__
+        st = UNRECHECKED if e["renamed"] and why != "MISSING" else INDETERMINATE
+        return {"status": st, "sha256": h, "recheck": why}
+
+
+def terminal_record(run, exc, marker, meta):
     try:
         msg = str(exc)[:300]
     except Exception:  # noqa: BLE001
@@ -737,30 +780,35 @@ def terminal_record(stage, phase, exc, marker, out_dir, meta):
     where, tb = [], exc.__traceback__
     while tb is not None:
         where.append("%s:%d" % (tb.tb_frame.f_code.co_name, tb.tb_lineno)); tb = tb.tb_next
-    pub = published(out_dir) if out_dir else {}
-    rec = {"record_type": "EXECUTION_FAILURE", "stage": stage, "phase": phase,
+    stat = {n: run.status(n) for n in STAGE_FILES[run.stage]}
+    pub = {n: {"sha256": x["sha256"], "sidecar_matches": True if x["status"] == RECHECKED else None}
+           for n, x in stat.items() if x["status"] in (RECHECKED, UNRECHECKED)}
+    rec = {"record_type": "EXECUTION_FAILURE", "stage": run.stage, "phase": run.phase,
            "error": {"type": type(exc).__name__, "message": msg, "location": where[-8:]},
            "scientific_result": None,
            "interpretation": "Execution failure only: not a rejection, not inconclusive, not unresolved; supports no claim.",
            "marker": os.path.basename(marker), "marker_consumed": True, "rerun_permitted": False,
-           "published_results": pub, "recorded_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
-    if stage == "E1":
-        sealed = pub.get("AR2_CONFIRMATION.json", {}).get("sidecar_matches", False)
-        rec["confirmation"] = "STANDS AS SEALED" if sealed else "NOT PUBLISHED"
-        rec["h1_transfer"] = "NOT AVAILABLE - EXECUTION_FAILURE"
+           "published_results": pub, "publication_status": stat, "declared_terminal": run.terminal,
+           "recorded_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    if run.stage == "E1":
+        c, t = (stat[n]["status"] for n in STAGE_FILES["E1"])
+        rec["confirmation"] = {RECHECKED: "STANDS AS SEALED", UNRECHECKED: "STANDS AS SEALED - RECHECK UNAVAILABLE",
+                               NOT_PUBLISHED: "NOT PUBLISHED", INDETERMINATE: "PUBLICATION STATUS INDETERMINATE"}[c]
+        rec["h1_transfer"] = ("PUBLICATION STATUS INDETERMINATE" if t == INDETERMINATE
+                              else "NOT AVAILABLE - EXECUTION_FAILURE")
     rec.update(meta)
     return rec
 
 
-def fail_terminal(stage, phase, exc, marker, out_dir, meta):
+def fail_terminal(run, exc, marker, meta):
     """Record a catchable failure: output directory, else beside the marker, else console. Returns exit code 3."""
-    rec = terminal_record(stage, phase, exc, marker, out_dir, meta)
-    for p in ([os.path.join(out_dir, TERMINAL_FILE)] if out_dir else []) + [marker + ".terminal_error.json"]:
+    rec = terminal_record(run, exc, marker, meta)
+    for p in ([os.path.join(run.out_dir, TERMINAL_FILE)] if run.out_dir else []) + [marker + ".terminal_error.json"]:
         try:
             h = publish(p, rec)
         except Exception:  # noqa: BLE001 - try the next location
             continue
-        say("EXECUTION_FAILURE", stage, phase, "- terminal record", p, "SHA256", h, "- marker consumed, no rerun.")
+        say("EXECUTION_FAILURE", run.stage, run.phase, "- terminal record", p, "SHA256", h, "- marker consumed, no rerun.")
         return 3
     text = json.dumps(rec, sort_keys=True)
     say("EXECUTION_FAILURE - TERMINAL RECORD NOT STORED:", text)
@@ -769,23 +817,24 @@ def fail_terminal(stage, phase, exc, marker, out_dir, meta):
 
 
 def run_reserved(stage, marker, refusal, out_dir, meta, body):
-    """Reserve the marker, then run body(phase). Every catchable failure after reservation is recorded."""
-    held, made, phase = False, False, ["reserve_marker"]
+    """Reserve the marker, then run body(run). Every catchable failure after reservation is recorded."""
+    held, run = False, Run(stage)
     try:
         held = reserve(marker)
         if not held:
             print("REFUSED:", refusal); return 2
-        phase[0] = "create_output"
-        os.makedirs(out_dir); made = True
-        body(phase)
+        run.phase = "create_output"
+        os.makedirs(out_dir); run.out_dir = out_dir
+        body(run)
         return 0
     except BaseException as e:  # noqa: BLE001 - includes KeyboardInterrupt
         if not held and not isinstance(e, MarkerIncomplete):
             raise                                        # nothing was reserved
-        last = {"CAL": RESULT_FILES[0], "E1": RESULT_FILES[2]}[stage]
-        if phase[0] == "complete" or (made and published(out_dir).get(last, {}).get("sidecar_matches")):
-            return 0                                     # last result already published: the stage is complete
-        return fail_terminal(stage, phase[0], e, marker, out_dir if made else None, meta)
+        end = run.status(run.terminal) if run.terminal else {"status": NOT_PUBLISHED}
+        if end["status"] in (RECHECKED, UNRECHECKED):    # declared last result published: the stage is complete
+            say("COMPLETED", stage, run.terminal, "SHA256", end["sha256"], end["status"])
+            return 0
+        return fail_terminal(run, e, marker, meta)
 
 
 def env_ok():
@@ -804,11 +853,11 @@ def cmd_cal(out_dir, marker=None):
         print("REFUSED: output directory exists"); return 2
     meta = {"protocol_sha256": PROTOCOL_SHA256, "code_sha256": code_sha()}
     return run_reserved("CAL", marker or CAL_MARKER, "CAL marker already reserved (no recalibration)", out_dir, meta,
-                        lambda phase: _cal_body(out_dir, phase))
+                        lambda run: _cal_body(out_dir, run))
 
 
-def _cal_body(out_dir, phase):
-    phase[0] = "calibration"
+def _cal_body(out_dir, run):
+    run.phase, run.terminal = "calibration", "AR2_CAL_SEAL.json"
     timing_reset()
     t0, c0 = time.perf_counter(), time.process_time()
     chosen, table, manifest = calibrate()
@@ -818,8 +867,8 @@ def _cal_body(out_dir, phase):
             "dev_manifest_schema": DEV_MANIFEST_SCHEMA,
             "elapsed_s_perf_counter": round(time.perf_counter() - t0, 3),
             "cpu_s_process_time": round(time.process_time() - c0, 3), "timing": timing_report()}
-    phase[0] = "calibration_seal"
-    h = publish(os.path.join(out_dir, "AR2_CAL_SEAL.json"), seal)
+    run.phase = "calibration_seal"
+    h = publish(os.path.join(out_dir, "AR2_CAL_SEAL.json"), seal, run)
     say("CAL SEAL SHA256", h, "- commit this digest to Git BEFORE any E1 run.")
 
 
@@ -857,23 +906,26 @@ def cmd_e1(seal_path, expected, out_dir, marker=None):
         print("REFUSED: output directory exists"); return 2
     meta = {"protocol_sha256": PROTOCOL_SHA256, "code_sha256": code_sha(), "cal_seal_sha256": expected}
     return run_reserved("E1", marker or E1_MARKER, "E1 marker already reserved (no rerun)", out_dir, meta,
-                        lambda phase: _e1_body(wt, expected, out_dir, phase))
+                        lambda run: _e1_body(wt, expected, out_dir, run))
 
 
-def _e1_body(wt, expected, out_dir, phase):
-    phase[0] = "confirmation"
+def _e1_body(wt, expected, out_dir, run):
+    run.phase = "confirmation"
     timing_reset()
     t0, c0 = time.perf_counter(), time.process_time()
     conf = confirm(wt)
+    invalid = conf["status"].startswith("INVALID")
+    run.terminal = "AR2_CONFIRMATION.json" if invalid else "AR2_H1_TRANSFER.json"   # every other outcome writes H1
     conf.update({"protocol_sha256": PROTOCOL_SHA256, "code_sha256": code_sha(), "cal_seal_sha256": expected,
                  "coverage_note": "approximate percentile bootstrap; N2 FE exact binomial",
                  "elapsed_s_perf_counter": round(time.perf_counter() - t0, 3),
                  "cpu_s_process_time": round(time.process_time() - c0, 3), "timing": timing_report()})
-    phase[0] = "confirmation_seal"
-    hc = publish(os.path.join(out_dir, "AR2_CONFIRMATION.json"), conf)   # sealed before H1 generation
-    phase[0] = "complete" if conf["status"].startswith("INVALID") else "h1_transfer"
+    run.phase = "confirmation_seal"
+    hc = publish(os.path.join(out_dir, "AR2_CONFIRMATION.json"), conf, run)   # sealed before H1 generation
+    if not invalid:
+        run.phase = "h1_transfer"
     say("CONFIRMATION SHA256", hc)
-    if phase[0] == "complete":
+    if invalid:
         return
     timing_reset()
     t0, c0 = time.perf_counter(), time.process_time()
@@ -881,8 +933,8 @@ def _e1_body(wt, expected, out_dir, phase):
     h1.update({"elapsed_s_perf_counter": round(time.perf_counter() - t0, 3),
                "cpu_s_process_time": round(time.process_time() - c0, 3), "timing": timing_report()})
     h1["confirmation_sha256"] = hc
-    phase[0] = "h1_seal"
-    hh = publish(os.path.join(out_dir, "AR2_H1_TRANSFER.json"), h1)
+    run.phase = "h1_seal"
+    hh = publish(os.path.join(out_dir, "AR2_H1_TRANSFER.json"), h1, run)
     say("H1 SHA256", hh)
 
 

@@ -926,5 +926,200 @@ class C3Terminal(unittest.TestCase):
         self.assertEqual(src.count('.marker" % MARKER_PROTOCOL_ID'), 2)
 
 
+class C4Publication(unittest.TestCase):
+    """AR-MINI-002-I1-C4: declared terminal publication, digest ledger and interruption boundaries (stubs only)."""
+
+    CAL, CONF, H1 = "AR2_CAL_SEAL.json", "AR2_CONFIRMATION.json", "AR2_H1_TRANSFER.json"
+    _stub, _boom, _fail_write = C3Terminal._stub, C3Terminal._boom, C3Terminal._fail_write
+    _cal, _e1, _record, _no_retry, _tree = (C3Terminal._cal, C3Terminal._e1, C3Terminal._record, C3Terminal._no_retry,
+                                            C3Terminal._tree)
+
+    def setUp(self):
+        C3Terminal.setUp(self)
+        self.sys = (A.os.replace, A.file_sha, A.os.lstat)
+        self.k = 0
+
+    def tearDown(self):
+        A.os.replace, A.file_sha, A.os.lstat = self.sys
+        C3Terminal.tearDown(self)
+
+    def _fresh(self):
+        """New marker and output directory, all patches removed."""
+        A.os.replace, A.file_sha, A.os.lstat = self.sys
+        for n in ("say", "_write_partial"):
+            setattr(A, n, self.saved[n])
+        self.k += 1
+        self.m, self.out = os.path.join(self.d, "m%d" % self.k), os.path.join(self.d, "o%d" % self.k)
+
+    def _replace(self, name, when, exc):
+        """Raise exc immediately before or after the final rename of name."""
+        real = self.sys[0]
+
+        def f(a, b):
+            hit = os.path.basename(b) == name
+            if hit and when == "before":
+                raise exc
+            real(a, b)
+            if hit:
+                raise exc
+        A.os.replace = f
+
+    def _deny(self, name):
+        real = self.sys[1]
+
+        def f(p):
+            if os.path.basename(p) == name:
+                raise PermissionError("reread denied")
+            return real(p)
+        A.file_sha = f
+
+    def _outcomes(self):
+        """(label, terminal file, runner) for CAL and each kind of E1 completion."""
+        def e1(status, decision):
+            def go(out=None):
+                A.confirm = lambda wt: {"status": status, "decision": decision}
+                return self._e1(out)
+            return go
+        return (("CAL", self.CAL, self._cal),
+                ("E1", self.CONF, e1("INVALID_PIPELINE: halted after N1-30", None)),
+                ("E1", self.H1, e1("CONFIRMATION_SEALED", "CROSSOVER CONFIRMED")),
+                ("E1", self.H1, e1("CONFIRMATION_SEALED", "INCONCLUSIVE")))
+
+    def _intact(self, name):
+        p = os.path.join(self.out, name); h = self.sys[1](p)
+        with open(p + ".sha256") as f:
+            self.assertEqual(f.read(), "%s  %s\n" % (h, name))
+        return h
+
+    def _read(self):
+        with open(os.path.join(self.out, "AR2_TERMINAL_ERROR.json"), encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_before_terminal_rename_is_failure(self):
+        for stage, name, run in self._outcomes():
+            for exc in (KeyboardInterrupt(), OSError(5, "I/O error")):
+                with self.subTest(name=name, exc=type(exc).__name__):
+                    self._fresh(); self._replace(name, "before", exc)
+                    self.assertEqual(run(), 3)
+                    r = self._record(stage, {self.CAL: "calibration_seal", self.CONF: "confirmation_seal", self.H1: "h1_seal"}[name],
+                                     type(exc).__name__)
+                    self.assertEqual(r["declared_terminal"], name)
+                    self.assertEqual(r["publication_status"][name], {"status": "NOT_PUBLISHED", "sha256": None})
+                    self.assertFalse([f for f in os.listdir(self.out) if f.startswith(name)])
+                    self._no_retry(run)
+
+    def test_after_terminal_rename_is_complete(self):               # Codex finding 1, plus CAL and H1
+        for stage, name, run in self._outcomes():
+            for exc in (KeyboardInterrupt(), OSError(5, "late error")):
+                with self.subTest(name=name, exc=type(exc).__name__):
+                    self._fresh(); self._replace(name, "after", exc)
+                    self.assertEqual(run(), 0)
+                    self._intact(name); self.assertNotIn("AR2_TERMINAL_ERROR.json", os.listdir(self.out))
+                    self._no_retry(run)
+
+    def test_after_rename_with_reread_denied_is_indeterminate(self):
+        for stage, name, run in self._outcomes():
+            with self.subTest(name=name):
+                self._fresh(); self._replace(name, "after", KeyboardInterrupt()); self._deny(name)
+                self.assertEqual(run(), 3)
+                r, h = self._read(), self._intact(name)              # the file survives; publication is not claimed
+                self.assertEqual(r["publication_status"][name],
+                                 {"status": "INDETERMINATE", "sha256": h, "recheck": "UNAVAILABLE: PermissionError"})
+                self.assertNotIn(name, r["published_results"])
+                if name == self.CONF:
+                    self.assertEqual(r["confirmation"], "PUBLICATION STATUS INDETERMINATE")
+                if name == self.H1:
+                    self.assertEqual(r["h1_transfer"], "PUBLICATION STATUS INDETERMINATE")
+                    self.assertEqual(r["confirmation"], "STANDS AS SEALED")
+                A.file_sha = self.sys[1]; self._no_retry(run)
+
+    def test_error_after_publication_returned_needs_no_reread(self):
+        for (stage, name, run), word in zip(self._outcomes(), ("CAL SEAL SHA256", "CONFIRMATION SHA256", "H1 SHA256", "H1 SHA256")):
+            with self.subTest(name=name):
+                self._fresh(); self._deny(name); lines = []
+
+                def say(*a, word=word):
+                    lines.append(a)
+                    if a[0] == word:
+                        raise KeyboardInterrupt()
+                A.say = say
+                self.assertEqual(run(), 0)
+                self.assertEqual(lines[-1], ("COMPLETED", stage, name, "SHA256", self._intact(name), "PUBLISHED_RECHECK_UNAVAILABLE"))
+                self.assertNotIn("AR2_TERMINAL_ERROR.json", os.listdir(self.out))
+
+    def test_interrupt_after_nonterminal_confirmation_is_failure(self):
+        self._replace(self.CONF, "after", KeyboardInterrupt())
+        self.assertEqual(self._e1(), 3)
+        r = self._record("E1", "confirmation_seal", "KeyboardInterrupt")
+        self.assertEqual((r["declared_terminal"], r["confirmation"]), (self.H1, "STANDS AS SEALED"))
+        self.assertEqual(r["publication_status"][self.CONF]["status"], "PUBLISHED_RECHECKED")
+        self.assertEqual(r["publication_status"][self.H1]["status"], "NOT_PUBLISHED")
+        self._intact(self.CONF); self.assertNotIn("h1", self.calls)
+
+    def test_h1_failure_with_confirmation_reread_denied(self):      # Codex finding 2
+        A.transfer = self._boom(); self._deny(self.CONF)
+        self.assertEqual(self._e1(), 3)
+        r, h = self._read(), self._intact(self.CONF)
+        self.assertEqual(r["confirmation"], "STANDS AS SEALED - RECHECK UNAVAILABLE")
+        self.assertEqual(r["publication_status"][self.CONF],
+                         {"status": "PUBLISHED_RECHECK_UNAVAILABLE", "sha256": h, "recheck": "UNAVAILABLE: PermissionError"})
+        self.assertEqual(r["published_results"], {self.CONF: {"sha256": h, "sidecar_matches": None}})
+        self.assertEqual((r["phase"], r["h1_transfer"]), ("h1_transfer", "NOT AVAILABLE - EXECUTION_FAILURE"))
+        A.file_sha = self.sys[1]; self._no_retry(self._e1)
+
+    def test_altered_or_missing_result_is_never_claimed(self):
+        for what in ("altered", "missing", "sidecar_missing"):
+            with self.subTest(what):
+                self._fresh(); seen = {}
+
+                def tr(*a, what=what, **k):
+                    p = os.path.join(self.out, self.CONF); seen["h"] = A.file_sha(p)
+                    if what == "altered":
+                        with open(p, "a") as f:
+                            f.write(" ")
+                    else:
+                        os.remove(p + (".sha256" if what == "sidecar_missing" else ""))
+                    raise RuntimeError("injected")
+                A.transfer = tr
+                self.assertEqual(self._e1(), 3)
+                r = self._read()
+                self.assertEqual(r["publication_status"][self.CONF],
+                                 {"status": "INDETERMINATE", "sha256": seen["h"], "recheck": "MISMATCH" if what == "altered" else "MISSING"})
+                self.assertEqual((r["confirmation"], r["published_results"]), ("PUBLICATION STATUS INDETERMINATE", {}))
+
+    def test_unknown_presence_is_not_absence(self):
+        real = self.sys[2]
+        p = os.path.join(self.d, "r.json"); h = A.write_json(p, {"a": 1})
+
+        def lstat(q, *a, **k):
+            if os.path.basename(str(q)) in ("r.json", self.H1):
+                raise PermissionError("stat denied")
+            return real(q, *a, **k)
+        A.os.lstat = lstat
+        self.assertEqual(A.presence(p), "unknown")
+        with self.assertRaises(FileExistsError):
+            A.publish(p, {"a": 2})                                  # cannot prove the name is free
+        A.os.lstat = real; self.assertEqual(self.sys[1](p), h)
+        orig = self.sys[0]
+
+        def rep(a, b):                                              # stat becomes unavailable as the rename completes
+            orig(a, b)
+            if os.path.basename(b) == self.H1:
+                A.os.lstat = lstat
+                raise KeyboardInterrupt()
+        A.os.replace = rep
+        self.assertEqual(self._e1(), 3)
+        A.os.lstat = real
+        self._intact(self.H1)                                       # sidecar of a possibly published result is kept
+        self.assertEqual(self._read()["publication_status"][self.H1]["status"], "INDETERMINATE")
+
+    def test_terminal_not_declared_before_outcome_known(self):
+        A.confirm = self._boom()
+        self.assertEqual(self._e1(), 3)
+        r = self._record("E1", "confirmation", "RuntimeError")
+        self.assertIsNone(r["declared_terminal"])
+        self.assertEqual({x["status"] for x in r["publication_status"].values()}, {"NOT_PUBLISHED"})
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
