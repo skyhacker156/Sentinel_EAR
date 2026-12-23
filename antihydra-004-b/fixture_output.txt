@@ -1,0 +1,5 @@
+T1 interval identity on 4 windows: True
+T2 placement freedom, 200 random (n, u), |u| <= log2(a_n) - 1: True
+T3 longest repeated window in first 1200 steps: length 19 at positions 640 and 1111; bound log2(a_n2 - a_n1) = 652.9; 3+0.585*n2 = 652.9
+T3b longest (0111)^m stretch in first 1200 steps: m=3 at n=793; bound m <= 118.3
+reserve b_1200 = 600; log2(a_1200) = 704.9 (rigidity horizon)
