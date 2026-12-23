@@ -1,0 +1,13 @@
+L1 b_n = 3E_n - n holds at n=0,250,...,3000: True
+L2 eps_n = [a_{n+1} = 1 mod 3], a_{n+1} never 2 mod 3, n<3000: True
+L2 for every a in [1,20000]: True
+L3 T injective and inverse is ceil(2y/3) on y != 2 mod 3, y<30000: True
+    8 mod 3 = 2 (8 is the root of its chain)
+L4 residues mod 3^k with k backward steps <-> parity words: bijection, 2^k residues, k=1..9: True
+L4 consequence b_n - b_{n-9} = W_9(a_n mod 3^9) on the orbit: True
+T6 witnesses: T(6)=9, v2(9-1)=3 | T(7)=10, v2(10)=1
+T6 K=3: one fixed state (v2=1, a = 6 mod 2^3) leads to odd runs of every length s=K+1..K+11: True
+T6 K=5: one fixed state (v2=1, a = 22 mod 2^5) leads to odd runs of every length s=K+1..K+11: True
+T6 K=8: one fixed state (v2=1, a = 86 mod 2^8) leads to odd runs of every length s=K+1..K+11: True
+C1 one-block lookahead needs s_next <= 2r: 114 of 733 even blocks violate; first (r,s) = (1, 3)
+orbit prefix: 733 odd blocks, max odd run 11, min slack B-s 5
