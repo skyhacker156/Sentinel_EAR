@@ -1,0 +1,38 @@
+# ANTIHYDRA-001-V — REVISE claims, retain core identities
+
+A 5862f68d7c8981d25d17e864979f270504dc9b1d  
+C 61f68af657ffef8d89a8d0df5d25b7ceb94a4de3  
+E 667e5f87f196978a7413482fd01df7e45cb80da6
+
+All three note hashes match their respective SHA256SUMS. Non-author proof review with prior exposure to the summary of E. Assume the stated recurrence. Continue T after a possible halt when discussing infinite words. No exhaustive computation, external machine-equivalence check or originality assessment.
+
+## Theorem ledger
+
+1. **PASS — A2–5, blocks.** For a nonzero even start 2^r m, m odd, step j ≤ r gives 3^j 2^(r−j)m. For odd 1+2^s m ≠ 1 add one to the corresponding expression with s. Thus the exact lengths are v₂(a) and v₂(a−1), with reserve changes +2r and −s. The following even length is v₂(3^s m+1). Zero and one are fixed, respectively all even and all odd.
+
+2. **PASS — A7, residue bijection.** If v₂(x−y)=k, equal digits cause the difference to be multiplied by 3/2 exactly k times before parities differ. Hence the first n digits agree iff x ≡ y mod 2^n. Equal finite cardinalities give surjectivity. Inverse limits give the shift conjugacy on ℤ₂.
+
+3. **PASS — A4, C1–3, E5.** From B ≥ 0 the balance is B+3E_n−n. First passage requires −1 at n and nonnegative balance at every earlier time. An odd block entered alive at reserve R halts iff s ≥ R+1, on step R+1. One halts after B+1 steps, zero never halts. The inverse residues 0,1 mod 3 identify the previous parity, giving the equivalent ternary count. Neither the terminal count alone nor asymptotic positive drift ensures survival.
+
+4. **PASS with proof completion — A8–9.** At fixed n, uniform residues give fair independent bits and the exact natural density for halting by n. Put h=(√5−1)/2. Since (h²+h⁻¹)/2=1, h raised to the balance stopped at −1 is a bounded martingale. On survival the unrestricted walk tends to +∞ almost surely by positive mean. Taking limits gives h^B=P(hit)/h, selecting the smaller root. Thus eventual Haar mass is h^(B+1), not an established eventual natural density. The latter has lower density at least this large by finite truncation. For B=0 both outcomes have positive mass. No probability conclusion for 8. Every binary cylinder contains halters by appending enough ones. This excludes a nonempty universally safe fixed-residue/reserve invariant, not arbitrary congruence proofs or a proof using increasing precision.
+
+5. **REVISE — C5–7, potential domains.**
+   - On the chain of 8, telescoping gives F(a_n) ≤ b_n and equality is attainable by assigning b_n. Existence of a normalized orbit certificate is equivalent to survival. The positive chain decomposition excludes fixed point 1. On a prescribed larger domain the converse needs extension conditions. At 1 even the finite inequality F(1) ≤ F(1)−1 fails. D=max(0,D∘T−g) is the least globally nonnegative extended solution by telescoping, with D(0)=0, D(1)=∞. D(8)=0 restates survival.
+   - C6 holds for finite real values on a full integer tail. Fix the entry state of e=2m by choosing v₂(3m−1)=s arbitrarily large and fixing m mod 3^J by CRT. Write q=(3m−1)/2^s, distinct from the entry variable m. After e→3m and s−K−1 odd steps the value is 1+2^(K+1)3^(s−K−1)q. For s sufficiently large its two valuations and both residues are fixed. The endpoint potential is at most the fixed entry value plus 2−(s−K−1), impossible. This also handles K or J zero. The intermediate valuations need not be bounded. Bounded-range failure on tails follows separately from arbitrarily long odd runs.
+   - C7 rules out monotone normalized nonnegative orbit certificates, including affine logarithms. A nondecreasing F cannot drop on an odd step. A nonincreasing F is forced to zero there by normalization and nonnegativity. Summable nonnegative error allowances still fail since infinitely many odd steps require at least one unit each. The relative rounding error is O(1/a), the absolute odd-step error is 1/2. No blanket exclusion of arbitrary size functions, mixed potentials, all valuation rules or all finite lookaheads follows. The one-block rule fails already at 454→681 (r=1,s=3). C6 does not transfer to the sparse orbit. A10's size test is sufficient only. At n=41 an odd block starts at 130435233 with reserve 22, below log₂(a−1), yet its length is only 5.
+
+6. **PASS for integer starts >1 — correct C8's quantifier.** An eventual period p forces the tail-start discrepancy (3^p−2^p)x−c(v) divisible by every 2^(kp), hence zero. Strict growth excludes this. Periodic reserve would imply periodic increments, and eventually periodic alternating block lengths yield eventually periodic bits. “Every positive integer” fails at 1. C §1's a_n < 3^n for start 8 holds from n=4, not at n=0,1,2,3.
+
+7. **PASS — E6, exact repetition.** For p>0 and x in ℤ₂, v^k is a prefix iff v₂(Δ) ≥ kp. Indeed the first copy requires divisibility by 2^p and shifts Δ to (3/2)^p Δ. Thus the exact maximum is floor(v₂(Δ)/p), infinite at Δ=0. The real logarithmic bound requires nonzero integral Δ. Its O(1) numerator term assumes fixed p.
+
+8. **PASS — A6, E1–2.** Iteration gives 3^n x=2^n T^n x+c(u), c(u)=Σ w_j 2^j 3^(n−1−j). The scaled remainder vanishes 2-adically. The inverse series Σ w_j(2/3)^j /3 sums to x there and to x−ξ in the real embedding for rational starts of odd denominator. For integers >1 every real tail lies strictly between zero and one by finite blocks, proving the ceiling formula. For 0 and 1 tails equal 0 and 1 respectively. The real sum alone is not an inverse coding.
+
+9. **PASS with terminology correction — E3.** For x in ℚ∩ℤ₂ the denominator divides the original odd denominator after every step. Boundedness therefore implies eventual repetition. The real decomposition gives boundedness iff ξ=0 iff eventual confinement to [0,1]. Shift conjugacy gives eventual word periodicity. Geometric summation gives the same rational in both completions for ultimately periodic words. Each repeated p-word gives c(v)/(3^p−2^p), fixed by T^p, possibly of smaller least period. E §7's unqualified “periodic” is false if pure periodicity is intended. For example 1/3 maps to 0.
+
+10. **PASS narrowly — E4.** For positive integer a, c(u) ≤ 3^n−2^n gives (3^n a−c(u))/2^n ≥ 1 automatically. Integrality is exactly the congruence and suffices by item 2 and the finite identity. This removes only the candidate endpoint positivity test. It does not eliminate other real arguments. The residue avoidance test for 8 is equivalent, with no demonstrated complexity improvement.
+
+11. **PASS enumeration, REVISE survival clause — E5.** From reserve zero, first passage has m even steps and 2m+1 odd steps, m any nonnegative integer. Among cyclic rotations of a +2/−1 word totaling −1 exactly one has nonnegative proper partial sums (start after the first global minimum). Total −1 excludes a shorter period. Thus the count is binom(3m+1,m)/(3m+1). First-hit cylinders are disjoint, with mass 2^(−3m−1) each. Their union is open dense, complement closed nowhere dense of mass 1−h. For a repeated word survival requires every prefix through the entire first period nonnegative. Net period balance alone fails: 100 repeated (9/19) gains 3 per period but halts immediately. The stated 001 example (4/19) survives.
+
+## Limits
+
+The supplied arguments neither prove nor refute survival of 8. They give exact tests and restricted obstructions. No frequency estimate, necessity of real methods, or general impossibility theorem follows. The Mahler, Flatto–Lagarias–Pollington, rational-base, digit-growth and Collatz comparisons, priority and wider literature status are literature-dependent and unused here. No external novelty or open-problem status certification. Activation NONE.
