@@ -73,9 +73,9 @@ Checked for four words (4/19, 2/5, 60/211, 40/211), and for every p/d with d < 6
 
 **Consequence.** For a positive integer a₀ ≥ 2, ξ(a₀) ∈ (a₀ − 1, a₀) is nonzero, so its parity word is never
 eventually periodic. This is 001-C, Lemma 8, recovered as a corollary. **What the real side contributes is exactly
-ξ ≠ 0, the reason for non-periodicity.** The contrast with 3x + 1: there the map has the same rate in both
-completions only after a different normalization, and Lagarias's periodicity conjecture is open. Here the real
-expansion by 3/2 settles it.
+ξ ≠ 0, the reason for non-periodicity.** The contrast with 3x + 1: there one branch, x ↦ x/2, contracts in ℝ, so a
+real orbit can stay bounded without being periodic in any obvious way, and Lagarias's periodicity conjecture is open.
+Here both branches expand by 3/2 in ℝ, and that settles it.
 
 **Theorem 4 (the real side imposes no other restriction on halting words).** For a₀ ≥ 1 and any word u of length n,
 the real condition Tⁿa₀ ≥ 1 is automatic. The only condition for u to be a₀'s prefix is the single congruence
