@@ -1,0 +1,26 @@
+Lemma 2 (even block) failures, even a < 20001: 0
+odd block failures, odd 3 <= a < 20001: dispatch form 9999 | Lemma 3 form 0
+a=3: floor(9/2) = 4 | dispatch form predicts 8
+N= 1  distinct parity vectors      2 of      2 | surviving residues      1 | +2/-1 paths >= 0:      1
+N= 2  distinct parity vectors      4 of      4 | surviving residues      2 | +2/-1 paths >= 0:      2
+N= 3  distinct parity vectors      8 of      8 | surviving residues      4 | +2/-1 paths >= 0:      4
+N= 4  distinct parity vectors     16 of     16 | surviving residues      7 | +2/-1 paths >= 0:      7
+N= 5  distinct parity vectors     32 of     32 | surviving residues     14 | +2/-1 paths >= 0:     14
+N= 6  distinct parity vectors     64 of     64 | surviving residues     28 | +2/-1 paths >= 0:     28
+N= 7  distinct parity vectors    128 of    128 | surviving residues     53 | +2/-1 paths >= 0:     53
+N= 8  distinct parity vectors    256 of    256 | surviving residues    106 | +2/-1 paths >= 0:    106
+N= 9  distinct parity vectors    512 of    512 | surviving residues    212 | +2/-1 paths >= 0:    212
+N=10  distinct parity vectors   1024 of   1024 | surviving residues    412 | +2/-1 paths >= 0:    412
+N=11  distinct parity vectors   2048 of   2048 | surviving residues    824 | +2/-1 paths >= 0:    824
+N=12  distinct parity vectors   4096 of   4096 | surviving residues   1648 | +2/-1 paths >= 0:   1648
+N=13  distinct parity vectors   8192 of   8192 | surviving residues   3241 | +2/-1 paths >= 0:   3241
+N=14  distinct parity vectors  16384 of  16384 | surviving residues   6482 | +2/-1 paths >= 0:   6482
+N=15  distinct parity vectors  32768 of  32768 | surviving residues  12964 | +2/-1 paths >= 0:  12964
+N=16  distinct parity vectors  65536 of  65536 | surviving residues  25655 | +2/-1 paths >= 0:  25655
+limit: survival (3-sqrt5)/2 = 0.381966, halting (sqrt5-1)/2 = 0.618034
+n=  10  b=  11  min b=2  bits(a)=   9  b/n=1.100  bits/n=0.900
+n= 100  b=  53  min b=2  bits(a)=  62  b/n=0.530  bits/n=0.620
+n=1000  b= 497  min b=2  bits(a)= 588  b/n=0.497  bits/n=0.588
+n=3000  b=1572  min b=2  bits(a)=1758  b/n=0.524  bits/n=0.586
+xi ~ 7.864177262056619 ; 0 < a_n - xi(3/2)^n < 1 for n < 200 (400-term truncation): True
+odd blocks in first 3000 steps: 733 | min (reserve before - block length): 5
