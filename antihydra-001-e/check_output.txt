@@ -1,0 +1,17 @@
+L1 3^n*8 = 2^n*a_n + c(u_n), n<=300: True
+L2 (1/3) sum_{j<200} w_j (2/3)^j = 8 mod 2^200: True
+L2 real sum ~ 0.407468213830 = 3(8 - xi), xi ~ 7.864177262057
+T3 word [0, 0, 1] x* = 4/19 | T^p x* = x*: True | real sum equals: True | x* in [0,1]: True
+T3 word [0, 1] x* = 2/5 | T^p x* = x*: True | real sum equals: True | x* in [0,1]: True
+T3 word [0, 0, 1, 1, 0] x* = 60/211 | T^p x* = x*: True | real sum equals: True | x* in [0,1]: True
+T3 word [0, 0, 0, 1, 1] x* = 40/211 | T^p x* = x*: True | real sum equals: True | x* in [0,1]: True
+T3 rationals p/d, d<60 odd, |p|<=4d: periodic exactly when orbit enters [0,1]; mismatches: 0
+T4 w^k occurs at x iff 2^{kp} | (3^p-2^p)x - c(w), x<3000, four words: True
+T5 m=0 n= 1 first-passage words    1, Fuss-Catalan    1, distinct residues    1, 8*3^n mod 2^n in set: False
+T5 m=1 n= 4 first-passage words    1, Fuss-Catalan    1, distinct residues    1, 8*3^n mod 2^n in set: False
+T5 m=2 n= 7 first-passage words    3, Fuss-Catalan    3, distinct residues    3, 8*3^n mod 2^n in set: False
+T5 m=3 n=10 first-passage words   12, Fuss-Catalan   12, distinct residues   12, 8*3^n mod 2^n in set: False
+T5 m=4 n=13 first-passage words   55, Fuss-Catalan   55, distinct residues   55, 8*3^n mod 2^n in set: False
+T5 m=5 n=16 first-passage words  273, Fuss-Catalan  273, distinct residues  273, 8*3^n mod 2^n in set: False
+T5 sum of first-passage masses, 60 terms: 0.618033933 vs (sqrt5-1)/2 = 0.618033989
+T5 any first passage at length not = 1 mod 3 for n<=15: False
