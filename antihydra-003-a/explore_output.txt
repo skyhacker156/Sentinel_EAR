@@ -1,0 +1,11 @@
+A: min over n<3900 of log[frac(xi 1.5^n) / ((9/19)(2/3)^b_n)] = 0.6012 at n=0 (b=0); n<3000: 0.6012, 3000..3900: 637.8568
+A controls a0 in [2,2000], 1500 steps: halters 1241, survivors 758 (violations among survivors: 0)
+   halters whose bound fails before the final odd run starts: 125; only inside it: 871; never: 245
+   lead time (steps before final run) median 1, max 7
+B: popcount identity s(a_{n+1}) = 2 s(a_n) - eps_n - c_n holds n<1500: True
+B: carries per bit, orbit 0.4990 vs random same-size 0.5000; popcount per bit orbit 0.5006
+B: corr(c_n - L_n/4, eps_n) -0.007, with eps_{n+1} -0.055
+C: neighbour 9: (2/3)^n (T^n 9 - T^n 8) at n=0,300,600,900: ['1.000000', '0.348567', '0.348567', '0.348567']
+C: neighbour 10: (2/3)^n (T^n 10 - T^n 8) at n=0,300,600,900: ['2.000000', '1.644138', '1.644138', '1.644138']
+C: neighbour 16: (2/3)^n (T^n 16 - T^n 8) at n=0,300,600,900: ['8.000000', '7.953017', '7.953017', '7.953017']
+C: neighbour 24: (2/3)^n (T^n 24 - T^n 8) at n=0,300,600,900: ['16.000000', '15.861613', '15.861613', '15.861613']
