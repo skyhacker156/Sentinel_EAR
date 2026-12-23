@@ -1,0 +1,3 @@
+Lemma 1(i)  s leading odd steps  =>  tau >= 1 - (2/3)^s, all 14-letter prefixes: True
+Lemma 1(ii) tau >= 1 - (2/3)^s  =>  first s-2 steps odd, all 14-letter prefixes: True
+Theorem 2 on starts 2..500 over 400 steps: halters 312; violations of either implication: 0
