@@ -1,0 +1,25 @@
+P_1: residue classes mod 3^1 = 2 (2^k = 2); matches T^k(N) on [0, 2*3^k): True
+P_2: residue classes mod 3^2 = 4 (2^k = 4); matches T^k(N) on [0, 2*3^k): True
+P_4: residue classes mod 3^4 = 16 (2^k = 16); matches T^k(N) on [0, 2*3^k): True
+P_8: residue classes mod 3^8 = 256 (2^k = 256); matches T^k(N) on [0, 2*3^k): True
+CRT k=2 L=5 B=0: count over one full period 72 = 2^k * N_{L,B} = 4 * 18 = 72: True
+CRT k=3 L=7 B=1: count over one full period 320 = 2^k * N_{L,B} = 8 * 40 = 320: True
+CRT k=4 L=8 B=2: count over one full period 704 = 2^k * N_{L,B} = 16 * 44 = 704: True
+short interval [10^6, 2*10^6): |P_5| = 131688 vs (2/3)^k * X = 131687.2
+short interval [10^6, 2*10^6): |P_8| = 39019 vs (2/3)^k * X = 39018.4
+short interval [10^6, 2*10^6): |P_10| = 17342 vs (2/3)^k * X = 17341.5
+depth(a_n) == n for n <= 60: True
+partial depth: 55 random (n,k,dangerous word) realised by z in [a_{n-k}, 2a_{n-k}) whose T^k-image carries the word: True
+step 40: reserve b_40 = 20; elementary bounds (a_0-1)(3/2)^n + 1 <= a_n <= a_0 (3/2)^n give [77401327, 88458658]; a_40 = 86956822
+   integers there with 21 consecutive odd steps (y = 1 mod 2^21): 6
+     77594625  valid preceding steps 3
+     79691777  valid preceding steps 0
+     81788929  valid preceding steps 1
+     83886081  valid preceding steps 2
+     85983233  valid preceding steps 0
+     88080385  valid preceding steps 4
+   (2/3)^5 * 6 = 0.79 expected members of P_5 among six terms of an AP with difference 2^21 (coprime to 3)
+   depth >=  4: 2184164 candidates in the step-40 interval,   36 of them ruin within 40 steps from reserve 20
+   depth >=  8:  431440 candidates in the step-40 interval,    4 of them ruin within 40 steps from reserve 20
+   depth >= 12:   85223 candidates in the step-40 interval,    1 of them ruin within 40 steps from reserve 20
+   depth >= 16:   16834 candidates in the step-40 interval,    0 of them ruin within 40 steps from reserve 20
