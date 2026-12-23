@@ -1,0 +1,6 @@
+Lemma 1: a_n <= 8*(3/2)^n for n<=3000 (exact: 2^n a_n <= 8*3^n): True
+Theorem 2 bound (exact): 2^n * 2^v <= 8*3^n for v = v2(a_n - 1) and v = v2(a_n), n<=3000: True
+steps k with b_k >= 3 + k*log2(3/2) (theorem bites at the next odd block): 44 | largest such k: 397
+min over k<=3000 of (3 + k*log2(1.5) - b_k): -8.47, at k=377; value at 3000: 185.9
+family member at L=100: 8's first 100 parities, then 0^6 1^66; first passage exactly at its end; excluded since 2^66 * 2^106 > 8*3^106: True
+   first passage index 172 word length 172
