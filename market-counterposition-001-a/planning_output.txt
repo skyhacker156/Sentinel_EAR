@@ -1,0 +1,31 @@
+breakouts 35576 = 12.96/session; failures 14313 = 40.2% of breakouts = 5.21/session
+minutes held after a confirmed failure: 9 of 15
+C gross -0.06 bp (truth 0), sd 12.1, clustered SE 0.103, mean |move| 9.67
+ILLUSION on the same events: measured from the signal close 8.56 bp, from the extreme 11.42 bp
+mean |move| immediate entry 12.11, after confirmation 9.67, kept 80%
+minute 15 accuracy measured at entry, C: 50.1%
+cost 0.6 bp: break-even accuracy, immediate 52.5%, after confirmation 53.1%
+cost 1.0 bp: break-even accuracy, immediate 54.1%, after confirmation 55.2%
+cost 2.0 bp: break-even accuracy, immediate 58.3%, after confirmation 60.3%
+adverse excursion bp median/95/99: 7.5 23.2 30.3 = $2.26 $6.97 $9.09 on $3000
+SE of failure-minus-hold contrast 0.133
+sd x1.0: detectable NET edge at 80% power 0.32 bp (gross 1.32 at 1.0 cost); contrast 0.41; 95% half-width 0.20
+   prospective 1 yr: events 1303, detectable net 1.05 bp
+   prospective 2 yr: events 2607, detectable net 0.74 bp
+   prospective 5 yr: events 6517, detectable net 0.47 bp
+sd x1.5: detectable NET edge at 80% power 0.47 bp (gross 1.47 at 1.0 cost); contrast 0.62; 95% half-width 0.30
+   prospective 1 yr: events 1303, detectable net 1.57 bp
+   prospective 2 yr: events 2607, detectable net 1.11 bp
+   prospective 5 yr: events 6517, detectable net 0.70 bp
+net 0.25 bp -> $0.075 a trade, $98 a year at all 5.21 trades/session | one trade a day max: $19
+net 0.50 bp -> $0.150 a trade, $196 a year at all 5.21 trades/session | one trade a day max: $37
+net 1.00 bp -> $0.300 a trade, $391 a year at all 5.21 trades/session | one trade a day max: $75
+net 2.00 bp -> $0.600 a trade, $782 a year at all 5.21 trades/session | one trade a day max: $150
+HFX-001 ratio, cost / mean |move| after confirmation, cost 0.6: 0.062
+HFX-001 ratio, cost / mean |move| after confirmation, cost 1.0: 0.103
+HFX-001 ratio, cost / mean |move| after confirmation, cost 2.0: 0.207
+opening-range alternative: about 1049 failures, detectable net 1.15 bp (same sd), 1.73 (sd x1.5)
+a -2.7% autocorrelation on a 1-sd and 2-sd 15-minute move: 0.42, 0.85 bp
+SPY bars, monthly chunks: worst rows/month 22080 pages <= 3 requests <= 393 rows<= 2635200 MB<=293 RTH rows 1070550
+MNQ 11000: 2.0 pt cost=1.82 bp; 0.20 pt=0.18 bp; 0.80 pt=0.73 bp
+MNQ 24000: 2.0 pt cost=0.83 bp; 0.20 pt=0.08 bp; 0.80 pt=0.33 bp
