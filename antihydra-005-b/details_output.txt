@@ -1,0 +1,5 @@
+depth>=12 bankruptcy candidates at step 40: [(604868, 78479361, 12, 33)]
+  y = 78479361: depth 12, U^12(y) = 604868 = z, first passage below 0 at step 33 of 40; y - a_40 = -8477461; v2(z - a_28) = 0 (forced shared future parities: 0)
+a_40 = 86956822 is not a candidate: walk from 20 over 40 steps reaches below 0: None
+max K_fast over n=20..200: 32 at n=123 (J=126641 candidates, b_n=54)
+n=40: |Z_k| ~ |I|/1.5^k; first k with log2(|I|/1.5^k + 2) < k: 15 | candidates sharing >= 1 forced future parity with a_40 at k=12: at most 21

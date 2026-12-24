@@ -1,0 +1,78 @@
+== 1. Reproduction at n = 40 (b_40 = 20), horizon L = 40
+   window [77401327, 88458658], |I| = 11057332; exact ruin density rho = N_{40,20}/2^40 = 17412474/2^40 = 1.5837e-05
+   depth(a_40) = 40; integers of depth exactly 40 in the window: 1
+     k    |P_k&I| |I|(2/3)^k      R_k base1=|P_k&I|rho base2=|I|(2/3)^k rho
+     0   11057332 11057332.0      186      175.110      175.110
+     1    7371555  7371554.7      125      116.740      116.740
+     2    4914370  4914369.8       85       77.827       77.827
+     3    3276247  3276246.5       57       51.884       51.884
+     4    2184164  2184164.3       36       34.590       34.590
+     5    1456110  1456109.6       22       23.060       23.060
+     6     970740   970739.7       12       15.373       15.373
+     7     647160   647159.8        7       10.249       10.249
+     8     431440   431439.9        4        6.833        6.833
+     9     287627   287626.6        1        4.555        4.555
+    10     191752   191751.1        1        3.037        3.037
+    11     127835   127834.0        1        2.024        2.024
+    12      85223    85222.7        1        1.350        1.350
+    13      56815    56815.1        0        0.900        0.900
+    14      37877    37876.8        0        0.600        0.600
+    15      25251    25251.2        0        0.400        0.400
+    16      16834    16834.1        0        0.267        0.267
+   ruin candidates by exact depth: {0: 61, 1: 40, 2: 28, 3: 21, 4: 14, 5: 10, 6: 5, 7: 3, 8: 3, 12: 1} => K(40) at L=40 is exactly 13
+   005-A values (depth>=4,8,12,16: 2184164/36, 431440/4, 85223/1, 16834/0): [(2184164, 36), (431440, 4), (85223, 1), (16834, 0)]
+
+== 2. Same window, other horizons
+   L= 21: ruin candidates        6 (|I|rho =       5.27), K(40) =  5, heuristic depth ln(|I|rho)/ln1.5 =  4.10
+   L= 30: ruin candidates       80 (|I|rho =      70.87), K(40) =  9, heuristic depth ln(|I|rho)/ln1.5 = 10.51
+   L= 40: ruin candidates      186 (|I|rho =     175.11), K(40) = 13, heuristic depth ln(|I|rho)/ln1.5 = 12.74
+   L= 60: ruin candidates      375 (|I|rho =     355.48), K(40) = 13, heuristic depth ln(|I|rho)/ln1.5 = 14.49
+   L=100: ruin candidates      457 (|I|rho =     442.24), K(40) = 13, heuristic depth ln(|I|rho)/ln1.5 = 15.02
+
+== 3. Neighbouring windows of the same length, same B = 20, L = 40 (not orbit windows; location test)
+   shift -3 window: ruin candidates  170, K = 15, R_12 = 1
+   shift -2 window: ruin candidates  171, K = 16, R_12 = 1
+   shift -1 window: ruin candidates  168, K = 19, R_12 = 4
+   shift +1 window: ruin candidates  180, K = 14, R_12 = 1
+   shift +2 window: ruin candidates  171, K = 17, R_12 = 3
+   shift +3 window: ruin candidates  174, K = 20, R_12 = 2
+
+== 4. K(n) along the orbit, n = 20..40
+     n  b_n     |I_n| |  Kfast  K(40)  K(80) |  h(40)  h(80) | inherit   0.41n
+    20   16      3326 |      0      0      0 |  -1.47  -0.25 |       8     8.2
+    21   15      4988 |      0      1      - |   1.09      - |       8     8.6
+    22   17      7482 |      0      0      - |  -0.80      - |       9     9.0
+    23   16     11222 |      0      3      - |   1.53      - |       9     9.4
+    24   18     16834 |      0      4      4 |  -0.13   1.33 |       9     9.8
+    25   17     25251 |      0      5      - |   2.20      - |      10    10.2
+    26   19     37877 |      0      6      - |   0.12      - |      10    10.7
+    27   21     56816 |      0      0      - |  -1.64      - |      10    11.1
+    28   20     85223 |      0      3      8 |   0.74   2.88 |      11    11.5
+    29   19    127834 |      0      6      - |   3.12      - |      11    11.9
+    30   21    191751 |      0     10      - |   1.36      - |      12    12.3
+    31   20    287626 |     11     11      - |   3.74      - |      12    12.7
+    32   19    431440 |     12     12     12 |   6.12   8.12 |      12    13.1
+    33   21    647160 |      0     13      - |   4.36      - |      13    13.5
+    34   23    970739 |      0     14      - |   1.92      - |      13    13.9
+    35   25   1456109 |      0      0      - |  -0.87      - |      13    14.3
+    36   24   2184165 |      0      1      4 |   2.48   5.96 |      14    14.8
+    37   23   3276246 |      0      4      - |   4.92      - |      14    15.2
+    38   22   4914370 |      0      7      - |   7.34      - |      15    15.6
+    39   21   7371555 |      4      8      - |  10.36      - |      15    16.0
+    40   20  11057332 |      5     13     13 |  12.74  14.88 |      15    16.4
+
+== 5. Fastest bankruptcy family (L = b_n + 1): candidates y = 1 mod 2^(b_n+1) in I_n, n = 20..200
+   lower bound K_fast >= floor(log3 J)+1 violated: 0 times; block identity R_k = 2^k floor(J/3^k)+eps holds (k<=7): True
+   n= 20 b= 16 J=    0  K_fast= 0  lower bound= 0  heuristic log1.5(J)+1=  0.0
+   n= 30 b= 21 J=    0  K_fast= 0  lower bound= 0  heuristic log1.5(J)+1=  0.0
+   n= 40 b= 20 J=    6  K_fast= 5  lower bound= 2  heuristic log1.5(J)+1=  5.4
+   n= 50 b= 25 J=   10  K_fast= 4  lower bound= 3  heuristic log1.5(J)+1=  6.7
+   n= 60 b= 33 J=    3  K_fast= 2  lower bound= 2  heuristic log1.5(J)+1=  3.7
+   n= 80 b= 43 J=    7  K_fast= 6  lower bound= 2  heuristic log1.5(J)+1=  5.8
+   n=100 b= 53 J=   23  K_fast=11  lower bound= 3  heuristic log1.5(J)+1=  8.7
+   n=120 b= 57 J= 4691  K_fast=20  lower bound= 8  heuristic log1.5(J)+1= 21.8
+   n=140 b= 73 J=  238  K_fast=15  lower bound= 5  heuristic log1.5(J)+1= 14.5
+   n=160 b= 89 J=   12  K_fast=10  lower bound= 3  heuristic log1.5(J)+1=  7.1
+   n=180 b= 99 J=   39  K_fast= 9  lower bound= 4  heuristic log1.5(J)+1= 10.0
+   n=200 b=112 J=   16  K_fast= 9  lower bound= 3  heuristic log1.5(J)+1=  7.8
+   K_fast range over n=20..200: 0..32; first n with K_fast > 5: 31; max K_fast/n: 0.375 at n=32
