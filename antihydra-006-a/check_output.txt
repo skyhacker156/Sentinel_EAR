@@ -1,0 +1,31 @@
+== Task 1: exact transfer identities ==
+T1 endpoint carries l_{n+1} = T(l_n) + eps_n (eps in {0,1}), same for U_n; T(I_n) within [L_{n+1}-1, U_{n+1}] (1<=n<200): True | T(L_n) = L_{n+1}-1 occurs 33 times
+T2 reserve b_{n+1} = b_n + 2 - 3 w_n and b_n = -n (mod 3), n <= 200: True
+T3 counts on the lattice (all n<200, all B with J>=1): max|J(n+1,B-1) - 3J(n,B)| = 3 (bound 5); max|J(n+1,B+2) - 3J(n,B)/8| = 8/8 (bound 13.5/8); even step never raises floor(log3 J): True
+T4a phase: y0 = 1 - r 2^-n + 2^(b+1)[r >= 2^n] (mod 3^k), r = 7*3^n mod 2^(n+b+1)  (8<=n<=200, k<=8): True
+T4b phase recursion: odd step r -> 3r mod 2^M (closed); even step needs 3 new binary digits of 7*3^n (n<200): True | new digits used: 309
+T5 exact depth transfer: positive-depth members of F(n+1,b_{n+1}) = T(F(n, b_{n+1}+1) u E(n, b_{n+1}) u {U_n+1}) (n<200): True
+    deepest member at n+1 comes from: {'carried only': 70, 'entrant only': 68, 'tie': 22, 'boundary': 0, 'depth 0': 3}
+== Task 2: what determines D_n ==
+2a equal J (hence equal J mod 3^k for every k), different D: [(37, (197, 4), (91, 16)), (1, (52, 0), (32, 11)), (25, (155, 4), (49, 13)), (2, (54, 1), (58, 6))]   (J, (n, D) low, (n, D) high)
+2b 3^k z = 2^k T^k z + c(v(z)) for z < 2^k (k<=10), and R_k = {-2^-k c(v) mod 3^k} (k<=12): True
+   |R_k| = 2^k for k<=12: True | each class of R_k has exactly 2 lifts in R_{k+1} (k<=11): True
+2c [K_fast(n) > k] equals the residue criterion on (min(J,3^k), y0 mod 3^k, 2^(b+1) mod 3^k) for k<=12, n<=200: True
+== Task 3: positivity versus reachability ==
+3a D_n >= 0 at every step with J_n > 0: True | steps with J_n>0: 163 | D_n = 0 at 4
+3b odd path steps: K_fast(n+1) >= K_fast(n)+1 and D_{n+1} >= D_n - [J_n+1 a power of 3]: True (77 steps, 0 boundary exceptions, min change 0, decreases 0)
+3c even path steps with a deepest member of margin >= 3: K_fast rises and D_{n+1} >= D_n + 1: True (12 steps) | all even steps: D change ranges -23..15
+3d same two transfer laws at lattice points n<=70, 1<=J<=400: True (626 points, 592 of them off the path)
+3e window identity P_n cap I_n = {a_n}, depth(a_n) = n, checked directly for n<=20: True
+3f positivity alone: Delta(n,0) = n - floor(log3 J(n,0)) at each odd a_n, e.g. [(3, 3), (7, 6), (9, 7)] ... [(197, 125), (200, 127)] | min Delta(n,0)/n over n>=20: 0.635 | of these n, 39 have n = 0 mod 3
+== Tasks 4 and 6: counterexamples and records ==
+4a n=143: b=76, J=101, K_fast=32, D=27, deepest y = 1 + 2^77 * 780, depth 31, n+b = 219 = 0 mod 3
+4b running record of D_n (n, D, J): [(14, 2, 1), (31, 10, 1), (32, 11, 1), (49, 13, 25), (91, 16, 37), (96, 17, 143), (113, 22, 1098), (142, 25, 267), (143, 27, 101)]
+4c lineage of the n=143 witness: root z = 409803098816337050708 (z = 2 mod 3) at step 112; family membership (step, depth, run, b, margin, D): [(142, 30, 80, 74, 5, 25), (143, 31, 79, 76, 2, 27)]
+   its step-141 ancestor is even and lies in E(141, b_142): True
+== Task 5: what a bound would buy ==
+5a G(n) = n - floor(log3 J(n,0)) >= (n+1) log3 2 - log3(1 + 2(2/3)^n) for n<=200: True | G(200) = 127
+5b N(C) = last n <= 200 with G(n) <= C  (failure can start only at n <= N(C) when D <= C): [(0, 0), (5, 6), (10, 14), (20, 30), (26, 40), (27, 41), (30, 46), (50, 78), (100, 157)]
+   beyond n = 200, G(n) >= 126.8, so N(C) above is final for C <= 126; orbit survives through n = 200 (checked at the top)
+== Task 7: cost ==
+7  depth evaluations needed to know D_n for n<=200: 389951 (max 126641 at n=123); orbit steps needed to check survival on the same range: 200
