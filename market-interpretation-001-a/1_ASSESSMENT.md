@@ -35,7 +35,7 @@ untouched. **Activation NONE.**
 |---|---|---|
 | [Chen, Kelly and Xiu, Dec 2026](https://arxiv.org/pdf/2612.17923) | 420 AI-scored features of about 120,000 full earnings releases. Text predicts 60-day drift beyond earnings surprise and first reaction. The design prompt lists "headline-body inconsistency" and "buried adverse details" | Full text already works without a gap. I found no separate result for the inconsistency feature |
 | [Bhagwat et al.](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5375473) (excerpts only) | AI investor personas read headlines. Checks headline against full text on *Wall Street Journal* articles: **correlation 0.53** | Headline-versus-full comparison has been done, as a robustness check |
-| [Cheng, Lin and Hu 2026](https://skbi.smu.edu.sg/sites/skbi.smu.edu.sg/files/2026-06/Day1_1115_Si%20Cheng%20(paper).pdf) | Disagreement across time horizons in AI headline scores goes with more drift in small firms | Model disagreement is already a proposed predictor |
+| [Cheng, Hu et al. 2026](https://skbi.smu.edu.sg/sites/skbi.smu.edu.sg/files/2026-06/Day1_1115_Si%20Cheng%20(paper).pdf) | Disagreement across time horizons in AI headline scores goes with more drift in small firms | Model disagreement is already a proposed predictor |
 | [Press release versus conference call, 2026](https://arxiv.org/pdf/2610.04094) | Press-release tone tends to reverse; call content continues. Mainly microcaps | The nearest "early versus fuller" result; the aggregate effect is absent outside microcaps |
 | [LLM trading agents, 2026](https://arxiv.org/pdf/2611.22177) (excerpts only) | Five models, 598 announcements: none beat simple rules; the gains came from memorized outcomes | Direct warning about apparent AI edges |
 
