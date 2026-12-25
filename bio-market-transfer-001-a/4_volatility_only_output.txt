@@ -1,0 +1,29 @@
+Q1. Connections fixed; only shared-shock size s changes. Mean of 200 runs, T=2000
+  s   DNB index  mean corr(0-4)  mean 0.5(1+corr)  Granger 0->9  formula
+ 0.5     3.989         0.200            0.600        0.0120    0.0118
+ 1.0     4.261         0.500            0.750        0.1049    0.1054
+ 1.5     4.521         0.693            0.846        0.2853    0.2867
+ 2.0     4.815         0.799            0.900        0.5127    0.5108
+
+Q1b. Rescaling every channel equally (x3): DNB changes, Granger does not
+  DNB 4.323 -> 12.968;  Granger 0.1116 -> 0.1116
+
+Q2. Perfect Gaussian forecaster: forecast entropy = 0.5*ln(2*pi*e*var)
+  volatility 1.00: entropy  1.419;  after dividing by volatility  1.419
+  volatility 0.50: entropy  0.726;  after dividing by volatility  1.419
+  volatility 0.25: entropy  0.033;  after dividing by volatility  1.419
+
+Q3a. True state has 1 number. Model carries d extra useless numbers.
+  Held-out-channel error above the floor, k training examples, 4000 runs
+   k   d   simulated   p/(k-p-1), p=1+d
+   20   0     0.0579     0.0556
+   20   5     0.4632     0.4615
+   20  10     1.3697     1.3750
+ 1000   0     0.0010     0.0010
+ 1000   5     0.0059     0.0060
+ 1000  10     0.0113     0.0111
+
+Q3b. Hidden-state model versus ONE shared activity number, held-out channel
+  R2 on unseen data; T=4000 train/4000 test; 9 inputs, 1 held-out channel; 100 runs
+  one shared factor (no regimes)   one number 0.449 | 3-number state 0.449 | gain -0.000 | mismatched -0.001
+  two genuine factors              one number 0.234 | 3-number state 0.591 | gain +0.357 | mismatched -0.001
