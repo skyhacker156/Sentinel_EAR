@@ -1,0 +1,16 @@
+== against counterposition-001-e1
+calendar                 identical 
+seed 1, 2721 sessions    identical [29825, 'B2', 'NOT_APPLIED']
+seed 2, 2721 sessions    identical [29487, 'B6', 'C3']
+seed 3, 400 sessions     identical [4392, 'B1', 'NOT_APPLIED']
+seed 4, 401 sessions     identical [4376, 'B1', 'NOT_APPLIED']
+seed 5, 60 sessions      identical [655, 'B1', 'NOT_APPLIED']
+seed 6, 5 sessions       identical [39, 'B1', 'NOT_APPLIED']
+== against counterposition-001-e1-c1
+calendar                 identical 
+seed 1, 2721 sessions    identical [29825, 'B2', 'NOT_APPLIED']
+seed 2, 2721 sessions    identical [29487, 'B6', 'C3']
+seed 3, 400 sessions     identical [4392, 'B1', 'NOT_APPLIED']
+seed 4, 401 sessions     identical [4376, 'B1', 'NOT_APPLIED']
+seed 5, 60 sessions      identical [655, 'B1', 'NOT_APPLIED']
+seed 6, 5 sessions       identical [39, 'B1', 'NOT_APPLIED']

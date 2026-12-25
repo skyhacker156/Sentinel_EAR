@@ -1,0 +1,24 @@
+== counterposition-001-e1-c1
+131 to 262 requests | before the gate      | REFUSED (integrity summary is not the authorized one); lock spent: no; summary reads: 1
+131 to 262 requests | after summary read 1 | exit 0, B1 NO_CONCLUSION COVERAGE, requests counted: 262; lock spent: yes; summary reads: 3
+131 to 262 requests | after summary read 2 | REFUSED (request log differs from the one recorded at E3; stop and report it (A4 if deliberate)); lock spent: no; summary reads: 2
+131 to 262 requests | after the gate       | exit 0, B1 NO_CONCLUSION COVERAGE, requests counted: 262; lock spent: yes; summary reads: 3
+131 to 262 requests | after the lock       | exit 11, A4 VOID CUSTODY_BROKEN, requests counted: None; lock spent: yes; summary reads: 3
+131 to 131 requests | before the gate      | REFUSED (integrity summary is not the authorized one); lock spent: no; summary reads: 1
+131 to 131 requests | after summary read 1 | exit 0, B1 NO_CONCLUSION COVERAGE, requests counted: 131; lock spent: yes; summary reads: 3
+131 to 131 requests | after summary read 2 | REFUSED (request log differs from the one recorded at E3; stop and report it (A4 if deliberate)); lock spent: no; summary reads: 2
+131 to 131 requests | after the gate       | exit 0, B1 NO_CONCLUSION COVERAGE, requests counted: 131; lock spent: yes; summary reads: 3
+131 to 131 requests | after the lock       | exit 11, A4 VOID CUSTODY_BROKEN, requests counted: None; lock spent: yes; summary reads: 3
+none               | control              | exit 0, B1 NO_CONCLUSION COVERAGE, requests counted: 131; lock spent: yes; summary reads: 3
+== counterposition-001-e1-c2
+131 to 262 requests | before the gate      | REFUSED (integrity summary is not the authorized one); lock spent: no; summary reads: 1
+131 to 262 requests | after summary read 1 | REFUSED (request log differs from the one recorded at E3; stop and report it (A4 if deliberate)); lock spent: no; summary reads: 1
+131 to 262 requests | after summary read 2 | cannot happen: the summary was read 1 time(s) and the authorized inputs were used
+131 to 262 requests | after the gate       | exit 11, A4 VOID CUSTODY_BROKEN, requests counted: None; lock spent: yes; summary reads: 1
+131 to 262 requests | after the lock       | exit 11, A4 VOID CUSTODY_BROKEN, requests counted: None; lock spent: yes; summary reads: 1
+131 to 131 requests | before the gate      | REFUSED (integrity summary is not the authorized one); lock spent: no; summary reads: 1
+131 to 131 requests | after summary read 1 | REFUSED (request log differs from the one recorded at E3; stop and report it (A4 if deliberate)); lock spent: no; summary reads: 1
+131 to 131 requests | after summary read 2 | cannot happen: the summary was read 1 time(s) and the authorized inputs were used
+131 to 131 requests | after the gate       | exit 11, A4 VOID CUSTODY_BROKEN, requests counted: None; lock spent: yes; summary reads: 1
+131 to 131 requests | after the lock       | exit 11, A4 VOID CUSTODY_BROKEN, requests counted: None; lock spent: yes; summary reads: 1
+none               | control              | exit 0, B1 NO_CONCLUSION COVERAGE, requests counted: 131; lock spent: yes; summary reads: 1

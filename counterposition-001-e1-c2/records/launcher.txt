@@ -1,0 +1,17 @@
+ok   self test passes
+ok   failing tests stop it
+ok   setup refuses to repeat
+ok   acquire locked without record
+ok   evaluate locked without record
+ok   acquire passes keys to the child only
+ok   A3 exit code is passed on, keys cleared
+ok   A4 exit code is passed on, keys cleared
+ok   failing tests block acquisition
+ok   second acquisition refused
+ok   unlisted file refused
+ok   altered code refused
+ok   missing code refused
+ok   altered test_c1.py refused
+ok   altered test_c2.py refused
+ok   altered manifest refused
+16 launcher checks, 0 failed

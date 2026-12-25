@@ -1,0 +1,5 @@
+1. T,T,T then 403:   requests sent 2 distinct 2 ended DUPLICATE_REQUEST
+2. bare NaN volume:  exit 10 requests 1 integrity FAIL
+3a. one session:     SE UNDEFINED:SINGLE_CLUSTER t UNDEFINED:SE_INVALID
+3b. nonfinite return: mean UNDEFINED:NONFINITE share_positive UNDEFINED:NONFINITE win UNDEFINED:NONFINITE loss UNDEFINED:NONFINITE
+4. two identical extreme sessions: SE UNDEFINED:SE_ZERO t UNDEFINED:SE_INVALID
