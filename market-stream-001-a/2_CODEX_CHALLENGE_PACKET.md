@@ -14,3 +14,8 @@ Files: `1_ASSESSMENT.md` §3, §6, §7 and `3_order_vs_amount_check.py`.
 6. **Gate.** Is "stop if over 90% explained" defensible as an outcome-free first test?
 
 **Return:** CONFIRMED, REFUTED or UNRESOLVED per item, one reason each; then **RETAIN HOLD / STOP S1**. Activation NONE.
+
+## Added with the quiet-regime supplement (file 5)
+
+7. **Quiet restriction.** Is S1-Q anything more than S1 with a condition added? Can the real-versus-shuffled comparison fail to remove the volatility confound
+   shown in `6_quiet_regime_check.py`? If so, state how.

@@ -1,0 +1,7 @@
+quiet windows per run 3833; exit rate 0.15; fake gauge after controlling the aggregate: mean z +8.5, odds ratio per SD 1.65, flagged at 2.24 in 100% of runs
+smallest detectable odds ratio per SD (t 2.24, 80% power), exit rate 10%, quiet third of 23 windows
+    120 sessions:    920 windows,    92 exits, OR 1.40; with 1.5x error inflation 1.66
+    250 sessions:   1917 windows,   192 exits, OR 1.26; with 1.5x error inflation 1.42
+    500 sessions:   3833 windows,   383 exits, OR 1.18; with 1.5x error inflation 1.28
+   1997 sessions:  15310 windows,  1531 exits, OR 1.09; with 1.5x error inflation 1.13
+AR(1) variance, fixed noise, relative to dependence 0.2: {0.2: 1.0, 0.4: 1.14, 0.5: 1.28, 0.6: 1.5, 0.8: 2.67}
