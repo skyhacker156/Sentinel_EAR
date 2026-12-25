@@ -1,0 +1,16 @@
+identity: 10,000 random cases agree
+SK Hynix 5 June 2026: K 43.4tn, ADV 11.9tn, K/ADV 3.64
+impact per unit of ADV: {'daily Amihud': 0.059, 'square-root law': 0.348, 'tape mid-session to close': 0.6, "tape pre-close to close (paper's choice)": 0.095}
+stock  K $m   ADV $bn  K/ADV  5% move: %ADV, %of close@10%, @17%   % of Korea   gain range
+MSTR    1309    1.55    0.84       4.2%        42%      25%          23%      0.05-0.51 (paper's choice 0.08)
+TSLA    7968   14.40    0.55       2.8%        28%      16%          15%      0.03-0.33 (paper's choice 0.05)
+OKLO      60    0.22    0.27       1.4%        14%       8%           7%      0.02-0.16 (paper's choice 0.03)
+NVDA    5521   23.58    0.23       1.2%        12%       7%           6%      0.01-0.14 (paper's choice 0.02)
+IONQ     235    1.09    0.22       1.1%        11%       6%           6%      0.01-0.13 (paper's choice 0.02)
+SMCI     216    1.05    0.21       1.0%        10%       6%           6%      0.01-0.12 (paper's choice 0.02)
+SNDK    1820   10.08    0.18       0.9%         9%       5%           5%      0.01-0.11 (paper's choice 0.02)
+MU      2950   30.81    0.10       0.5%         5%       3%           3%      0.01-0.06 (paper's choice 0.01)
+MSTR inverse share of K 0.52
+past MSTR peak K/ADV 1.72 -> % of Korea 47
+Micron via SOXL+SOXS, $m 8491 but responds to the index return
+own-return part of that, $m 675
