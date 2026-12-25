@@ -1,0 +1,738 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "MARKET-COUNTERPOSITION-001-E1-C1 sanitized outputs",
+ "anyOf": [
+  {
+   "$ref": "#/$defs/report"
+  },
+  {
+   "$ref": "#/$defs/integrity_summary"
+  }
+ ],
+ "$defs": {
+  "value": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "string",
+     "pattern": "^UNDEFINED:[A-Z_]{1,40}$"
+    }
+   ]
+  },
+  "test": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "mean",
+    "se",
+    "t"
+   ],
+   "properties": {
+    "mean": {
+     "$ref": "#/$defs/value"
+    },
+    "se": {
+     "$ref": "#/$defs/value"
+    },
+    "t": {
+     "$ref": "#/$defs/value"
+    }
+   }
+  },
+  "arm": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "mean",
+    "mean_loss",
+    "mean_win",
+    "n",
+    "se",
+    "share_positive",
+    "t"
+   ],
+   "properties": {
+    "n": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "mean": {
+     "$ref": "#/$defs/value"
+    },
+    "se": {
+     "$ref": "#/$defs/value"
+    },
+    "t": {
+     "$ref": "#/$defs/value"
+    },
+    "share_positive": {
+     "$ref": "#/$defs/value"
+    },
+    "mean_win": {
+     "$ref": "#/$defs/value"
+    },
+    "mean_loss": {
+     "$ref": "#/$defs/value"
+    }
+   }
+  },
+  "decision": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "cause",
+    "class",
+    "cost_label",
+    "cost_row",
+    "label",
+    "row"
+   ],
+   "properties": {
+    "row": {
+     "enum": [
+      "A1",
+      "A2",
+      "A3",
+      "A4",
+      "B1",
+      "B2",
+      "B3-V",
+      "B3",
+      "B4-V",
+      "B4",
+      "B5-V",
+      "B5",
+      "B6"
+     ]
+    },
+    "class": {
+     "enum": [
+      "STOP",
+      "P_SUPPORTED_GROSS",
+      "NO_CONCLUSION",
+      "VOID",
+      "NO_EXECUTION"
+     ]
+    },
+    "label": {
+     "enum": [
+      "Design verification not PASS by the deadline",
+      "Data inaccessible",
+      "Acquisition integrity",
+      "Protocol deviation",
+      "Data quality",
+      "Insufficient support for reversal after confirmed failure",
+      "Contrast undefined",
+      "Insufficient support for failure-specific information",
+      "Control undefined",
+      "Does not exceed the random-sign benchmark",
+      "Stability undefined",
+      "Unstable",
+      "P supported (gross)"
+     ]
+    },
+    "cause": {
+     "enum": [
+      "NONE",
+      "COVERAGE",
+      "FAILURES",
+      "SE_INVALID",
+      "SE_LARGE",
+      "MEAN",
+      "T",
+      "CONTRAST",
+      "CONTROL",
+      "PERCENTILE",
+      "FIRST_HALF",
+      "SECOND_HALF",
+      "TRIMMED",
+      "ALL_PASSED",
+      "CODE_CHANGED",
+      "EVALUATOR_DEFECT",
+      "CUSTODY_BROKEN"
+     ]
+    },
+    "cost_row": {
+     "enum": [
+      "NOT_APPLIED",
+      "C0",
+      "C1",
+      "C2",
+      "C2-V",
+      "C3"
+     ]
+    },
+    "cost_label": {
+     "enum": [
+      "Not applied",
+      "Q not evaluable",
+      "Net return not supported at declared base cost",
+      "Survives base cost; cost-sensitive",
+      "Survives base cost; stress not evaluable",
+      "Survives declared stress cost"
+     ]
+    }
+   }
+  },
+  "integrity": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "checks",
+    "counts",
+    "overall"
+   ],
+   "properties": {
+    "checks": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "I1",
+      "I2",
+      "I3",
+      "I4",
+      "I5",
+      "I6",
+      "I7"
+     ],
+     "properties": {
+      "I1": {
+       "enum": [
+        "PASS",
+        "FAIL",
+        "NOT_EVALUATED"
+       ]
+      },
+      "I2": {
+       "enum": [
+        "PASS",
+        "FAIL",
+        "NOT_EVALUATED"
+       ]
+      },
+      "I3": {
+       "enum": [
+        "PASS",
+        "FAIL",
+        "NOT_EVALUATED"
+       ]
+      },
+      "I4": {
+       "enum": [
+        "PASS",
+        "FAIL",
+        "NOT_EVALUATED"
+       ]
+      },
+      "I5": {
+       "enum": [
+        "PASS",
+        "FAIL",
+        "NOT_EVALUATED"
+       ]
+      },
+      "I6": {
+       "enum": [
+        "PASS",
+        "FAIL",
+        "NOT_EVALUATED"
+       ]
+      },
+      "I7": {
+       "enum": [
+        "PASS",
+        "FAIL",
+        "NOT_EVALUATED"
+       ]
+      }
+     }
+    },
+    "overall": {
+     "enum": [
+      "PASS",
+      "FAIL"
+     ]
+    },
+    "counts": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "bad_bars",
+      "bad_timestamps",
+      "bars_in_sessions",
+      "bars_other_dates",
+      "bars_outside_hours",
+      "bars_total",
+      "pages_ok",
+      "requests",
+      "sessions_required",
+      "sessions_without_bars"
+     ],
+     "properties": {
+      "requests": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "pages_ok": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "bars_total": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "bars_in_sessions": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "bars_outside_hours": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "bars_other_dates": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "bad_timestamps": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "bad_bars": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "sessions_required": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "sessions_without_bars": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    }
+   }
+  },
+  "results": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "arms",
+    "contrast",
+    "control",
+    "cost_ratio",
+    "counts",
+    "failure_rate",
+    "gross_stability",
+    "mae",
+    "net"
+   ],
+   "properties": {
+    "counts": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "events",
+      "excluded_events",
+      "failures",
+      "holds",
+      "sessions",
+      "sessions_trimmed",
+      "sessions_with_failure",
+      "signals",
+      "usable_sessions"
+     ],
+     "properties": {
+      "sessions": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "usable_sessions": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "signals": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "excluded_events": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "events": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "failures": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "holds": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "sessions_with_failure": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "sessions_trimmed": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    },
+    "failure_rate": {
+     "$ref": "#/$defs/value"
+    },
+    "arms": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "A",
+      "B",
+      "B6",
+      "C",
+      "C_LONG_ONLY",
+      "H",
+      "I0",
+      "I1"
+     ],
+     "properties": {
+      "A": {
+       "$ref": "#/$defs/arm"
+      },
+      "B": {
+       "$ref": "#/$defs/arm"
+      },
+      "B6": {
+       "$ref": "#/$defs/arm"
+      },
+      "C": {
+       "$ref": "#/$defs/arm"
+      },
+      "H": {
+       "$ref": "#/$defs/arm"
+      },
+      "I0": {
+       "$ref": "#/$defs/arm"
+      },
+      "I1": {
+       "$ref": "#/$defs/arm"
+      },
+      "C_LONG_ONLY": {
+       "$ref": "#/$defs/arm"
+      }
+     }
+    },
+    "contrast": {
+     "$ref": "#/$defs/test"
+    },
+    "control": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "draws",
+      "p975",
+      "rank"
+     ],
+     "properties": {
+      "p975": {
+       "$ref": "#/$defs/value"
+      },
+      "rank": {
+       "$ref": "#/$defs/value"
+      },
+      "draws": {
+       "const": 10000
+      }
+     }
+    },
+    "gross_stability": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "first_half",
+      "second_half",
+      "trimmed"
+     ],
+     "properties": {
+      "first_half": {
+       "$ref": "#/$defs/value"
+      },
+      "second_half": {
+       "$ref": "#/$defs/value"
+      },
+      "trimmed": {
+       "$ref": "#/$defs/value"
+      }
+     }
+    },
+    "net": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "0.6",
+      "1.0",
+      "2.0"
+     ],
+     "properties": {
+      "0.6": {
+       "$ref": "#/$defs/net"
+      },
+      "1.0": {
+       "$ref": "#/$defs/net"
+      },
+      "2.0": {
+       "$ref": "#/$defs/net"
+      }
+     }
+    },
+    "mae": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "p50",
+      "p95",
+      "p99"
+     ],
+     "properties": {
+      "p50": {
+       "$ref": "#/$defs/value"
+      },
+      "p95": {
+       "$ref": "#/$defs/value"
+      },
+      "p99": {
+       "$ref": "#/$defs/value"
+      }
+     }
+    },
+    "cost_ratio": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "0.6",
+      "1.0",
+      "2.0"
+     ],
+     "properties": {
+      "0.6": {
+       "$ref": "#/$defs/value"
+      },
+      "1.0": {
+       "$ref": "#/$defs/value"
+      },
+      "2.0": {
+       "$ref": "#/$defs/value"
+      }
+     }
+    }
+   }
+  },
+  "net": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "first_half",
+    "mean",
+    "se",
+    "second_half",
+    "t",
+    "trimmed"
+   ],
+   "properties": {
+    "mean": {
+     "$ref": "#/$defs/value"
+    },
+    "se": {
+     "$ref": "#/$defs/value"
+    },
+    "t": {
+     "$ref": "#/$defs/value"
+    },
+    "first_half": {
+     "$ref": "#/$defs/value"
+    },
+    "second_half": {
+     "$ref": "#/$defs/value"
+    },
+    "trimmed": {
+     "$ref": "#/$defs/value"
+    }
+   }
+  },
+  "report": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "code_sha256",
+    "custody",
+    "data_origin",
+    "decision",
+    "integrity",
+    "protocol_commit",
+    "protocol_sha256",
+    "results",
+    "schema",
+    "statements",
+    "stopping_sha256",
+    "version"
+   ],
+   "properties": {
+    "schema": {
+     "const": "CP001-REPORT-1"
+    },
+    "version": {
+     "const": "MARKET-COUNTERPOSITION-001-E1-C1 v1"
+    },
+    "data_origin": {
+     "enum": [
+      "ALPACA_SIP",
+      "SYNTHETIC"
+     ]
+    },
+    "code_sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "protocol_commit": {
+     "const": "ed4205912b1648d210592dfec0148f30b6018beb"
+    },
+    "protocol_sha256": {
+     "const": "9a55663c8b809ddbb5ee23fa4f9b0b2dd0105aa23f7efa1576e42e77c694e8e3"
+    },
+    "stopping_sha256": {
+     "const": "e9fbbdbb22c7aef44f5580dae8ad115f107853f06b8b4bce3ec7e1aa7ee4d6da"
+    },
+    "decision": {
+     "$ref": "#/$defs/decision"
+    },
+    "integrity": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/$defs/integrity"
+      }
+     ]
+    },
+    "results": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/$defs/results"
+      }
+     ]
+    },
+    "statements": {
+     "const": [
+      "The population is retrospective: membership uses bars after the entry.",
+      "Every t rests on the untested assumption of negligible covariance between sessions (Protocol 4.2).",
+      "No label establishes an economic edge or authorizes trading, a forward test or another run."
+     ]
+    },
+    "custody": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/$defs/custody"
+      }
+     ]
+    }
+   }
+  },
+  "integrity_summary": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "code_sha256",
+    "custody",
+    "ended",
+    "integrity",
+    "schema",
+    "terminal",
+    "version"
+   ],
+   "properties": {
+    "schema": {
+     "const": "CP001-INTEGRITY-1"
+    },
+    "version": {
+     "const": "MARKET-COUNTERPOSITION-001-E1-C1 v1"
+    },
+    "code_sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "ended": {
+     "enum": [
+      "COMPLETE",
+      "HTTP_403",
+      "NOT_HTTP_200",
+      "INVALID_PAGE",
+      "REQUEST_CEILING",
+      "REQUEST_SHAPE",
+      "TRANSPORT_ERROR",
+      "INTERNAL_ERROR",
+      "DUPLICATE_REQUEST"
+     ]
+    },
+    "integrity": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/$defs/integrity"
+      }
+     ]
+    },
+    "terminal": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/$defs/decision"
+      }
+     ]
+    },
+    "custody": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/$defs/custody"
+      }
+     ]
+    }
+   }
+  },
+  "custody": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "request_log_records",
+    "request_log_sha256"
+   ],
+   "properties": {
+    "request_log_records": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "request_log_sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    }
+   }
+  }
+ }
+}

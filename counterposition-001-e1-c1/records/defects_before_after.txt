@@ -1,0 +1,12 @@
+== counterposition-001-e1
+1. T,T,T then 403:   requests sent 4 distinct 2 ended HTTP_403
+2. bare NaN volume:  exit 0 requests 131 integrity PASS
+3a. one session:     SE 1.1368683772161603e-12 t 1.0750780360476444e+16
+3b. nonfinite return: mean UNDEFINED:NONFINITE share_positive 1.0 win UNDEFINED:NONFINITE loss UNDEFINED:EMPTY_SET
+4. two identical extreme sessions: SE UNDEFINED:SE_ZERO t UNDEFINED:SE_INVALID
+== counterposition-001-e1-c1
+1. T,T,T then 403:   requests sent 2 distinct 2 ended DUPLICATE_REQUEST
+2. bare NaN volume:  exit 10 requests 1 integrity FAIL
+3a. one session:     SE UNDEFINED:SINGLE_CLUSTER t UNDEFINED:SE_INVALID
+3b. nonfinite return: mean UNDEFINED:NONFINITE share_positive UNDEFINED:NONFINITE win UNDEFINED:NONFINITE loss UNDEFINED:NONFINITE
+4. two identical extreme sessions: SE UNDEFINED:SE_ZERO t UNDEFINED:SE_INVALID
