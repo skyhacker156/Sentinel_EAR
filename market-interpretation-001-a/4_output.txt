@@ -1,0 +1,7 @@
+score reliability 0.67 | gap reliability at headline/full correlation 0.53: 0.30   0.40: 0.45   0.65: 0.06
+score reliability 0.75 | gap reliability at headline/full correlation 0.53: 0.47   0.40: 0.58   0.65: 0.29
+score reliability 0.85 | gap reliability at headline/full correlation 0.53: 0.68   0.40: 0.75   0.65: 0.57
+score reliability 0.90 | gap reliability at headline/full correlation 0.53: 0.79   0.40: 0.83   0.65: 0.71
+score reliability 0.95 | gap reliability at headline/full correlation 0.53: 0.89   0.40: 0.92   0.65: 0.86
+score reliability needed for a gap reliability of 0.70 at 0.53: 0.86
+simulated agreement of two models' gaps: 0.3
