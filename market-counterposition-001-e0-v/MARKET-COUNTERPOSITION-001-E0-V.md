@@ -1,0 +1,22 @@
+# MARKET-COUNTERPOSITION-001-E0-V | PASS for historical E0 reconciliation only
+
+24 December 2026 ET · skyhacker156/Sentinel_EAR · candidate 7d72ed1c4b3f2308a7f70b887148e1103be3b5bf
+
+Under the recorded conditional founder adjudication, MARKET-014-A-E satisfies E0. This accepts existing evidence after design approval. It does not backdate approval or certify the original execution process. No material new Version C defect found within scope.
+
+## Integrity
+
+Recomputed the packet SHA-256 27abdb36423cf5b60a794d343f3a4773ceb53e8ea220e6f9483083809cb6bc0a and verified 7/7 candidate manifest entries. At 0c70eeabec9c86b2f0daf6f75bae841bdc8bd048 the ENG-001-A protocol hashes to b5a89061cd08f54d9afb0df651ee33c43c622096f2de86084a1817a75a0d400f, matching its manifest. The historical result digest below is a recorded value only.
+
+## Packet answers
+
+1. **PASS — chronology and adoption.** Git timestamps on 19 December UTC place C2 publication at 04:14:30, independent PASS 0d3f1151 at 04:16:44 and ENG adoption at 04:22:18. The founder reports recovered execution-dispatch context at 04:18:09 naming the same commit, folder creation at 04:18:55 and probe start at 04:19:21. These fit in sequence on 18 December ET. ENG explicitly records adoption, code identity and result SHA-256 59636a2979b22b3760662430146da22fc8fc188c8afc546da730be0a2bef242a.
+2. **PASS — identity and scope.** ENG and the E0 runbook pin 61b10d1d01a858899d53551e76b10ea83c9e7da2. Its probe.py hashes to cf6e9e23737f6ad982dd4adb1abdad67b9444c8e1f15b68b25f53829d7bcb53c. C2 fixes SIP, SPY and QQQ, 15 December 2026 regular minute bars and one midday quote minute, caps 4 and 40. The launcher checks hashes. Exact launched bytes, launcher copy, exit code and billing cannot be independently attested. These limits do not defeat documentary scope equivalence.
+3. **PASS — evidence sufficiency.** ENG records aggregate PASS, 390/390 starts for each symbol, 37,838 quotes across 13 and 14 codes and six requests. Two bar pages and four quote pages fit the limits. The founder relay reports COMPLETE, all OK, no 403, a matching local rehash and PASS for COVERAGE_BARS, ENTITLEMENT_BARS, ENTITLEMENT_QUOTES, FEED_IDENTITY_SIP, PAGINATION, QUOTES_COMPLETE_WITHIN_CAP and TIMESTAMP_INTEGRITY. Those are the seven code verdicts. Counts alone cannot prove them. The contemporaneous adoption plus consistent relay suffices for this gate. Without the summary bytes I cannot independently rehash or inspect individual results. The relays are not independent runs.
+4. **PASS — sequence and exposure.** The run predates C. The decision accepting it follows 9d2ec441. The fixed probe date falls after the 30 November 2026 sample end. Raw responses could contain prices locally, but no study-period outcomes were requested by this probe. The reported aggregates reveal no P or Q results. No evidence of study outcome exposure or need to change C.
+5. **PASS — limited to present acceptance.** Recovered dispatch context strengthens chronology. Verbatim prior permission and its terms remain unresolved. Neither the original C2 review nor later adoption proves advance authorization. The current adjudication separately permits reliance on the evidence. This does not resolve historical authorization compliance.
+6. **PASS — qualified nonexecution finding.** The earlier-folder guard and Block B interlock support the reported 24 December stop. The unused authorization is recorded closed. Read “nothing has been requested since” only as no subsequent probe request evidenced in the reviewed material. No server log or account-wide negative proof was available.
+7. **PASS — bounded correction ledger.** The cited 15M B/C, COUNTERPOSITION A, B/C packets, runbook and both reviews propagated the error. I withdraw my B and C access statements insofar as they denied historical evidence. The sitrep and adjudication concern planning or permission. Earliest found and completeness are limited to the documented search. Preserve the originals. Current entitlement and full-period availability remain untested.
+8. **PASS — seal preserved.** ENG reserves 2 January 2025 through 30 November 2026, including SPY. E0 does not touch it. C's freeze alone does not release it. Separate founder adjudication is required before E3 or any overlapping access. No holdout data inspected.
+
+No repeat probe. Strict 403 STOP and HFX-001 STOP preserved. E1 requires a separate founder dispatch. No implementation, acquisition, evaluation, trading or expenditure. Activation NONE.
