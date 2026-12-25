@@ -1,0 +1,185 @@
+{
+  "code_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "data_origin": "SYNTHETIC",
+  "decision": {
+    "cause": "ALL_PASSED",
+    "class": "P_SUPPORTED_GROSS",
+    "cost_label": "Survives declared stress cost",
+    "cost_row": "C3",
+    "label": "P supported (gross)",
+    "row": "B6"
+  },
+  "integrity": {
+    "checks": {
+      "I1": "PASS",
+      "I2": "PASS",
+      "I3": "PASS",
+      "I4": "PASS",
+      "I5": "PASS",
+      "I6": "PASS",
+      "I7": "PASS"
+    },
+    "counts": {
+      "bad_bars": 0,
+      "bad_timestamps": 0,
+      "bars_in_sessions": 1061190,
+      "bars_other_dates": 3,
+      "bars_outside_hours": 6,
+      "bars_total": 1061199,
+      "pages_ok": 262,
+      "requests": 262,
+      "sessions_required": 2721,
+      "sessions_without_bars": 0
+    },
+    "overall": "PASS"
+  },
+  "protocol_commit": "ed4205912b1648d210592dfec0148f30b6018beb",
+  "protocol_sha256": "9a55663c8b809ddbb5ee23fa4f9b0b2dd0105aa23f7efa1576e42e77c694e8e3",
+  "results": {
+    "arms": {
+      "A": {
+        "mean": -1.1668976816685162,
+        "mean_loss": -8.458629892283508,
+        "mean_win": 7.578763078182098,
+        "n": 36301,
+        "se": 0.05183054956338952,
+        "share_positive": 0.4546706702294703,
+        "t": -22.513704591177124
+      },
+      "B": {
+        "mean": 1.1668976816685162,
+        "mean_loss": -7.578763078182098,
+        "mean_win": 8.458629892283508,
+        "n": 36301,
+        "se": 0.05183054956338952,
+        "share_positive": 0.5453293297705297,
+        "t": 22.513704591177124
+      },
+      "B6": {
+        "mean": 1.1938969918047044,
+        "mean_loss": -5.714997705180121,
+        "mean_win": 6.538265261169602,
+        "n": 36301,
+        "se": 0.03997261012087288,
+        "share_positive": 0.5638412164954133,
+        "t": 29.867876733455436
+      },
+      "C": {
+        "mean": 3.00370621031006,
+        "mean_loss": -5.044583122535632,
+        "mean_win": 7.1306451919137235,
+        "n": 14450,
+        "se": 0.062316907337049594,
+        "share_positive": 0.6610380622837371,
+        "t": 48.200501896926625
+      },
+      "C_LONG_ONLY": {
+        "mean": 3.034149804898353,
+        "mean_loss": -5.099069331442064,
+        "mean_win": 7.199903280152998,
+        "n": 7195,
+        "se": 0.0877446834365725,
+        "share_positive": 0.6612925642807506,
+        "t": 34.57930083127636
+      },
+      "H": {
+        "mean": -0.002924353094951555,
+        "mean_loss": -6.015289486231123,
+        "mean_win": 6.0199056882062605,
+        "n": 21851,
+        "se": 0.05062885457977103,
+        "share_positive": 0.4995652372889113,
+        "t": -0.057760601523068875
+      },
+      "I0": {
+        "mean": 8.243659480873156,
+        "mean_loss": -4.442355372904054,
+        "mean_win": 10.711229370179412,
+        "n": 14450,
+        "se": 0.07069864332464883,
+        "share_positive": 0.8371626297577854,
+        "t": 116.60279594076783
+      },
+      "I1": {
+        "mean": 9.840160285378944,
+        "mean_loss": -4.028333935082373,
+        "mean_win": 11.74744670615718,
+        "n": 14450,
+        "se": 0.07046389458196535,
+        "share_positive": 0.8791003460207613,
+        "t": 139.6482602012954
+      }
+    },
+    "contrast": {
+      "mean": 3.0066305634050114,
+      "se": 0.08017179293279812,
+      "t": 37.50234906091273
+    },
+    "control": {
+      "draws": 10000,
+      "p975": 0.13182843200417,
+      "rank": 10000
+    },
+    "cost_ratio": {
+      "0.6": 0.09340630056109663,
+      "1.0": 0.1556771676018277,
+      "2.0": 0.3113543352036554
+    },
+    "counts": {
+      "events": 36301,
+      "excluded_events": 0,
+      "failures": 14450,
+      "holds": 21851,
+      "sessions": 2721,
+      "sessions_trimmed": 28,
+      "sessions_with_failure": 2715,
+      "signals": 36301,
+      "usable_sessions": 2721
+    },
+    "failure_rate": 0.3980606594859646,
+    "gross_stability": {
+      "first_half": 3.0457427665775403,
+      "second_half": 2.9617858573771123,
+      "trimmed": 2.910403594441966
+    },
+    "mae": {
+      "p50": 3.0186646032630433,
+      "p95": 11.652572937309916,
+      "p99": 16.013231886065423
+    },
+    "net": {
+      "0.6": {
+        "first_half": 2.44574276657754,
+        "mean": 2.4037062103100597,
+        "se": 0.062316907337049594,
+        "second_half": 2.361785857377113,
+        "t": 38.572296235904055,
+        "trimmed": 2.30981025725356
+      },
+      "1.0": {
+        "first_half": 2.0457427665775403,
+        "mean": 2.00370621031006,
+        "se": 0.062316907337049594,
+        "second_half": 1.9617858573771128,
+        "t": 32.15349246188901,
+        "trimmed": 1.9094967431356897
+      },
+      "2.0": {
+        "first_half": 1.0457427665775403,
+        "mean": 1.0037062103100598,
+        "se": 0.062316907337049594,
+        "second_half": 0.9617858573771126,
+        "t": 16.106483026851386,
+        "trimmed": 0.9079749162982087
+      }
+    }
+  },
+  "schema": "CP001-REPORT-1",
+  "statements": [
+    "The population is retrospective: membership uses bars after the entry.",
+    "Every t rests on the untested assumption of negligible covariance between sessions (Protocol 4.2).",
+    "No label establishes an economic edge or authorizes trading, a forward test or another run."
+  ],
+  "stopping_sha256": "e9fbbdbb22c7aef44f5580dae8ad115f107853f06b8b4bce3ec7e1aa7ee4d6da",
+  "version": "MARKET-COUNTERPOSITION-001-E1 v1"
+}
