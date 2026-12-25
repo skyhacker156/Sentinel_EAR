@@ -1,0 +1,14 @@
+window 120 s | normalized entropy | apparent order I | z full shuffle | z within-minute shuffle | share of |z|>1.96 (full, within)
+  A even mix, random order                 0.67  0.84  -0.2  -0.2   0.04 0.04
+  B concentrated mix, random order         0.63  0.50  +0.0  +0.0   0.07 0.06
+  C mix drifts by minute, random within    0.63  0.61  +1.0  +0.1   0.25 0.00
+  D even mix, real sequence                0.64  0.89  +1.3  +1.3   0.29 0.26
+window 900 s | normalized entropy | apparent order I | z full shuffle | z within-minute shuffle | share of |z|>1.96 (full, within)
+  A even mix, random order                 0.95  0.12  +0.1  +0.0   0.01 0.04
+  B concentrated mix, random order         0.79  0.11  -0.0  -0.0   0.04 0.07
+  C mix drifts by minute, random within    0.84  0.26  +13.8  +0.0   1.00 0.06
+  D even mix, real sequence                0.92  0.22  +8.7  +8.6   1.00 1.00
+40 sessions x 23 windows = 920; smallest partial correlation at t 2.24, 80% power 0.102, with 1.5x error inflation 0.152
+120 sessions x 23 windows = 2760; smallest partial correlation at t 2.24, 80% power 0.059, with 1.5x error inflation 0.088
+250 sessions x 23 windows = 5750; smallest partial correlation at t 2.24, 80% power 0.041, with 1.5x error inflation 0.061
+SPY trades/day (published 2025 count) 1.07m; 120 sessions = 128m trades, about 12,837 pages of 10,000, 1.1 h at 200/min
