@@ -28,7 +28,7 @@ next.
 | Level | Meaning | State of the evidence in 001-A |
 |---|---|---|
 | **1. Shared model recommendations** | Models give similar answers | Reported in several settings |
-| **2. Actual participant decisions** | People act on those answers | Indirect. No reviewed study links individual AI use to individual trades |
+| **2. Actual participant decisions** | People act on those answers | Indirect for people. The outage studies had no account-level link between AI use and trades. One record logs autonomous agents trading user funds (Barton 2026), which is a different case |
 | **3. Aggregate order flow** | Those decisions add up to one-sided flow | Reported in working papers, with conflicting results |
 | **4. Market impact** | The flow moves prices | Reported, with disagreement on whether moves reverse or last |
 | **5. Economic exploitability** | An observer could profit after costs | Not shown in the sources reviewed. Not shown to be impossible |
