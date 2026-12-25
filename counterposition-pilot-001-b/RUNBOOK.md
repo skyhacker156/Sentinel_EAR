@@ -1,6 +1,6 @@
 # MARKET-COUNTERPOSITION-PILOT-001-B | Founder runbook
 
-25 December 2026. **AUTHORIZED, NOT YET RUN.** Exploratory. Not Version D. Not evidence about P. HFX-001 STOP preserved.
+25 December 2026. **RUN ONCE, COMPLETE. See `RESULT_RECORD.md`. Do not run again.** Exploratory. Not Version D. Not evidence about P. HFX-001 STOP preserved.
 
 **One attempt, at most ten requests.** SPY regular hours, 1 to 4, 7 to 11 and 14 December 2026. Returns are never calculated.
 
