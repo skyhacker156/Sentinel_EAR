@@ -1,6 +1,6 @@
 # MARKET-COUNTERPOSITION-001-D-E3 | Founder runbook
 
-Claude, 25 December 2026. **Not yet run.** Authorized by the founder's E3 dispatch: SPY, one-minute, SIP, unadjusted, 2016-01-04 to 2024-12-31, 108 monthly
+Claude, 25 December 2026. **RUN ONCE: INTEGRITY PASS. See `RESULT_RECORD.md`. Do not run block 5 again.** Authorized by the founder's E3 dispatch: SPY, one-minute, SIP, unadjusted, 2016-01-04 to 2024-12-31, 108 monthly
 intervals, at most 324 requests, one attempt, no cost. **E4 stays locked.** No trading.
 
 | Pin | Value |

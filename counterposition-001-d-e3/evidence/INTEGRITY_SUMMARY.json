@@ -1,0 +1,35 @@
+{
+  "code_sha256": "93113197ba5ca40c61f914880e7ae03bcc7ea24075508e327b55de8d5566fb8b",
+  "custody": {
+    "request_log_records": 434,
+    "request_log_sha256": "8358248458fd5adb2e2adf313cda54111fd735c7ae27dfa0aaf31606c3fd802e"
+  },
+  "ended": "COMPLETE",
+  "integrity": {
+    "checks": {
+      "I1": "PASS",
+      "I2": "PASS",
+      "I3": "PASS",
+      "I4": "PASS",
+      "I5": "PASS",
+      "I6": "PASS",
+      "I7": "PASS"
+    },
+    "counts": {
+      "bad_bars": 0,
+      "bad_timestamps": 0,
+      "bars_in_sessions": 875866,
+      "bars_other_dates": 10090,
+      "bars_outside_hours": 888489,
+      "bars_total": 1774445,
+      "pages_ok": 217,
+      "requests": 217,
+      "sessions_required": 2246,
+      "sessions_without_bars": 0
+    },
+    "overall": "PASS"
+  },
+  "schema": "CP001-INTEGRITY-1",
+  "terminal": null,
+  "version": "MARKET-COUNTERPOSITION-001-D-I1 v1"
+}
