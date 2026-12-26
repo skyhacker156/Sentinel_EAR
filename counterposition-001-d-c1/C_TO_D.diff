@@ -1,0 +1,142 @@
+--- C/2_PROPOSITION.md
++++ D/2_PROPOSITION.md
+@@ -1,6 +1,6 @@
+-# G2-SELECTION-001 · 2 · Exact scientific proposition · Version C
++# G2-SELECTION-001 · 2 · Exact scientific proposition · Version D
+ 
+-Study: **MARKET-COUNTERPOSITION-001-C** (corrects 001-B, `60ff3d4`, after the HOLD at `baf91f1`; 001-A design
++Study: **MARKET-COUNTERPOSITION-001-D** (Version C, `ed42059`, with an earlier sample end; C corrects 001-B, `60ff3d4`, after the HOLD at `baf91f1`; 001-A design
+ `cfa2befa`). Activation NONE.
+ 
+ ## Phenomenon
+@@ -12,7 +12,7 @@
+ ## Population 𝓔
+ 
+ 𝓔 is the set of events that `3_PROTOCOL.md` §2 **records**: nonoverlapping breakouts, in usable sessions, with every
+-bar from k−30 to k+15 present. SPY only, 4 January 2016 to 30 November 2026.
++bar from k−30 to k+15 present. SPY only, 4 January 2016 to 31 December 2024.
+ 
+ **Membership in 𝓔 is decided in hindsight.** Two of its conditions cannot be known at the entry, the open of bar k+7:
+ 
+--- C/3_PROTOCOL.md
++++ D/3_PROTOCOL.md
+@@ -1,13 +1,14 @@
+-# G2-SELECTION-001 · 3 · Frozen protocol, MARKET-COUNTERPOSITION-001-C
++# G2-SELECTION-001 · 3 · Frozen protocol, MARKET-COUNTERPOSITION-001-D
+ 
+ **Status: FROZEN CANDIDATE.** It is frozen by the SHA-256 in `SHA256SUMS`. It is not admissible for execution until
+ independent delta verification passes (`6_VERIFICATION_PACKET.md`). Any change after this commit requires a new
+ version, a new hash and re-verification. Decision rules are in `5_STOPPING_CRITERIA.md`, which is frozen with this file.
++`1_G2_SELECTION_RECORD.md` and `B_TO_C_CHANGE_LEDGER.md` are the Version C files, in `g2-selection-001-c/`.
+ 
+ ## 1. Data
+ 
+ - **Instrument:** SPY. Bars: one-minute, **SIP** feed, **unadjusted** (`adjustment=raw`).
+-- **Sample:** every NYSE regular session from **2016-01-04 to 2026-11-30** inclusive.
++- **Sample:** every NYSE regular session from **2016-01-04 to 2024-12-31** inclusive.
+ - **Excluded sessions:** any session with a scheduled NYSE close before 16:00 ET. The evaluator holds an explicit date
+   list taken from NYSE's published calendars, which is a verification item.
+ - **Clock:** a bar's timestamp is its start, in UTC. Convert it to America/New_York with the IANA tz database. The
+@@ -26,6 +27,10 @@
+ The dated list of 𝒮 is written at E1 from NYSE's published calendars, pinned by hash, and checked at E2, before any
+ acquisition. A full-day closure is not a session. An intraday halt leaves missing minutes and does not change 𝒮.
+ 
++**Version D: |𝒮| = 2,246.** The list is the first 2,246 dates of the one already checked at E2 for Version C. Written one date per
++line with LF endings, its SHA-256 is `7b3b18a8ecf99a522de94d637d62c58f29361541dcbb53d49f4e3a03c2702c76`. The first half is
++2016-01-04 to 2020-07-01 and the second is 2020-07-02 to 2024-12-31, 1,123 sessions each.
++
+ Bars that fail the acquisition-integrity checks in `4_DATA_REQUIREMENTS.md` are never repaired, dropped or treated as
+ missing minutes. A failed check ends the study before this protocol is applied.
+ 
+@@ -148,10 +153,14 @@
+   "HFX-001 STOP remains preserved; its 10% threshold is not adopted as a gate for this separate SPY investigation."
+   - **Planning ratio, disclosed:** 1.0 bp ÷ 9.67 bp = **0.10341**. That is above 0.10, so this design would have missed
+     that threshold at base cost on planning values. The ratio comes from a random walk with assumed volatility, not from
+-    market data. **It does not imply economic feasibility.** It is unrelated to the planning SE of 0.103 bp.
++    market data. **It does not imply economic feasibility.** It is unrelated to the planning SE (0.103 bp in Version C, 0.113 bp here).
+   - The realized ratio is reported and decides nothing.
+   - **Unresolved original reference.** `90215c84` is not a commit in Sentinel_EAR. See `1_G2_SELECTION_RECORD.md`, "HFX-001
+     record".
++- **ENG-001-A. Founder ruling, 25 December 2026** (MARKET-COUNTERPOSITION-001-D dispatch, chat-relayed): "Preserve the
++  ENG-001-A 2025–2026 sealed holdout. Authorize prospective use of the restricted 2024 SPY sessions exclusively for
++  COUNTERPOSITION Version D, subject to independent design verification." The end date was set by this ruling, before
++  this study had acquired any data.
+ - **Short side.** Both directions are in the primary test. No position is taken, so the shorting question does not
+   arise. The long-only subset is reported.
+ - **Out of scope:** QQQ, quotes, live or forward data, other parameter values, the look-alike pullback check in 001-A,
+@@ -167,4 +176,4 @@
+ 4. Missing bars, excluded sessions, the clock, the clustered SE for the contrast (001-A used the Pythagorean sum of
+    two SEs) and the random seed are now fully specified.
+ 
+-Changes from B to C are in `B_TO_C_CHANGE_LEDGER.md`.
++Changes from B to C are in `B_TO_C_CHANGE_LEDGER.md`. Changes from C to D are in `C_TO_D_CHANGE_LEDGER.md`.
+--- C/4_DATA_REQUIREMENTS.md
++++ D/4_DATA_REQUIREMENTS.md
+@@ -1,4 +1,4 @@
+-# G2-SELECTION-001 · 4 · Data requirements and acquisition constraints · Version C
++# G2-SELECTION-001 · 4 · Data requirements and acquisition constraints · Version D
+ 
+ **Nothing here is authorized.** No data is acquired, no key is used and no request is sent.
+ 
+@@ -8,10 +8,10 @@
+ |---|---|
+ | Source | Alpaca market data, `data.alpaca.markets`, historical stock bars v2. Read-only |
+ | Symbol / feed / adjustment | SPY / **sip** / **raw** |
+-| Timeframe and span | 1Min, 2016-01-04 to 2026-11-30 |
++| Timeframe and span | 1Min, 2016-01-04 to 2024-12-31 |
+ | Fields | t, o, h, l, c, v (n and vw may be kept but are unused) |
+-| Request ceiling | **393 requests**, in monthly chunks of up to 10,000 rows. **No retries** |
+-| Expected size | About 290 MB of raw JSON at most (001-A estimate, all hours) |
++| Request ceiling | **324 requests in total**, across 108 monthly intervals, in pages of up to 10,000 rows. **No retries.** A hard ceiling, not a guarantee of completeness (below) |
++| Expected size | About 240 MB of raw JSON at most (001-A estimate, all hours, scaled to 108 months) |
+ | Plan | Free Basic plan. Historical SIP is documented as free when the window ended at least 15 minutes ago. **This has not been proven on the founder's account** (MARKET-15M-001-C §2) |
+ 
+ ## Dependency: MARKET-15M-001, restored as data access only
+@@ -37,6 +37,18 @@
+ 5. **One pass.** One acquisition. The integrity check below runs before evaluation. A failed check ends the study as
+    NO CONCLUSION. There is no second download.
+ 6. **Not exposure.** No account, order, position, paper session or live stream is involved.
++7. **Sealed period.** No request may end after 23:59 New York time on 31 December 2024. ENG-001-A's holdout starts with the
++   session of 2 January 2025. A request reaching past the limit is a changed parameter, so A4 applies.
++
++## The request ceiling is a planning allowance, not a guarantee
++
++- **324 allows three requests a month on average.** It is one shared total, not a limit on each month.
++- **It rests on full pages.** The longest month could hold 22,080 rows, which is three pages if the first two are full.
++- **Nothing guarantees full pages.** A page may hold fewer than 10,000 rows and still be followed by another. Partly filled pages and extra
++  pagination can use up all 324 requests before every interval is complete.
++- **If that happens:** request 325 is never sent, acquisition is incomplete, and stopping rule A3 applies: **NO CONCLUSION, acquisition
++  integrity.** The ceiling is not raised, nothing is retried and no other feed is used. A second attempt or a changed ceiling is a deviation
++  under A4.
+ 
+ ## Acquisition integrity, separate from missing minutes
+ 
+@@ -52,9 +64,9 @@
+ 
+ | # | Check |
+ |---|---|
+-| I1 | The requested monthly intervals cover 2016-01-04 to 2026-11-30 with no gap or overlap |
++| I1 | The requested monthly intervals cover 2016-01-04 to 2024-12-31 with no gap or overlap |
+ | I2 | Every page returned HTTP 200 with a valid structure for SPY, and every interval's pagination ended with a null token |
+-| I3 | At most 393 requests were made, with no retry |
++| I3 | At most 324 requests were made, with no retry |
+ | I4 | Every request used `feed=sip`, `adjustment=raw` and `timeframe=1Min` |
+ | I5 | Every timestamp parses, falls on a whole minute, lies inside its requested interval, and is strictly later than the one before it. This makes timestamps unique |
+ | I6 | **Date coverage:** every session in 𝒮 has at least one bar with m from 0 to 389 |
+--- C/5_STOPPING_CRITERIA.md
++++ D/5_STOPPING_CRITERIA.md
+@@ -1,4 +1,4 @@
+-# G2-SELECTION-001 · 5 · Explicit stopping criteria · Version C
++# G2-SELECTION-001 · 5 · Explicit stopping criteria · Version D
+ 
+ Frozen with `3_PROTOCOL.md`. Applied once, in order, to the single run's report. The first match decides.
+ 
+@@ -23,7 +23,7 @@
+ |---|---|---|
+ | A1 | Design verification is not PASS by 2027-02-19 | No execution. G2′ is recorded as partial. No redesign under deadline |
+ | A2 | E0 probe is not all PASS. Strict 403 STOP, no retry | **NO CONCLUSION, data inaccessible.** No paid plan, no substitute feed |
+-| A3 | Any acquisition-integrity check I1 to I7 fails (`4_DATA_REQUIREMENTS.md`), including any 403 or a need for more than 393 requests. Missing minutes alone never trigger A3 | **NO CONCLUSION, acquisition integrity.** B is not evaluated |
++| A3 | Any acquisition-integrity check I1 to I7 fails (`4_DATA_REQUIREMENTS.md`), including any 403 or a need for more than 324 requests. Missing minutes alone never trigger A3 | **NO CONCLUSION, acquisition integrity.** B is not evaluated |
+ | A4 | Any deviation: code not matching its verified hash, a changed parameter, a second run, or outcome data seen before the evaluator was frozen | Run **void**. Recorded, not repeated |
+ | A5 | Result not committed by 2027-03-19 | G2′ is recorded as partial |
+ 

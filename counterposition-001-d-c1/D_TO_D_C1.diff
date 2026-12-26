@@ -1,0 +1,184 @@
+--- D/1_AMENDMENT_RECORD.md
++++ D-C1/1_AMENDMENT_RECORD.md
+@@ -1,8 +1,10 @@
+-# MARKET-COUNTERPOSITION-001-D | Amendment record
++# MARKET-COUNTERPOSITION-001-D | Amendment record, corrected candidate D-C1
+ 
+ Sentinel Labs / Subutai · Claude · 25 December 2026. Records a chat-relayed founder ruling, not a cryptographic signature. Activation NONE.
+ 
+-**Status: FROZEN CANDIDATE, awaiting independent design verification.** No code is changed. No data has been requested or seen.
++**Status: FROZEN CANDIDATE D-C1, awaiting independent delta verification.** It replaces candidate `3569e1b6de5f3bb1eae7e241601a303238513ea1`, which
++stays on record unchanged and received a HOLD. No code is changed. No data from the Version D sample or the ENG-001-A holdout has been
++requested or seen. PILOT-001-B separately acquired ten December 2026 sessions, outside both, and calculated no returns.
+ 
+ ## Founder ruling
+ 
+@@ -25,12 +27,15 @@
+ | First half | 1,361, to 2021-06-15 | 1,123, to 2020-07-01 |
+ | Second half | 1,360 | 1,123 |
+ | Monthly intervals | 131 | 108 |
+-| Request ceiling, three pages a month | 393 | **324** |
++| Request ceiling, allowing three pages a month on average | 393 | **324** |
+ | Usable sessions needed for the 98% test | 2,667 (at most 54 lost) | 2,202 (at most 44 lost) |
+ | Most sessions the trim can drop | 28 | 23 |
+ | Expected raw size | about 290 MB | about 240 MB |
+ 
+-- **Where three pages comes from:** the longest month has 23 trading days of up to 960 minutes, or 22,080 rows. That fits in three pages of 10,000.
++- **Where three pages comes from:** the longest month has 23 trading days of up to 960 minutes, or 22,080 rows. That fits in three pages of
++  10,000 **if the pages are filled**.
++- **This is a planning allowance, not a guarantee of complete acquisition.** Partly filled pages and extra pagination could use up all 324
++  requests first. A3 then applies: NO CONCLUSION, with no larger ceiling, retry or substitute feed.
+ - **The last request ends at 04:59 UTC on 1 January 2025.** That is 23:59 on 31 December in New York. It touches no sealed session.
+ 
+ ## Sample adequacy
+@@ -45,7 +50,7 @@
+ | The same for failures minus holds | 0.41 bp | 0.45 bp | none |
+ | Gross effect needed to clear the 1.0 bp cost 80% of the time | 1.32 bp | 1.35 bp | none |
+ 
+-**The sample is adequate.** Failures could come in at a quarter of plan and still meet the floor. The SE could be four times larger and
++**The sample is adequate.** Failures could come in at about 25.64% of plan (3,000 ÷ 11,700) and still meet the floor. A quarter of plan, 2,925, would not. The SE could be four times larger and
+ still pass. What it cannot show is anything about 2025 or 2026.
+ 
+ The contrast row uses the ratio of SEs seen in the synthetic tests, about 1.29. It is rougher than the others.
+@@ -63,7 +68,8 @@
+ 
+ ## Sequence
+ 
+-1. Codex design verification (`6_VERIFICATION_PACKET.md`), to be sent on 26 December.
++1. Codex design verification. It was planned for 26 December. The founder brought it forward, and Codex returned a **HOLD** with two findings
++   in chat on 25 December 2026. Codex then checks the corrections (`7_DELTA_VERIFICATION_PACKET.md`). That check has not happened yet.
+ 2. On PASS and a founder dispatch: the code change listed in `C_TO_D_CHANGE_LEDGER.md`, with synthetic tests only.
+ 3. Codex delta check of that code.
+ 4. The Windows check on the final code (`WINDOWS_PROCEDURE.md`). A rehearsal on the present code can come first if authorized.
+--- D/4_DATA_REQUIREMENTS.md
++++ D-C1/4_DATA_REQUIREMENTS.md
+@@ -10,7 +10,7 @@
+ | Symbol / feed / adjustment | SPY / **sip** / **raw** |
+ | Timeframe and span | 1Min, 2016-01-04 to 2024-12-31 |
+ | Fields | t, o, h, l, c, v (n and vw may be kept but are unused) |
+-| Request ceiling | **324 requests**, in 108 monthly chunks of up to 10,000 rows. **No retries** |
++| Request ceiling | **324 requests in total**, across 108 monthly intervals, in pages of up to 10,000 rows. **No retries.** A hard ceiling, not a guarantee of completeness (below) |
+ | Expected size | About 240 MB of raw JSON at most (001-A estimate, all hours, scaled to 108 months) |
+ | Plan | Free Basic plan. Historical SIP is documented as free when the window ended at least 15 minutes ago. **This has not been proven on the founder's account** (MARKET-15M-001-C §2) |
+ 
+@@ -40,6 +40,16 @@
+ 7. **Sealed period.** No request may end after 23:59 New York time on 31 December 2024. ENG-001-A's holdout starts with the
+    session of 2 January 2025. A request reaching past the limit is a changed parameter, so A4 applies.
+ 
++## The request ceiling is a planning allowance, not a guarantee
++
++- **324 allows three requests a month on average.** It is one shared total, not a limit on each month.
++- **It rests on full pages.** The longest month could hold 22,080 rows, which is three pages if the first two are full.
++- **Nothing guarantees full pages.** A page may hold fewer than 10,000 rows and still be followed by another. Partly filled pages and extra
++  pagination can use up all 324 requests before every interval is complete.
++- **If that happens:** request 325 is never sent, acquisition is incomplete, and stopping rule A3 applies: **NO CONCLUSION, acquisition
++  integrity.** The ceiling is not raised, nothing is retried and no other feed is used. A second attempt or a changed ceiling is a deviation
++  under A4.
++
+ ## Acquisition integrity, separate from missing minutes
+ 
+ Three different questions, answered in this order. None may stand in for another.
+--- D/6_VERIFICATION_PACKET.md
++++ D-C1/6_VERIFICATION_PACKET.md
+@@ -1,28 +1,33 @@
+-# MARKET-COUNTERPOSITION-001-D | Design-delta verification packet
++# MARKET-COUNTERPOSITION-001-D | Design-delta verification packet, corrected candidate D-C1
+ 
+-**For:** Codex, independent verifier. **Send on 26 December 2026, not before.** **Scope:** the C-to-D design delta only. Documentary. No code
++**For:** Codex, independent verifier. **Scope:** the C-to-D design delta only. Documentary. No code
+ change, data, market request, simulation or holdout access.
+ 
++**Dates.** The first candidate's packet said "Send on 26 December 2026, not before". The founder then authorized an earlier review, and Codex
++returned a HOLD on it in chat on 25 December 2026. That instruction is withdrawn. No review of D-C1 has taken place. **For the corrections
++alone, use `7_DELTA_VERIFICATION_PACKET.md`.** This file is the updated full packet.
++
+ ## Pins
+ 
+ | Object | Commit or SHA-256 |
+ |---|---|
++| First D candidate, unmodified, HOLD | `3569e1b6de5f3bb1eae7e241601a303238513ea1`, folder `counterposition-001-d/` |
+ | Version C, unmodified | `ed4205912b1648d210592dfec0148f30b6018beb`, folder `g2-selection-001-c/` |
+ | Version C design PASS | `9d2ec441aa336d049d0cd1549dc4dabd6eb0c958` |
+ | ENG-001-A | `0c70eeabec9c86b2f0daf6f75bae841bdc8bd048`, protocol `b5a89061cd08f54d9afb0df651ee33c43c622096f2de86084a1817a75a0d400f` |
+ | Verified code and its PASS, both for C | `682bc4b17c46a7968530b82c29240b43174fe6ba`, `7a19b3ff6b608603c3618420252ceb88d7bf7935` |
+ | `2_PROPOSITION.md` | `76dbe7f757c3dfca192be56718328c208faadfa1d52e86a3dc30d4c17e206445` |
+ | `3_PROTOCOL.md` | `bc3c7199a9fceab848f735f3bfd77df76340c89c75b715380c04c5477341d1df` |
+-| `4_DATA_REQUIREMENTS.md` | `85f48aa93db6cdd5be04a449d1e81df03bcdba6379fea857d65816d7205a2407` |
++| `4_DATA_REQUIREMENTS.md` | `8a6f9a910ed76aa9c5289b4806bf70b7d0d121f01e055c9a90e7af7f76503473` |
+ | `5_STOPPING_CRITERIA.md` | `79b8bbaa8cdda6d7415361cadfc37caad9d251999fb529f03c8e8a0c91367ecb` |
+-| `C_TO_D.diff` | `e1e01f666e58cb55534d877a6fb94cc7a4cbaf1e9528e9fb041c79a351f202cf` |
++| `C_TO_D.diff` | `4d63d848fa373e7e2bb114b927055707a11d2b011752fab4acdf45cdc18e388f` |
+ 
+ ## Commands, from the repository root
+ 
+ ```
+-(cd counterposition-001-d && sha256sum -c SHA256SUMS)
++(cd counterposition-001-d-c1 && sha256sum -c SHA256SUMS)
+ for f in 2_PROPOSITION 3_PROTOCOL 4_DATA_REQUIREMENTS 5_STOPPING_CRITERIA; do
+-  diff -u --label C/$f.md --label D/$f.md g2-selection-001-c/$f.md counterposition-001-d/$f.md; done | cmp - counterposition-001-d/C_TO_D.diff
++  diff -u --label C/$f.md --label D/$f.md g2-selection-001-c/$f.md counterposition-001-d-c1/$f.md; done | cmp - counterposition-001-d-c1/C_TO_D.diff
+ head -2246 counterposition-001-e1-c2/data/SESSIONS.txt | sha256sum      # expect 7b3b18a8...2c76
+ ```
+ 
+@@ -31,8 +36,8 @@
+ 1. **Exact delta.** Is `C_TO_D.diff` the whole difference, and does the ledger describe every hunk?
+ 2. **Preservation.** Are the proposition, scan, returns, statistics, thresholds, costs and decision rows unchanged?
+ 3. **Calendar.** Are 2,246 sessions, the list hash, the split after 1 July 2020 and 108 intervals correct?
+-4. **Ceiling.** Is 324 right, and enough for any month in the sample?
+-5. **Adequacy.** Are the scaled planning figures right, and is it sound to keep the floors as they are?
++4. **Ceiling.** Is 324 the right planning allowance, and is it clear that it does not guarantee complete acquisition?
++5. **Adequacy.** Are the scaled planning figures right, including the 25.64% break-even share, and is it sound to keep the floors as they are?
+ 6. **Seal.** Do the end date and constraint 7 keep every request clear of the holdout, including the final one ending at 04:59 UTC on
+    1 January 2025? Does the record state the 2024 permission no wider than the founder gave it?
+ 7. **Missed consequences.** Does any other rule, number or reference in the frozen text depend on the old end date?
+--- D/C_TO_D_CHANGE_LEDGER.md
++++ D-C1/C_TO_D_CHANGE_LEDGER.md
+@@ -1,7 +1,7 @@
+-# MARKET-COUNTERPOSITION-001 | C-to-D change ledger
++# MARKET-COUNTERPOSITION-001 | C-to-D change ledger, corrected candidate D-C1
+ 
+ C: `ed4205912b1648d210592dfec0148f30b6018beb`, folder `g2-selection-001-c/`, untouched. The exact text change is `C_TO_D.diff`.
+-Nothing outside that diff differs.
++Nothing outside that diff differs in files 2 to 5. The step from the first D candidate to D-C1 is listed at the end.
+ 
+ ## Changes that alter a rule
+ 
+@@ -9,7 +9,7 @@
+ |---|---|---|---|---|
+ | 1 | 2, population; 3 §1 | Sample ends 2026-11-30 | Ends 2024-12-31 | Founder ruling |
+ | 2 | 4, span; I1 | Intervals cover to 2026-11-30 | Cover to 2024-12-31 | Follows from 1 |
+-| 3 | 4, ceiling; I3; 5 A3 | 393 requests | 324 requests | Follows from 1: three for each of 108 months |
++| 3 | 4, ceiling; I3; 5 A3 | 393 requests | 324 requests | Follows from 1: an allowance of three a month on average over 108 months. A hard total, not a guarantee of completeness |
+ 
+ ## Statements added or refreshed. No rule changes
+ 
+@@ -21,6 +21,7 @@
+ | 7 | 3 §6 | Planning SE shown for both versions |
+ | 8 | 4 | Expected size, 290 MB to 240 MB |
+ | 9 | 2 to 5 | Version labels, and pointers to C's files and this ledger |
++| 10 | 4, ceiling row and new section | States that the ceiling is a planning allowance and that exhausting it leads to A3. **Added in D-C1** |
+ 
+ ## Values that move without any text change
+ 
+@@ -53,3 +54,21 @@
+ 
+ `cp_calendar.py`, `cp_core.py`, `cp_stats.py`, `cp_decide.py`, `cp_integrity.py`, `cp_acquire.py`, `cp_report.py` and `vendor/` should stay
+ byte-identical. `cp_main.py` should too: its time-zone self-check names a November 2026 date but requests nothing.
++
++## First D candidate to D-C1
++
++From `3569e1b6de5f3bb1eae7e241601a303238513ea1`, folder `counterposition-001-d/`, untouched. The exact text change is `D_TO_D_C1.diff`.
++
++| # | Type | File | Edit |
++|---|---|---|---|
++| F1 | **Finding 1** | 1, sample adequacy | "A quarter of plan" becomes about 25.64% (3,000 ÷ 11,700). The 3,000 floor is unchanged |
++| F2 | **Finding 2** | 4, ceiling row and new section; 1, calendar table and note; this ledger, rows 3 and 10 | Planning allowance separated from guaranteed completeness. 324, A3, A4 and NO CONCLUSION are unchanged |
++| R1 | Requested date fix | 1, sequence; 6, header | 26 December plan reconciled with the accelerated 25 December review |
++| I1 | Incidental | 1, status | "No data has been requested or seen" was out of date after PILOT-001-B. Now limited to the sample and the holdout |
++| I2 | Incidental | 1, 6 and this ledger | Candidate labels, folder paths, pins and pointers to the new files |
++| I3 | Incidental | 6, questions 4 and 5 | Reworded to ask about the corrected statements |
++| I4 | Incidental | `C_TO_D.diff` | Regenerated, because file 4 changed |
++| I5 | Incidental | 4, ceiling row | "Monthly chunks of up to 10,000 rows" was loose: 10,000 is the page limit, not the month's |
++
++**Byte-identical to the first candidate:** `2_PROPOSITION.md`, `3_PROTOCOL.md`, `5_STOPPING_CRITERIA.md` and `WINDOWS_PROCEDURE.md`. So the
++proposition, statistics, thresholds, session universe, holdout boundary and every stopping rule are the same bytes.
