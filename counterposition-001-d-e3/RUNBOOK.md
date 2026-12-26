@@ -7,7 +7,7 @@ intervals, at most 324 requests, one attempt, no cost. **E4 stays locked.** No t
 |---|---|
 | Version D code and its PASS | `63a0a1240b4ec30c6381a69ce169811dc346ab04`, `03fcec07dc5b0673ab1a28ff118e86c2d1308e93` |
 | Launcher | `8dbf67e3bd32f6adff2391853a6954a8dedd88b1528f6408e8819591db80c871` |
-| Authorization record `E3_AUTHORIZATION.txt` | `` |
+| Authorization record `E3_AUTHORIZATION.txt` | `1a87a750ee24ee2511c22c50e5c1e827f818d4667aa64074319228add96593fc` |
 | Helper `e3_steps.ps1` | `8f572a84f44b19546e57342876d45b3b0386eed2c3f321d283336ac9a0da3d3c` |
 | Holdout ruling named in the record | `ca34294b8a78034ee31cbfafb89c95287995c785`, `1_AMENDMENT_RECORD.md` |
 
