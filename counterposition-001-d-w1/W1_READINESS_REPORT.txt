@@ -1,0 +1,15 @@
+MARKET-COUNTERPOSITION-001-D-W1 READINESS REPORT
+UTC 2026-12-26T02:04:44Z
+code commit 63a0a1240b4ec30c6381a69ce169811dc346ab04 | implementation PASS 03fcec07dc5b0673ab1a28ff118e86c2d1308e93
+-- 1. Machine, read-only
+      Windows 10.0.26300.0 | PowerShell 5.1.26100.9818
+ok    this is Windows PowerShell 5.1
+ok    Git is installed
+      git version 2.56.1.windows.2
+ok    the Python launcher "py" is installed
+      Python Unknown option: -3
+usage: <HOME>\AppData\Local\Programs\Python\Python314\python.exe [option] ... [-c cmd | -m mod | file | -] [arg] ...
+Try `python -h' for more information.
+FAIL  Python 3.12, 64-bit
+VERDICT: HOLD | failed check: Python 3.12, 64-bit
+No Alpaca request, key, price or outcome was involved.

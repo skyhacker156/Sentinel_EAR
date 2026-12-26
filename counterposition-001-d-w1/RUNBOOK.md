@@ -1,6 +1,6 @@
 # MARKET-COUNTERPOSITION-001-D-W1 | Windows readiness runbook
 
-Claude, 25 December 2026. **Not yet run.** Version D only. No Alpaca contact, no key, no market data. Activation NONE.
+Claude, 25 December 2026. **RUN ONCE: HOLD. See `RESULT_RECORD.md`. Do not run again.** Version D only. No Alpaca contact, no key, no market data. Activation NONE.
 
 Open an ordinary **Windows PowerShell** window (not ISE, not PowerShell 7). Paste this whole block once and press Enter.
 
