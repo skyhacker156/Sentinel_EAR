@@ -1,6 +1,6 @@
 # MARKET-COUNTERPOSITION-001-D-E4 | Founder runbook
 
-Claude, 25 December 2026. **Not yet run.** One offline evaluation of frozen Version D on the E3 data. No key, no market request, no trading.
+Claude, 25 December 2026. **RUN ONCE: STOP. See `RESULT_RECORD.md`. Do not run block 3 again.** One offline evaluation of frozen Version D on the E3 data. No key, no market request, no trading.
 
 | Pin | Value |
 |---|---|
