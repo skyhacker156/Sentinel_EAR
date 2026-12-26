@@ -1,0 +1,50 @@
+MARKET-COUNTERPOSITION-001-D-W1-C1 READINESS REPORT
+UTC 2026-12-26T02:10:14Z
+code commit 63a0a1240b4ec30c6381a69ce169811dc346ab04 | implementation PASS 03fcec07dc5b0673ab1a28ff118e86c2d1308e93
+-- 1. Machine, read-only
+      Windows 10.0.26300.0 | PowerShell 5.1.26100.9818
+ok    this is Windows PowerShell 5.1
+ok    Git is installed
+      git version 2.56.1.windows.2
+ok    the Python launcher "py" is installed
+      py list | -V:3.14 *        Python 3.14 (64-bit)
+      py list | -V:3.12          Python 3.12 (64-bit)
+      Python 3.12.10 True
+ok    Python 3.12, 64-bit
+      free space 374.6 GB
+ok    at least 4 GB free
+ok    no lock, record or data from an earlier run
+ok    no earlier package environment
+ok    no earlier Version D copy
+ok    no Version C rehearsal copy
+-- 2. Fetch the exact commit from GitHub
+ok    local folder ready
+ok    commit fetched
+ok    fetched commit is the pinned one
+ok    Version D folder exported
+-- 3. Hashes
+ok    manifest a7b5779a121fdee16f66ad0629341402e42d1480557234c0aac72df18b39f294
+ok    code identity 93113197ba5ca40c61f914880e7ae03bcc7ea24075508e327b55de8d5566fb8b
+ok    launcher 8dbf67e3bd32f6adff2391853a6954a8dedd88b1528f6408e8819591db80c871
+ok    36 of 36 files match
+ok    no unlisted file
+-- 4. Setup: two hash-pinned packages from PyPI, private to this project
+ok    Setup
+      private environment: Python, numpy, tzdata = 3.12.10 2.2.6 2026.6
+ok    package versions
+-- 5. Offline tests. The first set can take several minutes, with nothing shown
+      tests run by suite: 23, 11, 29, 76
+ok    SelfTest
+ok    suite of 76 tests ran
+ok    suite of 29 tests ran
+ok    suite of 11 tests ran
+ok    full-size synthetic scenarios, 7 of 7
+-- 6. The live stages must refuse
+ok    E3 preflight refuses: no authorization record
+ok    E4 preflight refuses: no authorization record
+ok    launcher Acquire refuses before asking for a key
+ok    launcher Evaluate refuses before asking for a key
+ok    no lock, log, data or report was created
+ok    code identity is unchanged at the end
+VERDICT: PASS | ready for a separate E3 decision. Nothing is authorized.
+No Alpaca request, key, price or outcome was involved.
