@@ -1,0 +1,13 @@
+ok   C, no record                                               exit 2  REFUSED: E3 authorization record is missing or not plain ASCII KEY=VALUE
+ok   C acquires on D's record                                   exit 2  REFUSED: E3 authorization names different code
+ok   C evaluates on D's record                                  exit 2  REFUSED: E4 authorization names different code
+ok   C acquires after D has started, even with its own record   exit 2  REFUSED: an acquisition already exists; there is no second one
+ok   C evaluates after D has, even with its own record          exit 2  REFUSED: an evaluation already exists; there is no second one
+ok   D, no record                                               exit 2  REFUSED: E3 authorization record is missing or not plain ASCII KEY=VALUE
+ok   D acquires on C's record                                   exit 2  REFUSED: E3 authorization names different code
+ok   D evaluates on C's record                                  exit 2  REFUSED: E4 authorization names different code
+ok   D acquires after C has started, even with its own record   exit 2  REFUSED: an acquisition already exists; there is no second one
+ok   D evaluates after C has, even with its own record          exit 2  REFUSED: an evaluation already exists; there is no second one
+ok   D, own record, clean folder (control)                      exit 0  PREFLIGHT OK
+ok   C, own record, clean folder (known limit)                  exit 0  PREFLIGHT OK
+0 unexpected

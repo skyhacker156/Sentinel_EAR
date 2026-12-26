@@ -1,0 +1,44 @@
+"""Frozen constants of MARKET-COUNTERPOSITION-001 Version D. Nothing here is tunable."""
+VERSION = "MARKET-COUNTERPOSITION-001-D-I1 v1"
+PROTOCOL_COMMIT = "ca34294b8a78034ee31cbfafb89c95287995c785"
+PROTOCOL_SHA256 = "bc3c7199a9fceab848f735f3bfd77df76340c89c75b715380c04c5477341d1df"
+STOPPING_SHA256 = "79b8bbaa8cdda6d7415361cadfc37caad9d251999fb529f03c8e8a0c91367ecb"
+DATA_SHA256 = "8a6f9a910ed76aa9c5289b4806bf70b7d0d121f01e055c9a90e7af7f76503473"
+DESIGN_PASS_COMMIT = "f01ecfe0767fe67e347d45ae6deff251ac7d5aaa"
+E0_PASS_COMMIT = "8d70f4f9bfe649dedf855da878c5003cf56f379a"
+PROBE_SHA256 = "cf6e9e23737f6ad982dd4adb1abdad67b9444c8e1f15b68b25f53829d7bcb53c"
+
+# Protocol section 1
+SYMBOL, FEED, ADJUSTMENT, TIMEFRAME = "SPY", "sip", "raw", "1Min"
+FIRST_DATE, LAST_DATE = "2016-01-04", "2024-12-31"
+MINUTES = 390
+MAX_MISSING = 7
+LATE_BAR_M = 385
+
+# Protocol section 2
+LOOKBACK, K_FIRST, K_LAST, CONFIRM, ENTRY, EXIT, STRIDE = 30, 30, 374, 5, 7, 15, 16
+
+# Protocol section 4
+DRAWS, SEED = 10000, 20261224
+T_MIN = 2.24
+SE_ZERO = 1e-12
+KAPPAS = (0.6, 1.0, 2.0)
+KAPPA_BASE, KAPPA_STRESS = 1.0, 2.0
+
+# Stopping criteria, row B1
+MIN_FAILURES, MAX_SE = 3000, 0.5
+COVER_NUM = 98
+
+# Data requirements
+MAX_REQUESTS = 324
+# Written out, not derived from the dates above: no request may start before or end after these (constraint 7)
+WINDOW = ("2016-01-04T05:00:00Z", "2025-01-01T04:59:00Z")
+PAGE_LIMIT = 10000
+
+# Deadlines (A1, A5)
+A1_DEADLINE, A5_DEADLINE = "2027-02-19", "2027-03-19"
+DESIGN_PASS_DATE = "2026-12-25"
+
+# Environment
+PYTHON, NUMPY, TZDATA = (3, 12), "2.2.6", "2026.6"
+SESSIONS_COUNT = 2246

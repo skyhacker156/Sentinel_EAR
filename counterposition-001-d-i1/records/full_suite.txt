@@ -1,0 +1,17 @@
+end to end acquisition: 0 {'requests': 216, 'pages_ok': 216, 'bars_total': 875949, 'bars_in_sessions': 875940, 'bars_outside_hours': 6, 'bars_other_dates': 3, 'bad_timestamps': 0, 'bad_bars': 0, 'sessions_required': 2246, 'sessions_without_bars': 0}
+end to end, planted 3.0 bp   B6   ALL_PASSED  C3       n=11852 mean=  3.024 se=  0.068 t= 44.158 | C-H=  3.009 t= 33.984 | I0=  8.250 I1=  9.848 | net1.0=  2.024
+.44 sessions missing 8        B2   MEAN        NOT_APPLIED n=10135 mean= -0.082 se=  0.076 t= -1.088 | C-H= -0.285 t= -2.919 | I0=  5.169 I1=  6.741 | net1.0= -1.082
+45 sessions missing 8        B1   COVERAGE    NOT_APPLIED n=10131 mean= -0.081 se=  0.076 t= -1.074 | C-H= -0.286 t= -2.924 | I0=  5.169 I1=  6.741 | net1.0= -1.081
+.no edge, seed 101            B2   MEAN        NOT_APPLIED n=11836 mean= -0.068 se=  0.071 t= -0.958 | C-H= -0.142 t= -1.568 | I0=  5.264 I1=  6.838 | net1.0= -1.068
+no edge, seed 102            B2   T           NOT_APPLIED n=11942 mean=  0.014 se=  0.069 t=  0.199 | C-H=  0.031 t=  0.340 | I0=  5.330 I1=  6.910 | net1.0= -0.986
+no edge, seed 103            B2   T           NOT_APPLIED n=11699 mean=  0.087 se=  0.067 t=  1.301 | C-H=  0.109 t=  1.262 | I0=  5.376 I1=  6.969 | net1.0= -0.913
+.planted 0.8 bp, failures     B6   ALL_PASSED  C1       n=11926 mean=  0.908 se=  0.070 t= 13.043 | C-H=  0.904 t=  9.872 | I0=  6.272 I1=  7.867 | net1.0= -0.092
+planted 1.7 bp, failures     B6   ALL_PASSED  C2       n=11929 mean=  1.796 se=  0.070 t= 25.827 | C-H=  1.793 t= 19.571 | I0=  7.170 I1=  8.773 | net1.0=  0.796
+planted 3.0 bp, failures     B6   ALL_PASSED  C3       n=11903 mean=  3.087 se=  0.069 t= 44.447 | C-H=  3.061 t= 33.266 | I0=  8.437 I1= 10.042 | net1.0=  2.087
+.planted 3 bp, both groups    B3   MEAN        NOT_APPLIED n=11574 mean=  2.971 se=  0.071 t= 42.025 | C-H= -0.062 t= -0.698 | I0=  8.292 I1=  9.892 | net1.0=  1.971
+.planted 4 / -1.5 bp by half  B5   SECOND_HALF NOT_APPLIED n=11905 mean=  1.381 se=  0.092 t= 14.977 | C-H=  1.499 t= 14.031 | I0=  6.745 I1=  8.337 | net1.0=  0.381
+..
+----------------------------------------------------------------------
+Ran 7 tests in 124.758s
+
+OK

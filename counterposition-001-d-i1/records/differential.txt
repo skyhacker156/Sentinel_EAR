@@ -1,0 +1,7 @@
+calendar                 identical 
+seed 1, 2246 sessions    identical [24600, 'B2', 'NOT_APPLIED']
+seed 2, 2246 sessions    identical [24345, 'B6', 'C3']
+seed 3, 400 sessions     identical [4392, 'B1', 'NOT_APPLIED']
+seed 4, 401 sessions     identical [4376, 'B1', 'NOT_APPLIED']
+seed 5, 60 sessions      identical [655, 'B1', 'NOT_APPLIED']
+seed 6, 5 sessions       identical [39, 'B1', 'NOT_APPLIED']
