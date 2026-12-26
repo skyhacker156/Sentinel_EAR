@@ -2,7 +2,24 @@
 
 Kept by Claude. Status only. It changes no goal, date or non-goal. The charter as amended through A6′ governs. Newest entry first.
 
-## 25 December 2026, G2-CLOSURE-001
+## 25 December 2026, G2-CLOSURE-001-A (current)
+
+| Goal | Status |
+|---|---|
+| **G1** Company sound | **Open.** A6′ arrangement unchanged: outstanding obligation, no fixed charter deadline, no research suspension, standing review |
+| **G2′** One study finished on real data | **MET, by completion.** MARKET-COUNTERPOSITION-001-D, verified STOP |
+| **G3** Showable artifact | **Partly met.** R4 finished and verified. Outside reading not recorded |
+| **G4** Discipline | **Within limits.** Active studies 0 of 1. Queue 1 of 3 |
+
+**Queue:** SENTINEL-METHODS-001 R4 outside readership. Nothing else.
+
+**Parked by the founder without further review:** MARKET-CAMPAIGN-001-A, MARKET-LEVERAGE-FEEDBACK-001-A, MARKET-INTERPRETATION-001-A, MARKET-STREAM-001-A and
+BIO-MARKET-TRANSFER-001-A. Not rejected and not authorized to resume. Their findings, HOLDs and STOPs are unchanged. No review return was found for any of them. This replaces
+"never reviewed" in the entry below, which was stronger than the check behind it.
+
+Record: `b239cb454a03db6415e9e11065d735cb88289de0`, `g2-closure-001-a/G2-CLOSURE-001-A.md`. Checkpoints are as in the entry below. **Activation NONE.**
+
+## 25 December 2026, G2-CLOSURE-001 (queue section superseded)
 
 | Goal | Status | Evidence or next step |
 |---|---|---|
