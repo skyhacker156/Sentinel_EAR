@@ -1,15 +1,16 @@
 """SENTINEL-LIVE-INTELLIGENCE-001-C: read-only Binance.US public market observer.
 
   live.py preflight                            offline checks
-  live.py run --auth FILE [--clock-offset S]   one attended session (needs a founder authorization record)
+  live.py authorize                            founder issues one single-use grant (needs an independent PASS on GitHub)
+  live.py run --auth FILE [--clock-offset S]   one attended session
   live.py verify FOLDER                        offline replay and report
 
-One host, hard-coded. No credentials, no account, no orders, no history requests. Everything shown is an observation:
+One market host, hard-coded. No credentials, no account, no orders, no history requests. Everything shown is an observation:
 no direction, no score, no probability. Exit codes: 0 finished, 2 refused (nothing started), 10 stopped early or checks failed.
 """
 import argparse
 from collections import Counter
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 import hashlib
 import html
@@ -17,18 +18,23 @@ import json
 import math
 import os
 from pathlib import Path
-import re
 import shutil
 from statistics import median
 import sys
 import time
 
-VERSION = 'LIVE-001-C v1'
+import grant
+from grant import Refused, canon
+
+VERSION = 'LIVE-001-C-C1'
 SYMBOLS = ('BTCUSD', 'ETHUSD', 'SOLUSD')
 STREAMS = tuple(f'{s.lower()}@{k}' for s in SYMBOLS for k in ('trade', 'bookTicker'))
 URL = 'wss://stream.binance.us:9443/stream?streams=' + '/'.join(STREAMS)
-MINUTES, MAX_BYTES, MAX_DROPS = 60, 1 << 30, 2
-RESERVE = 4 << 20                       # kept back from MAX_BYTES for the ledger, page and report
+MINUTES, MAX_DROPS = 60, 2
+MAX_BYTES = 250_000_000                 # everything one session writes, temporary files included. Decimal bytes, not MiB
+PAGE_MAX, REPORT_MAX = 100_000, 600_000  # the page exists twice for an instant; both reports and their checksums share REPORT_MAX
+TAIL = 2 * PAGE_MAX + REPORT_MAX        # never available to the three record files
+RESERVE = 2_000_000                     # new observations stop here, so closing entries always fit below MAX_BYTES - TAIL
 SILENCE_S, PONG_S, STALL_S, GRID_S = 30, 10, 5, 5
 WARMUP = 10                             # full minutes needed before a relative figure is shown
 REF_USD = 3000                          # reference size for the top-of-book coverage figure; not an order size
@@ -36,13 +42,9 @@ TAKER_BP = 2.0                          # per side, https://www.binance.us/fees 
 NS = 1_000_000_000
 GENESIS = '0' * 64
 NOT_MEASURED = 'slippage, adverse selection, fill uncertainty and your own delay are NOT included'
-SCOPE = 'one attended read-only session of public market data from stream.binance.us:9443 only'
-LIMITS = '60 minutes, 1 GiB, 2 reconnections, no credentials, no orders'
-GRANT = 'FD-LIVE-BINANCEUS-001'
-
-
-class Refused(Exception):
-    pass
+TERMS = dict(scope='one attended read-only session of public market data from stream.binance.us:9443 only',
+             limits=f'{MINUTES * 60} seconds, {MAX_BYTES} bytes, {MAX_DROPS} reconnections, no credentials, no orders')
+HERE = Path(__file__).resolve().parent
 
 
 class Drop(Exception):
@@ -55,10 +57,6 @@ class Stop(Exception):
 
 def utc(ns):
     return datetime.fromtimestamp(ns // NS, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
-
-
-def canon(obj):
-    return json.dumps(obj, sort_keys=True, separators=(',', ':'), ensure_ascii=True)
 
 
 def r6(x):
@@ -78,7 +76,9 @@ def num(x):
 class Sym:
     def __init__(self):
         self.quote = self.u = self.tid = self.mid = self.grid_mid = self.last_quote = None
-        self.trades = self.quotes = self.missing_trades = 0
+        self.last_book = None           # (prices and sizes, usable) of the newest update ID
+        self.lost = False               # the quote was discarded because of a gap, not because of a message
+        self.trades = self.quotes = self.missing_trades = self.messages = self.repeats = self.stale = 0
         self.longest_quiet = 0.0
         self.hist = []                  # (notional, volatility) of earlier full minutes
         self.reset()
@@ -97,7 +97,7 @@ class State:
         self.step, self.conn_s = 0, 0.0
         self.count = Counter()
         self.lags, self.gaps, self.minutes = [], [], []
-        self.open_gap = self.ack = self.stop = None
+        self.open_gap = self.ack = self.stop = self.deadline = self.newest = None
 
     # Durations use the monotonic clock, so a correction to the PC clock cannot distort them.
     def span(self, dt):
@@ -143,6 +143,7 @@ class State:
     def blank(self):
         for y in self.syms.values():
             y.quote = y.mid = y.grid_mid = None
+            y.lost = True
 
     def close(self, idx, seconds):
         row = dict(minute=idx, start_utc=utc(self.wall0 + idx * 60 * NS), seconds=r6(seconds), connected_s=r6(self.conn_s), symbols={})
@@ -180,12 +181,17 @@ class State:
     def feed(self, rec):
         """Returns (normalized rows, minute rows closed by this record)."""
         m, w = rec['mono_ns'], rec['recv_ns']
+        if 'event' in rec and rec['event']['kind'] == 'STOP':
+            self.deadline = rec['event']['deadline_ns']
+            m = min(m, self.deadline)       # the closing entry may be written a moment late; no time after the limit is measured
+        else:
+            self.newest = m
         if self.t0 is None:
             self.t0 = self.last = m
             self.wall0 = w
-        elif abs((w - self.wall) - (m - self.wall_mono)) > NS:
+        elif abs((w - self.wall) - (rec['mono_ns'] - self.wall_mono)) > NS:
             self.count['clock_step'] += 1
-        self.wall, self.wall_mono = w, m
+        self.wall, self.wall_mono = w, rec['mono_ns']
         done = self.advance(m)
         if self.connected and self.last_data is not None and m - self.last_data > (SILENCE_S + PONG_S + STALL_S) * NS:
             self.count['unexplained_silence'] += 1
@@ -268,28 +274,52 @@ class State:
         self.lags.append(lag)
         return out
 
+    @staticmethod
+    def use(y, book):
+        y.lost = False
+        y.quote = tuple(float(x) for x in book)
+        y.mid = (y.quote[0] + y.quote[2]) / 2
+        y.first = y.first or y.mid
+        y.hi, y.lo = max(y.hi or y.mid, y.mid), min(y.lo or y.mid, y.mid)
+
     def book(self, d, y, out, m):
         b, bq, a, aq, u = num(d.get('b')), num(d.get('B')), num(d.get('a')), num(d.get('A')), d.get('u')
+        y.messages += 1
         out.update(k='Q', bid=d.get('b'), bid_qty=d.get('B'), ask=d.get('a'), ask_qty=d.get('A'), update_id=u, event_ms=None)
         if not (b and bq and a and aq) or type(u) is not int:
             self.count['invalid'] += 1
             out['flags'].append('INVALID')
             y.quote = None
             return out
+        # `u` is documented as the order book update ID, and a message as a change to the best price or size.
+        book = (b, bq, a, aq)
         if y.u is not None and u < y.u:
-            out['flags'].append('OUT_OF_ORDER')
-            self.count['out_of_order'] += 1
+            out['flags'].append('STALE')
+            self.count['stale_quotes'] += 1
+            y.stale += 1
             return out
-        y.u = u
+        if u == y.u:
+            if book != y.last_book[0]:
+                out['flags'].append('CONFLICTING')      # one ID, two contents: neither can be trusted
+                self.count['conflicting_quotes'] += 1
+                y.quote = None
+                y.last_book = (y.last_book[0], False)
+                return out
+            out['flags'].append('DUPLICATE')
+            self.count['duplicate_quotes'] += 1
+            y.repeats += 1
+            if y.lost and y.last_book[1]:               # seen again after a gap: in force again, but not a new update
+                out['flags'].append('RESTORED')
+                self.use(y, book)
+            return out
+        y.u, y.lost = u, False
+        y.last_book = (book, a > b)
         if b >= a:
             out['flags'].append('LOCKED_OR_CROSSED')
             self.count['locked_or_crossed'] += 1
             y.quote = None
             return out
-        y.quote = (float(b), float(bq), float(a), float(aq))
-        y.mid = (y.quote[0] + y.quote[2]) / 2
-        y.first = y.first or y.mid
-        y.hi, y.lo = max(y.hi or y.mid, y.mid), min(y.lo or y.mid, y.mid)
+        self.use(y, book)
         if y.last_quote is not None:
             y.longest_quiet = max(y.longest_quiet, (m - y.last_quote) / NS)
         y.last_quote = m
@@ -308,6 +338,8 @@ class Store:
 
     def write(self, f, obj, sha=None):
         data = (canon(obj) + '\n').encode('ascii')
+        if self.used + len(data) > self.cap - TAIL:
+            raise Stop('storage_limit')
         try:
             f.write(data)
         except OSError:
@@ -351,13 +383,19 @@ class Session:
         self.store, self.state = Store(out, cap), State()
         self.out, self.connect, self.wall, self.mono = out, connect, wall, mono
         self.sleep, self.key, self.echo = sleep, key, echo
-        self.end = mono() + int(minutes * 60 * NS)
+        self.length = int(minutes * 60 * NS)
+        self.end = mono() + self.length      # reset by the first record, which starts the measured hour
         self.tick = self.shown = mono() - 5 * NS
         self.drops = 0
         self.store.ledger('START', utc=utc(wall()), meta=meta)
 
     def put(self, force=False, **kw):
-        rec = self.store.record(force, recv_ns=self.wall(), mono_ns=self.mono(), **kw)
+        now = self.mono()
+        if not self.store.n:
+            self.end = now + self.length
+        if now >= self.end and not force:   # the one gate every observation passes, whatever blocked before it
+            raise Stop('duration_expired')
+        rec = self.store.record(force, recv_ns=self.wall(), mono_ns=now, **kw)
         rows, done = self.state.feed(rec)
         for row in rows:
             self.store.write(self.store.norm, row, self.store.nsha)
@@ -373,11 +411,17 @@ class Session:
             self.store.ledger('EVENT', event=rec['event'], at=rec['n'])
             self.echo(f'  {utc(rec["recv_ns"])} {kind} {kw.get("why", "")}')
 
+    def left(self):
+        """Seconds before the hard limit. Raises once it is reached."""
+        s = (self.end - self.mono()) / NS
+        if s <= 0:
+            raise Stop('duration_expired')
+        return s
+
     def pulse(self):
         """Runs several times a second whether or not data arrives."""
+        self.left()
         now = self.mono()
-        if now >= self.end:
-            raise Stop('duration')
         if now - self.tick >= NS:
             self.tick = now
             self.event('TICK')
@@ -400,12 +444,13 @@ class Session:
             self.sleep(.1)
 
     def listen(self, ws):
+        self.left()
         ws.send(json.dumps(dict(method='LIST_SUBSCRIPTIONS', id=1)))
         last, probe = self.mono(), None
         while True:
             self.pulse()
             try:
-                body = ws.recv(timeout=.2)
+                body = ws.recv(timeout=min(.2, self.left()))
             except TimeoutError:
                 now = self.mono()
                 if probe and probe[0].is_set():
@@ -427,7 +472,7 @@ class Session:
         from websockets.exceptions import ConnectionClosed, InvalidStatus, WebSocketException
         try:
             self.pulse()
-            ws = self.connect()
+            ws = self.connect(min(8, self.left()))
             try:
                 self.event('CONNECTED')
                 self.listen(ws)
@@ -459,7 +504,7 @@ class Session:
             why = f'internal_error_{type(exc).__name__}'
         s = self.store
         try:
-            self.event('STOP', force=True, why=why)
+            self.event('STOP', force=True, why=why, deadline_ns=self.end)
             s.ledger('STOP', why=why, raw_sha256=s.sha.hexdigest(), normalized_sha256=s.nsha.hexdigest(), records=s.n)
             s.flush(True)
         except Stop as exc:                                        # the disk itself failed; verify will show no STOP record
@@ -505,9 +550,12 @@ td,th{{padding:4px 10px;border-bottom:1px solid #ccd2d9;text-align:right}}th{{fo
 <p>Observations only. No direction, score or probability. The floor is {2 * TAKER_BP:g} bp of taker fees plus the shown spread; {NOT_MEASURED}.
 Relative figures compare with this session's own earlier minutes and appear after {WARMUP}.</p>
 <script>if(!{json.dumps(bool(st.stop))}&&Date.now()-{wall // 1_000_000}>20000){{let e=document.getElementById('s');e.className='bad';e.textContent='PAGE STALE: the collector is not writing'}}</script>'''
+    data = doc.encode('utf-8')
+    if len(data) > PAGE_MAX:
+        return
     tmp = path.with_suffix('.tmp')
     try:
-        tmp.write_text(doc, encoding='utf-8')
+        tmp.write_bytes(data)
         os.replace(tmp, path)
     except OSError:                     # a browser may hold the file for an instant on Windows; the next write replaces it
         pass
@@ -531,8 +579,10 @@ def read_ledger(path, problems):
     return led
 
 
-def verify(folder):
+def verify(folder, cap=MAX_BYTES):
     folder, problems = Path(folder), []
+    outputs = ('report.json', 'report.md', 'SHA256SUMS')
+    held = sum(p.stat().st_size for p in folder.iterdir() if p.name not in outputs)
     led = read_ledger(folder / 'ledger.jsonl', problems)
     st, sha, nsha, n, minutes, events = State(), hashlib.sha256(), hashlib.sha256(), 0, [], []
     with (folder / 'raw.jsonl').open('rb') as raw:
@@ -568,12 +618,14 @@ def verify(folder):
     offset = led[0]['meta'].get('clock_offset_s') if led else None
     checks = {
         'Replay reproduces every record and the ledger verifies': not problems,
-        'Ran the full 60 minutes': st.stop == 'duration' and sum(m['seconds'] == 60 for m in st.minutes) == MINUTES,
+        'Ran the full 60 minutes': st.stop == 'duration_expired' and sum(m['seconds'] == 60 for m in st.minutes) == MINUTES and st.deadline - st.t0 == MINUTES * 60 * NS,
         'At least 57 of 60 minutes covered': covered >= 57,
         'Server confirmed all six streams by name': st.ack == sorted(STREAMS),
         'Quotes received for all three symbols': all(y.quotes for y in st.syms.values()),
-        'No unreadable or invalid messages': not st.count['unparsed'] and not st.count['invalid'],
+        'No unreadable or invalid messages': not (st.count['unparsed'] or st.count['invalid'] or st.count['conflicting_quotes']),
         'PC clock within 1 second': offset is not None and abs(offset) <= 1 and not st.count['clock_step'],
+        f'All session files within {cap} bytes': held + REPORT_MAX <= cap,
+        'Nothing recorded after the time limit': st.deadline is not None and st.newest < st.deadline,
         'No silence over 30 seconds left unexplained': not st.count['unexplained_silence'],
     }
 
@@ -582,27 +634,33 @@ def verify(folder):
         return r6(median(v)) if v else None
 
     summary = {s: dict({k: med(s, k) for k in ('spread_bp', 'bid_usd', 'ask_usd', 'covers_ref_pct', 'volume_usd', 'volatility_bp', 'taker_round_trip_floor_bp')},
-                       trades=y.trades, quote_updates=y.quotes, trade_ids_skipped=y.missing_trades, longest_quote_silence_s=r6(y.longest_quiet))
+                       trades=y.trades, quote_messages=y.messages, quote_updates=y.quotes, quote_repeats=y.repeats, quote_stale=y.stale, trade_ids_skipped=y.missing_trades, longest_quote_silence_s=r6(y.longest_quiet))
                for s, y in st.syms.items()}
     doc = dict(version=VERSION, folder=folder.name, system_check='PASS' if all(checks.values()) else 'FAIL', stop=st.stop, checks=checks, problems=problems,
-               minutes_covered=covered, gaps=st.gaps, counts=dict(st.count), median_trade_delay_ms=r6(lag), clock_offset_s=offset, summary=summary,
+               minutes_covered=covered, record_and_page_bytes=held, byte_limit=cap, gaps=st.gaps, counts=dict(st.count), median_trade_delay_ms=r6(lag), clock_offset_s=offset, summary=summary,
                raw_sha256=sha.hexdigest(), meaning='A PASS says the recorder worked. It says nothing about any trading opportunity.')
-    (folder / 'report.json').write_text(json.dumps(doc, indent=1, sort_keys=True), encoding='utf-8')
-    (folder / 'report.md').write_text(report(doc, lag), encoding='utf-8')
-    names = ('raw.jsonl', 'normalized.jsonl', 'ledger.jsonl', 'report.json', 'report.md')
-    (folder / 'SHA256SUMS').write_text(''.join(f'{hashlib.sha256((folder / x).read_bytes()).hexdigest()}  {x}\n' for x in names), encoding='ascii', newline='\n')
+    files = {'report.json': json.dumps(doc, indent=1, sort_keys=True).encode('utf-8'), 'report.md': report(doc, lag).encode('utf-8')}
+    sums = [f'{hashlib.sha256((folder / x).read_bytes()).hexdigest()}  {x}\n' for x in ('raw.jsonl', 'normalized.jsonl', 'ledger.jsonl')]
+    sums += [f'{hashlib.sha256(v).hexdigest()}  {k}\n' for k, v in files.items()]
+    files['SHA256SUMS'] = ''.join(sums).encode('ascii')
+    if held + sum(map(len, files.values())) > cap:
+        raise Refused(f'the report would take the session over {cap} bytes')
+    for k, v in files.items():
+        (folder / k).write_bytes(v)
     return doc
 
 
 def report(doc, lag):
-    out = [f'# Session {doc["folder"]}: system check {doc["system_check"]}', '', f'Stop reason: {doc["stop"]}. Minutes covered: {doc["minutes_covered"]} of {MINUTES}.', '']
+    out = [f'# Session {doc["folder"]}: system check {doc["system_check"]}', '', f'Stop reason: {doc["stop"]}. Minutes covered: {doc["minutes_covered"]} of {MINUTES}. '
+           f'Stored: {doc["record_and_page_bytes"]:,} of {doc["byte_limit"]:,} bytes, before reports.', '']
     out += [f'- {"yes" if v else "NO"}: {k}' for k, v in doc['checks'].items()] + [f'- PROBLEM: {p}' for p in doc['problems']]
     out += ['', '## Interruptions', ''] + ([f'- {g["kind"]} at {f(g["start_s"])} s for {f(g["seconds"])} s {g.get("why", "")}' for g in doc['gaps']] or ['None.'])
     out += ['', '## Observed (medians of one-minute figures)', '', '| | ' + ' | '.join(SYMBOLS) + ' |', '|---|' + '---|' * len(SYMBOLS)]
     for name, k, d in (('Spread, bp', 'spread_bp', 2), ('Best bid size, $', 'bid_usd', 0), ('Best ask size, $', 'ask_usd', 0),
                        (f'Time both sides hold ${REF_USD:,}, %', 'covers_ref_pct', 0), ('Volume a minute, $', 'volume_usd', 0),
                        ('Volatility a minute, bp', 'volatility_bp', 1), ('Taker fees + spread, round trip, bp', 'taker_round_trip_floor_bp', 1),
-                       ('Trades, total', 'trades', 0), ('Quote updates, total', 'quote_updates', 0), ('Trade IDs skipped, total', 'trade_ids_skipped', 0),
+                       ('Trades, total', 'trades', 0), ('Quote messages, total', 'quote_messages', 0), ('Unique quote updates', 'quote_updates', 0),
+                       ('Repeated quote messages', 'quote_repeats', 0), ('Stale quote messages', 'quote_stale', 0), ('Trade IDs skipped, total', 'trade_ids_skipped', 0),
                        ('Longest time without a quote change, s', 'longest_quote_silence_s', 0)):
         out.append(f'| {name} | ' + ' | '.join(f(doc['summary'][s][k], d) for s in SYMBOLS) + ' |')
     return '\n'.join(out + ['', f'The fee and spread line is a floor: {NOT_MEASURED}.',
@@ -610,33 +668,6 @@ def report(doc, lag):
 
 
 # ---- 6. Gate -----------------------------------------------------------------------------------------------------
-def code_sha():
-    return hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
-
-
-def authorization(path, now=None):
-    now = now or datetime.now(timezone.utc)
-    data = Path(path).read_bytes()
-    text = data.decode('utf-8-sig').splitlines()
-    fields = {}
-    for x in text[1:]:
-        k, sep, v = x.partition(': ')
-        if not sep or k in fields:
-            raise Refused('authorization record is malformed')
-        fields[k] = v
-    want = dict(decision='AUTHORIZE', live_py_sha256=code_sha(), scope=SCOPE, limits=LIMITS)
-    if text[:1] != [GRANT] or set(fields) != set(want) | {'verification_commit', 'issued_utc', 'expires_utc'} \
-            or any(fields[k] != v for k, v in want.items()) or not re.fullmatch('[0-9a-f]{40}', fields['verification_commit']):
-        raise Refused('authorization record does not match this exact code, scope and limits')
-    try:
-        a, b = (datetime.strptime(fields[k], '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc) for k in ('issued_utc', 'expires_utc'))
-    except ValueError:
-        raise Refused('authorization times are malformed')
-    if not a <= now < b <= a + timedelta(hours=8):
-        raise Refused('authorization is not current')
-    return hashlib.sha256(data).hexdigest(), fields['verification_commit']
-
-
 def preflight(root):
     if sys.version_info < (3, 12):
         raise Refused('Python 3.12 or later is required')
@@ -651,7 +682,7 @@ def preflight(root):
         raise Refused('evidence must be kept outside any Git repository')
     root.mkdir(parents=True, exist_ok=True)
     if shutil.disk_usage(root).free < 3 * MAX_BYTES:
-        raise Refused('less than 3 GiB of free disk space')
+        raise Refused(f'less than {3 * MAX_BYTES} bytes of free disk space')
     return root
 
 
@@ -663,15 +694,15 @@ def keyboard():
     return sys.stdin.readline().strip().upper() if select.select([sys.stdin], [], [], 0)[0] else ''
 
 
-def dial():
+def dial(timeout):
     from websockets.sync.client import connect
     # legacy=True: one direct connection. The library must never reconnect by itself, because that would hide a gap.
-    return connect(URL, proxy=None, open_timeout=8, close_timeout=2, max_size=1 << 20, legacy=True)
+    return connect(URL, proxy=None, open_timeout=timeout, close_timeout=2, max_size=1 << 20, legacy=True)
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('stage', choices=('preflight', 'run', 'verify'))
+    ap.add_argument('stage', choices=('preflight', 'authorize', 'run', 'verify'))
     ap.add_argument('folder', nargs='?')
     ap.add_argument('--auth')
     ap.add_argument('--clock-offset', type=float)
@@ -685,23 +716,31 @@ def main(argv=None):
         return 0 if doc['system_check'] == 'PASS' else 10
     root = preflight(a.root)
     if a.stage == 'preflight':
-        print('PREFLIGHT OK, offline. live.py SHA-256', code_sha())
+        print('PREFLIGHT OK, offline.', TERMS['limits'])
         return 0
     if not sys.stdin.isatty():
-        raise Refused('the session must be attended from an interactive window')
+        raise Refused('this stage must be attended from an interactive window')
+    if a.stage == 'authorize':
+        print('This authorizes ONE attended read-only session within the next 8 hours:', TERMS['limits'])
+        proof = grant.independent_pass(HERE, input('Commit of the independent PASS (40 characters): ').strip(), TERMS)
+        print('Independent PASS confirmed on GitHub for candidate', proof['candidate_commit'])
+        if input('Type AUTHORIZE to continue: ') != 'AUTHORIZE':
+            raise Refused('not authorized')
+        text, gid = grant.issue(proof, TERMS)
+        (root / f'{grant.GRANT_HEAD}.txt').write_bytes(text.encode('ascii'))
+        print('Grant', gid[:16], 'issued. It works once, on this PC and account only.')
+        return 0
     if a.clock_offset is not None and not abs(a.clock_offset) <= 1:
         raise Refused('the PC clock is more than 1 second off')
     if not a.auth:
         raise Refused('a founder authorization record is required')
-    auth, commit = authorization(a.auth)
-    try:
-        (root / f'USED_{auth[:16]}').open('x').close()
-    except FileExistsError:
-        raise Refused('this authorization has already been used once')
+    fields = grant.load(a.auth)
+    proof = grant.independent_pass(HERE, fields['verification_commit'], TERMS)      # asked of GitHub again: a PASS can be withdrawn
+    gid = grant.consume(fields, proof, TERMS)
     out = root / datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
     out.mkdir()
-    meta = dict(version=VERSION, url=URL, live_py_sha256=code_sha(), authorization_sha256=auth, verification_commit=commit,
-                clock_offset_s=a.clock_offset, python=sys.version.split()[0], platform=sys.platform, limits=LIMITS)
+    meta = dict(version=VERSION, url=URL, grant_id=gid, clock_offset_s=a.clock_offset, **proof, **TERMS,
+                python=sys.version.split()[0], platform=sys.platform)
     s = Session(out, dial, meta, key=keyboard)
     print(f'Read-only observer. Press Q to stop. Folder: {out}')
     page(out / 'live.html', s.state, time.time_ns(), s.end - time.monotonic_ns())

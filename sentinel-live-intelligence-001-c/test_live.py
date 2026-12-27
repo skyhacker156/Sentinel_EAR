@@ -1,6 +1,5 @@
 """Offline tests for live.py. Synthetic frames and a loopback server only. Run: python test_live.py"""
 import ast
-from datetime import datetime, timezone
 import json
 from pathlib import Path
 import sys
@@ -79,7 +78,7 @@ class Base(unittest.TestCase):
         out = self.root / name
         out.mkdir()
         todo = list(scripts)
-        def dial():
+        def dial(timeout):
             x = todo.pop(0) if len(todo) > 1 else todo[0]
             if isinstance(x, BaseException):
                 raise x
@@ -91,13 +90,13 @@ class Base(unittest.TestCase):
 class Whole(Base):
     def test_clean_hour_passes_and_replays(self):
         why, d, out, _ = self.go([market()])
-        self.assertEqual((why, d['system_check'], d['minutes_covered'], d['gaps'], d['problems']), ('duration', 'PASS', 60, [], []))
+        self.assertEqual((why, d['system_check'], d['minutes_covered'], d['gaps'], d['problems']), ('duration_expired', 'PASS', 60, [], []))
         self.assertEqual(d['summary']['BTCUSD']['trade_ids_skipped'], 0)
         self.assertAlmostEqual(d['summary']['ETHUSD']['spread_bp'], 2, places=1)
         self.assertAlmostEqual(d['summary']['ETHUSD']['taker_round_trip_floor_bp'], 6, places=1)
         self.assertAlmostEqual(d['median_trade_delay_ms'], 40, delta=2)
         self.assertEqual(json.loads((out / 'report.json').read_text())['system_check'], 'PASS')
-        self.assertIn('STOPPED: duration', (out / 'live.html').read_text())
+        self.assertIn('STOPPED: duration_expired', (out / 'live.html').read_text())
 
     def test_tampering_is_detected(self):
         _, _, out, _ = self.go([market()], minutes=2)
@@ -133,7 +132,7 @@ class Interruptions(Base):
 
     def test_reconnect_records_gap(self):
         why, d, _, _ = self.go([self.cut(600), market()])
-        self.assertEqual((why, len(d['gaps']), d['gaps'][0]['kind'], d['system_check']), ('duration', 1, 'DISCONNECTED', 'PASS'))
+        self.assertEqual((why, len(d['gaps']), d['gaps'][0]['kind'], d['system_check']), ('duration_expired', 1, 'DISCONNECTED', 'PASS'))
         self.assertGreater(d['gaps'][0]['seconds'], .9)
 
     def test_third_drop_stops(self):
@@ -148,7 +147,7 @@ class Interruptions(Base):
     def test_quiet_but_alive_is_not_a_gap(self):
         m = market()
         why, d, _, _ = self.go([lambda s, c: [] if 100 < s < 200 else m(s, c)])
-        self.assertEqual((why, d['gaps'], d['system_check']), ('duration', [], 'PASS'))
+        self.assertEqual((why, d['gaps'], d['system_check']), ('duration_expired', [], 'PASS'))
         self.assertGreaterEqual(d['counts']['quiet_but_alive'], 2)
         self.assertGreater(d['summary']['BTCUSD']['longest_quote_silence_s'], 95)
 
@@ -159,7 +158,7 @@ class Interruptions(Base):
 
     def test_server_shutdown_reconnects(self):
         why, d, _, _ = self.go([lambda s, c: ['{"e":"serverShutdown","E":1}'], market()])
-        self.assertEqual((why, d['gaps'][0]['why']), ('duration', 'server_shutdown'))
+        self.assertEqual((why, d['gaps'][0]['why']), ('duration_expired', 'server_shutdown'))
 
     def test_pc_pause_is_recorded_and_not_counted_as_covered(self):
         m, once = market(), []
@@ -258,7 +257,7 @@ class Figures(unittest.TestCase):
     def test_bad_messages_are_kept_and_flagged(self):
         st, rows, _ = self.feed(self.ticks(5, [(1.1, q('BTCUSD', 100, 101, 5)), (1.2, q('BTCUSD', 90, 91, 4)), (1.3, q('BTCUSD', 101, 101, 6)), (1.4, q('BTCUSD', 'NaN', 101, 7)),
                                                (1.5, t('BTCUSD', 100, 7, 1)), (1.6, t('BTCUSD', 100, 7, 1)), (1.7, t('BTCUSD', 100, 10, 1)), (1.8, 'not json'), (1.9, '[]'), (2.0, '{"stream":"xrpusd@trade","data":{"s":"XRPUSD"}}')]))
-        self.assertEqual([r['flags'] for r in rows], [[], ['OUT_OF_ORDER'], ['LOCKED_OR_CROSSED'], ['INVALID'], [], ['REPEAT'], ['ID_JUMP_2']])
+        self.assertEqual([r['flags'] for r in rows], [[], ['STALE'], ['LOCKED_OR_CROSSED'], ['INVALID'], [], ['REPEAT'], ['ID_JUMP_2']])
         self.assertEqual((st.count['unparsed'], st.syms['BTCUSD'].missing_trades, st.syms['BTCUSD'].trades), (3, 2, 2))
         self.assertIsNone(rows[0]['event_ms'])
 
@@ -267,32 +266,17 @@ class Figures(unittest.TestCase):
         self.assertEqual(st.count['unexplained_silence'], 1)
 
 
-class Gate(unittest.TestCase):
-    now = datetime(2026, 12, 28, 15, 0, tzinfo=timezone.utc)
-
-    def write(self, **ch):
-        d = dict(decision='AUTHORIZE', live_py_sha256=L.code_sha(), scope=L.SCOPE, limits=L.LIMITS, verification_commit='a' * 40, issued_utc='2026-12-28T14:59:00Z', expires_utc='2026-12-28T18:00:00Z')
-        d.update(ch)
-        p = Path(self.tmp.name) / 'a.txt'
-        p.write_text('\r\n'.join([L.GRANT] + [f'{k}: {v}' for k, v in d.items() if v is not None]) + '\r\n', encoding='ascii', newline='')
-        return p
-
+class Console(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
 
-    def test_exact_record_only(self):
-        self.assertEqual(L.authorization(self.write(), self.now)[1], 'a' * 40)
-        for ch in (dict(decision='DENY'), dict(live_py_sha256='0' * 64), dict(scope='all'), dict(limits='none'), dict(verification_commit='pending'), dict(expires_utc='2026-12-28T14:59:30Z'),
-                   dict(expires_utc='2026-12-29T14:59:30Z'), dict(issued_utc='2026-12-28T15:01:00Z'), dict(issued_utc='x'), dict(extra='1'), dict(scope=None)):
-            with self.assertRaises(L.Refused, msg=str(ch)):
-                L.authorization(self.write(**ch), self.now)
-
-    def test_run_refuses_without_console(self):
+    def test_run_and_authorize_refuse_without_console(self):
         old, sys.stdin = sys.stdin, open(L.__file__)
         try:
-            with self.assertRaises(L.Refused):
-                L.main(['run', '--root', self.tmp.name])
+            for stage in ('run', 'authorize'):
+                with self.assertRaises(L.Refused):
+                    L.main([stage, '--root', self.tmp.name])
         finally:
             sys.stdin.close()
             sys.stdin = old
@@ -336,11 +320,11 @@ class Loopback(Base):
             port = srv.socket.getsockname()[1]
             out = self.root / 'loop'
             out.mkdir()
-            s = L.Session(out, lambda: connect(f'ws://127.0.0.1:{port}/', proxy=None, close_timeout=1, legacy=True), dict(clock_offset_s=0.0), minutes=.07, echo=lambda x: None)
+            s = L.Session(out, lambda timeout: connect(f'ws://127.0.0.1:{port}/', proxy=None, close_timeout=1, legacy=True), dict(clock_offset_s=0.0), minutes=.07, echo=lambda x: None)
             why = s.run()
             srv.shutdown()
         d = L.verify(out)
-        self.assertEqual((why, n[:2], d['problems'], d['counts']['drops']), ('duration', ['LIST_SUBSCRIPTIONS'] * 2, [], 1))
+        self.assertEqual((why, n[:2], d['problems'], d['counts']['drops']), ('duration_expired', ['LIST_SUBSCRIPTIONS'] * 2, [], 1))
         self.assertGreater(d['summary']['BTCUSD']['trades'], 20)
         self.assertGreater(d['summary']['BTCUSD']['trade_ids_skipped'], 900)
 

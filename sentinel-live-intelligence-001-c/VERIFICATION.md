@@ -1,78 +1,82 @@
-# SENTINEL-LIVE-INTELLIGENCE-001-C | Implementation return and verification packet
+# SENTINEL-LIVE-INTELLIGENCE-001-C-C1 | Results and targeted re-verification packet
 
-Claude (author), 27 December 2026. Binance.US public data, three symbols, one attended hour. **No live connection has been made. Activation NONE.**
+Claude (author), 27 December 2026. No live market connection has ever been made. Codex's HOLD 6f7552da remains operative. **Activation NONE.**
 
-## Readiness: READY FOR INDEPENDENT VERIFICATION. Live run on HOLD
+## Disposition: READY FOR INDEPENDENT REVERIFICATION
 
-Remaining, in order: Codex targeted check, your Windows offline check, your authorization.
+All four blockers were real and are corrected. See `CHANGES-C1.md`.
 
-**Dispatch provenance.** The original 001-C dispatch was not on the repository, and neither was a 001-B design. I built from the 27 December amendment and the first-session criteria in
-001-A (73bfd92). "Existing ceilings" was read as: 60 minutes, 1 GiB, two reconnections, no retry after a refusal. If 001-C set others, tell me.
+## Codex's attacks, replayed
 
-## What it does
+| Attack | Before | Now | Test |
+|---|---|---|---|
+| 1 GiB allowance | Accepted | 250,000,000 bytes everywhere | `Storage` |
+| All-zero verification commit | Accepted | Refused, as are your HOLD commit, unpublished commits and mismatched records | `test_codex_fabricated_identity` and following |
+| Same grant with CRLF changed to LF | Admitted again | Same identity, refused | `test_codex_newline_replay` |
+| Same grant with a different `--root` | Admitted again | Refused through the whole command | `test_whole_command_with_two_output_roots` |
+| Frame at 3,600.05 s after a 150 ms receive | Saved | Refused, `duration_expired` | `test_codex_3600_05_fixture` |
+| Two identical quotes, update ID 10 | Counted as two | One update, one flagged repeat, both kept raw | `test_codex_identical_pair` |
 
-| Priority | Delivered |
-|---|---|
-| 1. Connectivity | One hard-coded address, six streams: trades and best bid/ask for BTC/USD, ETH/USD, SOL/USD |
-| 2. Persistent ledger | `raw.jsonl` written first, then `normalized.jsonl` and a hash-chained `ledger.jsonl` |
-| 3. Integrity | Local receipt time on every record; exchange time where supplied; out-of-order, repeated, crossed and invalid messages kept and flagged |
-| 4. Interruptions | Disconnections, PC pauses and quiet periods recorded as three different things |
-| 5. Interface | One local page, refreshed every 5 seconds, that says so if it goes stale |
-| 6. Reporting | Automatic replay, eight system checks, one report |
-| 7. Opportunity detection | **Not built**, as instructed |
-
-Measured each minute per symbol: spread, best-level size, trades, volume, relative volume, displacement, range, volatility and its change, movement against BTC, and quote imbalance.
-
-## Facts that limit the data
-
-1. **Best bid/ask messages carry no exchange time.** Only trades do. Quote delay cannot be measured, so quotes have a receipt time and an update number only.
-2. **Relative figures use this session's own earlier minutes**, after 10 full minutes. No history is requested. They are weak for one hour.
-3. **Size is the best level only.** Deeper liquidity is not collected.
-4. **An unchanged quote is treated as still valid** while the connection is alive. The report shows the longest time without a change.
-5. **Gaps in trade numbers are reported, not repaired.** They normally mean trades missed during a disconnection.
-
-## Cost figure
-
-`Taker fees + spread` is 4 bp plus the observed spread. It is a **floor**. Slippage, adverse selection, fill uncertainty and human delay are excluded and labelled so.
-Maker execution is never assumed. HFX-001's STOP is unaffected: its cost figures were for a different venue, and nothing here re-tests it.
-
-## What I ran (author checks, not independent)
+## Author test results
 
 | Check | Result |
 |---|---|
-| Offline tests, Python 3.12 and 3.13, Linux | 27 of 27 on both |
-| Real sockets on this machine only, with a forced disconnection | Reconnected, gap recorded, replay identical |
-| Deliberate faults inserted in the code | 17 of 18 caught. The other removes a sequence check that the hash chain also covers |
-| Launcher in PowerShell 7.4 on Linux, with stand-ins for `py` and `w32tm` | Check, Authorize, Run hand-off and altered-file refusal all behaved |
-| Speed | About 60,000 records a second; about 384 bytes per quote on disk, so 1 GiB allows roughly 780 quotes a second for an hour |
+| Original tests, `test_live.py` | 26 of 26 on Python 3.12 and 3.13, Linux |
+| New regression tests, `test_c1.py` | 39 of 39 on both (5 repeat original figure tests) |
+| Both suites with Windows text newlines imitated | 26 of 26 and 39 of 39 |
+| Launcher tests, `test_launcher.py`, PowerShell 7.4 on Linux with stand-ins for `py` and `w32tm` | 6 of 6 |
+| One full-size storage fill | Stopped with `storage_limit` at 247,999,409 bytes |
+| Deliberate faults in the corrected code | 22 of 24 caught. The other two remove checks that a second guard also makes: a clock check already made one step earlier, and a time-format check already covered by registration |
 
-**Founder's Windows check, 27 December, commit dabda1f:** manifest matched, preflight passed, 26 of 27 tests passed (Python 3.12, PowerShell launcher). The one error was in the test,
-not the collector: on Windows its sample authorization file got doubled line endings, and `live.py` correctly refused it. `test_live.py` now writes that file exactly.
-**`live.py` and `run_live.ps1` are unchanged.** The corrected suite has not yet been run on Windows.
+## What remains unproven
 
-**Not tested:** the Authorize and Run stages on Windows, a real Windows clock query, and Binance.US itself. Message formats come from the documentation, read through a summary of a stored copy
-dated 26 December 2026. If the live format differs, messages are still saved raw and the check reports FAIL.
+1. **Who approved.** Commits from every participant are pushed under the founder's GitHub account. The gate proves the PASS is on the agreed branch of the real
+   repository. It cannot prove which model wrote it, or stop someone with write access to the repository from creating one.
+2. **Single use against the PC's owner.** The registration is per PC and Windows account, and a grant copied elsewhere is refused. Someone who backs up and restores that folder,
+   or edits the code, can defeat it. No offline scheme on the owner's own PC prevents that.
+3. **Native Windows.** Unexercised: the account-folder call, the consumption move, console Q, page launch, real `w32tm` output, and `test_launcher.py` under PowerShell 5.1.
+   The first two **fail closed**: an error refuses the session. The founder's earlier Windows run covered 26 of the original tests, not this code.
+4. **Update ID meaning.** Binance.US documents `u` as the order book update ID and the message as a change to best price or size. It does not say whether an ID can repeat.
+   The rules above are the conservative reading.
+5. **The live venue.** Message formats come from documentation only.
 
-## Targeted questions for Codex
+## Transport
 
-1. Can any code path send anything except one `LIST_SUBSCRIPTIONS` message and protocol pings to `stream.binance.us:9443`?
-2. Is there any sequence in which data is lost or altered without the report showing it? Try killing the process, filling the disk and moving the clock.
-3. Does replay prove what it claims? It proves internal consistency. **It cannot prove the raw file is what the venue sent**, because the same PC writes the file and the hashes.
-4. `advance()` and `span()` in `live.py`: is time weighting right across minute edges, disconnections and pauses?
-5. Do the Authorize and Run stages work in PowerShell 5.1, in particular the `w32tm` text match and the `Q` key?
-6. Is `websockets` 17.4 with `legacy=True` a single direct connection with no automatic reconnection?
+Results count only with `websockets` **17.4**. The program and the test suite refuse any other version. In 17.4, `connect(..., legacy=True)` returns one direct connection with no
+automatic reconnection. Version 16.0 has no such option, which explains the loopback failure you saw. Please install 17.4 or report the transport as unverified. Do not adapt the test.
+
+## How to verify
 
 ```
 cd sentinel-live-intelligence-001-c
 sha256sum -c SHA256SUMS
 python3.12 -m pip install websockets==17.4
 python3.12 -B test_live.py
+python3.12 -B test_c1.py
+SENTINEL_PWSH=/path/to/pwsh python3.12 -B test_launcher.py
 ```
 
-## Sources
+Targeted questions:
+1. Can any sequence write more than 250,000,000 bytes into a session folder, counting temporary files?
+2. Can `independent_pass` be satisfied without a commit on `codex/sentinel-live-intelligence-001-c-c1-v` at GitHub?
+3. Can one grant start two sessions through any change to its bytes, options, environment or process timing?
+4. Is there any path from a blocking call to `Store.record` that skips the clock?
+5. Can a repeated quote change any minute figure?
 
-- Streams: https://docs.binance.us/ (WebSocket market data streams; 24-hour limit, server ping every 20 seconds, 5 incoming messages a second)
-- Fees: https://www.binance.us/fees (taker 0.02%, maker 0% for these pairs; the page's own table shows 0.0190%, so 2 bp is the higher figure)
-- Pairs: https://www.binance.us/price?category=SPOT (all three listed)
+## If the verdict is PASS
 
-Alpaca work parked. ENG-001-A remains sealed. Concentrated-risk deployment remains HOLD. All STOP dispositions preserved. **Activation NONE. STOP.**
+On branch `codex/sentinel-live-intelligence-001-c-c1-v`, built on the candidate commit, **add** your report and `sentinel-live-intelligence-001-c/INDEPENDENT-PASS.txt`. Change no
+existing file. The last commit on the branch is the verification identity. The record is exactly these six lines:
+
+```text
+SENTINEL-LIVE-INDEPENDENT-PASS-1
+verdict: <PASS, only if that is your verdict>
+candidate_commit: <40-character candidate commit>
+manifest_sha256: <SHA-256 of SHA256SUMS>
+scope: one attended read-only session of public market data from stream.binance.us:9443 only
+limits: 3600 seconds, 250000000 bytes, 2 reconnections, no credentials, no orders
+```
+
+If the verdict is HOLD, do not add that file. Any later commit on the branch withdraws an earlier PASS until its new tip is used.
+
+ENG-001-A remains sealed. HFX-001 STOP preserved. Concentrated-risk deployment remains HOLD. **Activation NONE. STOP.**

@@ -1,10 +1,10 @@
-# SENTINEL-LIVE-INTELLIGENCE-001-C launcher. Windows PowerShell 5.1. ASCII only. Installs nothing. No credentials.
+# SENTINEL-LIVE-INTELLIGENCE-001-C-C1 launcher. Windows PowerShell 5.1. ASCII only. Installs nothing. No credentials.
 # Usage: powershell -ExecutionPolicy Bypass -File run_live.ps1 -Stage Check | Authorize | Run
 param([Parameter(Mandatory = $true)][ValidateSet('Check', 'Authorize', 'Run')][string]$Stage)
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $root = Join-Path (Join-Path $env:USERPROFILE 'SentinelEvidence') 'LIVE001'
-$auth = Join-Path $root 'FD-LIVE-BINANCEUS-001.txt'
+$auth = Join-Path $root 'FD-LIVE-BINANCEUS-002.txt'
 $live = Join-Path $here 'live.py'
 function Stop-Refused([string]$Why) { Write-Host "REFUSED: $Why"; exit 2 }
 function Get-Sha([string]$Path) { return (Get-FileHash -Algorithm SHA256 -LiteralPath $Path).Hash.ToLower() }
@@ -27,30 +27,18 @@ if ($LASTEXITCODE -ne 0) { Stop-Refused 'preflight failed' }
 
 if ($Stage -eq 'Check') {
     # Python writes test results to the error stream, which PowerShell 5.1 can mistake for a failure if redirected. It is not redirected here.
-    & $exe @pre (Join-Path $here 'test_live.py')
-    if ($LASTEXITCODE -ne 0) { Stop-Refused 'offline tests failed' }
+    foreach ($t in @('test_live.py', 'test_c1.py')) {
+        & $exe @pre (Join-Path $here $t)
+        if ($LASTEXITCODE -ne 0) { Stop-Refused "offline tests failed in $t" }
+    }
     Write-Host 'CHECK OK. Nothing was sent to the network.'
     exit 0
 }
 
 if ($Stage -eq 'Authorize') {
-    Write-Host 'This authorizes ONE attended 60-minute read-only session within the next 8 hours.'
-    $commit = (Read-Host 'Commit of the independent verification PASS (40 characters)').Trim().ToLower()
-    if ($commit -notmatch '^[0-9a-f]{40}$') { Stop-Refused 'that is not a 40-character commit' }
-    if ((Read-Host 'Type AUTHORIZE to continue') -cne 'AUTHORIZE') { Stop-Refused 'not authorized' }
-    $now = [DateTime]::UtcNow
-    $text = @(
-        'FD-LIVE-BINANCEUS-001',
-        'decision: AUTHORIZE',
-        "live_py_sha256: $(Get-Sha $live)",
-        "verification_commit: $commit",
-        'scope: one attended read-only session of public market data from stream.binance.us:9443 only',
-        'limits: 60 minutes, 1 GiB, 2 reconnections, no credentials, no orders',
-        "issued_utc: $($now.ToString('yyyy-MM-ddTHH:mm:ssZ', [Globalization.CultureInfo]::InvariantCulture))",
-        "expires_utc: $($now.AddHours(8).ToString('yyyy-MM-ddTHH:mm:ssZ', [Globalization.CultureInfo]::InvariantCulture))")
-    [IO.File]::WriteAllLines($auth, $text, [Text.Encoding]::ASCII)
-    Write-Host "Written: $auth"
-    exit 0
+    # Python asks the questions, confirms the PASS on GitHub and registers the grant. This script cannot create one by itself.
+    & $exe @pre $live authorize --root $root
+    exit $LASTEXITCODE
 }
 
 if (-not (Test-Path -LiteralPath $auth)) { Stop-Refused 'no authorization record. Run -Stage Authorize first' }
