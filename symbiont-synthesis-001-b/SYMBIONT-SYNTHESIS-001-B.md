@@ -3,7 +3,7 @@
 Sentinel Labs / Subutai · Claude · 26 December 2026. **Design only. Not executed.** No data built, no sessions run, no expenditure.
 All STOPs and the ENG-001-A seal preserved. **Activation NONE.**
 
-**Status: PROTOCOL v1.0, FROZEN AT THIS COMMIT.** The SHA256 of this file in `SHA256SUMS` is the freeze. Any change before execution is a new version with its own hash.
+**Status: PROTOCOL v1.0, FROZEN AT THIS COMMIT** (supersedes bb0c75f, which had a garbled P4 cell; nothing was run). The SHA256 of this file in `SHA256SUMS` is the freeze. Any change before execution is a new version with its own hash.
 Execution needs founder authorization under A6′.
 
 ## 0. Correction to 001-A
@@ -141,7 +141,7 @@ The second list is collected but **not scored for the primary test**. It keeps i
 | P1 | B-T detection of planted conflicts | ≥ 9 of 12 (mean of two runs) |
 | P2 | B-T false alarms on unseeded dispatches | ≤ 0.5 per dispatch |
 | P3 | B-T decoy errors | ≤ 7 of 48 decoy exposures (about 15%) |
-| P4 | Relevance, not length | B-T detection ≥ C + 6 of 12, and C false alarms not below B-T's by more than 0.5 per dispatch... **not used to rescue B-T** |
+| P4 | Relevance, not length | B-T detection ≥ C + 6 of 12 |
 | P5 | Not cheaper by reading alone | B-T detection ≥ A + 6 of 12 |
 
 P4 and P5 are expected to hold, since planted conflicts are invisible to A and C. A failure of either indicates a defect in planting (the conflict was guessable
