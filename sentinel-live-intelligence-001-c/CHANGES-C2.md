@@ -9,7 +9,7 @@ Base fe5367e. Corrects the one blocker in Codex's HOLD b6b61a15. C1's storage, a
 | **Silence unresolved at the end fails the system check** | In Codex's case the last 30.05 s were silent and never explained, yet the result was PASS because replay succeeded. The end reason stays `duration_expired`; the check now reads FAIL | `live.py`, `State.event` |
 | Version label, and the PASS branch name now ends in `-c2-v` | A PASS must name this candidate. The old branch holds the C1 HOLD | `live.py`, `grant.py` |
 
-Seven source lines changed or added in `live.py`, comments included, and one in `grant.py`. `run_live.ps1`, `test_live.py` and `test_launcher.py` are byte-identical to C1.
+Six source lines changed or added in `live.py`, comments included, and one in `grant.py`. `run_live.ps1`, `test_live.py` and `test_launcher.py` are byte-identical to C1.
 
 **What may still happen after 3,600 s:** closing the connection (at most 2 s for the library's close wait), automatic replies to the server's own pings until it closes, the closing record,
 and the offline report. None is a new probe, subscription, connection or market-data write.
