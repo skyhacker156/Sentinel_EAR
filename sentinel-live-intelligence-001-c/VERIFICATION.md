@@ -46,7 +46,11 @@ Maker execution is never assumed. HFX-001's STOP is unaffected: its cost figures
 | Launcher in PowerShell 7.4 on Linux, with stand-ins for `py` and `w32tm` | Check, Authorize, Run hand-off and altered-file refusal all behaved |
 | Speed | About 60,000 records a second; about 384 bytes per quote on disk, so 1 GiB allows roughly 780 quotes a second for an hour |
 
-**Not tested:** Windows, PowerShell 5.1, a real Windows clock query, and Binance.US itself. Message formats come from the documentation, read through a summary of a stored copy
+**Founder's Windows check, 27 December, commit dabda1f:** manifest matched, preflight passed, 26 of 27 tests passed (Python 3.12, PowerShell launcher). The one error was in the test,
+not the collector: on Windows its sample authorization file got doubled line endings, and `live.py` correctly refused it. `test_live.py` now writes that file exactly.
+**`live.py` and `run_live.ps1` are unchanged.** The corrected suite has not yet been run on Windows.
+
+**Not tested:** the Authorize and Run stages on Windows, a real Windows clock query, and Binance.US itself. Message formats come from the documentation, read through a summary of a stored copy
 dated 26 December 2026. If the live format differs, messages are still saved raw and the check reports FAIL.
 
 ## Targeted questions for Codex
@@ -55,7 +59,7 @@ dated 26 December 2026. If the live format differs, messages are still saved raw
 2. Is there any sequence in which data is lost or altered without the report showing it? Try killing the process, filling the disk and moving the clock.
 3. Does replay prove what it claims? It proves internal consistency. **It cannot prove the raw file is what the venue sent**, because the same PC writes the file and the hashes.
 4. `advance()` and `span()` in `live.py`: is time weighting right across minute edges, disconnections and pauses?
-5. Do the PowerShell 5.1 steps work on Windows, in particular the `w32tm` text match and the `Q` key?
+5. Do the Authorize and Run stages work in PowerShell 5.1, in particular the `w32tm` text match and the `Q` key?
 6. Is `websockets` 17.4 with `legacy=True` a single direct connection with no automatic reconnection?
 
 ```

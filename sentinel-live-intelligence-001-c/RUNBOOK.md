@@ -16,7 +16,7 @@ The last line must equal the manifest checksum in Claude's return. If not, stop.
 
 If `Sentinel_Live` already exists, delete it first with `git worktree remove ..\Sentinel_Live` from the first folder.
 
-## 2. Offline check (about 1 minute, safe now)
+## 2. Offline check (about 2 minutes, safe now)
 
 ```powershell
 py -3.12 -m pip install "websockets==17.4"

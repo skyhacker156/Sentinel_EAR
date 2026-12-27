@@ -274,7 +274,7 @@ class Gate(unittest.TestCase):
         d = dict(decision='AUTHORIZE', live_py_sha256=L.code_sha(), scope=L.SCOPE, limits=L.LIMITS, verification_commit='a' * 40, issued_utc='2026-12-28T14:59:00Z', expires_utc='2026-12-28T18:00:00Z')
         d.update(ch)
         p = Path(self.tmp.name) / 'a.txt'
-        p.write_text('\r\n'.join([L.GRANT] + [f'{k}: {v}' for k, v in d.items() if v is not None]) + '\r\n', encoding='ascii')
+        p.write_text('\r\n'.join([L.GRANT] + [f'{k}: {v}' for k, v in d.items() if v is not None]) + '\r\n', encoding='ascii', newline='')
         return p
 
     def setUp(self):
