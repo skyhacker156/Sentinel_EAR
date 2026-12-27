@@ -22,7 +22,7 @@ All four blockers were real and are corrected. See `CHANGES-C1.md`.
 | Check | Result |
 |---|---|
 | Original tests, `test_live.py` | 26 of 26 on Python 3.12 and 3.13, Linux |
-| New regression tests, `test_c1.py` | 39 of 39 on both (5 repeat original figure tests) |
+| New regression tests, `test_c1.py` | 39 of 39 on both (4 repeat original figure tests) |
 | Both suites with Windows text newlines imitated | 26 of 26 and 39 of 39 |
 | Launcher tests, `test_launcher.py`, PowerShell 7.4 on Linux with stand-ins for `py` and `w32tm` | 6 of 6 |
 | One full-size storage fill | Stopped with `storage_limit` at 247,999,409 bytes |
