@@ -26,7 +26,7 @@ import time
 import grant
 from grant import Refused, canon
 
-VERSION = 'LIVE-001-C-C1'
+VERSION = 'LIVE-001-C-C2'
 SYMBOLS = ('BTCUSD', 'ETHUSD', 'SOLUSD')
 STREAMS = tuple(f'{s.lower()}@{k}' for s in SYMBOLS for k in ('trade', 'bookTicker'))
 URL = 'wss://stream.binance.us:9443/stream?streams=' + '/'.join(STREAMS)
@@ -221,6 +221,8 @@ class State:
             self.blank()
         elif k == 'STOP':
             self.stop = e['why']
+            if self.connected and self.last_data is not None and m - self.last_data > SILENCE_S * NS:
+                self.count['unexplained_silence'] += 1      # ended before the server could be shown to be alive
             self.end_gap(m)
             part = (m - self.t0) / NS - 60 * len(self.minutes)
             if part >= 1:
@@ -452,6 +454,7 @@ class Session:
             try:
                 body = ws.recv(timeout=min(.2, self.left()))
             except TimeoutError:
+                self.left()                 # the wait may have crossed the limit: nothing more is sent or recorded
                 now = self.mono()
                 if probe and probe[0].is_set():
                     self.event('QUIET_BUT_ALIVE', why=f'no data for {round((now - last) / NS)} s; server answered')
@@ -697,7 +700,8 @@ def keyboard():
 def dial(timeout):
     from websockets.sync.client import connect
     # legacy=True: one direct connection. The library must never reconnect by itself, because that would hide a gap.
-    return connect(URL, proxy=None, open_timeout=timeout, close_timeout=2, max_size=1 << 20, legacy=True)
+    # ping_interval=None: no background pings, which would ignore the time limit. listen() probes after 30 s of silence instead.
+    return connect(URL, proxy=None, ping_interval=None, open_timeout=timeout, close_timeout=2, max_size=1 << 20, legacy=True)
 
 
 def main(argv=None):

@@ -13,7 +13,7 @@ import re
 import subprocess
 
 REMOTE = 'https://github.com/skyhacker156/Sentinel_EAR'
-PASS_REF = 'refs/heads/codex/sentinel-live-intelligence-001-c-c1-v'
+PASS_REF = 'refs/heads/codex/sentinel-live-intelligence-001-c-c2-v'
 PASS_FILE, PASS_HEAD = 'INDEPENDENT-PASS.txt', 'SENTINEL-LIVE-INDEPENDENT-PASS-1'
 GRANT_HEAD = 'FD-LIVE-BINANCEUS-002'
 MANIFEST = 'SHA256SUMS'

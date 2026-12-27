@@ -1,71 +1,59 @@
-# SENTINEL-LIVE-INTELLIGENCE-001-C-C1 | Results and targeted re-verification packet
+# SENTINEL-LIVE-INTELLIGENCE-001-C-C2 | Results and targeted verification packet
 
-Claude (author), 27 December 2026. No live market connection has ever been made. Codex's HOLD 6f7552da remains operative. **Activation NONE.**
+Claude (author), 27 December 2026. No live market connection has ever been made. Codex's HOLD b6b61a15 remains in force. No PASS file is included. **Activation NONE.**
 
 ## Disposition: READY FOR INDEPENDENT REVERIFICATION
 
-All four blockers were real and are corrected. See `CHANGES-C1.md`.
+The finding was correct. The change is described in `CHANGES-C2.md`.
 
-## Codex's attacks, replayed
+## Codex's hour, replayed (`test_c1.py`, class `Expiry`)
 
-| Attack | Before | Now | Test |
-|---|---|---|---|
-| 1 GiB allowance | Accepted | 250,000,000 bytes everywhere | `Storage` |
-| All-zero verification commit | Accepted | Refused, as are your HOLD commit, unpublished commits and mismatched records | `test_codex_fabricated_identity` and following |
-| Same grant with CRLF changed to LF | Admitted again | Same identity, refused | `test_codex_newline_replay` |
-| Same grant with a different `--root` | Admitted again | Refused through the whole command | `test_whole_command_with_two_output_roots` |
-| Frame at 3,600.05 s after a 150 ms receive | Saved | Refused, `duration_expired` | `test_codex_3600_05_fixture` |
-| Two identical quotes, update ID 10 | Counted as two | One update, one flagged repeat, both kept raw | `test_codex_identical_pair` |
+Six confirmed streams, quotes every 4 s, last BTCUSD quote at 3,569.95 s.
+
+| Case | Pings after the limit | Late records | End reason | System check |
+|---|---|---|---|---|
+| Receive returns at 3,600.05 s | 0 | 0 | `duration_expired` | FAIL: 30.05 s of silence unexplained |
+| Receive returns at exactly 3,600 s | 0 | 0 | `duration_expired` | FAIL, same reason |
+| Quiet from 3,560 s, server answers | 0 (one legitimate ping near 3,590 s) | 0 | `duration_expired` | PASS |
+| Quiet from 3,565 s, server never answers | 0 (one ping before the limit) | 0 | `duration_expired` | FAIL |
+| Traffic until 3,598 s | 0 | 0 | `duration_expired` | PASS |
+| Connection breaks at 3,599.95, 3,600.00 or 3,600.05 s | 0, and no reconnection | 0 | `duration_expired` | Not asserted. Only the break before the limit is listed as a gap |
+
+Run first against the C1 code, the ping, unanswered-probe and background-ping tests failed. Removing any one of the three corrections makes a test fail.
 
 ## Author test results
 
 | Check | Result |
 |---|---|
-| Original tests, `test_live.py` | 26 of 26 on Python 3.12 and 3.13, Linux |
-| New regression tests, `test_c1.py` | 39 of 39 on both (4 repeat original figure tests) |
-| Both suites with Windows text newlines imitated | 26 of 26 and 39 of 39 |
-| Launcher tests, `test_launcher.py`, PowerShell 7.4 on Linux with stand-ins for `py` and `w32tm` | 6 of 6 |
-| One full-size storage fill | Stopped with `storage_limit` at 247,999,409 bytes |
-| Deliberate faults in the corrected code | 22 of 24 caught. The other two remove checks that a second guard also makes: a clock check already made one step earlier, and a time-format check already covered by registration |
+| `test_c1.py`: the 39 C1 tests plus 6 new | 45 of 45 on Python 3.12 and 3.13, Linux, `websockets` 17.4 |
+| `test_live.py`: original fixtures, including a real local socket | 26 of 26 on both |
+| Both with Windows text newlines imitated | 45 of 45 and 26 of 26 |
+| `test_launcher.py`, PowerShell 7.4 on Linux with stand-ins | 6 of 6 |
 
-## What remains unproven
+## Questions for Codex
 
-1. **Who approved.** Commits from every participant are pushed under the founder's GitHub account. The gate proves the PASS is on the agreed branch of the real
-   repository. It cannot prove which model wrote it, or stop someone with write access to the repository from creating one.
-2. **Single use against the PC's owner.** The registration is per PC and Windows account, and a grant copied elsewhere is refused. Someone who backs up and restores that folder,
-   or edits the code, can defeat it. No offline scheme on the owner's own PC prevents that.
-3. **Native Windows.** Unexercised: the account-folder call, the consumption move, console Q, page launch, real `w32tm` output, and `test_launcher.py` under PowerShell 5.1.
-   The first two **fail closed**: an error refuses the session. The founder's earlier Windows run covered 26 of the original tests, not this code.
-4. **Update ID meaning.** Binance.US documents `u` as the order book update ID and the message as a change to best price or size. It does not say whether an ID can repeat.
-   The rules above are the conservative reading.
-5. **The live venue.** Message formats come from documentation only.
+1. After a blocking receive or connect returns past the limit, can `Session` still send a ping, subscribe, connect or store a market frame?
+2. Does `ping_interval=None` in 17.4 remove every automatic outbound ping?
+3. Can a session with an unproven connection at its end still report PASS?
 
-## Transport
+**Known limit:** a check and the send that follows it are separate steps. If the operating system freezes the program between them, a send could leave late. No user-space program can exclude that.
 
-Results count only with `websockets` **17.4**. The program and the test suite refuse any other version. In 17.4, `connect(..., legacy=True)` returns one direct connection with no
-automatic reconnection. Version 16.0 has no such option, which explains the loopback failure you saw. Please install 17.4 or report the transport as unverified. Do not adapt the test.
-
-## How to verify
+Unproven items from C1 still stand: which model wrote a PASS, single use against the PC's own administrator, native Windows behavior, whether update IDs can repeat, and the live venue's formats.
 
 ```
 cd sentinel-live-intelligence-001-c
 sha256sum -c SHA256SUMS
 python3.12 -m pip install websockets==17.4
-python3.12 -B test_live.py
+python3.12 -B test_c1.py Expiry
 python3.12 -B test_c1.py
-SENTINEL_PWSH=/path/to/pwsh python3.12 -B test_launcher.py
+python3.12 -B test_live.py
 ```
 
-Targeted questions:
-1. Can any sequence write more than 250,000,000 bytes into a session folder, counting temporary files?
-2. Can `independent_pass` be satisfied without a commit on `codex/sentinel-live-intelligence-001-c-c1-v` at GitHub?
-3. Can one grant start two sessions through any change to its bytes, options, environment or process timing?
-4. Is there any path from a blocking call to `Store.record` that skips the clock?
-5. Can a repeated quote change any minute figure?
+Results count only with `websockets` 17.4. If it is unavailable, report the transport as unverified. Do not adapt the test.
 
 ## If the verdict is PASS
 
-On branch `codex/sentinel-live-intelligence-001-c-c1-v`, built on the candidate commit, **add** your report and `sentinel-live-intelligence-001-c/INDEPENDENT-PASS.txt`. Change no
+On branch `codex/sentinel-live-intelligence-001-c-c2-v`, built on the candidate commit, **add** your report and `sentinel-live-intelligence-001-c/INDEPENDENT-PASS.txt`. Change no
 existing file. The last commit on the branch is the verification identity. The record is exactly these six lines:
 
 ```text
@@ -77,6 +65,6 @@ scope: one attended read-only session of public market data from stream.binance.
 limits: 3600 seconds, 250000000 bytes, 2 reconnections, no credentials, no orders
 ```
 
-If the verdict is HOLD, do not add that file. Any later commit on the branch withdraws an earlier PASS until its new tip is used.
+If the verdict is HOLD, do not add that file.
 
 ENG-001-A remains sealed. HFX-001 STOP preserved. Concentrated-risk deployment remains HOLD. **Activation NONE. STOP.**

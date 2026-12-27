@@ -165,6 +165,86 @@ class Duration(T.Base):
         self.assertFalse(L.verify(out)['checks']['Nothing recorded after the time limit'])
 
 
+class Expiry(T.Base):
+    """C2: Codex's HOLD b6b61a15. Six confirmed streams, quotes every 4 s, then silence, with a receive that returns late."""
+    def hour(self, last, arrives, answered=True, final=None):
+        """Last quotes at `last` s. The receive that reaches the end of the hour returns at `arrives` s, then `final` is raised."""
+        case, c = self, T.Clock()
+        class Sock(T.Fake):
+            pings, closes, u, due = [], [], 0, 2.0
+            def ping(self):
+                Sock.pings.append(self.c.m / L.NS)
+                return T.Pong(answered)
+            def close(self): Sock.closes.append(self.c.m / L.NS)
+            def recv(self, timeout):
+                if self.q:
+                    return self.q.pop(0)
+                now = self.c.m / L.NS
+                if Sock.due <= last and now + timeout >= Sock.due:
+                    self.c.m = max(self.c.m, round(Sock.due * L.NS))
+                    Sock.due = last if last - 4 < Sock.due < last else Sock.due + 4
+                    Sock.u += 1
+                    self.q = [T.q(s, 100, 101, Sock.u) for s in ('ETHUSD', 'SOLUSD', 'BTCUSD')]
+                    return self.q.pop(0)
+                if now + timeout > 3599.9:
+                    self.c.m = round(arrives * L.NS)
+                    if final:
+                        raise final
+                else:
+                    self.c.sleep(timeout)
+                raise TimeoutError
+        calls = []
+        def dial(timeout):
+            calls.append(c.m / L.NS)
+            return Sock(c, None)
+        out = case.root / f'e{len(list(case.root.iterdir()))}'
+        out.mkdir()
+        s = L.Session(out, dial, dict(clock_offset_s=0.0), wall=c.wall, mono=c.mono, sleep=c.sleep, echo=lambda x: None)
+        why = s.run()
+        recs = [json.loads(x) for x in (out / 'raw.jsonl').read_text().splitlines()]
+        self.assertTrue(all(r['mono_ns'] < 3600 * L.NS for r in recs[:-1]))
+        self.assertEqual((recs[-1]['event']['kind'], calls), ('STOP', [0]))
+        self.assertTrue(all(p < 3600 for p in Sock.pings), Sock.pings)
+        self.assertEqual(len(Sock.closes), 1)
+        d = L.verify(out)
+        self.assertEqual((d['problems'], d['checks']['Server confirmed all six streams by name']), ([], True))
+        return why, d, Sock.pings, recs
+
+    def test_codex_late_timeout_sends_no_ping(self):
+        for arrives in (3600.0, 3600.05):
+            why, d, pings, recs = self.hour(3569.95, arrives)
+            self.assertEqual((why, pings), ('duration_expired', []))
+            quotes = [r['mono_ns'] / L.NS for r in recs if 'BTCUSD' in r.get('body', '')]
+            self.assertEqual(quotes[-1], 3569.95)
+            # Replay is sound and the hour is complete, but the last 30.05 s were never explained: not a healthy session.
+            self.assertEqual(({k for k, v in d['checks'].items() if not v}, d['system_check'], d['stop']),
+                             ({'No silence over 30 seconds left unexplained'}, 'FAIL', 'duration_expired'))
+
+    def test_early_timeout_still_probes(self):
+        why, d, pings, _ = self.hour(3560, 3600.05)
+        self.assertEqual((why, len(pings), d['counts']['quiet_but_alive'], d['system_check']), ('duration_expired', 1, 1, 'PASS'))
+        self.assertTrue(3590 < pings[0] < 3590.5)
+
+    def test_probe_unanswered_at_expiry_is_not_healthy(self):
+        why, d, pings, _ = self.hour(3565, 3600.05, answered=False)
+        self.assertEqual((why, len(pings), d['system_check']), ('duration_expired', 1, 'FAIL'))
+
+    def test_ordinary_end_is_healthy(self):
+        why, d, pings, _ = self.hour(3598, 3600.05)
+        self.assertEqual((why, pings, d['system_check']), ('duration_expired', [], 'PASS'))
+
+    def test_interruption_either_side_of_the_limit(self):
+        for arrives, gaps in ((3599.95, 1), (3600.0, 0), (3600.05, 0)):
+            why, d, pings, _ = self.hour(3590, arrives, final=ConnectionResetError())
+            self.assertEqual((why, pings, len(d['gaps'])), ('duration_expired', [], gaps))
+
+    def test_the_library_sends_no_background_pings(self):
+        with mock.patch('websockets.sync.client.connect') as c:
+            L.dial(3)
+        k = c.call_args.kwargs
+        self.assertEqual((k['ping_interval'], k['close_timeout'], k['open_timeout'], k['legacy']), (None, 2, 3, True))
+
+
 class Duplicates(T.Figures):
     def test_codex_identical_pair(self):
         st, rows, _ = self.feed(self.ticks(2, [(1.1, T.q('BTCUSD', 100, 101, 10)), (1.2, T.q('BTCUSD', 100, 101, 10))]))
@@ -271,7 +351,7 @@ class Authority(unittest.TestCase):
 
     def test_codex_fabricated_identity(self):
         self.approve()
-        for bad in ('0' * 40, 'a' * 40, HOLD, HOLD[:12], '', self.head, 'HEAD', G.PASS_REF):
+        for bad in ('0' * 40, 'a' * 40, HOLD, 'b6b61a15bf6cfd7b1efeff4ce975503ace135c5e', HOLD[:12], '', self.head, 'HEAD', G.PASS_REF):
             self.refused(self.proof, bad)
 
     def test_real_commit_that_was_never_published(self):
@@ -418,4 +498,4 @@ class Transport(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    unittest.main(defaultTest=[x.__name__ for x in (Storage, Duration, Duplicates, Repeats, Authority, Transport)])
+    unittest.main(defaultTest=[x.__name__ for x in (Storage, Duration, Expiry, Duplicates, Repeats, Authority, Transport)])
