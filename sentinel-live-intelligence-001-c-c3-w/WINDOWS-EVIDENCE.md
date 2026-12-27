@@ -17,13 +17,24 @@ c4faf90: failed 0 of 10
 - **Limit:** ten passes support the correction; they do not measure a rare failure. The stronger argument is that exclusive creation is documented to fail when the file exists.
   The loop recorded only pass or fail, not each run's exit codes.
 
-## Still open before a PASS
+## Full Windows check on C3
 
-1. Full Windows check on C3: 26/26, 48/48 and launcher 6/6. Not yet run.
-2. `ping_check.py` on Windows, for the open condition in f9a6ead. Author result on Linux, Python 3.12, `websockets` 17.4:
+From the founder's console output, about 18:23 to 18:24 ET. Windows PowerShell launcher, Python 3.12, `websockets` 17.4.
 
-   `50 s: collector pings 0, library-default pings 2, deliberate ping seen 1 -> PASS`
+| Requirement in f9a6ead | Result on Windows |
+|---|---|
+| Matching manifest | Launcher reported all files match; manifest SHA-256 `2b9f99acd073b150f56b6797d5e54016e1daca1c8f3618eb5fcfda3ac9a421d5` |
+| Preflight | OK, offline |
+| `test_live.py` | 26 of 26, 113.6 s |
+| `test_c1.py` | 48 of 48, 166.5 s |
+| `test_launcher.py` | 6 of 6, 24.6 s |
+| No periodic client pings on a local connection beyond the default interval | `websockets 17.4, 50 s: collector pings 0, library-default pings 2, deliberate ping seen 1 -> PASS` |
 
-3. Codex's targeted review of C3.
+**Disposition: C3 is READY FOR INDEPENDENT REVERIFICATION.** The Windows condition stated in the candidate's `VERIFICATION.md` is met.
 
-Never exercised on Windows: real account-folder lookup, `w32tm` output, console Q, page launch.
+## Still open
+
+1. Codex's targeted review of C3: the two questions in `VERIFICATION.md`.
+2. Founder authorization, only after a PASS on `codex/sentinel-live-intelligence-001-c-c3-v`.
+
+Never exercised on Windows: the real account-folder lookup, a real grant, `w32tm` output, console Q and page launch. The live venue has never been contacted.
