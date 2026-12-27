@@ -26,7 +26,7 @@ import time
 import grant
 from grant import Refused, canon
 
-VERSION = 'LIVE-001-C-C2'
+VERSION = 'LIVE-001-C-C3'
 SYMBOLS = ('BTCUSD', 'ETHUSD', 'SOLUSD')
 STREAMS = tuple(f'{s.lower()}@{k}' for s in SYMBOLS for k in ('trade', 'bookTicker'))
 URL = 'wss://stream.binance.us:9443/stream?streams=' + '/'.join(STREAMS)

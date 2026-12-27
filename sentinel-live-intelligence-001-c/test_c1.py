@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
@@ -351,7 +352,7 @@ class Authority(unittest.TestCase):
 
     def test_codex_fabricated_identity(self):
         self.approve()
-        for bad in ('0' * 40, 'a' * 40, HOLD, 'b6b61a15bf6cfd7b1efeff4ce975503ace135c5e', HOLD[:12], '', self.head, 'HEAD', G.PASS_REF):
+        for bad in ('0' * 40, 'a' * 40, HOLD, 'b6b61a15bf6cfd7b1efeff4ce975503ace135c5e', 'f9a6ead86aa6c87e0d85dc3755e4d706f16249e7', HOLD[:12], '', self.head, 'HEAD', G.PASS_REF):
             self.refused(self.proof, bad)
 
     def test_real_commit_that_was_never_published(self):
@@ -454,6 +455,53 @@ class Authority(unittest.TestCase):
                 'G.account_folder=lambda:Path(sys.argv[2]);p,t=json.loads(sys.argv[4]);G.consume(G.load(sys.argv[3]),p,t,datetime(2026,12,28,15,1,tzinfo=timezone.utc))')
         run = [subprocess.Popen([sys.executable, '-B', '-c', code, str(L.HERE), str(self.home), str(f), json.dumps([p, L.TERMS])], stderr=subprocess.DEVNULL) for _ in range(4)]
         self.assertEqual(sorted(x.wait() for x in run), [0, 1, 1, 1])
+
+    def test_all_contenders_past_every_check_still_give_one_winner(self):
+        """C3: the worst interleaving, forced. Eight contenders all see an unused, registered grant before any of them claims it.
+        Removing the registration is made to succeed for everyone, so the claim alone must decide."""
+        real_unlink = Path.unlink
+        for _ in range(20):
+            p, lf, gid = self.grant()
+            fields, gate, real, won = G.parse(lf, G.GRANT_HEAD, G.KEYS, 'g'), threading.Barrier(8), Path.exists, []
+            def exists(path, *a, **k):
+                r = real(path, *a, **k)
+                if path.parent.name == 'issued':
+                    gate.wait(20)
+                return r
+            def go():
+                try:
+                    won.append(G.consume(fields, p, L.TERMS, NOW))
+                except G.Refused:
+                    pass
+            with mock.patch.object(Path, 'exists', exists), mock.patch.object(Path, 'unlink', lambda q, *a, **k: real_unlink(q, missing_ok=True)), \
+                    mock.patch.object(Path, 'read_bytes', lambda q: G.canon(fields).encode('ascii')):
+                ts = [threading.Thread(target=go) for _ in range(8)]
+                [x.start() for x in ts]
+                [x.join() for x in ts]
+            self.assertEqual(won, [gid])
+            shutil.rmtree(self.home)
+
+    def test_held_registration(self):
+        real, held = Path.unlink, [3]
+        def unlink(path, *a, **k):
+            if path.parent.name == 'issued' and held[0]:
+                held[0] -= 1
+                raise PermissionError
+            return real(path, *a, **k)
+        with mock.patch.object(Path, 'unlink', unlink), mock.patch.object(G.time, 'sleep'):
+            p, lf, gid = self.grant()
+            self.assertEqual(self.use(p, lf), gid)               # held for a moment
+            shutil.rmtree(self.home)
+            p, lf, _ = self.grant()
+            held[0] = 10 ** 6
+            self.refused(self.use, p, lf)                       # held for good: refused, and spent
+            held[0] = 0
+            self.refused(self.use, p, lf)
+
+    def test_no_rename_in_the_claim(self):
+        src = (L.HERE / 'grant.py').read_text('utf-8')
+        self.assertNotIn('os.rename(', src)
+        self.assertNotIn('os.replace(', src)
 
     def test_registry_ignores_environment_and_options(self):
         with mock.patch.dict(os.environ):

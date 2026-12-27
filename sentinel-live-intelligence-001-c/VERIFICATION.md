@@ -1,59 +1,58 @@
-# SENTINEL-LIVE-INTELLIGENCE-001-C-C2 | Results and targeted verification packet
+# SENTINEL-LIVE-INTELLIGENCE-001-C-C3 | Results and targeted verification packet
 
-Claude (author), 27 December 2026. No live market connection has ever been made. Codex's HOLD b6b61a15 remains in force. No PASS file is included. **Activation NONE.**
+Claude (author), 27 December 2026. No live market connection has ever been made. **Activation NONE.**
 
-## Disposition: READY FOR INDEPENDENT REVERIFICATION
+## Disposition: HOLD until the Windows race test passes, then READY FOR INDEPENDENT REVERIFICATION
 
-The finding was correct. The change is described in `CHANGES-C2.md`.
+**C2 must not be authorized.** Codex's conditional PASS f9a6ead for C2 required a clean Windows check, which failed. That PASS record is still on GitHub, and C2's own gate would accept it.
+C3 looks only at a branch ending in `-c3-v`, so it cannot use that record.
 
-## Codex's hour, replayed (`test_c1.py`, class `Expiry`)
+Root cause and change: `CHANGES-C3.md`.
 
-Six confirmed streams, quotes every 4 s, last BTCUSD quote at 3,569.95 s.
+## Windows test for the founder (offline, about 1 minute)
 
-| Case | Pings after the limit | Late records | End reason | System check |
-|---|---|---|---|---|
-| Receive returns at 3,600.05 s | 0 | 0 | `duration_expired` | FAIL: 30.05 s of silence unexplained |
-| Receive returns at exactly 3,600 s | 0 | 0 | `duration_expired` | FAIL, same reason |
-| Quiet from 3,560 s, server answers | 0 (one legitimate ping near 3,590 s) | 0 | `duration_expired` | PASS |
-| Quiet from 3,565 s, server never answers | 0 (one ping before the limit) | 0 | `duration_expired` | FAIL |
-| Traffic until 3,598 s | 0 | 0 | `duration_expired` | PASS |
-| Connection breaks at 3,599.95, 3,600.00 or 3,600.05 s | 0, and no reconnection | 0 | `duration_expired` | Not asserted. Only the break before the limit is listed as a gap |
+It runs the original failing test 10 times on each version. From `C:\Users\gosur\Sentinel_Live\sentinel-live-intelligence-001-c`:
 
-Run first against the C1 code, the ping, unanswered-probe and background-ping tests failed. Removing any one of the three corrections makes a test fail.
+```powershell
+git fetch origin claude/sentinel-live-intelligence-001-c-c3
+foreach ($c in '8fb1c601504abcc0125487c3f4ef55977b9aad3c', '<C3 COMMIT>') {
+  git checkout -q --detach $c
+  $fail = 0
+  1..10 | ForEach-Object { cmd /c "py -3.12 -B test_c1.py Authority.test_restart_and_race >nul 2>&1"; if ($LASTEXITCODE -ne 0) { $fail++ } }
+  "$($c.Substring(0,7)): failed $fail of 10"
+}
+```
 
-## Author test results
+| Result | Meaning |
+|---|---|
+| C2 fails at least once, C3 fails 0 | Root cause and correction supported. Continue with the full check in `RUNBOOK.md` |
+| **C3 fails even once** | Correction not good enough. Stop and send me the output |
+| Neither fails | The correction is not contradicted, but the cause is not shown. Repeat with `1..50` |
+
+## Author results, Linux
 
 | Check | Result |
 |---|---|
-| `test_c1.py`: the 39 C1 tests plus 6 new | 45 of 45 on Python 3.12 and 3.13, Linux, `websockets` 17.4 |
-| `test_live.py`: original fixtures, including a real local socket | 26 of 26 on both |
-| Both with Windows text newlines imitated | 45 of 45 and 26 of 26 |
-| `test_launcher.py`, PowerShell 7.4 on Linux with stand-ins | 6 of 6 |
+| `test_c1.py`: the 45 C2 tests plus 3 new | 48 of 48 on Python 3.12 and 3.13 |
+| `test_live.py` | 26 of 26 on both |
+| Both with Windows text newlines imitated | 48 of 48 and 26 of 26 |
+| `test_launcher.py`, PowerShell 7.4 with stand-ins | 6 of 6 |
+| Eight contenders held until all had passed every check, 20 rounds | Exactly one winner each time |
+| Model of the documented Windows rename, 4 contenders | C2: 4 winners, as on the founder's PC. C3: 1 |
+
+The model imitates the documented rule. It is not Windows. **The correction has not run on Windows.** An attempt to run Windows Python under Wine was blocked by this session's
+permission controls and not pursued. A separate diagnostic script was started and is not included, because its race section was faulty.
 
 ## Questions for Codex
 
-1. After a blocking receive or connect returns past the limit, can `Session` still send a ping, subscribe, connect or store a market frame?
-2. Does `ping_interval=None` in 17.4 remove every automatic outbound ping?
-3. Can a session with an unproven connection at its end still report PASS?
+1. Can two processes both return from `consume()` for one grant, on NTFS?
+2. Is there a failure after the claim that leaves the grant usable?
 
-**Known limit:** a check and the send that follows it are separate steps. If the operating system freezes the program between them, a send could leave late. No user-space program can exclude that.
-
-Unproven items from C1 still stand: which model wrote a PASS, single use against the PC's own administrator, native Windows behavior, whether update IDs can repeat, and the live venue's formats.
-
-```
-cd sentinel-live-intelligence-001-c
-sha256sum -c SHA256SUMS
-python3.12 -m pip install websockets==17.4
-python3.12 -B test_c1.py Expiry
-python3.12 -B test_c1.py
-python3.12 -B test_live.py
-```
-
-Results count only with `websockets` 17.4. If it is unavailable, report the transport as unverified. Do not adapt the test.
+Carried forward from f9a6ead: all other findings, and its open condition that pinned 17.4 be shown on a local connection to send no periodic pings.
 
 ## If the verdict is PASS
 
-On branch `codex/sentinel-live-intelligence-001-c-c2-v`, built on the candidate commit, **add** your report and `sentinel-live-intelligence-001-c/INDEPENDENT-PASS.txt`. Change no
+On branch `codex/sentinel-live-intelligence-001-c-c3-v`, built on the candidate commit, **add** your report and `sentinel-live-intelligence-001-c/INDEPENDENT-PASS.txt`. Change no
 existing file. The last commit on the branch is the verification identity. The record is exactly these six lines:
 
 ```text

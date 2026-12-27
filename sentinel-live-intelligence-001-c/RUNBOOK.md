@@ -1,4 +1,4 @@
-# Runbook | One attended Binance.US observation session (C2)
+# Runbook | One attended Binance.US observation session (C3)
 
 Windows PowerShell 5.1. Read-only public data. No market account, keys, money or orders.
 **Steps 3 and 4 cannot work until Codex publishes a PASS for this exact commit. The program checks GitHub itself.**
@@ -9,7 +9,7 @@ Use the commit and manifest checksum from Claude's return.
 
 ```powershell
 cd C:\Users\gosur\Sentinel_Live
-git fetch origin claude/sentinel-live-intelligence-001-c-c2
+git fetch origin claude/sentinel-live-intelligence-001-c-c3
 git checkout --detach <CANDIDATE COMMIT>
 cd sentinel-live-intelligence-001-c
 (Get-FileHash SHA256SUMS -Algorithm SHA256).Hash.ToLower()
@@ -24,7 +24,7 @@ powershell -ExecutionPolicy Bypass -File .\run_live.ps1 -Stage Check
 py -3.12 -B .\test_launcher.py
 ```
 
-Expected: `Ran 26 tests` and `Ran 45 tests`, both `OK`, then `CHECK OK. Nothing was sent to the network.` The second command should end with `Ran 6 tests` and `OK`.
+Expected: `Ran 26 tests` and `Ran 48 tests`, both `OK`, then `CHECK OK. Nothing was sent to the network.` The second command should end with `Ran 6 tests` and `OK`.
 It has not been run on Windows before, so a failure there is useful news and not an emergency.
 
 ## 3. Authorize one session (after the PASS)

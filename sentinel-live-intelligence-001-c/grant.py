@@ -11,9 +11,10 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import time
 
 REMOTE = 'https://github.com/skyhacker156/Sentinel_EAR'
-PASS_REF = 'refs/heads/codex/sentinel-live-intelligence-001-c-c2-v'
+PASS_REF = 'refs/heads/codex/sentinel-live-intelligence-001-c-c3-v'
 PASS_FILE, PASS_HEAD = 'INDEPENDENT-PASS.txt', 'SENTINEL-LIVE-INDEPENDENT-PASS-1'
 GRANT_HEAD = 'FD-LIVE-BINANCEUS-002'
 MANIFEST = 'SHA256SUMS'
@@ -174,7 +175,11 @@ def load(path):
 
 
 def consume(fields, proof, terms, now=None):
-    """Checks everything, then moves the registration from issued to consumed. The move succeeds once, whatever the grant file looks like."""
+    """Checks everything, then claims the grant by creating its consumed record. Only one creation of a name can succeed.
+
+    The claim is an exclusive create, never a rename. On Windows two processes that both opened the registration can each rename it to the
+    same name, and both are told they succeeded, because the second renames the file onto itself.
+    """
     now = now or datetime.now(timezone.utc)
     if any(fields[k] != v for k, v in dict(terms, **proof, decision='AUTHORIZE').items()):
         raise Refused('the grant is not for this exact candidate, verification, scope and limits')
@@ -186,11 +191,24 @@ def consume(fields, proof, terms, now=None):
     try:
         if target.exists():
             raise Refused('this grant was already used')
-        if source.read_bytes() != canon(fields).encode('ascii'):
+        if not source.exists():
+            raise Refused('this grant was not issued here or was already used')
+        record = canon(fields).encode('ascii')
+        with target.open('xb') as f:            # the claim: O_EXCL, which is CREATE_NEW on Windows
+            f.write(record)
+            f.flush()
+            os.fsync(f.fileno())
+        # Only the one winner gets here. From now on the grant is spent, whatever happens.
+        if source.read_bytes() != record:
             raise Refused('the grant registration does not match')
-        os.rename(source, target)
-        if source.exists() or not target.exists():
-            raise Refused('the grant could not be marked as used')
+        for wait in [.05] * 40 + [None]:
+            try:
+                source.unlink()                 # so that deleting the consumed record cannot revive the grant
+                break
+            except PermissionError:             # on Windows another program, such as a virus scanner, may hold it for a moment
+                if wait is None:
+                    raise
+                time.sleep(wait)
     except OSError:
-        raise Refused('this grant was not issued here or was already used')
+        raise Refused('this grant was not issued here, was already used, or could not be marked as used')
     return gid
