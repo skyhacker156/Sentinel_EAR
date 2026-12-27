@@ -1,0 +1,6 @@
+SENTINEL-LIVE-INDEPENDENT-PASS-1
+verdict: PASS
+candidate_commit: 8fb1c601504abcc0125487c3f4ef55977b9aad3c
+manifest_sha256: 121fe35f90f72b165b368accaac1513d0029c9ade519bbb05b97f34101711d8b
+scope: one attended read-only session of public market data from stream.binance.us:9443 only
+limits: 3600 seconds, 250000000 bytes, 2 reconnections, no credentials, no orders
