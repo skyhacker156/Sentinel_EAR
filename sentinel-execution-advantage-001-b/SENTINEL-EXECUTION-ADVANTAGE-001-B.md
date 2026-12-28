@@ -150,7 +150,7 @@ Failing any of the first three ends it on paper.
 ## 9. Limits
 
 - Albers et al. and Kitron et al. were read through an automatic summary with parts cut off. Check exact figures before reuse. The paper's net-of-fee basis for +0.71 bp is unclear.
-- That experiment used a market with a spread near 0.03 bp. Binance.US may have wider spreads, which would help passive orders, and slower trading, which would hurt them. **Neither is known yet.**
+- That experiment used a market with a minimum price step near 0.03 bp, so spreads can be tiny. Binance.US may have wider spreads, which would help passive orders, and slower trading, which would hurt them. **Neither is known yet.**
 - Outcome spreads, the 1% share and the 5 bp spread are planning assumptions, not measurements.
 - I found no 001-A for this line on the repository.
 - I built C3, so I may overrate what its data can do.
