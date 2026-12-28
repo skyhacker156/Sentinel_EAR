@@ -20,14 +20,14 @@ DOGE had only 3 trades in the window, none on the sell side at the limit, so its
 | Pair | Win guess | Target hit on the sell side (ET) | Net if sold at target |
 |---|---|---|---|
 | BTCUSD | 30% | 19:58:27 | +21.0 bp |
-| SOLUSD | 29% | 19:58:52 | +21.1 bp |
+| SOLUSD | 29% | 19:58:52 | +21.2 bp |
 | ETHUSD | 27% | 19:58:27 | +21.0 bp |
 
 Neither the loss limit nor the cancel level was touched. These were watch-only entries labeled RED and not recommended.
 
 ## Reading
 
-- Combined 3 wins in 8, against an average guess of 30%. Average net about -7.6 bp.
+- Combined 3 wins in 8, against an average guess of 30%. Average net about -7.5 bp.
 - **This is about two independent events, not eight.** Each batch moved together. It neither supports nor refutes the forecasts.
 - Judgment failed both ways: the setups I advised against won, and the pick I called strongest lost in 76 seconds.
 - When I picked BTC it was up 15 minutes but down 17 bp over 5. I followed the older bounce and gave the newer fall too little weight.
