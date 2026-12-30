@@ -37,7 +37,7 @@ F-3 asks whether the consistency check accepts the same wrong value on every rep
 - **Antihydra:** still open; nothing found that changes our STOP.
 - **Raft trace coverage (RA-003):** others are now extending the formal model, and maintainers say they lack reviewers. Low odds of adoption.
 - **Earthquake magnitudes (Q-SEIS):** the STOP stands. It needs weeks of new data for a modest result.
-- **Early trading "coherence" score:** the 317-page file records that high-coherence trades won **less** often (40.26%) than the baseline (43.56%). Its own test went against it.
+- **Early trading "coherence" score:** still not promising. **Corrected 30 December 2026 (UTC):** the first version of this line gave only the result for one column, `regime` (40.26% wins against a 43.56% baseline). The file then switched to another column, `pressure`, which did better than baseline. See `ADDENDUM-2.md`, section 4.
 
 ## Suggested order
 1. etcd harness extension. 2. AKR-10 check of the larger claims. 3. The Mirror Test literature search from the prospectus.
