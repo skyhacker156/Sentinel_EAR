@@ -31,7 +31,7 @@ Squared error -0.004: within GPT's own variation. Move error -0.6 bp: above the 
 - **A:** one doubtful fact. "Renewed selling acceleration" fits price, but BTC and ETH selling flow was easing (-0.7 to -0.3; -0.5 to -0.3). **A2:** none found. **B:** none found; it alone tied ABSTAIN to moves below costs.
 - **C:** two errors. It repeated "14 fell" from Claude's case (15 did) and gave a one-minute median of -11.5 (it was -11.0).
 - **Claude introduced the first of those errors, and it passed into C unchallenged.** The exchange carried a mistake across; it did not catch it.
-- All five named the counterevidence that proved right, a rebound from hourly lows, and gave it too little weight.
+- A, A2, B and Claude each named the counterevidence that proved right, a rebound from the lows, and gave it too little weight. C dismissed it as unverified.
 
 ## For the longitudinal record
 - The market's five-minute median was -22.7 at entry and the next move was up: **five reversals, three continuations**. Still no rule. The frozen packet is unchanged.
