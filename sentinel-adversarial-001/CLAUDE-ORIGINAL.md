@@ -1,0 +1,2 @@
+# Claude original (continuation, DOWN), locked before any GPT answer. Snapshot 02:08:11Z
+SUPPORTS: 11 of 12 coins down; ETH aggressive selling -0.62 on 203k. CONTRADICTS: drop was one minute (-10) and then stalled; BTC flow slightly positive; mid-range; books balanced. INVALID IF: market 5-min median turns above +3 bp. PREDICTION: ABSTAIN. UP%: 46. Best continuation trade, not taken: ETH SHORT, target 12, loss limit 10, win 47%, break-even 83%, expected net about -8 bp.
