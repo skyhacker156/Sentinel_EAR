@@ -27,7 +27,7 @@
 - **Source:** `deterministic-runtime-engine`, branch `cs4-grpc`, `3835cdf`, `case_study_4_grpc/CS4_RESULT.md`. Claude read this record and did not rerun it.
 
 ### 2. Clean runs are not proof
-- **Finding:** in the etcd Raft study, a random workload ran cleanly on the fixed version 3,000 times. The same workload also ran cleanly 2,000 times on the version **with the known bug**. The clean runs therefore say nothing about the fix.
+- **Finding:** in the etcd Raft study, random workloads ran cleanly on the fixed version 3,000 times (2,000 general, 1,000 aimed at the leader). The general workload also ran cleanly 2,000 times on the version **with the known bug**. The clean runs therefore say nothing about the fix.
 - **Defensible claim:** before counting clean runs as evidence, show that the test can fail on a known-bad version.
 - **Not established:** that this is new. Positive controls are standard scientific practice.
 - **Next test:** apply the same check to one of our own "PASS" results.
@@ -77,10 +77,10 @@
 - **Close prior work, which narrows this a lot:**
   - [Correlated Errors in Large Language Models](https://proceedings.mlr.press/v267/kim25e.html) (ICML 2025): on one dataset, models gave the same answer in 60% of cases where both were wrong.
   - [Unanimously Bullish](https://arxiv.org/pdf/2611.38503) (arXiv 2611.38503): Claude, Gemini and DeepSeek on daily stock calls. Reported error correlation 0.96, equal to about 1.03 independent voters from three. **Claude read this through an automated summary; check the figures against the paper.**
-- **Our data is too thin to estimate this.** Only four sessions have separate first opinions from more than one model: COUNCIL-001, COUNCIL-002, ARENA-001 and LEARNING-001. Coins move together, so that is about four observations. In LEARNING-001, two identical GPT chats took the same side on 16 of 16 coins, and both were mostly wrong.
+- **Our data is too thin to estimate this.** Only three sessions have separate, unassigned first opinions from more than one model: COUNCIL-001, COUNCIL-002 and LEARNING-001. (ADVERSARIAL-001 and ARENA-001 told each model which side to argue.) Coins move together, so that is about three observations. In LEARNING-001, two identical GPT chats took the same side on 16 of 16 coins, and both were mostly wrong.
 - **What might still be open:** whether a specific change, such as different evidence or assigned opposing roles, reduces shared errors. The prior work mostly measures the problem.
 - **Next test:** a literature check on that narrower question. If it is answered, stop.
-- **Source:** `Sentinel-Nexus-with-4-D-`, `aa89637`, "On Corroboration Without Coordination". Sessions: `Sentinel_EAR` `0d4da64`, `e33cbfc`, `7e946d9`, `427d001`.
+- **Source:** `Sentinel-Nexus-with-4-D-`, `aa89637`, "On Corroboration Without Coordination". Sessions: `Sentinel_EAR` `0d4da64`, `e33cbfc`, `427d001`.
 
 ### 7. The Mirror Test (CPD-MT)
 - **Original idea:** withhold part of a specification, ask a model to rebuild it, and study what it gets wrong.
